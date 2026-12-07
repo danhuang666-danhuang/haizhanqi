@@ -532,6 +532,107 @@ main {
 .fleet-bar.is-sunk { opacity: 0.4; }
 .fleet-bar.is-sunk .fleet-bar-name { text-decoration: line-through; }
 
+.fleet-bar.is-active {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(216, 178, 106, 0.45);
+}
+
+.fleet-bar.is-selectable { cursor: pointer; }
+.fleet-bar.is-selectable:hover {
+  border-color: var(--line-strong);
+  background: rgba(95, 210, 232, 0.06);
+}
+
+/* ---------------- 舰艇技能 ---------------- */
+
+.skill-panel {
+  width: min(100%, 980px);
+  margin: 0 auto 10px;
+}
+
+.skill-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 4px;
+}
+
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(4, 15, 24, 0.55);
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-card:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: rgba(95, 210, 232, 0.07);
+}
+
+.skill-card.is-armed {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.skill-card.is-active:not(.is-armed) {
+  border-color: var(--line-strong);
+  background: rgba(95, 210, 232, 0.08);
+}
+
+.skill-card.is-sunk {
+  opacity: 0.3;
+}
+
+.skill-card:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.skill-ship {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.skill-name {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.skill-desc {
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.skill-state {
+  margin-top: auto;
+  color: var(--faint);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.skill-hint {
+  min-height: 14px;
+  margin: 4px 0 6px;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 /* ---------------- 棋盘（像素风） ---------------- */
 
 .board-shell {
@@ -727,6 +828,11 @@ main {
 .ship-sprite[data-ship="cruiser"] .ship-art { background-image: url("assets/ships/cruiser.svg"); }
 .ship-sprite[data-ship="submarine"] .ship-art { background-image: url("assets/ships/submarine.svg"); }
 .ship-sprite[data-ship="destroyer"] .ship-art { background-image: url("assets/ships/destroyer.svg"); }
+.ship-sprite[data-ship="shark"] .ship-art { background-image: url("assets/ships/shark.png"); }
+.ship-sprite[data-ship="whitefish"] .ship-art { background-image: url("assets/ships/whitefish.png"); }
+.ship-sprite[data-ship="fletcher"] .ship-art { background-image: url("assets/ships/fletcher.png"); }
+.ship-sprite[data-ship="cleveland"] .ship-art { background-image: url("assets/ships/cleveland.png"); }
+.ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png"); }
 
 .ship-sprite.is-sunk {
   filter: grayscale(1) brightness(0.55) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
@@ -1059,6 +1165,188 @@ main {
   background: var(--cyan);
 }
 
+/* ---------------- 图鉴 ---------------- */
+
+.dialog-codex {
+  width: min(1120px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+}
+
+.dialog-codex[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-codex .dialog-head { flex: 0 0 auto; }
+.dialog-codex .dialog-note { margin: 4px 0 0; }
+
+.codex-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 18px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 14px;
+}
+
+.codex-classes {
+  overflow: auto;
+  padding-right: 8px;
+  border-right: 1px solid var(--line);
+}
+
+.codex-class-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: rgba(4, 15, 24, 0.55);
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.codex-class-item:hover { border-color: var(--line-strong); }
+.codex-class-item.is-active {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+  color: var(--text);
+}
+
+.codex-class-name { font-size: 12px; color: var(--text); }
+.codex-class-meta {
+  color: var(--faint);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.codex-detail {
+  overflow: auto;
+  padding-right: 6px;
+}
+
+.codex-class-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: rgba(4, 15, 24, 0.45);
+}
+
+.codex-art {
+  flex: 0 0 190px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(20, 49, 64, 0.45), rgba(5, 18, 29, 0.5));
+}
+
+.codex-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.codex-class-title { min-width: 0; }
+.codex-class-title h3 { font-size: 18px; color: var(--text); letter-spacing: 0.06em; }
+.codex-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  color: var(--gold);
+  font-size: 9px;
+  vertical-align: middle;
+}
+.codex-badge.is-muted { color: var(--faint); }
+
+.codex-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.codex-stat {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+}
+
+.codex-class-desc {
+  margin-top: 8px;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.codex-ship-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.codex-ship-card {
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: rgba(4, 15, 24, 0.5);
+}
+
+.codex-ship-art {
+  padding: 6px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(20, 49, 64, 0.45), rgba(5, 18, 29, 0.5));
+}
+.codex-ship-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.codex-ship-name {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.codex-ship-class { margin-top: 2px; color: var(--faint); font-size: 10px; }
+.codex-ship-stats {
+  margin-top: 6px;
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+}
+.codex-ship-skill {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.codex-ship-skill b { color: var(--gold); font-weight: 600; }
+
+.codex-empty {
+  margin-top: 12px;
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
 .dialog-over { text-align: center; width: min(420px, calc(100vw - 32px)); }
 
 .over-emblem {
@@ -1147,6 +1435,27 @@ main {
   .turn-banner { order: 3; flex-basis: 100%; }
   .topbar { padding: 12px 16px; }
   .brand-text { font-size: 18px; }
+
+  .dialog-codex[open] { overflow: auto; }
+  .codex-layout {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .codex-classes {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 0 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .codex-class-item {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .codex-detail { overflow: visible; }
 }
 
 @media (max-width: 680px) {
@@ -1162,6 +1471,10 @@ main {
   .btn-lg { padding: 12px 20px; }
   .dialog { padding: 20px 18px; }
   .dialog-over h2 { font-size: 26px; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .codex-class-head { flex-direction: column; align-items: flex-start; }
+  .codex-art { flex-basis: auto; width: 100%; }
+  .codex-ship-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 380px) {

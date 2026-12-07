@@ -16,18 +16,133 @@
   'use strict';
 
   const SIZE = 20;
-  const FLEET = [
-    { key: 'carrier', name: '航空母舰', len: 5, hp: 5 },
-    { key: 'battleship', name: '战列舰', len: 4, hp: 4 },
-    { key: 'cruiser', name: '巡洋舰', len: 3, hp: 3 },
-    { key: 'submarine', name: '潜艇', len: 2, hp: 2 },
-    { key: 'destroyer', name: '驱逐舰', len: 3, hp: 3 },
-  ];
+
+  // 型号：长度、血量、普通伤害、默认贴图。功勋号继承型号，可单独覆盖。
+  const SHIP_CLASSES = {
+    carrier: { key: 'carrier', name: '航空母舰', len: 5, hp: 5, damage: 1, art: 'carrier' },
+    battleship: { key: 'battleship', name: '战列舰', len: 4, hp: 4, damage: 2, art: 'battleship' },
+    cruiser: { key: 'cruiser', name: '巡洋舰', len: 3, hp: 3, damage: 1, art: 'cruiser' },
+    submarine: { key: 'submarine', name: '潜艇', len: 2, hp: 2, damage: 1, art: 'submarine' },
+    destroyer: { key: 'destroyer', name: '驱逐舰', len: 3, hp: 3, damage: 2, art: 'destroyer' },
+    gato: { key: 'gato', name: '小鲨级', len: 2, hp: 1, damage: 1, art: 'shark' },
+    balao: { key: 'balao', name: '白鱼级', len: 2, hp: 1, damage: 1, art: 'whitefish' },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', len: 3, hp: 2, damage: 2, art: 'fletcher' },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', len: 4, hp: null, damage: null, art: 'cleveland', prototype: true },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', len: 4, hp: null, damage: null, art: 'baltimore', prototype: true },
+  };
+
+  // 功勋号：引用一个型号，名字和技能是它自己的。
+  // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
+  const SHIPS = {
+    carrier: { key: 'carrier', name: '航空母舰', classKey: 'carrier' },
+    battleship: { key: 'battleship', name: '战列舰', classKey: 'battleship' },
+    cruiser: { key: 'cruiser', name: '巡洋舰', classKey: 'cruiser' },
+    submarine: { key: 'submarine', name: '潜艇', classKey: 'submarine' },
+    destroyer: { key: 'destroyer', name: '驱逐舰', classKey: 'destroyer' },
+    cavalla: { key: 'cavalla', name: 'USS Cavalla', classKey: 'gato' },
+    harder: { key: 'harder', name: 'USS Harder', classKey: 'gato' },
+    whitefish: { key: 'whitefish', name: '白鱼级', classKey: 'balao' },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', classKey: 'fletcher' },
+  };
+
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
+  const DRAFT_SIZE = 5;
+  const SUBMARINE_CLASS_KEYS = { submarine: true, gato: true, balao: true };
 
   function fleetDef(key) {
-    for (let i = 0; i < FLEET.length; i++) if (FLEET[i].key === key) return FLEET[i];
-    return null;
+    const meta = SHIPS[key];
+    if (!meta) return null;
+    const cls = SHIP_CLASSES[meta.classKey];
+    if (!cls) return null;
+    const num = function (v, fallback) {
+      return Number.isFinite(Number(v)) ? Number(v) : fallback;
+    };
+    return {
+      key: key,
+      name: meta.name || cls.name,
+      classKey: cls.key,
+      className: cls.name,
+      len: num(meta.len, cls.len),
+      hp: num(meta.hp, cls.hp),
+      damage: num(meta.damage, cls.damage),
+      art: meta.art || cls.art,
+      skill: meta.skill || key,
+    };
+  }
+
+  // 本局抽船用的船池
+  const FLEET = Object.keys(SHIPS).map(fleetDef);
+
+  // 技能：每艘功勋号一个，resolve 返回这一发要追加的伤害/侦察信息。
+  const SKILLS = {
+    carrier: {
+      name: '空袭', desc: '命中 2 伤；打空侦察 3×3',
+      resolve: function (ctx) {
+        if (!ctx.hit) return { scan: scan3x3(ctx.ships, ctx.r, ctx.c) };
+        return { damage: 2 };
+      },
+    },
+    battleship: {
+      name: '重炮', desc: '命中 3 伤',
+      resolve: function (ctx) { return ctx.hit ? { damage: 3 } : {}; },
+    },
+    cruiser: {
+      name: '雷达', desc: '命中 1 伤；报告行/列舰影',
+      resolve: function (ctx) {
+        const out = { radar: radarRowCol(ctx.ships, ctx.r, ctx.c) };
+        if (ctx.hit) out.damage = 1;
+        return out;
+      },
+    },
+    submarine: {
+      name: '伏击', desc: '满血目标 3 伤，否则 1',
+      resolve: function (ctx) { return ctx.hit ? { damage: ctx.prior === 0 ? 3 : 1 } : {}; },
+    },
+    destroyer: {
+      name: '深弹', desc: '受伤目标 3 伤，否则 1',
+      resolve: function (ctx) { return ctx.hit ? { damage: ctx.prior > 0 ? 3 : 1 } : {}; },
+    },
+    cavalla: {
+      name: '猎航母', desc: '对航母 3 伤，其他 1 伤',
+      resolve: function (ctx) {
+        if (!ctx.hit) return {};
+        return { damage: ctx.target.classKey === 'carrier' ? 3 : 1 };
+      },
+    },
+    harder: {
+      name: '爆发', desc: '命中 3 伤',
+      resolve: function (ctx) { return ctx.hit ? { damage: 3 } : {}; },
+    },
+    whitefish: {
+      name: '重型鱼雷', desc: '命中 3 伤',
+      resolve: function (ctx) { return ctx.hit ? { damage: 3 } : {}; },
+    },
+    fletcher: {
+      name: '反潜', desc: '命中 2 伤；对潜艇 3 伤',
+      resolve: function (ctx) {
+        if (!ctx.hit) return {};
+        return { damage: SUBMARINE_CLASS_KEYS[ctx.target.classKey] ? 3 : 2 };
+      },
+    },
+  };
+
+  function skillDef(key) {
+    return SKILLS[key] || null;
+  }
+
+  // 从船池里抽 count 艘（自己这边不重复）。
+  function drawFleet(count, pool) {
+    const src = (pool || FLEET).slice();
+    const n = Math.min(Math.max(0, Number(count) || DRAFT_SIZE), src.length);
+    for (let i = src.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = src[i];
+      src[i] = src[j];
+      src[j] = t;
+    }
+    return src.slice(0, n).map(function (d) {
+      return Object.assign({}, d);
+    });
   }
 
   function inBounds(r, c) {
@@ -84,18 +199,22 @@
   }
 
   /**
-   * 校验整支舰队：必须恰好 5 艘、型号齐全、位置合法、互不重叠。
-   * 返回 null 表示合法，否则返回一句中文错误。
+   * 校验整支舰队：数量与船池一致、型号齐全、位置合法、互不重叠。
+   * fleet 是本局抽到的船（不传则用默认 5 艘）。
    */
-  function validateFleet(ships) {
-    if (!Array.isArray(ships) || ships.length !== FLEET.length) {
-      return '需要放置全部 ' + FLEET.length + ' 艘舰艇';
+  function validateFleet(ships, fleet) {
+    const expected = fleet || FLEET;
+    if (!Array.isArray(ships) || ships.length !== expected.length) {
+      return '需要放置全部 ' + expected.length + ' 艘舰艇';
     }
     const seen = {};
+    const allowed = {};
+    expected.forEach(function (d) { allowed[d.key] = true; });
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
       const def = fleetDef(s.key);
       if (!def) return '存在未知舰艇型号：' + s.key;
+      if (!allowed[s.key]) return '本局舰队里没有：' + def.name;
       if (seen[s.key]) return '舰艇重复：' + def.name;
       seen[s.key] = true;
       const normalized = Object.assign({}, s, { len: def.len });
@@ -104,13 +223,14 @@
     return null;
   }
 
-  /** 随机摆一整支舰队；多次重试直到成功 */
-  function randomFleet() {
+  /** 随机摆一整支舰队；不传 fleet 时用默认 5 艘 */
+  function randomFleet(fleet) {
+    const defs = fleet || FLEET;
     for (let attempt = 0; attempt < 500; attempt++) {
       const ships = [];
       let ok = true;
-      for (let i = 0; i < FLEET.length; i++) {
-        const def = FLEET[i];
+      for (let i = 0; i < defs.length; i++) {
+        const def = defs[i];
         let placed = false;
         for (let k = 0; k < 400; k++) {
           const dir = Math.random() < 0.5 ? 'h' : 'v';
@@ -118,6 +238,8 @@
           const maxC = dir === 'h' ? SIZE - def.len : SIZE - 1;
           const cand = {
             key: def.key, name: def.name, len: def.len, hp: def.hp,
+            classKey: def.classKey, className: def.className,
+            damage: def.damage, art: def.art, skill: def.skill,
             r: Math.floor(Math.random() * (maxR + 1)),
             c: Math.floor(Math.random() * (maxC + 1)),
             dir: dir,
@@ -133,15 +255,19 @@
       if (ok) return ships;
     }
     // 理论上到不了这里；兜底：每艘船各占一行，一定合法
-    return FLEET.map(function (def, i) {
-      return { key: def.key, name: def.name, len: def.len, hp: def.hp, r: i, c: 0, dir: 'h' };
+    return defs.map(function (def, i) {
+      return {
+        key: def.key, name: def.name, len: def.len, hp: def.hp,
+        classKey: def.classKey, className: def.className,
+        damage: def.damage, art: def.art, skill: def.skill,
+        r: i, c: 0, dir: 'h',
+      };
     });
   }
 
   /**
-   * 统计每艘船被命中的次数。
-   * 关键：按「炮弹出膛」计数，而不是按格子去重——
-   * 所以连续打同一个格子也会持续扣血。
+   * 统计每艘船累计受到的伤害。
+   * 每发炮弹可以带 dmg（普通 1、重炮 3 等）；旧存档没有 dmg 时按 1 算。
    */
   function damageByShip(ships, priorShots) {
     const dmg = {};
@@ -152,7 +278,11 @@
       const c = Number(s.c);
       if (!Number.isInteger(r) || !Number.isInteger(c)) return;
       const idx = shipAt(ships, r, c);
-      if (idx >= 0) dmg[ships[idx].key] = (dmg[ships[idx].key] || 0) + 1;
+      if (idx < 0) return;
+      const dealt = s.dmg == null ? 1 : Number(s.dmg);
+      if (Number.isFinite(dealt) && dealt > 0) {
+        dmg[ships[idx].key] = (dmg[ships[idx].key] || 0) + dealt;
+      }
     });
     return dmg;
   }
@@ -162,24 +292,70 @@
     return Math.max(1, Number(ship && ship.hp) || Number(def && def.hp) || Number(ship && ship.len) || 1);
   }
 
+  /** 3×3 范围内有多少个舰体格子（用于空袭侦察） */
+  function scan3x3(ships, r, c) {
+    let count = 0;
+    (ships || []).forEach(function (ship) {
+      cellsOfShip(ship).forEach(function (p) {
+        if (Math.abs(p[0] - r) <= 1 && Math.abs(p[1] - c) <= 1) count++;
+      });
+    });
+    return count;
+  }
+
+  /** 目标所在行 / 列各有几艘不同的船（用于雷达） */
+  function radarRowCol(ships, r, c) {
+    const row = new Set();
+    const col = new Set();
+    (ships || []).forEach(function (ship) {
+      cellsOfShip(ship).forEach(function (p) {
+        if (p[0] === r) row.add(ship.key);
+        if (p[1] === c) col.add(ship.key);
+      });
+    });
+    return { row: row.size, col: col.size };
+  }
+
   /**
    * 结算一发炮弹。
-   * priorShots 是「同一名射手」此前打在该棋盘上的所有炮弹（含 hit 字段）。
-   * 返回：{ hit, sunk, ship, shipName, cells, allSunk, damage, hp, maxHp }
-   *   damage = 该船累计被命中次数；hp = 剩余血量；cells 仅在击沉时给出整艘船格子。
+   * priorShots 是「同一名射手」此前打在该棋盘上的所有炮弹。
+   * skill 可选：功勋号的技能 key；baseDamage 是开火舰的普通伤害。
+   * 返回：{ hit, sunk, ship, shipName, cells, allSunk, damage, hp, maxHp,
+   *         skill, dmg, scan, radar }
+   *   damage = 该船累计伤害；hp = 剩余血量；dmg = 这一发实际伤害。
+   *   scan / radar 只在对应技能侦察时出现。
    */
-  function resolveShot(ships, r, c, priorShots) {
+  function resolveShot(ships, r, c, priorShots, skill, baseDamage) {
+    const skillKey = skill && SKILLS[skill] ? skill : '';
+    const base = Math.max(1, Math.min(5, Number(baseDamage) || 1));
     const idx = shipAt(ships, r, c);
+
     if (idx < 0) {
+      const effect = skillKey
+        ? SKILLS[skillKey].resolve({ hit: false, ships: ships, r: r, c: c, target: null, prior: 0, base: base })
+        : {};
       return {
         hit: false, sunk: false, ship: null, shipName: '', cells: null,
         allSunk: false, damage: 0, hp: 0, maxHp: 0,
+        skill: skillKey, dmg: 0,
+        scan: effect.scan == null ? null : effect.scan,
+        radar: effect.radar || null,
       };
     }
+
     const ship = ships[idx];
     const maxHp = hpOf(ship);
     const dmg = damageByShip(ships, priorShots);
-    dmg[ship.key] = (dmg[ship.key] || 0) + 1;
+    const prior = dmg[ship.key] || 0;
+    const effect = skillKey
+      ? SKILLS[skillKey].resolve({
+        hit: true, ships: ships, r: r, c: c, target: ship, prior: prior, base: base,
+      })
+      : {};
+    let dealt = effect.damage == null ? base : Number(effect.damage);
+    if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
+
+    dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];
     const sunk = damage >= maxHp;
 
@@ -202,7 +378,32 @@
       damage: damage,
       hp: Math.max(0, maxHp - damage),
       maxHp: maxHp,
+      skill: skillKey,
+      dmg: dealt,
+      scan: effect.scan == null ? null : effect.scan,
+      radar: effect.radar || null,
     };
+  }
+
+  /**
+   * 己方当前处于冷却的功勋号集合。
+   * 从对局炮弹推导：每发带 skill 的炮弹消耗开火舰；
+   * 本局抽到的舰艇全部进冷却后一起清空刷新。
+   */
+  function usedSkills(shots, side, fleet, aliveFleet) {
+    const usable = Array.isArray(aliveFleet) ? aliveFleet : (fleet || FLEET);
+    const keys = new Set(usable.map(function (d) { return d.key; }));
+    const size = keys.size;
+    const used = new Set();
+    if (!size) return used;
+    (shots || []).forEach(function (s) {
+      if (!s || s.by !== side || !s.skill || !SKILLS[s.skill]) return;
+      const key = s.attacker || s.skill;
+      if (!keys.has(key)) return;
+      used.add(key);
+      if (used.size >= size) used.clear();
+    });
+    return used;
   }
 
   /** 已经被打沉的舰艇型号集合 */
@@ -231,6 +432,8 @@
       if (!def) return null;
       out.push({
         key: def.key, name: def.name, len: def.len, hp: def.hp,
+        classKey: def.classKey, className: def.className,
+        damage: def.damage, art: def.art, skill: def.skill,
         r: Number(data[i].r), c: Number(data[i].c),
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
@@ -255,8 +458,14 @@
   return {
     SIZE: SIZE,
     FLEET: FLEET,
+    SHIP_CLASSES: SHIP_CLASSES,
+    SHIPS: SHIPS,
+    DRAFT_SIZE: DRAFT_SIZE,
+    drawFleet: drawFleet,
     LETTERS: LETTERS,
+    SKILLS: SKILLS,
     fleetDef: fleetDef,
+    skillDef: skillDef,
     inBounds: inBounds,
     cellsOfShip: cellsOfShip,
     shipAt: shipAt,
@@ -266,6 +475,7 @@
     resolveShot: resolveShot,
     damageByShip: damageByShip,
     hpOf: hpOf,
+    usedSkills: usedSkills,
     sunkKeys: sunkKeys,
     serialize: serialize,
     deserialize: deserialize,

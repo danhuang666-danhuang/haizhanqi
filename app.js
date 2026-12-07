@@ -23,6 +23,7 @@
     broker: 'hz.broker',
     board: 'hz.board.',
     game: 'hz.game.',
+    fleet: 'hz.fleet.',
   };
 
   const $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -53,6 +54,9 @@
     joinTimer: 0,
     game: blankGame(),
     board: null,
+    fleet: [],
+    enemyFleet: [],
+    fleetEpoch: 0,
     aiBoard: null,
     aiQueue: [],
     aiTimer: 0,
@@ -61,6 +65,9 @@
     dir: 'h',
     hover: null,
     ready: false,
+    armedSkill: null,
+    activeShip: null,
+    codexClass: 'gato',
     pending: null,
     lastShot: null,
     log: [],
@@ -82,11 +89,26 @@
   }
 
   function ensureSelfId() {
+    // 用 sessionStorage：同一个浏览器开两个标签页（房主 + 客人）时 id 不会撞。
+    // 刷新仍保留本标签页 id；新标签页会得到新 id，房主按“新对手”处理。
+    let store = null;
+    try {
+      sessionStorage.setItem('hz.__probe', '1');
+      sessionStorage.removeItem('hz.__probe');
+      store = sessionStorage;
+    } catch (e) {
+      store = null;
+    }
     let id = '';
-    try { id = localStorage.getItem(LS.selfId) || ''; } catch (e) { /* ignore */ }
+    try {
+      id = store ? (store.getItem(LS.selfId) || '') : (localStorage.getItem(LS.selfId) || '');
+    } catch (e) { /* ignore */ }
     if (!/^[0-9a-f]{16}$/.test(id)) {
       id = randomHex(8);
-      try { localStorage.setItem(LS.selfId, id); } catch (e) { /* ignore */ }
+      try {
+        if (store) store.setItem(LS.selfId, id);
+        else localStorage.setItem(LS.selfId, id);
+      } catch (e) { /* ignore */ }
     }
     return id;
   }
@@ -262,15 +284,30 @@
     const place = B.coord(shot.r, shot.c);
     const def = B.fleetDef(shot.ship);
     const name = shot.shipName || (def ? def.name : '舰艇');
+    const skill = shot.skill && B.SKILLS[shot.skill];
+    const tag = skill ? '【' + skill.name + '】' : '';
+    const dealt = shot.dmg == null ? (shot.hit ? 1 : 0) : Number(shot.dmg) || 0;
     const hpText = (typeof shot.hp === 'number' && typeof shot.maxHp === 'number' && shot.maxHp > 0)
       ? ' · HP ' + shot.hp + '/' + shot.maxHp
       : '';
+    const dmgText = dealt > 1 ? ' · -' + dealt + ' HP' : '';
+    const who = shot.attackerName ? shot.attackerName + ' · ' : '';
+
     if (!shot.hit) {
-      addLog((mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
+      addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
     } else if (shot.sunk) {
-      addLog((mine ? '你 击沉了 对方的 ' : '对方 击沉了 你的 ') + name + '（' + place + '）', 'is-sunk');
+      addLog(tag + who + (mine ? '你 击沉了 对方的 ' : '对方 击沉了 你的 ') + name + '（' + place + '）', 'is-sunk');
     } else {
-      addLog((mine ? '你 命中 对方的 ' : '对方 命中 你的 ') + name + '（' + place + '）' + hpText, 'is-hit');
+      addLog(tag + who + (mine ? '你 命中 对方的 ' : '对方 命中 你的 ') + name + '（' + place + '）' + dmgText + hpText, 'is-hit');
+    }
+
+    if (shot.scan != null) {
+      addLog(who + (mine ? '你' : '对方') + ' 的空袭侦察：3×3 内 ' +
+        (shot.scan > 0 ? '发现 ' + shot.scan + ' 个舰体格子' : '没有发现舰影'), 'is-system');
+    }
+    if (shot.radar) {
+      addLog(who + (mine ? '你' : '对方') + ' 的雷达：第 ' + (shot.r + 1) + ' 行 ' +
+        shot.radar.row + ' 艘 / ' + B.LETTERS[shot.c] + ' 列 ' + shot.radar.col + ' 艘', 'is-system');
     }
   }
 
@@ -334,7 +371,7 @@
     const cellPct = 100 / (B.SIZE + 1); // 21 列：1 列坐标 + 20 列棋盘
     const el = document.createElement('div');
     el.className = 'ship-sprite dir-' + (ship.dir === 'v' ? 'v' : 'h') + (sunk ? ' is-sunk' : '');
-    el.dataset.ship = ship.key;
+    el.dataset.ship = def.art || ship.key;
     el.style.left = ((ship.c + 1) * cellPct) + '%';
     el.style.top = ((ship.r + 1) * cellPct) + '%';
     if (ship.dir === 'v') {
@@ -363,30 +400,37 @@
   }
 
   /** 敌方命中按 result.ship 计数；同一格重复命中也会累加 */
-  function damageByShipKey(shots) {
+  function damageByShipKey(shots, fleet) {
+    const list = fleet || [];
     const dmg = {};
-    B.FLEET.forEach(function (def) { dmg[def.key] = 0; });
+    list.forEach(function (def) { dmg[def.key] = 0; });
     (shots || []).forEach(function (s) {
       if (!s || !s.hit || !s.ship) return;
       if (dmg[s.ship] === undefined) return;
-      dmg[s.ship]++;
+      const dealt = s.dmg == null ? 1 : Number(s.dmg);
+      if (Number.isFinite(dealt) && dealt > 0) dmg[s.ship] += dealt;
     });
     return dmg;
   }
 
-  function renderFleetBars(el, damage) {
+  function renderFleetBars(el, fleet, damage, activeKey, selectable) {
     if (!el) return;
     const dmg = damage || {};
     el.innerHTML = '';
-    B.FLEET.forEach(function (def) {
+    (fleet || []).forEach(function (def) {
       const maxHp = def.hp || def.len;
       const taken = Math.min(maxHp, Math.max(0, Number(dmg[def.key]) || 0));
       const remain = maxHp - taken;
       const ratio = maxHp ? remain / maxHp : 0;
 
       const bar = document.createElement('div');
-      bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '');
-      bar.title = def.name + ' HP ' + remain + '/' + maxHp;
+      const isActive = activeKey === def.key;
+      bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '') +
+        (isActive ? ' is-active' : '') +
+        (selectable && remain > 0 ? ' is-selectable' : '');
+      bar.dataset.ship = def.key;
+      bar.title = def.name + '（' + def.className + '） HP ' + remain + '/' + maxHp +
+        (selectable && remain > 0 ? ' · 点击选为开火舰' : '');
 
       const top = document.createElement('div');
       top.className = 'fleet-bar-top';
@@ -411,6 +455,90 @@
       bar.appendChild(track);
       el.appendChild(bar);
     });
+  }
+
+  function renderSkillBar() {
+    const el = $('#skillBar');
+    const hint = $('#skillHint');
+    if (!el) return;
+
+    const aliveDefs = myAliveShips();
+    const used = (S.game && S.game.shots)
+      ? B.usedSkills(S.game.shots, mySide(), S.fleet, aliveDefs)
+      : new Set();
+    const alive = new Set(aliveDefs.map(function (d) { return d.key; }));
+    const active = ensureActiveShip();
+    const canUse = S.mode && S.game.phase === 'battle' &&
+      S.game.turn === mySide() && !S.pending && !opponentOffline();
+
+    if (S.armedSkill && (!alive.has(S.armedSkill) || used.has(S.armedSkill))) S.armedSkill = null;
+    if (S.armedSkill && S.armedSkill !== S.activeShip) S.activeShip = S.armedSkill;
+
+    el.innerHTML = '';
+    S.fleet.forEach(function (def) {
+      const skillKey = def.skill || def.key;
+      const sk = B.SKILLS[skillKey];
+      if (!sk) return;
+      const cooling = used.has(def.key);
+      const sunk = !alive.has(def.key);
+      const armed = S.armedSkill === def.key;
+      const isActive = active && active.key === def.key;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skill-card' +
+        (cooling ? ' is-cooling' : '') +
+        (sunk ? ' is-sunk' : '') +
+        (armed ? ' is-armed' : '') +
+        (isActive ? ' is-active' : '');
+      btn.dataset.skill = skillKey;
+      btn.dataset.ship = def.key;
+      btn.disabled = !canUse || cooling || sunk;
+      btn.title = def.name + '（' + def.className + '）· ' + sk.name + '：' + sk.desc +
+        ' · 普通伤害 ' + def.damage + (cooling ? '（冷却中）' : '') + (sunk ? '（已沉没）' : '');
+
+      const ship = document.createElement('span');
+      ship.className = 'skill-ship';
+      ship.textContent = def.name;
+      ship.title = def.className;
+      const name = document.createElement('span');
+      name.className = 'skill-name';
+      name.textContent = sk.name;
+      const desc = document.createElement('span');
+      desc.className = 'skill-desc';
+      desc.textContent = sk.desc;
+      const state = document.createElement('span');
+      state.className = 'skill-state';
+      state.textContent = sunk ? '已沉没' : cooling ? '冷却中' : armed ? '已选择' :
+        isActive ? '开火舰' : canUse ? '就绪' : '待命';
+
+      btn.appendChild(ship);
+      btn.appendChild(name);
+      btn.appendChild(desc);
+      btn.appendChild(state);
+      el.appendChild(btn);
+    });
+
+    if (hint) {
+      if (S.game.phase === 'over') {
+        hint.textContent = '';
+      } else if (S.armedSkill && B.SKILLS[(B.fleetDef(S.armedSkill) || {}).skill || S.armedSkill]) {
+        const def = B.fleetDef(S.armedSkill);
+        const sk = B.SKILLS[def.skill || def.key];
+        hint.textContent = '已选择 ' + (def ? def.name : '') + '·' + sk.name +
+          '：点击敌方海域释放；' + sk.desc;
+      } else if (S.pending) {
+        hint.textContent = '等待这一发的回执…';
+      } else if (S.game.turn !== mySide()) {
+        hint.textContent = '等待你的回合。' + S.fleet.length + ' 艘舰艇全部用过技能后一起刷新。';
+      } else if (opponentOffline()) {
+        hint.textContent = '对手离线，等待重连。';
+      } else if (active) {
+        hint.textContent = '开火舰：' + active.name + '（' + active.className + '）· 普通伤害 ' +
+          active.damage + '；点血条换船，选技能强化下一发。';
+      } else {
+        hint.textContent = '舰队已全部沉没。';
+      }
+    }
   }
 
   /** 从已击沉的结果里恢复敌方沉船的贴图位置 */
@@ -438,15 +566,90 @@
     return out;
   }
 
+  function fleetSummary(fleet) {
+    return (fleet || []).map(function (d) {
+      return {
+        key: d.key, name: d.name, classKey: d.classKey, className: d.className,
+        len: d.len, hp: d.hp, damage: d.damage, art: d.art, skill: d.skill,
+      };
+    });
+  }
+
+  function fleetFromSummary(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    const out = [];
+    const seen = {};
+    list.forEach(function (item) {
+      const def = B.fleetDef(item && item.key);
+      if (!def || seen[def.key]) return;
+      seen[def.key] = true;
+      out.push(def);
+    });
+    return out.length ? out : null;
+  }
+
+  function drawNewFleet() {
+    return B.drawFleet(B.DRAFT_SIZE, B.FLEET);
+  }
+
+  function defaultFleet() {
+    return B.drawFleet(B.DRAFT_SIZE, B.FLEET);
+  }
+
+  function ensureFleet() {
+    if (!S.fleet || !S.fleet.length) S.fleet = drawNewFleet();
+    return S.fleet;
+  }
+
+  function saveFleet() {
+    if (S.mode !== 'online' || !S.code || !S.fleet || !S.fleet.length) return;
+    try {
+      localStorage.setItem(LS.fleet + S.code + '.' + S.role,
+        JSON.stringify(fleetSummary(S.fleet)));
+    } catch (e) { /* ignore */ }
+  }
+
+  function loadFleet(code, role) {
+    try {
+      const raw = localStorage.getItem(LS.fleet + code + '.' + role);
+      if (!raw) return null;
+      return fleetFromSummary(JSON.parse(raw));
+    } catch (e) {
+      return null;
+    }
+  }
+
   function fleetReady() {
-    return B.validateFleet(S.board) === null;
+    return B.validateFleet(S.board, S.fleet) === null;
   }
 
   function firstUnplaced() {
     const placed = {};
     (S.board || []).forEach(function (s) { placed[s.key] = true; });
-    for (let i = 0; i < B.FLEET.length; i++) if (!placed[B.FLEET[i].key]) return B.FLEET[i].key;
+    for (let i = 0; i < S.fleet.length; i++) {
+      if (!placed[S.fleet[i].key]) return S.fleet[i].key;
+    }
     return null;
+  }
+
+  function myAliveShips() {
+    const foeShots = ((S.game && S.game.shots) || []).filter(function (s) {
+      return s.by !== mySide();
+    });
+    const sunk = B.sunkKeys(S.board || [], foeShots);
+    return (S.fleet || []).filter(function (d) { return !sunk.has(d.key); });
+  }
+
+  function ensureActiveShip() {
+    const alive = myAliveShips();
+    if (!alive.length) {
+      S.activeShip = null;
+      return null;
+    }
+    if (!S.activeShip || !alive.some(function (d) { return d.key === S.activeShip; })) {
+      S.activeShip = alive[0].key;
+    }
+    return B.fleetDef(S.activeShip);
   }
 
   function saveBoard() {
@@ -462,7 +665,7 @@
       const raw = localStorage.getItem(LS.board + code + '.' + role);
       if (!raw) return null;
       const ships = B.deserialize(JSON.parse(raw));
-      if (!ships || B.validateFleet(ships) !== null) return null;
+      if (!ships || B.validateFleet(ships, S.fleet) !== null) return null;
       return ships;
     } catch (e) {
       return null;
@@ -491,7 +694,10 @@
       const raw = localStorage.getItem(LS.game + code);
       if (!raw) return null;
       const g = normalizeGame(JSON.parse(raw));
-      if (!g.hostId || g.hostId !== S.selfId) return null;
+      if (!g.hostId) return null;
+      // 浏览器重启/新标签页会换一个 selfId；房间码和存档仍是同一局，
+      // 把快照的 hostId 认领到当前标签页，避免刷新后“房间丢失”。
+      g.hostId = S.selfId;
       return g;
     } catch (e) {
       return null;
@@ -555,7 +761,7 @@
 
     const stateEl = $('#readyState');
     if (S.mode === 'solo') {
-      stateEl.textContent = ready ? '舰队就位，随时可以开战' : '还差 ' + (B.FLEET.length - (S.board || []).length) + ' 艘舰艇';
+      stateEl.textContent = ready ? '舰队就位，随时可以开战' : '还差 ' + (S.fleet.length - (S.board || []).length) + ' 艘舰艇';
     } else if (S.ready) {
       stateEl.textContent = '已准备，等待对手开始';
       if (S.role === 'guest' && S.hostPresence && S.hostPresence.ready) stateEl.textContent = '已准备，等待房主开始';
@@ -574,7 +780,7 @@
     const placed = {};
     (S.board || []).forEach(function (s) { placed[s.key] = s; });
 
-    B.FLEET.forEach(function (def) {
+    S.fleet.forEach(function (def) {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -594,7 +800,7 @@
       const len = document.createElement('span');
       len.className = 'fleet-len';
       len.textContent = def.len + ' 格';
-      len.title = 'HP ' + def.hp;
+      len.title = '型号 ' + def.className + ' · HP ' + def.hp + ' · 普通伤害 ' + def.damage;
 
       btn.appendChild(icon);
       btn.appendChild(name);
@@ -682,7 +888,7 @@
   }
 
   function randomizeBoard() {
-    S.board = B.randomFleet();
+    S.board = B.randomFleet(S.fleet);
     S.selKey = null;
     S.hover = null;
     saveBoard();
@@ -751,8 +957,173 @@
     });
   }
 
-  function opponentOffline() {
-    if (S.mode !== 'online') return false;
+  const SVG_SHIP_ART = {
+    carrier: true, battleship: true, cruiser: true, submarine: true, destroyer: true,
+  };
+
+  function shipArtPath(art) {
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png');
+  }
+
+  function codexGroups() {
+    const groups = [];
+    Object.keys(B.SHIP_CLASSES).forEach(function (classKey) {
+      const cls = B.SHIP_CLASSES[classKey];
+      const ships = [];
+      Object.keys(B.SHIPS).forEach(function (shipKey) {
+        if (B.SHIPS[shipKey].classKey !== classKey) return;
+        const def = B.fleetDef(shipKey);
+        if (def) ships.push(def);
+      });
+      groups.push({ cls: cls, ships: ships });
+    });
+    return groups;
+  }
+
+  function renderCodex() {
+    const classesEl = $('#codexClasses');
+    const detail = $('#codexDetail');
+    if (!classesEl || !detail) return;
+
+    const groups = codexGroups();
+    if (!groups.length) return;
+    let selected = S.codexClass;
+    if (!groups.some(function (g) { return g.cls.key === selected; })) selected = groups[0].cls.key;
+    S.codexClass = selected;
+
+    classesEl.innerHTML = '';
+    groups.forEach(function (g) {
+      const cls = g.cls;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'codex-class-item' + (cls.key === selected ? ' is-active' : '');
+      btn.dataset.class = cls.key;
+
+      const name = document.createElement('span');
+      name.className = 'codex-class-name';
+      name.textContent = cls.name;
+      const meta = document.createElement('span');
+      meta.className = 'codex-class-meta';
+      meta.textContent = g.ships.length ? g.ships.length + ' 艘' : '未实装';
+
+      btn.appendChild(name);
+      btn.appendChild(meta);
+      classesEl.appendChild(btn);
+    });
+
+    const group = groups.find(function (g) { return g.cls.key === selected; }) || groups[0];
+    const cls = group.cls;
+    const implemented = group.ships.length > 0;
+    detail.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'codex-class-head';
+    const art = document.createElement('div');
+    art.className = 'codex-art';
+    const img = document.createElement('img');
+    img.src = shipArtPath(cls.art);
+    img.alt = cls.name;
+    img.loading = 'lazy';
+    img.onerror = function () { this.style.display = 'none'; };
+    art.appendChild(img);
+
+    const title = document.createElement('div');
+    title.className = 'codex-class-title';
+    const h3 = document.createElement('h3');
+    h3.textContent = cls.name;
+    const badge = document.createElement('span');
+    badge.className = 'codex-badge' + (implemented ? '' : ' is-muted');
+    badge.textContent = implemented ? '已实装' : '未实装';
+    h3.appendChild(badge);
+    title.appendChild(h3);
+
+    const stats = document.createElement('div');
+    stats.className = 'codex-stats';
+    function addStat(text) {
+      const s = document.createElement('span');
+      s.className = 'codex-stat';
+      s.textContent = text;
+      stats.appendChild(s);
+    }
+    addStat(cls.len + ' 格');
+    addStat(cls.hp != null && cls.hp !== '' && Number.isFinite(Number(cls.hp)) ? 'HP ' + cls.hp : 'HP 待定');
+    addStat(cls.damage != null && cls.damage !== '' && Number.isFinite(Number(cls.damage))
+      ? '普通伤害 ' + cls.damage : '普通伤害 待定');
+    title.appendChild(stats);
+
+    const desc = document.createElement('p');
+    desc.className = 'codex-class-desc';
+    desc.textContent = implemented
+      ? '型号属性；下面每艘功勋号可以单独覆盖 HP、普通伤害和技能。'
+      : '未实装：具体功勋号、HP、普通伤害和技能都待定。';
+    title.appendChild(desc);
+
+    head.appendChild(art);
+    head.appendChild(title);
+    detail.appendChild(head);
+
+    if (!implemented) {
+      const empty = document.createElement('div');
+      empty.className = 'codex-empty';
+      empty.textContent = '这个型号目前只有舰体贴图，还没有具体功勋号和战斗数据。';
+      detail.appendChild(empty);
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'codex-ship-grid';
+    group.ships.forEach(function (def) {
+      const card = document.createElement('div');
+      card.className = 'codex-ship-card';
+
+      const cardArt = document.createElement('div');
+      cardArt.className = 'codex-ship-art';
+      const cardImg = document.createElement('img');
+      cardImg.src = shipArtPath(def.art);
+      cardImg.alt = def.name;
+      cardImg.loading = 'lazy';
+      cardImg.onerror = function () { this.style.display = 'none'; };
+      cardArt.appendChild(cardImg);
+
+      const name = document.createElement('div');
+      name.className = 'codex-ship-name';
+      name.textContent = def.name;
+      const klass = document.createElement('div');
+      klass.className = 'codex-ship-class';
+      klass.textContent = def.className;
+      const st = document.createElement('div');
+      st.className = 'codex-ship-stats';
+      st.textContent = def.len + ' 格 · HP ' + def.hp + ' · 普通伤害 ' + def.damage;
+
+      const sk = B.SKILLS[def.skill];
+      const skill = document.createElement('div');
+      skill.className = 'codex-ship-skill';
+      if (sk) {
+        const b = document.createElement('b');
+        b.textContent = sk.name;
+        skill.appendChild(document.createTextNode('技能 · '));
+        skill.appendChild(b);
+        skill.appendChild(document.createTextNode('：' + sk.desc));
+      } else {
+        skill.textContent = '技能待定';
+      }
+
+      card.appendChild(cardArt);
+      card.appendChild(name);
+      card.appendChild(klass);
+      card.appendChild(st);
+      card.appendChild(skill);
+      grid.appendChild(card);
+    });
+    detail.appendChild(grid);
+  }
+
+  function openCodex() {
+    openDialog('codexDialog');
+    renderCodex();
+  }
+
+  function opponentOffline() {    if (S.mode !== 'online') return false;
     if (S.role === 'host') {
       if (S.game.phase === 'lobby') return false;
       return !S.guestPresence || S.guestPresence.online === false;
@@ -876,17 +1247,21 @@
     renderShipSprites(enemyGrid, sunkEnemy, new Set(sunkEnemy.map(function (s) { return s.key; })));
     enemyGrid.classList.toggle('firing', !!S.pending);
 
-    renderFleetBars($('#ownFleetBars'), B.damageByShip(S.board || [], foeShots));
-    renderFleetBars($('#enemyFleetBars'), damageByShipKey(myShots));
+    const activeShip = ensureActiveShip();
+    const canPickShip = g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline();
+    renderFleetBars($('#ownFleetBars'), S.fleet,
+      B.damageByShip(S.board || [], foeShots), activeShip ? activeShip.key : null, canPickShip);
+    renderFleetBars($('#enemyFleetBars'), S.enemyFleet, damageByShipKey(myShots, S.enemyFleet));
+    renderSkillBar();
 
     // 舰队状态
     if (S.board) {
-      const remain = B.FLEET.length - foeSunk.size;
-      $('#ownFleetStatus').textContent = '剩余 ' + remain + ' / ' + B.FLEET.length + ' 艘';
+      const remain = S.fleet.length - foeSunk.size;
+      $('#ownFleetStatus').textContent = '剩余 ' + remain + ' / ' + S.fleet.length + ' 艘';
     } else {
       $('#ownFleetStatus').textContent = '布阵记录缺失';
     }
-    $('#enemyFleetStatus').textContent = '已击沉 ' + enemySunkKeys.size + ' / ' + B.FLEET.length + ' 艘';
+    $('#enemyFleetStatus').textContent = '已击沉 ' + enemySunkKeys.size + ' / ' + S.enemyFleet.length + ' 艘';
 
     renderLog();
   }
@@ -898,9 +1273,12 @@
     S.role = 'host';
     S.code = '';
     S.board = null;
+    S.fleet = drawNewFleet();
+    S.enemyFleet = drawNewFleet();
+    S.fleetEpoch = 1;
     S.aiBoard = null;
     S.aiQueue = [];
-    S.selKey = 'carrier';
+    S.selKey = firstUnplaced();
     S.dir = 'h';
     S.ready = false;
     S.game = blankGame();
@@ -909,6 +1287,8 @@
     S.results = {};
     S.overShown = false;
     S.pending = null;
+    S.armedSkill = null;
+    S.activeShip = null;
     S.lastShot = null;
     clearTimers();
     setUrl(null);
@@ -918,11 +1298,13 @@
   }
 
   function startSoloBattle() {
+    ensureFleet();
     if (!fleetReady()) {
-      toast('先把 5 艘舰艇放好', true);
+      toast('先把 ' + S.fleet.length + ' 艘舰艇放好', true);
       return;
     }
-    S.aiBoard = B.randomFleet();
+    if (!S.enemyFleet || !S.enemyFleet.length) S.enemyFleet = drawNewFleet();
+    S.aiBoard = B.randomFleet(S.enemyFleet);
     S.aiQueue = [];
     S.ready = true;
     S.game = {
@@ -934,6 +1316,7 @@
     S.results = {};
     S.overShown = false;
     S.pending = null;
+    S.armedSkill = null;
     S.lastShot = null;
     addLog('演习开始 · 你先手', 'is-system');
     setScreen('battle');
@@ -943,13 +1326,20 @@
   function soloFire(r, c) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
 
+    const active = ensureActiveShip();
+    if (!active) return;
+    const skill = S.armedSkill === active.key ? (active.skill || active.key) : '';
+    const base = active.damage || 1;
     const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-    const res = B.resolveShot(S.aiBoard, r, c, prior);
+    const res = B.resolveShot(S.aiBoard, r, c, prior, skill, base);
     const shot = {
       by: 'host', r: r, c: c, hit: res.hit, sunk: res.sunk,
       ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
       damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+      skill: res.skill, dmg: res.dmg, scan: res.scan, radar: res.radar,
+      attacker: active.key, attackerName: active.name, base: base,
     };
+    S.armedSkill = null;
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
     S.game.ts = Date.now();
@@ -995,12 +1385,20 @@
     const pick = aiPick();
     const r = pick[0];
     const c = pick[1];
+    const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
+    const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
+    const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
+    if (!aiAlive.length) return;
+    const aiShip = aiAlive[Math.floor(Math.random() * aiAlive.length)];
+    const base = aiShip.damage || 1;
     const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
-    const res = B.resolveShot(S.board, r, c, prior);
+    const res = B.resolveShot(S.board, r, c, prior, '', base);
     const shot = {
       by: 'guest', r: r, c: c, hit: res.hit, sunk: res.sunk,
       ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
       damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+      skill: '', dmg: res.dmg, scan: res.scan, radar: res.radar,
+      attacker: aiShip.key, attackerName: aiShip.name, base: base,
     };
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
@@ -1040,6 +1438,9 @@
         if (B.inBounds(r, c)) cells.push([r, c]);
       });
     }
+    const radar = (s.radar && Number.isFinite(Number(s.radar.row)) && Number.isFinite(Number(s.radar.col)))
+      ? { row: Number(s.radar.row), col: Number(s.radar.col) }
+      : null;
     return {
       by: s.by === 'guest' ? 'guest' : 'host',
       r: Number(s.r), c: Number(s.c),
@@ -1051,6 +1452,13 @@
       damage: Number.isFinite(Number(s.damage)) ? Number(s.damage) : 0,
       hp: Number.isFinite(Number(s.hp)) ? Number(s.hp) : 0,
       maxHp: Number.isFinite(Number(s.maxHp)) ? Number(s.maxHp) : 0,
+      skill: typeof s.skill === 'string' && B.SKILLS[s.skill] ? s.skill : '',
+      dmg: s.dmg == null ? null : (Number.isFinite(Number(s.dmg)) ? Number(s.dmg) : null),
+      scan: s.scan == null ? null : (Number.isFinite(Number(s.scan)) ? Number(s.scan) : null),
+      radar: radar,
+      attacker: typeof s.attacker === 'string' ? s.attacker : '',
+      attackerName: typeof s.attackerName === 'string' ? s.attackerName : '',
+      base: Number.isFinite(Number(s.base)) ? Number(s.base) : 1,
     };
   }
 
@@ -1086,6 +1494,9 @@
           ship: s.ship, shipName: s.shipName,
           cells: s.cells ? s.cells.map(function (p) { return [p[0], p[1]]; }) : null,
           allSunk: s.allSunk, damage: s.damage, hp: s.hp, maxHp: s.maxHp,
+          skill: s.skill, dmg: s.dmg, scan: s.scan,
+          radar: s.radar ? { row: s.radar.row, col: s.radar.col } : null,
+          attacker: s.attacker, attackerName: s.attackerName, base: s.base,
         };
       }),
       winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
@@ -1109,6 +1520,9 @@
     const wasBattle = prev.phase === 'battle' && !epochChanged;
     const prevLen = prev.shots.length;
     S.game = next;
+    if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
+      S.armedSkill = null;
+    }
 
     if (next.phase === 'battle' && !wasBattle) {
       if (next.shots.length === 0) {
@@ -1180,7 +1594,7 @@
     $('#overEmblem').textContent = win ? '⚓' : '✕';
     $('#overTitle').textContent = win ? '胜利' : '败北';
     $('#overText').textContent = win
-      ? (S.mode === 'solo' ? '你击沉了电脑的全部舰艇。' : '你击沉了对方全部 5 艘舰艇。')
+      ? (S.mode === 'solo' ? '你击沉了电脑的全部舰艇。' : '你击沉了对方全部 ' + S.enemyFleet.length + ' 艘舰艇。')
       : (S.mode === 'solo' ? '你的舰队被电脑全部击沉。' : '你的舰队被对方全部击沉。');
 
     const myShots = g.shots.filter(function (s) { return s.by === me; });
@@ -1219,6 +1633,11 @@
     if (S.mode === 'solo') {
       closeDialog('overDialog');
       S.game = blankGame(S.game.epoch + 1);
+      S.fleet = drawNewFleet();
+      S.enemyFleet = drawNewFleet();
+      S.fleetEpoch = S.game.epoch;
+      S.board = null;
+      S.activeShip = null;
       S.aiBoard = null;
       S.aiQueue = [];
       S.ready = false;
@@ -1235,12 +1654,15 @@
     if (S.mode === 'online' && S.role === 'host') {
       hostReset();
       return;
-    }    toast('等房主重开一局');
+    }
+    toast('等房主重开一局');
   }
 
   function hostReset() {
     if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
     stopStateHeartbeat();
+    S.armedSkill = null;
+    S.activeShip = null;
     const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id) || null;
     S.ready = false;
     if (S.guestPresence) S.guestPresence = Object.assign({}, S.guestPresence, { ready: false });
@@ -1248,10 +1670,18 @@
       phase: 'lobby', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [], winner: null,
       hostReady: false, guestReady: false, hostId: S.selfId, guestId: guestId || '', ts: Date.now(),
     };
+    S.fleet = drawNewFleet();
+    S.fleetEpoch = next.epoch;
+    S.board = null;
+    S.selKey = firstUnplaced();
+    clearBoard(S.code, 'host');
+    saveFleet();
     applyGame(next);
     saveHostGame();
     S.net.publishState(next);
-    S.net.setHostState({ phase: 'lobby', guestId: guestId, ready: false });
+    S.net.setHostState({
+      phase: 'lobby', guestId: guestId, ready: false, fleet: fleetSummary(S.fleet),
+    });
     closeDialog('overDialog');
     setScreen('place');
     renderAll();
@@ -1314,6 +1744,12 @@
     S.results = {};
     S.overShown = false;
     S.pending = null;
+    S.armedSkill = null;
+    S.activeShip = null;
+    S.fleet = loadFleet(S.code, 'host') || drawNewFleet();
+    S.fleetEpoch = 1;
+    S.enemyFleet = defaultFleet();
+    saveFleet();
     S.board = loadBoard(S.code, 'host');
     S.selKey = firstUnplaced();
     S.dir = 'h';
@@ -1328,7 +1764,9 @@
       S.net = await buildNet('host');
       await S.net.connect();
       setConn('connected');
-      await S.net.setHostState({ phase: 'lobby', guestId: null, ready: false });
+      await S.net.setHostState({
+        phase: 'lobby', guestId: null, ready: false, fleet: fleetSummary(S.fleet),
+      });
       addLog('房间已创建 · ' + N.formatCode(S.code), 'is-system');
       toast('房间已创建，把房间码发给朋友');
       renderAll();
@@ -1359,6 +1797,12 @@
     S.results = {};
     S.overShown = false;
     S.pending = null;
+    S.armedSkill = null;
+    S.activeShip = null;
+    S.fleet = loadFleet(S.code, 'guest') || drawNewFleet();
+    S.fleetEpoch = 1;
+    S.enemyFleet = defaultFleet();
+    saveFleet();
     S.board = loadBoard(S.code, 'guest');
     S.selKey = firstUnplaced();
     S.dir = 'h';
@@ -1376,6 +1820,7 @@
       await S.net.setGuestState({
         ready: false,
         boardHash: S.board ? B.hash(S.board) : '',
+        fleet: fleetSummary(S.fleet),
       });
       startJoinTimer();
       addLog('已连接中继，正在寻找房间…', 'is-system');
@@ -1399,12 +1844,20 @@
     S.ready = false;
     S.game = loadHostGame(normalized) || blankGame();
     if (!S.game.hostId) S.game.hostId = S.selfId;
+    // 大厅重连时不锁死旧客人：旧客人回来会重新报到，新客人也能加入
+    if (S.game.phase === 'lobby') S.game.guestId = '';
     if (S.game.phase === 'battle' || S.game.phase === 'over') S.ready = true;
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
     S.overShown = false;
     S.pending = null;
+    S.armedSkill = null;
+    S.activeShip = null;
+    S.fleet = loadFleet(S.code, 'host') || drawNewFleet();
+    S.fleetEpoch = S.game.epoch;
+    S.enemyFleet = defaultFleet();
+    saveFleet();
     S.board = loadBoard(S.code, 'host');
     S.selKey = firstUnplaced();
     S.dir = 'h';
@@ -1421,6 +1874,7 @@
         phase: S.game.phase,
         guestId: S.game.guestId || null,
         ready: S.ready,
+        fleet: fleetSummary(S.fleet),
       });
       if (S.game.phase !== 'lobby') {
         S.game.ts = Date.now();
@@ -1467,6 +1921,8 @@
   function onHostPresence(p) {
     if (S.mode !== 'online' || S.role !== 'guest') return;
     S.hostPresence = p;
+    const enemyFleet = fleetFromSummary(p.fleet);
+    if (enemyFleet) S.enemyFleet = enemyFleet;
 
     if (!p.online) {
       if (S.joined) {
@@ -1519,9 +1975,21 @@
   function onGuestPresence(p) {
     if (S.mode !== 'online' || S.role !== 'host') return;
 
-    if (S.game.guestId && p.id !== S.game.guestId) return; // 房间已满，忽略第三人
-
-    if (!S.game.guestId) {
+    if (S.game.guestId && p.id !== S.game.guestId) {
+      // 旧客人已经离开/离线时，允许新客人接手这个座位
+      const stale = !S.guestPresence || S.guestPresence.online === false;
+      if (!stale) return;
+      S.game = Object.assign({}, S.game, { guestId: p.id });
+      saveHostGame();
+      if (S.net) {
+        S.net.setHostState({
+          phase: S.game.phase,
+          guestId: p.id,
+          ready: S.ready || S.game.phase === 'battle' || S.game.phase === 'over',
+        });
+      }
+      addLog('对手已重新加入 · ' + p.name, 'is-system');
+    } else if (!S.game.guestId) {
       S.game = Object.assign({}, S.game, { guestId: p.id });
       saveHostGame();
       if (S.net) {
@@ -1535,6 +2003,8 @@
     }
 
     S.guestPresence = p;
+    const enemyFleet = fleetFromSummary(p.fleet);
+    if (enemyFleet) S.enemyFleet = enemyFleet;
     if (p.online === false) {
       renderAll();
       return;
@@ -1579,7 +2049,7 @@
     if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
     if (S.ready) return;
     if (!fleetReady()) {
-      toast('先把 5 艘舰艇放好', true);
+      toast('先把舰队放好', true);
       return;
     }
     S.ready = true;
@@ -1599,7 +2069,7 @@
     if (S.mode !== 'online' || S.role !== 'guest' || !S.net) return;
     if (S.ready) return;
     if (!fleetReady()) {
-      toast('先把 5 艘舰艇放好', true);
+      toast('先把舰队放好', true);
       return;
     }
     S.ready = true;
@@ -1613,7 +2083,7 @@
     if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
     if (S.game.phase !== 'lobby') return;
     if (!fleetReady()) {
-      toast('先把 5 艘舰艇放好', true);
+      toast('先把舰队放好', true);
       return;
     }
     const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id);
@@ -1658,7 +2128,15 @@
       toast('对手还没进入房间', true);
       return;
     }
-    S.pending = { seq: S.game.seq, r: r, c: c, attempts: 0, timer: 0 };
+    const active = ensureActiveShip();
+    if (!active) return;
+    const skill = S.armedSkill === active.key ? (active.skill || active.key) : '';
+    S.pending = {
+      seq: S.game.seq, r: r, c: c, skill: skill,
+      attacker: active.key, attackerName: active.name, base: active.damage || 1,
+      attempts: 0, timer: 0,
+    };
+    S.armedSkill = null;
     S.lastShot = null;
     resendShot();
     armPendingTimer();
@@ -1675,6 +2153,10 @@
       by: mySide(),
       r: S.pending.r,
       c: S.pending.c,
+      skill: S.pending.skill || '',
+      attacker: S.pending.attacker || '',
+      attackerName: S.pending.attackerName || '',
+      base: S.pending.base || 1,
     });
   }
 
@@ -1743,12 +2225,18 @@
     const c = Number(msg.c);
 
     const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
-    const res = B.resolveShot(S.board, r, c, prior);
+    const atkDef = (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
+    const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
+    const skill = atkDef && atkDef.skill !== msg.skill ? '' : (msg.skill || '');
+    const res = B.resolveShot(S.board, r, c, prior, skill, base);
     const result = {
       seq: msg.seq, by: msg.by, r: r, c: c,
       hit: res.hit, sunk: res.sunk, ship: res.ship, shipName: res.shipName,
       cells: res.cells, allSunk: res.allSunk,
       damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+      skill: res.skill, dmg: res.dmg, scan: res.scan, radar: res.radar,
+      attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || msg.attackerName || '',
+      base: base,
     };
     S.results[msg.seq] = result;
     // 注意：用 msg.from（射手的设备 id）回信；msg.by 只是 'host'/'guest' 阵营标签
@@ -1840,11 +2328,22 @@
     applyGame(next);
 
     if (next.phase === 'lobby') {
+      // 房主重开一局 → 客人也重新抽一支舰队
+      if (next.epoch > S.fleetEpoch || !S.fleet || !S.fleet.length) {
+        S.fleet = drawNewFleet();
+        S.fleetEpoch = next.epoch;
+        S.board = null;
+        S.activeShip = null;
+        S.selKey = firstUnplaced();
+        clearBoard(S.code, 'guest');
+        saveFleet();
+      }
       S.ready = false;
       if (S.net) {
         S.net.setGuestState({
           ready: false,
           boardHash: S.board ? B.hash(S.board) : '',
+          fleet: fleetSummary(S.fleet),
         });
       }
       setScreen('place');
@@ -1874,6 +2373,9 @@
     S.code = '';
     S.game = blankGame();
     S.board = null;
+    S.fleet = [];
+    S.enemyFleet = [];
+    S.fleetEpoch = 0;
     S.aiBoard = null;
     S.aiQueue = [];
     S.hostPresence = null;
@@ -1884,6 +2386,8 @@
     S.dir = 'h';
     S.hover = null;
     S.pending = null;
+    S.armedSkill = null;
+    S.activeShip = null;
     S.lastShot = null;
     S.log = [];
     S.loggedSeq = 0;
@@ -1941,8 +2445,15 @@
     $('#btnCreate').addEventListener('click', openCreateDialog);
     $('#btnJoin').addEventListener('click', function () { openJoinDialog('', ''); });
     $('#btnSolo').addEventListener('click', startSolo);
+    $('#btnCodex').addEventListener('click', function () { openCodex(); });
     $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
     $('#btnHome').addEventListener('click', function () { goHome(false); });
+    $('#codexClasses').addEventListener('click', function (e) {
+      const btn = e.target.closest('.codex-class-item');
+      if (!btn || !btn.dataset.class) return;
+      S.codexClass = btn.dataset.class;
+      renderCodex();
+    });
     $('#btnBrand').addEventListener('click', function () { goHome(false); });
 
     $('#createForm').addEventListener('submit', function (e) {
@@ -2036,6 +2547,27 @@
     });
 
     // 对战
+    $('#skillBar').addEventListener('click', function (e) {
+      const card = e.target.closest('.skill-card');
+      if (!card || card.disabled) return;
+      const shipKey = card.dataset.ship;
+      const def = B.fleetDef(shipKey);
+      if (!def) return;
+      S.activeShip = shipKey;
+      S.armedSkill = S.armedSkill === shipKey ? null : shipKey;
+      renderBattle();
+    });
+
+    $('#ownFleetBars').addEventListener('click', function (e) {
+      const bar = e.target.closest('.fleet-bar');
+      if (!bar || !bar.dataset.ship || !bar.classList.contains('is-selectable')) return;
+      if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+      if (S.pending || opponentOffline()) return;
+      S.activeShip = bar.dataset.ship;
+      S.armedSkill = null;
+      renderBattle();
+    });
+
     $('#enemyGrid').addEventListener('click', function (e) {
       const cell = e.target.closest('.cell[data-r]');
       if (!cell) return;
@@ -2083,6 +2615,7 @@
   // 开发排查用：控制台可查看内部状态（不参与游戏逻辑）
   window.__SEA__ = {
     state: S,
+    board: B,
     net: function () { return S.net; },
     fire: fireOnline,
     shotMessage: onShotMessage,
@@ -2114,8 +2647,12 @@
       if (params.get('host') === '1') {
         resumeHost(room, brokerParam);
       } else {
+        // 先恢复本局抽到的舰队，再用它校验已保存的布阵
+        const savedFleet = loadFleet(room, 'guest');
+        S.fleet = savedFleet || defaultFleet();
+        S.enemyFleet = defaultFleet();
         const saved = loadBoard(room, 'guest');
-        if (saved) {
+        if (saved || savedFleet) {
           joinRoom(room, S.name, brokerParam || S.brokerId);
         } else {
           openJoinDialog(room, brokerParam || S.brokerId);

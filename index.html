@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261207125556";</script>
+<script>window.__BUILD__="20261207150143";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261207125556" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261207125556">
+<link rel="icon" href="favicon.svg?v=20261207150143" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261207150143">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -30,6 +30,7 @@
   </button>
   <div class="top-actions">
     <span id="connBadge" class="badge badge-idle"><i></i><span>未连接</span></span>
+    <button id="btnCodex" class="btn btn-quiet" type="button">图鉴</button>
     <button id="btnRules" class="btn btn-quiet" type="button">规则</button>
     <button id="btnHome" class="btn btn-quiet" type="button">首页</button>
   </div>
@@ -41,7 +42,7 @@
   <section id="screen-home" class="screen screen-home">
     <div class="hero">
       <h1>海战棋</h1>
-      <p class="lede">20×20 海域，5 艘战舰。轮流开火，先击沉对方全部舰艇者胜。</p>
+      <p class="lede">20×20 海域，每局随机抽 5 艘战舰。轮流开火，先击沉对方全部舰艇者胜。</p>
       <div class="hero-actions">
         <button id="btnCreate" class="btn btn-primary btn-lg" type="button">创建房间</button>
         <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">加入房间</button>
@@ -102,6 +103,11 @@
       </div>
       <div id="turnBanner" class="turn-banner">等待开局</div>
       <div id="battleMeta" class="room-meta"></div>
+    </div>
+
+    <div id="skillPanel" class="skill-panel">
+      <div id="skillBar" class="skill-bar" aria-label="舰艇技能"></div>
+      <p id="skillHint" class="skill-hint"></p>
     </div>
 
     <div class="battle-layout">
@@ -209,11 +215,12 @@
     <section>
       <h3>怎么下</h3>
       <ol>
-        <li>各自在 20×20 海域布阵：航母 5、战列舰 4、巡洋舰 3、潜艇 2、驱逐舰 3。</li>
-        <li>每艘舰艇有血量（等于舰长）。每次命中扣 1 点，<b>重复打同一格也会扣血</b>；扣完即沉没。</li>
+        <li>每局从船池随机抽 5 艘舰艇，在 20×20 海域布阵；现在船池有航母、战列舰、巡洋舰、潜艇、驱逐舰、USS Cavalla、USS Harder、白鱼级、弗莱彻级。</li>
+        <li>点自己舰队血条选择本回合开火舰；普通伤害看型号（战列舰、驱逐舰、弗莱彻级为 2，其余为 1）。</li>
+        <li>每艘舰艇血量看船：USS Cavalla、USS Harder、白鱼级只有 1 HP，弗莱彻级 2 HP，其余等于舰长。普通命中按开火舰伤害扣，技能按标注伤害扣；<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>双方准备后，房主先手；之后每打一发换手，命中或打空都一样换手。</li>
         <li>点对方海域开火。命中、打空、击沉都会标在棋盘上。</li>
-        <li>先击沉对方全部 5 艘舰艇的一方获胜。</li>
+        <li>先击沉对方全部舰艇的一方获胜。</li>
       </ol>
     </section>
     <section>
@@ -223,6 +230,21 @@
         <li>朋友点「加入房间」输入房间码；两边要选同一个中继。</li>
         <li>刷新页面会自动尝试回到原房间；舰队布阵存在本机浏览器里。</li>
         <li>公共中继可能掉线，状态栏会提示；重连后会同步对局快照。</li>
+      </ul>
+    </section>
+    <section>
+      <h3>舰艇技能</h3>
+      <ul>
+        <li>航母·空袭：命中 2 伤；打空侦察 3×3。</li>
+        <li>战列舰·重炮：命中 3 伤。</li>
+        <li>巡洋舰·雷达：命中 1 伤；报告目标行/列舰影。</li>
+        <li>潜艇·伏击：满血目标 3 伤，否则 1。</li>
+        <li>驱逐舰·深弹：受伤目标 3 伤，否则 1。</li>
+        <li>USS Cavalla·猎航母：对航母 3 伤，其他 1 伤。</li>
+        <li>USS Harder·爆发：命中 3 伤。</li>
+        <li>白鱼级·重型鱼雷：命中 3 伤。</li>
+        <li>弗莱彻级·反潜：命中 2 伤；对潜艇 3 伤。</li>
+        <li>选中技能后点敌方格释放；用过的船冷却，抽到的舰艇全部用过后一起刷新。</li>
       </ul>
     </section>
     <section>
@@ -242,6 +264,21 @@
   </div>
 </dialog>
 
+<!-- ======================= 图鉴 ======================= -->
+<dialog id="codexDialog" class="dialog dialog-codex">
+  <div class="dialog-head">
+    <div>
+      <h2>舰船图鉴</h2>
+      <p class="dialog-note">按型号查看；同一型号下可以细分具体功勋号。</p>
+    </div>
+    <button class="dialog-close" type="button" data-close="codexDialog" aria-label="关闭">×</button>
+  </div>
+  <div class="codex-layout">
+    <aside id="codexClasses" class="codex-classes" aria-label="舰船型号"></aside>
+    <section id="codexDetail" class="codex-detail" aria-live="polite"></section>
+  </div>
+</dialog>
+
 <!-- ======================= 结算 ======================= -->
 <dialog id="overDialog" class="dialog dialog-over">
   <div id="overEmblem" class="over-emblem" aria-hidden="true">⚓</div>
@@ -257,9 +294,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261207125556"></script>
-<script src="net.js?v=20261207125556"></script>
-<script src="board.js?v=20261207125556"></script>
-<script src="app.js?v=20261207125556"></script>
+<script src="lib/mqtt.min.js?v=20261207150143"></script>
+<script src="net.js?v=20261207150143"></script>
+<script src="board.js?v=20261207150143"></script>
+<script src="app.js?v=20261207150143"></script>
 </body>
 </html>
