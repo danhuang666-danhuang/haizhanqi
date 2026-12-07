@@ -37,6 +37,7 @@
       hostReady: false, guestReady: false, hostId: '', guestId: '', ts: 0,
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
       cooldowns: { host: [], guest: [] },
+      skillCooldowns: { host: {}, guest: {} },
       dive: { host: null, guest: null },
       diveUses: { host: [], guest: [] },
       guard: { host: null, guest: null },
@@ -742,7 +743,7 @@
     info.textContent = 'HP ' + hp + ' / ' + (def.hp || def.len) +
       (guarding ? ' · 死战中' : '') +
       (diving ? ' · 下潜中' : '') +
-      (cooling ? ' · 冷却中' : '') + (skillDone ? ' · 本回合技能已用' : '');
+      (cooling ? ' · 技能冷却中' : '') + (skillDone ? ' · 本回合技能已用' : '');
     list.appendChild(info);
 
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
@@ -755,12 +756,13 @@
       const sk = B.SKILLS[skillKey];
       if (!sk) return;
       const left = skillLeft(me, def, skillKey);
+      const cdLeft = skillCooldownLeft(me, def.key, skillKey);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
-      btn.disabled = !canAct || cooling || diving || guarding || skillDone || left <= 0;
+      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || skillDone || left <= 0;
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
-        '<small>剩 ' + (left === Infinity ? '∞' : left) + '</small>';
+        '<small>' + (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left)) + '</small>';
       btn.addEventListener('click', function () {
         S.activeShip = def.key;
         S.armedSkill = def.key;
@@ -790,7 +792,7 @@
     cool.type = 'button';
     cool.className = 'skill-dialog-btn skill-dialog-cool';
     cool.disabled = !canAct || cooling || diving || guarding || skillDone;
-    cool.innerHTML = '<span><b>主动冷却</b><small>不消耗技能次数，直接让整船进入冷却</small></span>' +
+    cool.innerHTML = '<span><b>主动冷却</b><small>不消耗技能次数，让这艘船的全部技能进入冷却</small></span>' +
       '<small>' + (cooling ? '已冷却' : '可用') + '</small>';
     cool.addEventListener('click', function () {
       closeDialog('skillDialog');
@@ -817,7 +819,8 @@
     if (S.armedSkill) {
       const armedDef = B.fleetDef(S.armedSkill);
       const armedSkill = S.armedSkillId || (armedDef && armedDef.skill);
-      if (!armedDef || !alive.has(armedDef.key) || cool.has(armedDef.key) || skillDone ||
+      if (!armedDef || !alive.has(armedDef.key) ||
+        (armedSkill && isSkillCooling(mySide(), armedDef.key, armedSkill)) || skillDone ||
         !armedSkill || skillLeft(mySide(), armedDef, armedSkill) <= 0) {
         S.armedSkill = null;
         S.armedSkillId = '';
@@ -831,7 +834,8 @@
       const skillKey = def.skill || def.key;
       const sk = B.SKILLS[skillKey];
       if (!sk) return;
-      const cooling = cool.has(def.key);
+      const cooling = isSkillCooling(mySide(), def.key, skillKey);
+      const cdLeft = skillCooldownLeft(mySide(), def.key, skillKey);
       const sunk = !alive.has(def.key);
       const left = skillLeft(mySide(), def, skillKey);
       const armed = S.armedSkill === def.key;
@@ -846,9 +850,9 @@
       btn.dataset.skill = skillKey;
       btn.dataset.ship = def.key;
       btn.disabled = !canUse || cooling || sunk || left <= 0 || skillDone;
-      btn.title = def.name + '（' + def.className + '）· ' + sk.name + '：' + sk.desc +
+      btn.title = def.name + ' · ' + sk.name + '：' + sk.desc +
         ' · 剩余 ' + (left === Infinity ? '∞' : left) +
-        (cooling ? '（冷却中）' : '') + (sunk ? '（已沉没）' : '');
+        (cooling ? '（冷却 ' + cdLeft + ' 回合）' : '') + (sunk ? '（已沉没）' : '');
 
       const ship = document.createElement('span');
       ship.className = 'skill-ship';
@@ -862,7 +866,7 @@
       desc.textContent = sk.desc;
       const state = document.createElement('span');
       state.className = 'skill-state';
-      state.textContent = sunk ? '已沉没' : cooling ? '冷却中' : left <= 0 ? '次数用尽' :
+      state.textContent = sunk ? '已沉没' : cooling ? '冷却 ' + cdLeft : left <= 0 ? '次数用尽' :
         armed ? '已选择' : isActive ? '开火舰 · 剩' + (left === Infinity ? '∞' : left) :
           canUse ? '就绪 · 剩' + (left === Infinity ? '∞' : left) : '待命';
 
@@ -875,8 +879,7 @@
 
     const status = $('#actionStatus');
     if (status) {
-      status.textContent = '技能 ' + (skillDone ? '✓' : '○') +
-        ' · 冷却 ' + cool.size + '/' + alive.size;
+      status.textContent = '技能 ' + (skillDone ? '✓' : '○') + ' · 独立冷却';
     }
     const coolBtn = $('#btnCooldown');
     if (coolBtn) {
@@ -890,9 +893,9 @@
     if (hint) {
       if (S.game.phase === 'over') {
         hint.textContent = '';
-      } else if (S.armedSkill && B.SKILLS[(B.fleetDef(S.armedSkill) || {}).skill || S.armedSkill]) {
+      } else if (S.armedSkill && B.SKILLS[S.armedSkillId || (B.fleetDef(S.armedSkill) || {}).skill]) {
         const def = B.fleetDef(S.armedSkill);
-        const sk = B.SKILLS[def.skill || def.key];
+        const sk = B.SKILLS[S.armedSkillId || def.skill || def.key];
         hint.textContent = '已选择 ' + (def ? def.name : '') + '·' + sk.name +
           '：点击敌方海域释放；' + sk.desc;
       } else if (S.pending || S.actionPending) {
@@ -1078,8 +1081,39 @@
     return Math.max(0, B.skillUses(skillKey) - skillUsedCount(side, def.key, skillKey));
   }
 
+  function ensureSkillCooldowns() {
+    if (!S.game.skillCooldowns || typeof S.game.skillCooldowns !== 'object') {
+      S.game.skillCooldowns = { host: {}, guest: {} };
+    }
+    if (!S.game.skillCooldowns.host) S.game.skillCooldowns.host = {};
+    if (!S.game.skillCooldowns.guest) S.game.skillCooldowns.guest = {};
+    return S.game.skillCooldowns;
+  }
+
+  function skillCooldownKey(shipKey, skillKey) {
+    return String(shipKey) + ':' + String(skillKey);
+  }
+
+  function skillCooldownLeft(side, shipKey, skillKey) {
+    const all = ensureSkillCooldowns();
+    const until = Number((all[side] || {})[skillCooldownKey(shipKey, skillKey)]);
+    if (!Number.isFinite(until)) return 0;
+    return Math.max(0, until - Number(S.game.turnCount || 0));
+  }
+
+  function isSkillCooling(side, shipKey, skillKey) {
+    return skillCooldownLeft(side, shipKey, skillKey) > 0;
+  }
+
   function cooldownSet(side) {
-    return new Set((S.game.cooldowns && S.game.cooldowns[side]) || []);
+    const out = new Set();
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    (fleet || []).forEach(function (def) {
+      const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
+      const allCooling = skills.every(function (k) { return isSkillCooling(side, def.key, k); });
+      if (allCooling) out.add(def.key);
+    });
+    return out;
   }
 
   function aliveKeysForSide(side) {
@@ -1093,18 +1127,23 @@
   }
 
   function refreshCooldowns(side) {
-    const alive = aliveKeysForSide(side);
-    const cool = cooldownSet(side);
-    if (!alive.length || !alive.every(function (k) { return cool.has(k); })) return false;
-    S.game.cooldowns[side] = [];
-    addLog(side === mySide() ? '全队冷却完成 · 技能冷却已刷新' : '对方全队冷却完成', 'is-system');
-    return true;
+    const all = ensureSkillCooldowns();
+    const map = all[side] || {};
+    const now = Number(S.game.turnCount || 0);
+    Object.keys(map).forEach(function (key) {
+      if (Number(map[key]) <= now) delete map[key];
+    });
   }
 
-  function addCooldown(side, shipKey) {
+  function addCooldown(side, shipKey, skillKey) {
+    if (!shipKey || !skillKey) return;
+    const all = ensureSkillCooldowns();
+    const sk = B.SKILLS[skillKey] || {};
+    const turns = Math.max(1, Number(sk.cooldown) || 1);
+    all[side][skillCooldownKey(shipKey, skillKey)] =
+      Number(S.game.turnCount || 0) + turns;
+    // 兼容旧字段：不再使用整船冷却列表，保留空数组避免旧客户端报错。
     if (!S.game.cooldowns) S.game.cooldowns = { host: [], guest: [] };
-    if (!S.game.cooldowns[side]) S.game.cooldowns[side] = [];
-    if (S.game.cooldowns[side].indexOf(shipKey) < 0) S.game.cooldowns[side].push(shipKey);
     refreshCooldowns(side);
   }
 
@@ -1907,6 +1946,7 @@
       winner: null, hostReady: true, guestReady: true, hostId: 'you', guestId: 'ai', ts: Date.now(),
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
       cooldowns: { host: [], guest: [] },
+      skillCooldowns: { host: {}, guest: {} },
       dive: { host: null, guest: null },
       diveUses: { host: [], guest: [] },
       guard: { host: null, guest: null },
@@ -2182,7 +2222,7 @@
     let res = null;
 
     if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise' || skillKey === 'fletcherTorpedo' || skillKey === 'singleTorpedo')) {
-      if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
+      if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, S.torpedoSide);
       if (built.invalid) {
@@ -2197,7 +2237,7 @@
         exposeShip('host', active.key, ownShipCells(active.key));
       }
       markAction('host', 'skill');
-      addCooldown('host', active.key);
+      addCooldown('host', active.key, skillKey);
       built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -2225,7 +2265,7 @@
     }
 
     if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'yorktownBomb')) {
-      if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
+      if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
       if (!shots.length) return;
@@ -2233,7 +2273,7 @@
       S.armedSkillId = '';
       S.skillBranch = '';
       markAction('host', 'skill');
-      addCooldown('host', active.key);
+      addCooldown('host', active.key, skillKey);
       shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -2260,7 +2300,7 @@
     }
 
     if (action === 'skill' && (skillKey === 'airScout' || skillKey === 'airScout3')) {
-      if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
+      if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildAirScoutShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
       if (!shots.length) return;
@@ -2268,7 +2308,7 @@
       S.armedSkillId = '';
       S.skillBranch = '';
       markAction('host', 'skill');
-      addCooldown('host', active.key);
+      addCooldown('host', active.key, skillKey);
       shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -2299,7 +2339,7 @@
       markAction('host', 'recon');
     } else {
       const skill = S.armedSkill === active.key ? (S.armedSkillId || active.skill || active.key) : '';
-      if (!skill || cooldownSet('host').has(active.key) || skillLeft('host', active, skill) <= 0) return;
+      if (!skill || isSkillCooling('host', active.key, skill) || skillLeft('host', active, skill) <= 0) return;
       const base = active.damage || 1;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       res = B.resolveShot(S.aiBoard, r, c, prior, skill, base);
@@ -2312,7 +2352,7 @@
         action: 'skill', attacker: active.key, attackerName: active.name, base: base,
       };
       markAction('host', 'skill');
-      addCooldown('host', active.key);
+      addCooldown('host', active.key, skill);
     }
 
     S.armedSkill = null;
@@ -2475,7 +2515,7 @@
     ensureDiveState();
     const def = B.fleetDef(shipKey);
     if (!def) return;
-    if (cooldownSet(mySide()).has(def.key) || isDiving(mySide(), def.key)) return;
+    if (isSkillCooling(mySide(), def.key, 'dive') || isDiving(mySide(), def.key)) return;
     if (skillLeft(mySide(), def, 'dive') <= 0) return;
     S.activeShip = def.key;
     S.armedSkill = null;
@@ -2485,6 +2525,7 @@
       markAction('host', 'skill');
       S.game.diveUses.host.push(def.key);
       S.game.dive.host = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
+      addCooldown('host', def.key, 'dive');
       addLog(def.name + ' 进入下潜', 'is-system');
       if (actionsDone('host')) {
         S.game.turn = 'guest';
@@ -2500,6 +2541,7 @@
       markAction('host', 'skill');
       S.game.diveUses.host.push(def.key);
       S.game.dive.host = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
+      addCooldown('host', def.key, 'dive');
       addLog(def.name + ' 进入下潜', 'is-system');
       hostAfterAction('host');
       return;
@@ -2517,7 +2559,7 @@
     ensureGuardState();
     const def = B.fleetDef(shipKey);
     if (!def) return;
-    if (cooldownSet(mySide()).has(def.key) || guardState(mySide())) return;
+    if (isSkillCooling(mySide(), def.key, 'johnston') || guardState(mySide())) return;
     if (skillLeft(mySide(), def, 'johnston') <= 0) return;
     S.activeShip = def.key;
     S.armedSkill = null;
@@ -2529,6 +2571,7 @@
       S.game.guardUses.host.push(def.key);
       S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells };
       exposeShip('host', def.key, cells);
+      addCooldown('host', def.key, 'johnston');
       addLog(def.name + ' 发动死战，位置暴露', 'is-system');
       if (actionsDone('host')) {
         S.game.turn = 'guest';
@@ -2545,6 +2588,7 @@
       S.game.guardUses.host.push(def.key);
       S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells };
       exposeShip('host', def.key, cells);
+      addCooldown('host', def.key, 'johnston');
       addLog(def.name + ' 发动死战，位置暴露', 'is-system');
       hostAfterAction('host');
       return;
@@ -2568,7 +2612,7 @@
     S.activeShip = active.key;
     if (S.mode === 'solo') {
       markAction('host', 'skill');
-      addCooldown('host', active.key);
+      (active.skills || [active.skill || active.key]).forEach(function (k) { addCooldown('host', active.key, k); });
       addLog(active.name + ' 主动进入冷却', 'is-system');
       if (actionsDone('host')) {
         S.game.turn = 'guest';
@@ -2582,7 +2626,7 @@
     }
     if (S.role === 'host') {
       markAction('host', 'skill');
-      addCooldown('host', active.key);
+      (active.skills || [active.skill || active.key]).forEach(function (k) { addCooldown('host', active.key, k); });
       addLog(active.name + ' 主动进入冷却', 'is-system');
       hostAfterAction('host');
       return;
@@ -2654,7 +2698,7 @@
     // 电脑只使用舰船技能；没有可用技能就主动冷却一艘
     const cool = cooldownSet('guest');
     const usable = aiAlive.filter(function (d) {
-      return !cool.has(d.key) && skillLeft('guest', d, d.skill) > 0;
+      return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0;
     });
     let acted = false;
     let skillResult = null;
@@ -2677,7 +2721,7 @@
       S.game.shots.push(shot);
       S.game.seq = S.game.shots.length;
       markAction('guest', 'skill');
-      addCooldown('guest', ship.key);
+      addCooldown('guest', ship.key, ship.skill);
       if (skillResult.guardDamage) addGuardDamage('host', skillResult.guardDamage);
       logShot(shot);
       acted = true;
@@ -2689,7 +2733,7 @@
       const canCool = aiAlive.find(function (d) { return !cool.has(d.key); });
       if (canCool) {
         markAction('guest', 'skill');
-        addCooldown('guest', canCool.key);
+        (canCool.skills || [canCool.skill || canCool.key]).forEach(function (k) { addCooldown('guest', canCool.key, k); });
         addLog(canCool.name + ' 主动进入冷却', 'is-system');
         acted = true;
       }
@@ -2779,6 +2823,7 @@
       ts: Math.max(0, Number(g && g.ts) || 0),
       actions: cleanActions(g && g.actions),
       cooldowns: cleanCooldowns(g && g.cooldowns),
+      skillCooldowns: cleanSkillCooldowns(g && g.skillCooldowns),
       dive: cleanDive(g && g.dive),
       diveUses: cleanDiveUses(g && g.diveUses),
       guard: cleanGuard(g && g.guard),
@@ -2863,6 +2908,21 @@
     return out;
   }
 
+  function cleanSkillCooldowns(c) {
+    const out = { host: {}, guest: {} };
+    ['host', 'guest'].forEach(function (side) {
+      const src = c && c[side];
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).forEach(function (key) {
+        const until = Number(src[key]);
+        if (typeof key === 'string' && Number.isFinite(until) && until > 0) {
+          out[side][key] = until;
+        }
+      });
+    });
+    return out;
+  }
+
   function cloneGame(g) {
     return {
       phase: g.phase, epoch: g.epoch, turn: g.turn, seq: g.seq,
@@ -2886,6 +2946,7 @@
       winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
       hostId: g.hostId, guestId: g.guestId, ts: g.ts,
       actions: cleanActions(g.actions), cooldowns: cleanCooldowns(g.cooldowns),
+    skillCooldowns: cleanSkillCooldowns(g.skillCooldowns),
       dive: cleanDive(g.dive), diveUses: cleanDiveUses(g.diveUses),
       guard: cleanGuard(g.guard), guardUses: cleanDiveUses(g.guardUses),
       exposed: cleanExposed(g.exposed),
@@ -3650,6 +3711,7 @@
           ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells,
         };
         exposeShip(msg.by, def.key, cells);
+        addCooldown(msg.by, def.key, 'johnston');
         addLog((msg.by === mySide() ? def.name : '对方') + ' 发动死战，位置暴露', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
@@ -3664,6 +3726,7 @@
         markAction(msg.by, 'skill');
         S.game.diveUses[msg.by].push(def.key);
         S.game.dive[msg.by] = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
+        addCooldown(msg.by, def.key, 'dive');
         addLog((msg.by === mySide() ? def.name : '对方') + ' 进入下潜', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
@@ -3675,7 +3738,7 @@
         const def = B.fleetDef(msg.attacker);
         if (!def || cooldownSet(msg.by).has(def.key)) return;
         markAction(msg.by, 'skill');
-        addCooldown(msg.by, def.key);
+        (def.skills || [def.skill || def.key]).forEach(function (k) { addCooldown(msg.by, def.key, k); });
         addLog((msg.by === mySide() ? def.name : '对方') + ' 主动进入冷却', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
@@ -3870,7 +3933,7 @@
     }
     applyGame(next);
     markAction(res.by, shots[0].action);
-    if (shots[0].action === 'skill' && shots[0].attacker) addCooldown(res.by, shots[0].attacker);
+    if (shots[0].action === 'skill' && shots[0].attacker) addCooldown(res.by, shots[0].attacker, shots[0].skill);
     if (res.guardDamage) addGuardDamage(res.by === 'host' ? 'guest' : 'host', res.guardDamage);
     if (res.expose && res.expose.length) {
       res.expose.forEach(function (x) { exposeShip(res.by, x.ship, x.cells); });
@@ -4255,6 +4318,10 @@
         return;
       }
       const skillKey = S.armedSkillId || def.skill;
+      if (isSkillCooling(me, def.key, skillKey)) {
+        toast('这个技能还在冷却');
+        return;
+      }
       if (skillLeft(me, def, skillKey) <= 0) {
         toast('这个技能次数已经用完');
         S.armedSkill = null;
