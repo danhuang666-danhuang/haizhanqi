@@ -1925,7 +1925,7 @@
         skill: skillKey, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
         primary: i === 0, torpedo: true, exploded: !!exploded,
-        selfExpose: i === 0 && skillKey === 'torpedo', path: path,
+        selfExpose: i === 0 && !!((B.SKILLS[skillKey] || {}).selfExpose), path: path,
       });
     }
     return { invalid: false, shots: shots };
@@ -1999,7 +1999,9 @@
       S.armedSkill = null;
       S.armedSkillId = '';
       S.skillBranch = '';
-      exposeShip('host', active.key, ownShipCells(active.key));
+      if ((B.SKILLS[skillKey] || {}).selfExpose) {
+        exposeShip('host', active.key, ownShipCells(active.key));
+      }
       markAction('host', 'skill');
       addCooldown('host', active.key);
       built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
@@ -3356,7 +3358,8 @@
     if (!active) return;
     const skill = action === 'skill' && S.armedSkill === active.key
       ? (S.armedSkillId || active.skill || active.key) : '';
-    const expose = (skill === 'torpedo')
+    const skillData = B.SKILLS[skill] || {};
+    const expose = skillData.selfExpose
       ? [{ ship: active.key, cells: ownShipCells(active.key) }]
       : [];
     S.pending = {
