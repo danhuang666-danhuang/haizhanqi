@@ -1642,7 +1642,7 @@
       }
       if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
       cell.className = cls;
-      if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 55) + 'ms');
+      if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
       cell.textContent = '';
     });
@@ -1694,7 +1694,7 @@
         if (!shot && !mark) { cls += ' scouted'; mark = '·'; }
       }
       cell.className = cls;
-      if (myTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (myTrail[key] * 55) + 'ms');
+      if (myTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (myTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
       cell.textContent = mark;
     });

@@ -821,7 +821,7 @@ main {
 }
 
 .cell.torpedo-trail {
-  animation: torpedoTrail 0.55s ease var(--trail-delay, 0ms) 1;
+  animation: torpedoTrail 1.1s ease var(--trail-delay, 0ms) 1;
 }
 @keyframes torpedoTrail {
   0% {

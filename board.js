@@ -40,26 +40,26 @@
   // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
   const SHIPS = {
     cavalla: {
-      key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'],
+      key: 'cavalla', name: '卡瓦拉号', classKey: 'gato', skills: ['torpedo'],
       branches: {
         normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤。',
         advanced: '进阶齐射：选 1 个目标，6 枚全部打向该目标；落点误差 0–3 格；每枚 3 伤。',
       },
     },
     harder: {
-      key: 'harder', name: 'USS Harder', classKey: 'gato', skills: ['torpedo'],
+      key: 'harder', name: '哈德号', classKey: 'gato', skills: ['torpedo'],
       branches: {
         normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤。',
         advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，误差 0–4 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤。',
       },
     },
-    archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
-    fletcher: { key: 'fletcher', name: 'USS Fletcher', classKey: 'fletcher' },
-    johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
-    yorktown: { key: 'yorktown', name: 'USS Yorktown', classKey: 'yorktown' },
-    baltimore: { key: 'baltimore', name: 'USS Baltimore', classKey: 'baltimore' },
-    cleveland: { key: 'cleveland', name: 'USS Cleveland', classKey: 'cleveland' },
-    colorado: { key: 'colorado', name: 'USS Colorado', classKey: 'colorado' },
+    archerfish: { key: 'archerfish', name: '射水鱼号', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
+    fletcher: { key: 'fletcher', name: '弗莱彻号', classKey: 'fletcher' },
+    johnston: { key: 'johnston', name: '约翰斯顿号', classKey: 'fletcher', skills: ['johnston'] },
+    yorktown: { key: 'yorktown', name: '约克城号', classKey: 'yorktown' },
+    baltimore: { key: 'baltimore', name: '巴尔的摩号', classKey: 'baltimore' },
+    cleveland: { key: 'cleveland', name: '克利夫兰号', classKey: 'cleveland' },
+    colorado: { key: 'colorado', name: '科罗拉多号', classKey: 'colorado' },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
