@@ -1269,7 +1269,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261207b';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261207c';
   }
 
   function codexGroups() {
