@@ -1090,7 +1090,7 @@
   }
 
   function actionsDone(side) {
-    return actionUsed(side, 'recon') && actionUsed(side, 'skill');
+    return actionUsed(side, 'recon') || actionUsed(side, 'skill');
   }
 
   function resetActions() {
@@ -1180,7 +1180,7 @@
     if (S.selKey) {
       const def = B.fleetDef(S.selKey);
       hint = '放置 ' + def.name + '（' +
-      ((def.width || 1) > 1 ? (def.width + '×' + def.len) : (def.len + ' 格')) +
+      ((def.width || 1) + '×' + def.len) +
       '，' + (S.dir === 'h' ? '横向' : '竖向') + '）';
     } else if (fleetReady()) {
       hint = '舰队已全部就位';
@@ -1246,7 +1246,7 @@
 
       const len = document.createElement('span');
       len.className = 'fleet-len';
-      len.textContent = def.len + ' 格';
+      len.textContent = (def.width || 1) + '×' + def.len;
       len.title = '型号 ' + def.className + ' · HP ' + def.hp;
 
       btn.appendChild(icon);
@@ -1569,7 +1569,7 @@
       s.textContent = text;
       stats.appendChild(s);
     }
-    addStat((model.width || 1) > 1 ? ((model.width) + '×' + model.len + ' 格') : (model.len + ' 格'));
+    addStat((model.width || 1) + '×' + model.len);
     addStat(hpKnown ? 'HP ' + model.hp : 'HP 待定');
     title.appendChild(stats);
 
@@ -2907,8 +2907,6 @@
 
     if (next.shots.length > prevLen) S.lastShot = next.shots[next.shots.length - 1];
 
-    if (S.pending && next.seq > S.pending.seq) clearPending();
-
     if (next.phase === 'over' && !S.overShown) {
       renderAll();
       showOver();
@@ -3809,17 +3807,35 @@
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
     if (res.by !== S.game.turn) return;
-    if (res.seq !== S.game.seq) {
+
+    const resultShots = (res.shots && res.shots.length) ? res.shots : [res];
+    const lastLocal = S.game.shots[S.game.shots.length - 1];
+    const alreadyApplied = res.seq === S.game.seq - 1 && !!lastLocal &&
+      lastLocal.by === res.by &&
+      ((resultShots.length && lastLocal.actionId &&
+        resultShots.some(function (s) { return s.actionId === lastLocal.actionId; })) ||
+        (!resultShots.length && lastLocal.action === 'recon' &&
+          lastLocal.r === res.r && lastLocal.c === res.c));
+    if (res.seq !== S.game.seq && !alreadyApplied) {
       if (res.seq < S.game.seq && S.net) S.net.publishState(S.game);
       return;
     }
 
-    const list = (res.shots && res.shots.length) ? res.shots : [res];
+    const list = resultShots;
     const shots = list.map(cleanShot).filter(Boolean);
     if (!shots.length) return;
     if (actionUsed(res.by, shots[0].action)) return;
     const next = cloneGame(S.game);
-    shots.forEach(function (s) { next.shots.push(s); });
+    if (!alreadyApplied) {
+      shots.forEach(function (s) { next.shots.push(s); });
+    } else {
+      shots.forEach(function (s) {
+        const idx = next.shots.findIndex(function (x) {
+          return x.actionId && s.actionId && x.actionId === s.actionId;
+        });
+        if (idx >= 0) next.shots[idx] = s;
+      });
+    }
     next.seq = next.shots.length;
     if (res.allSunk || shots.some(function (s) { return s.allSunk; })) {
       next.phase = 'over';
