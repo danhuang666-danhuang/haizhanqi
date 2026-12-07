@@ -739,9 +739,18 @@ main {
   font-weight: 700;
 }
 .cell.scouted {
-  color: var(--faint);
-  background: rgba(95, 210, 232, 0.05);
+  color: #c7d0d5;
+  background: rgba(125, 138, 146, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(170, 182, 190, 0.45);
   font-size: 12px;
+}
+
+.cell.contact {
+  color: #f0cb75;
+  background: rgba(216, 178, 106, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(230, 194, 122, 0.85);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .cell.has-ship { background: transparent; }
@@ -761,9 +770,13 @@ main {
   box-shadow: inset 0 0 0 2px var(--gold);
 }
 
-/* 命中 / 打空：方块像素标记，盖在船图之上 */
-.cell.hit, .cell.miss, .cell.sunk, .cell.sunk-ship { background: rgba(4, 15, 24, 0.35); }
-.cell.sunk-ship { background: rgba(120, 25, 25, 0.18); }
+/* 命中 / 打空 / 已沉：颜色区分 */
+.cell.miss { background: rgba(125, 138, 146, 0.38); }
+.cell.hit { background: rgba(216, 178, 106, 0.28); }
+.cell.sunk, .cell.sunk-ship {
+  background: rgba(190, 55, 55, 0.46);
+  box-shadow: inset 0 0 0 1px rgba(255, 120, 110, 0.55);
+}
 
 .cell.hit::after,
 .cell.miss::after,
@@ -781,24 +794,24 @@ main {
 .cell.hit::after {
   width: 34%;
   height: 34%;
-  background: #ff7b3a;
-  box-shadow: inset 0 0 0 2px #ffd28d, 0 0 0 1px #5e1a12;
+  background: #f0cb75;
+  box-shadow: inset 0 0 0 2px #ffe7a4, 0 0 0 1px #6b4d12;
 }
 
 .cell.miss::after {
   width: 18%;
   height: 18%;
-  background: #8fb8c9;
+  background: #9aa6ad;
   box-shadow: 0 0 0 1px rgba(4, 15, 24, 0.8);
 }
 
 .cell.sunk::after {
   content: "×";
-  color: #ff9a86;
+  color: #ffd0c8;
   font-size: min(12px, calc(var(--cell) * 0.5));
   font-weight: 700;
   line-height: 1;
-  text-shadow: 1px 1px 0 #2a0808;
+  text-shadow: 1px 1px 0 #3a0909;
 }
 
 .cell.last-shot {
@@ -807,7 +820,7 @@ main {
   outline-offset: -2px;
 }
 
-.grid-enemy .cell:not(.hit):not(.miss):not(.sunk):not(.coord) {
+.grid-enemy .cell:not(.hit):not(.miss):not(.sunk):not(.sunk-ship):not(.contact):not(.scouted):not(.coord) {
   background: rgba(12, 36, 52, 0.32);
 }
 

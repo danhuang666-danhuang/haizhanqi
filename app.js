@@ -1328,20 +1328,18 @@
       const shot = myMap[key];
       let cls = 'cell';
       let mark = '';
-      if (shot) {
+      if (enemySunkCells[key] || (shot && shot.sunk)) {
+        cls += (shot && shot.hit) ? ' sunk' : ' sunk-ship';
+      } else if (shot) {
         if (shot.action === 'recon') {
           if (shot.contact) { cls += ' contact'; mark = '?'; }
           else { cls += ' scouted'; mark = '·'; }
         } else if (!shot.hit) {
-          cls += ' miss';
-        } else if (shot.sunk || enemySunkCells[key]) {
-          cls += ' sunk';
+          cls += ' miss scouted';
         } else {
           cls += ' hit';
           if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) cls += ' playable';
         }
-      } else if (enemySunkCells[key]) {
-        cls += ' sunk-ship';
       } else if (S.pending && S.pending.r === r && S.pending.c === c) {
         cls += ' pending';
       } else if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) {
