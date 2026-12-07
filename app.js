@@ -269,6 +269,17 @@
     }
   }
 
+  // 房主刷新后从本机快照恢复：补一小段最近的战报
+  function seedLogFromGame() {
+    const shots = S.game.shots;
+    if (!shots.length) return;
+    const start = Math.max(0, shots.length - 6);
+    addLog('已回到战场 · 最近 ' + (shots.length - start) + ' 发', 'is-system');
+    for (let i = start; i < shots.length; i++) logShot(shots[i]);
+    S.loggedSeq = shots.length;
+    S.lastShot = shots[shots.length - 1];
+  }
+
   /* ---------------- 棋盘渲染 ---------------- */
 
   function makeGrid(container, onCell) {
@@ -1263,6 +1274,7 @@
     S.dir = 'h';
     setConn('connecting');
     setScreen(S.game.phase === 'lobby' ? 'place' : 'battle');
+    if (S.game.phase !== 'lobby') seedLogFromGame();
     renderAll();
 
     try {
@@ -1279,6 +1291,7 @@
         await S.net.publishState(S.game);
         startStateHeartbeat();
       }
+      if (S.game.phase === 'over') showOver();
       addLog('已回到房间 · ' + N.formatCode(S.code), 'is-system');
       renderAll();
     } catch (err) {

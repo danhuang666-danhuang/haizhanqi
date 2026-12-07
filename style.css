@@ -807,7 +807,7 @@ main {
 }
 .turn-banner.is-you::before { animation: pulse-dot 1.6s infinite; }
 .turn-banner.is-waiting { color: var(--muted); }
-.turn-banner.is-over { color: var(--gold); border-color: rgba(230, 194, 122, 0.4); background: var(--gold-dim); }
+.turn-banner.is-over { color: var(--gold); border-color: rgba(230, 194, 122, 0.4); background: var(--gold-dim); cursor: pointer; }
 .turn-banner.is-alert { color: var(--red); border-color: rgba(255, 107, 107, 0.4); background: var(--red-dim); }
 
 .battle-layout .board-shell { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28); }
@@ -1119,11 +1119,14 @@ main {
   .fleet-list { grid-template-columns: 1fr; }
   .room-code strong { font-size: 16px; }
   .btn-lg { padding: 12px 20px; }
-  .top-actions .badge span { display: none; }
-  .badge { padding: 6px; }
   .feature { padding: 18px 16px; }
   .dialog { padding: 20px 18px; }
   .dialog-over h2 { font-size: 26px; }
+}
+
+@media (max-width: 380px) {
+  .top-actions .badge span { display: none; }
+  .badge { padding: 6px; }
 }
 
 @media (max-width: 420px) {
