@@ -27,13 +27,13 @@
   ];
 
   const SHIP_CLASSES = {
-    yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 4, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 4, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
+    yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 5, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun'] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun'] },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun'] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 5, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。

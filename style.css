@@ -864,10 +864,13 @@ main {
 
 /* 命中 / 打空 / 已沉：颜色区分 */
 .cell.miss { background: rgba(125, 138, 146, 0.38); }
-.cell.hit { background: rgba(216, 178, 106, 0.28); }
+.cell.hit {
+  background: rgba(240, 203, 117, 0.42);
+  box-shadow: inset 0 0 0 2px #ffe7a4, 0 0 10px rgba(240, 203, 117, 0.55);
+}
 .cell.sunk, .cell.sunk-ship {
   background: rgba(190, 55, 55, 0.46);
-  box-shadow: inset 0 0 0 1px rgba(255, 120, 110, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 120, 110, 0.55), 0 0 10px rgba(255, 90, 80, 0.45);
 }
 
 .cell.hit::after,
