@@ -402,20 +402,21 @@
     const def = B.fleetDef(ship.key);
     if (!def) return null;
     const cellPct = 100 / (B.SIZE + 1); // 21 列：1 列坐标 + 20 列棋盘
+    const w = Math.max(1, Number(ship.width) || def.width || 1);
     const el = document.createElement('div');
     el.className = 'ship-sprite dir-' + (ship.dir === 'v' ? 'v' : 'h') + (sunk ? ' is-sunk' : '');
     el.dataset.ship = def.art || ship.key;
     el.style.left = ((ship.c + 1) * cellPct) + '%';
     el.style.top = ((ship.r + 1) * cellPct) + '%';
     if (ship.dir === 'v') {
-      el.style.width = cellPct + '%';
+      el.style.width = (w * cellPct) + '%';
       el.style.height = (ship.len * cellPct) + '%';
-      // 旋转后的船图：外框是 1 格宽 × len 格高
-      el.style.setProperty('--art-w', (ship.len * 100) + '%');
-      el.style.setProperty('--art-h', (100 / ship.len) + '%');
+      // 旋转后的船图：外框是 w 格宽 × len 格高
+      el.style.setProperty('--art-w', (ship.len * 100 / w) + '%');
+      el.style.setProperty('--art-h', (w * 100 / ship.len) + '%');
     } else {
       el.style.width = (ship.len * cellPct) + '%';
-      el.style.height = cellPct + '%';
+      el.style.height = (w * cellPct) + '%';
     }
     const art = document.createElement('span');
     art.className = 'ship-art';
@@ -759,7 +760,7 @@
       const def = B.fleetDef(shot.ship);
       if (!def || r1 < 0) return;
       const dir = (r1 - r0) >= (c1 - c0) ? 'v' : 'h';
-      out.push({ key: shot.ship, name: def.name, len: def.len, r: r0, c: c0, dir: dir });
+      out.push({ key: shot.ship, name: def.name, len: def.len, width: def.width || 1, r: r0, c: c0, dir: dir });
     });
     return out;
   }
@@ -1019,7 +1020,7 @@
     const def = B.fleetDef(S.selKey);
     if (!def) return null;
     const existing = (S.board || []).findIndex(function (s) { return s.key === S.selKey; });
-    const cand = { key: def.key, name: def.name, len: def.len, r: S.hover.r, c: S.hover.c, dir: S.dir };
+    const cand = { key: def.key, name: def.name, len: def.len, width: def.width || 1, r: S.hover.r, c: S.hover.c, dir: S.dir };
     const valid = B.canPlace(S.board || [], cand, existing);
     return { cells: B.cellsOfShip(cand), valid: valid, existing: existing, cand: cand };
   }
@@ -1038,7 +1039,9 @@
     let hint = '';
     if (S.selKey) {
       const def = B.fleetDef(S.selKey);
-      hint = '放置 ' + def.name + '（' + def.len + ' 格，' + (S.dir === 'h' ? '横向' : '竖向') + '）';
+      hint = '放置 ' + def.name + '（' +
+      ((def.width || 1) > 1 ? (def.width + '×' + def.len) : (def.len + ' 格')) +
+      '，' + (S.dir === 'h' ? '横向' : '竖向') + '）';
     } else if (fleetReady()) {
       hint = '舰队已全部就位';
     } else {
@@ -1170,7 +1173,7 @@
     const def = B.fleetDef(S.selKey);
     if (!def) return;
     const rest = ships.filter(function (s) { return s.key !== S.selKey; });
-    const cand = { key: def.key, name: def.name, len: def.len, hp: def.hp, r: r, c: c, dir: S.dir };
+    const cand = { key: def.key, name: def.name, len: def.len, width: def.width || 1, hp: def.hp, r: r, c: c, dir: S.dir };
     if (!B.canPlace(rest, cand)) {
       toast('这里放不下，按 R 旋转或换一格', true);
       return;
@@ -1381,7 +1384,7 @@
     const cls = group.cls;
     const model = shipDef || {
       key: cls.key, name: cls.name, className: cls.name,
-      len: cls.len, hp: cls.hp, art: cls.art, skills: cls.skills || [],
+      len: cls.len, width: cls.width || 1, hp: cls.hp, art: cls.art, skills: cls.skills || [],
     };
     const implemented = !!shipDef || group.ships.length > 0;
     const artKey = model.art || cls.art;
@@ -1426,7 +1429,7 @@
       s.textContent = text;
       stats.appendChild(s);
     }
-    addStat(model.len + ' 格');
+    addStat((model.width || 1) > 1 ? ((model.width) + '×' + model.len + ' 格') : (model.len + ' 格'));
     addStat(hpKnown ? 'HP ' + model.hp : 'HP 待定');
     title.appendChild(stats);
 

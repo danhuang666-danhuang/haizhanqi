@@ -28,6 +28,7 @@
 
   const SHIP_CLASSES = {
     carrier: { key: 'carrier', name: '航空母舰', category: 'carrier', len: 5, hp: 5, damage: 1, art: 'carrier', skills: ['carrier'] },
+    yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 4, damage: 0, art: 'yorktown', skills: ['carrier'] },
     battleship: { key: 'battleship', name: '战列舰', category: 'battleship', len: 4, hp: 4, damage: 2, art: 'battleship', skills: ['battleship'] },
     cruiser: { key: 'cruiser', name: '巡洋舰', category: 'cruiser', len: 3, hp: 3, damage: 1, art: 'cruiser', skills: ['cruiser'] },
     submarine: { key: 'submarine', name: '潜艇', category: 'submarine', len: 2, hp: 2, damage: 1, art: 'submarine', skills: ['submarine'] },
@@ -59,6 +60,7 @@
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: 'USS Fletcher', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
+    yorktown: { key: 'yorktown', name: 'USS Yorktown', classKey: 'yorktown' },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -86,6 +88,7 @@
       classKey: cls.key,
       className: cls.name,
       len: num(meta.len, cls.len),
+      width: Math.max(1, num(meta.width, num(cls.width, 1))),
       hp: num(meta.hp, cls.hp),
       damage: num(meta.damage, cls.damage),
       art: meta.art || cls.art,
@@ -237,8 +240,11 @@
   /** 舰艇占据的所有格子，返回 [[r,c], ...] */
   function cellsOfShip(ship) {
     const out = [];
+    const w = Math.max(1, Number(ship.width) || 1);
     for (let i = 0; i < ship.len; i++) {
-      out.push(ship.dir === 'v' ? [ship.r + i, ship.c] : [ship.r, ship.c + i]);
+      for (let k = 0; k < w; k++) {
+        out.push(ship.dir === 'v' ? [ship.r + i, ship.c + k] : [ship.r + k, ship.c + i]);
+      }
     }
     return out;
   }
@@ -261,9 +267,10 @@
     if (!ship || (ship.dir !== 'h' && ship.dir !== 'v')) return false;
     if (!Number.isInteger(ship.r) || !Number.isInteger(ship.c)) return false;
     const len = ship.len || (fleetDef(ship.key) || {}).len;
+    const width = Math.max(1, Number(ship.width) || (fleetDef(ship.key) || {}).width || 1);
     if (!len) return false;
-    const endR = ship.dir === 'v' ? ship.r + len - 1 : ship.r;
-    const endC = ship.dir === 'h' ? ship.c + len - 1 : ship.c;
+    const endR = ship.dir === 'v' ? ship.r + len - 1 : ship.r + width - 1;
+    const endC = ship.dir === 'h' ? ship.c + len - 1 : ship.c + width - 1;
     if (ship.r < 0 || ship.c < 0 || endR >= SIZE || endC >= SIZE) return false;
 
     const used = new Set();
@@ -272,7 +279,7 @@
       const cells = cellsOfShip(ships[i]);
       for (let j = 0; j < cells.length; j++) used.add(cellKey(cells[j][0], cells[j][1]));
     }
-    const cells = cellsOfShip(Object.assign({}, ship, { len: len }));
+    const cells = cellsOfShip(Object.assign({}, ship, { len: len, width: width }));
     for (let j = 0; j < cells.length; j++) {
       if (used.has(cellKey(cells[j][0], cells[j][1]))) return false;
     }
@@ -298,7 +305,7 @@
       if (!allowed[s.key]) return '本局舰队里没有：' + def.name;
       if (seen[s.key]) return '舰艇重复：' + def.name;
       seen[s.key] = true;
-      const normalized = Object.assign({}, s, { len: def.len });
+      const normalized = Object.assign({}, s, { len: def.len, width: def.width });
       if (!canPlace(ships, normalized, i)) return def.name + ' 的位置不合法';
     }
     return null;
@@ -315,10 +322,11 @@
         let placed = false;
         for (let k = 0; k < 400; k++) {
           const dir = Math.random() < 0.5 ? 'h' : 'v';
-          const maxR = dir === 'v' ? SIZE - def.len : SIZE - 1;
-          const maxC = dir === 'h' ? SIZE - def.len : SIZE - 1;
+          const w = Math.max(1, def.width || 1);
+          const maxR = dir === 'v' ? SIZE - def.len : SIZE - w;
+          const maxC = dir === 'h' ? SIZE - def.len : SIZE - w;
           const cand = {
-            key: def.key, name: def.name, len: def.len, hp: def.hp,
+            key: def.key, name: def.name, len: def.len, width: w, hp: def.hp,
             classKey: def.classKey, className: def.className,
             damage: def.damage, art: def.art, skill: def.skill,
             r: Math.floor(Math.random() * (maxR + 1)),
@@ -338,10 +346,10 @@
     // 理论上到不了这里；兜底：每艘船各占一行，一定合法
     return defs.map(function (def, i) {
       return {
-        key: def.key, name: def.name, len: def.len, hp: def.hp,
+        key: def.key, name: def.name, len: def.len, width: Math.max(1, def.width || 1), hp: def.hp,
         classKey: def.classKey, className: def.className,
         damage: def.damage, art: def.art, skill: def.skill,
-        r: i, c: 0, dir: 'h',
+        r: i * 2, c: 0, dir: 'h',
       };
     });
   }
@@ -532,7 +540,7 @@
       const def = fleetDef(data[i] && data[i].key);
       if (!def) return null;
       out.push({
-        key: def.key, name: def.name, len: def.len, hp: def.hp,
+        key: def.key, name: def.name, len: def.len, width: def.width, hp: def.hp,
         classKey: def.classKey, className: def.className,
         damage: def.damage, art: def.art, skill: def.skill,
         r: Number(data[i].r), c: Number(data[i].c),

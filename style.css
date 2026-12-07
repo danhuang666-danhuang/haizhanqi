@@ -922,6 +922,7 @@ main {
 .ship-sprite[data-ship="fletcher"] .ship-art { background-image: url("assets/ships/fletcher.png"); }
 .ship-sprite[data-ship="cleveland"] .ship-art { background-image: url("assets/ships/cleveland.png"); }
 .ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png"); }
+.ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png"); }
 
 .ship-sprite.is-sunk {
   filter: grayscale(1) brightness(0.55) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
