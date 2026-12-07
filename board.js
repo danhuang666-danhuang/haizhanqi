@@ -42,11 +42,6 @@
   // 功勋号：引用一个型号，名字和技能是它自己的。
   // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
   const SHIPS = {
-    carrier: { key: 'carrier', name: '航空母舰', classKey: 'carrier' },
-    battleship: { key: 'battleship', name: '战列舰', classKey: 'battleship' },
-    cruiser: { key: 'cruiser', name: '巡洋舰', classKey: 'cruiser' },
-    submarine: { key: 'submarine', name: '潜艇', classKey: 'submarine' },
-    destroyer: { key: 'destroyer', name: '驱逐舰', classKey: 'destroyer' },
     cavalla: {
       key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'],
       branches: {

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261207184810";</script>
+<script>window.__BUILD__="20261207185742";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261207184810" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261207184810">
+<link rel="icon" href="favicon.svg?v=20261207185742" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261207185742">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -220,9 +220,9 @@
     <section>
       <h3>怎么下</h3>
       <ol>
-        <li>每局从船池随机抽 5 艘舰艇，在 20×20 海域布阵；现在船池有航母、战列舰、巡洋舰、潜艇、驱逐舰、USS Cavalla、USS Harder、白鱼级、弗莱彻级。</li>
+        <li>每局从船池随机抽 5 艘舰艇，在 20×20 海域布阵；现在船池是 USS Cavalla、USS Harder、USS Archerfish、USS Fletcher、USS Johnston。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
-        <li>每艘舰艇血量看船：USS Cavalla、USS Harder、白鱼级只有 1 HP，弗莱彻级 2 HP，其余等于舰长。普通命中按开火舰伤害扣，技能按标注伤害扣；<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
+        <li>每艘舰艇血量看船：Cavalla、Harder、Archerfish 1 HP，Fletcher、Johnston 2 HP；伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>每回合有 <b>1 次侦察 + 1 次技能</b>；点击敌方格只侦察，显示有/无舰，不造成伤害。</li>
         <li>选中技能后点目标释放。技能次数用完后不恢复；使用技能后整艘船进入冷却。</li>
         <li>所有存活船都进入冷却后，冷却会一起清除，但技能次数不恢复。也可以点「主动冷却」让一艘船跳过技能、直接冷却。</li>
@@ -242,15 +242,13 @@
     <section>
       <h3>舰艇技能</h3>
       <ul>
-        <li>航母·空袭：命中 2 伤；打空侦察 3×3。</li>
-        <li>战列舰·重炮：命中 3 伤。</li>
-        <li>巡洋舰·雷达：命中 1 伤；报告目标行/列舰影。</li>
-        <li>潜艇·伏击：满血目标 3 伤，否则 1。</li>
-        <li>驱逐舰·深弹：受伤目标 3 伤，否则 1。</li>
-        <li>USS Cavalla·猎航母：对航母 3 伤，其他 1 伤。</li>
-        <li>USS Harder·爆发：命中 3 伤。</li>
-        <li>白鱼级·重型鱼雷：命中 3 伤。</li>
-        <li>弗莱彻级·反潜：命中 2 伤；对潜艇 3 伤。</li>
+        <li>小鲨级·鱼雷齐射：6 枚鱼雷，每枚 3 伤，1 次，使用后自曝。</li>
+        <li>USS Cavalla / USS Harder：鱼雷齐射可选普通版或进阶版。</li>
+        <li>白鱼级·鱼雷齐射 + 下潜：下潜期间免伤、侦察不可见、不能行动。</li>
+        <li>USS Archerfish·精准射击：1 枚鱼雷，3 伤，误差 0–5，只能打已侦察格。</li>
+        <li>弗莱彻级·火炮齐射：5 发，3×3 随机落点，每发 0–1 伤，不限次数。</li>
+        <li>弗莱彻级·鱼雷：2 枚，每枚 3 伤，误差 0–6，5 次。</li>
+        <li>USS Johnston·死战：自曝，2 个自己的回合内不沉没；敌方单体技能优先打向本舰。</li>
         <li>选中技能后点敌方格释放；用过的船冷却，抽到的舰艇全部用过后一起刷新。</li>
       </ul>
     </section>
@@ -310,9 +308,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261207184810"></script>
-<script src="net.js?v=20261207184810"></script>
-<script src="board.js?v=20261207184810"></script>
-<script src="app.js?v=20261207184810"></script>
+<script src="lib/mqtt.min.js?v=20261207185742"></script>
+<script src="net.js?v=20261207185742"></script>
+<script src="board.js?v=20261207185742"></script>
+<script src="app.js?v=20261207185742"></script>
 </body>
 </html>
