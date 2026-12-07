@@ -551,16 +551,28 @@
       const token = document.createElement('span');
       token.className = 'shell-token';
       document.body.appendChild(token);
+      const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+      const rot = angle + 90;
       const midX = (start.x + end.x) / 2;
-      const midY = (start.y + end.y) / 2 - 80;
+      const midY = (start.y + end.y) / 2;
       const anim = token.animate([
-        { transform: 'translate(' + start.x + 'px,' + start.y + 'px) scale(0.8)', opacity: 0.4 },
-        { transform: 'translate(' + midX + 'px,' + midY + 'px) scale(1)', opacity: 1, offset: 0.5 },
-        { transform: 'translate(' + end.x + 'px,' + end.y + 'px) scale(0.9)', opacity: 0.9 },
+        {
+          transform: 'translate(' + start.x + 'px,' + start.y + 'px) rotate(' + rot + 'deg) scale(0.7)',
+          opacity: 0.55,
+        },
+        {
+          transform: 'translate(' + midX + 'px,' + midY + 'px) rotate(' + rot + 'deg) scale(1.55)',
+          opacity: 1,
+          offset: 0.5,
+        },
+        {
+          transform: 'translate(' + end.x + 'px,' + end.y + 'px) rotate(' + rot + 'deg) scale(0.85)',
+          opacity: 0.95,
+        },
       ], {
-        duration: 620,
-        delay: i * 80,
-        easing: 'cubic-bezier(.22,.72,.24,1)',
+        duration: 1200,
+        delay: i * 120,
+        easing: 'linear',
         fill: 'forwards',
       });
       anim.onfinish = function () { token.remove(); };
