@@ -690,14 +690,14 @@
     advanced.type = 'button';
     advanced.className = 'skill-dialog-btn';
     if (def.key === 'harder') {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，总计 4 枚；误差 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，总计 4 枚；散布 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
         fireHarderAdvanced(def.key);
       });
     } else {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，4 枚全打，误差 0–3；齐射后暴露自身</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，4 枚全打，散布 0–3；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
