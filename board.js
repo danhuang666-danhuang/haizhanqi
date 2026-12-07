@@ -4,9 +4,9 @@
  * 20×20 海域，5 艘舰艇：
  *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 2 · 驱逐舰 3
  *
- * 坐标约定：r = 行（0..9，显示为 1..10），c = 列（0..9，显示为 A..J）。
- * 舰艇用 { key, name, len, r, c, dir } 表示，dir 为 'h' 横放 / 'v' 竖放。
- * 这个文件在浏览器和 Node 下都能用，方便跑规则测试。
+ * 坐标约定：r = 行（0..19，显示为 1..20），c = 列（0..19，显示为 A..T）。
+ * 舰艇用 { key, name, len, hp, r, c, dir } 表示，dir 为 'h' 横放 / 'v' 竖放。
+ * 采用血条制：每次命中（即使打在同一格）扣 1 HP，HP 归零即沉没。
  * ============================================================= */
 (function (root, factory) {
   const api = factory();
@@ -17,11 +17,11 @@
 
   const SIZE = 20;
   const FLEET = [
-    { key: 'carrier', name: '航空母舰', len: 5 },
-    { key: 'battleship', name: '战列舰', len: 4 },
-    { key: 'cruiser', name: '巡洋舰', len: 3 },
-    { key: 'submarine', name: '潜艇', len: 2 },
-    { key: 'destroyer', name: '驱逐舰', len: 3 },
+    { key: 'carrier', name: '航空母舰', len: 5, hp: 5 },
+    { key: 'battleship', name: '战列舰', len: 4, hp: 4 },
+    { key: 'cruiser', name: '巡洋舰', len: 3, hp: 3 },
+    { key: 'submarine', name: '潜艇', len: 2, hp: 2 },
+    { key: 'destroyer', name: '驱逐舰', len: 3, hp: 3 },
   ];
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
 
@@ -117,7 +117,7 @@
           const maxR = dir === 'v' ? SIZE - def.len : SIZE - 1;
           const maxC = dir === 'h' ? SIZE - def.len : SIZE - 1;
           const cand = {
-            key: def.key, name: def.name, len: def.len,
+            key: def.key, name: def.name, len: def.len, hp: def.hp,
             r: Math.floor(Math.random() * (maxR + 1)),
             c: Math.floor(Math.random() * (maxC + 1)),
             dir: dir,
@@ -134,35 +134,59 @@
     }
     // 理论上到不了这里；兜底：每艘船各占一行，一定合法
     return FLEET.map(function (def, i) {
-      return { key: def.key, name: def.name, len: def.len, r: i, c: 0, dir: 'h' };
+      return { key: def.key, name: def.name, len: def.len, hp: def.hp, r: i, c: 0, dir: 'h' };
     });
+  }
+
+  /**
+   * 统计每艘船被命中的次数。
+   * 关键：按「炮弹出膛」计数，而不是按格子去重——
+   * 所以连续打同一个格子也会持续扣血。
+   */
+  function damageByShip(ships, priorShots) {
+    const dmg = {};
+    (ships || []).forEach(function (s) { dmg[s.key] = 0; });
+    (priorShots || []).forEach(function (s) {
+      if (!s || !s.hit) return;
+      const r = Number(s.r);
+      const c = Number(s.c);
+      if (!Number.isInteger(r) || !Number.isInteger(c)) return;
+      const idx = shipAt(ships, r, c);
+      if (idx >= 0) dmg[ships[idx].key] = (dmg[ships[idx].key] || 0) + 1;
+    });
+    return dmg;
+  }
+
+  function hpOf(ship) {
+    const def = ship && (fleetDef(ship.key) || ship);
+    return Math.max(1, Number(ship && ship.hp) || Number(def && def.hp) || Number(ship && ship.len) || 1);
   }
 
   /**
    * 结算一发炮弹。
    * priorShots 是「同一名射手」此前打在该棋盘上的所有炮弹（含 hit 字段）。
-   * 返回：{ hit, sunk, ship, shipName, cells, allSunk }
-   *   cells 仅在击沉时给出整艘舰艇的格子（用于把沉船完整标出来）。
+   * 返回：{ hit, sunk, ship, shipName, cells, allSunk, damage, hp, maxHp }
+   *   damage = 该船累计被命中次数；hp = 剩余血量；cells 仅在击沉时给出整艘船格子。
    */
   function resolveShot(ships, r, c, priorShots) {
     const idx = shipAt(ships, r, c);
     if (idx < 0) {
-      return { hit: false, sunk: false, ship: null, shipName: '', cells: null, allSunk: false };
+      return {
+        hit: false, sunk: false, ship: null, shipName: '', cells: null,
+        allSunk: false, damage: 0, hp: 0, maxHp: 0,
+      };
     }
     const ship = ships[idx];
-    const hitSet = new Set();
-    (priorShots || []).forEach(function (s) {
-      if (s && s.hit) hitSet.add(cellKey(s.r, s.c));
-    });
-    hitSet.add(cellKey(r, c));
-
-    const cells = cellsOfShip(ship);
-    const sunk = cells.every(function (p) { return hitSet.has(cellKey(p[0], p[1])); });
+    const maxHp = hpOf(ship);
+    const dmg = damageByShip(ships, priorShots);
+    dmg[ship.key] = (dmg[ship.key] || 0) + 1;
+    const damage = dmg[ship.key];
+    const sunk = damage >= maxHp;
 
     let allSunk = true;
     for (let i = 0; i < ships.length; i++) {
-      const cs = cellsOfShip(ships[i]);
-      if (!cs.every(function (p) { return hitSet.has(cellKey(p[0], p[1])); })) {
+      const s = ships[i];
+      if ((dmg[s.key] || 0) < hpOf(s)) {
         allSunk = false;
         break;
       }
@@ -173,21 +197,20 @@
       sunk: sunk,
       ship: ship.key,
       shipName: ship.name,
-      cells: sunk ? cells.map(function (p) { return [p[0], p[1]]; }) : null,
+      cells: sunk ? cellsOfShip(ship).map(function (p) { return [p[0], p[1]]; }) : null,
       allSunk: allSunk,
+      damage: damage,
+      hp: Math.max(0, maxHp - damage),
+      maxHp: maxHp,
     };
   }
 
   /** 已经被打沉的舰艇型号集合 */
   function sunkKeys(ships, priorShots) {
-    const hitSet = new Set();
-    (priorShots || []).forEach(function (s) {
-      if (s && s.hit) hitSet.add(cellKey(s.r, s.c));
-    });
+    const dmg = damageByShip(ships, priorShots);
     const out = new Set();
     (ships || []).forEach(function (ship) {
-      const cells = cellsOfShip(ship);
-      if (cells.every(function (p) { return hitSet.has(cellKey(p[0], p[1])); })) out.add(ship.key);
+      if ((dmg[ship.key] || 0) >= hpOf(ship)) out.add(ship.key);
     });
     return out;
   }
@@ -207,7 +230,7 @@
       const def = fleetDef(data[i] && data[i].key);
       if (!def) return null;
       out.push({
-        key: def.key, name: def.name, len: def.len,
+        key: def.key, name: def.name, len: def.len, hp: def.hp,
         r: Number(data[i].r), c: Number(data[i].c),
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
@@ -241,6 +264,8 @@
     validateFleet: validateFleet,
     randomFleet: randomFleet,
     resolveShot: resolveShot,
+    damageByShip: damageByShip,
+    hpOf: hpOf,
     sunkKeys: sunkKeys,
     serialize: serialize,
     deserialize: deserialize,

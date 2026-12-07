@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261207124640";</script>
+<script>window.__BUILD__="20261207125556";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261207124640" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261207124640">
+<link rel="icon" href="favicon.svg?v=20261207125556" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261207125556">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -110,6 +110,7 @@
           <h2>我方海域</h2>
           <span id="ownFleetStatus" class="board-hint"></span>
         </div>
+        <div id="ownFleetBars" class="fleet-bars" aria-label="我方舰队血量"></div>
         <div class="board-shell">
           <div id="ownGrid" class="grid" aria-label="我方棋盘"></div>
         </div>
@@ -120,6 +121,7 @@
           <h2>敌方海域</h2>
           <span id="enemyFleetStatus" class="board-hint"></span>
         </div>
+        <div id="enemyFleetBars" class="fleet-bars" aria-label="敌方舰队血量"></div>
         <div class="board-shell">
           <div id="enemyGrid" class="grid grid-enemy" aria-label="敌方棋盘"></div>
         </div>
@@ -208,6 +210,7 @@
       <h3>怎么下</h3>
       <ol>
         <li>各自在 20×20 海域布阵：航母 5、战列舰 4、巡洋舰 3、潜艇 2、驱逐舰 3。</li>
+        <li>每艘舰艇有血量（等于舰长）。每次命中扣 1 点，<b>重复打同一格也会扣血</b>；扣完即沉没。</li>
         <li>双方准备后，房主先手；之后每打一发换手，命中或打空都一样换手。</li>
         <li>点对方海域开火。命中、打空、击沉都会标在棋盘上。</li>
         <li>先击沉对方全部 5 艘舰艇的一方获胜。</li>
@@ -254,9 +257,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261207124640"></script>
-<script src="net.js?v=20261207124640"></script>
-<script src="board.js?v=20261207124640"></script>
-<script src="app.js?v=20261207124640"></script>
+<script src="lib/mqtt.min.js?v=20261207125556"></script>
+<script src="net.js?v=20261207125556"></script>
+<script src="board.js?v=20261207125556"></script>
+<script src="app.js?v=20261207125556"></script>
 </body>
 </html>

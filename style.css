@@ -474,6 +474,64 @@ main {
 
 .board-hint { color: var(--faint); font-size: 11px; }
 
+/* ---------------- 舰队血条 ---------------- */
+
+.fleet-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.fleet-bar {
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  background: rgba(4, 15, 24, 0.5);
+}
+
+.fleet-bar-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.fleet-bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fleet-bar-hp {
+  color: var(--faint);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 9px;
+}
+
+.fleet-bar-track {
+  height: 5px;
+  margin-top: 3px;
+  border: 1px solid rgba(120, 170, 190, 0.25);
+  background: #06131d;
+}
+
+.fleet-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transition: width 0.12s steps(2);
+}
+
+.fleet-bar-fill.is-mid { background: var(--gold); }
+.fleet-bar-fill.is-low { background: var(--red); }
+
+.fleet-bar.is-sunk { opacity: 0.4; }
+.fleet-bar.is-sunk .fleet-bar-name { text-decoration: line-through; }
+
 /* ---------------- 棋盘（像素风） ---------------- */
 
 .board-shell {
@@ -575,7 +633,8 @@ main {
 }
 
 /* 命中 / 打空：方块像素标记，盖在船图之上 */
-.cell.hit, .cell.miss, .cell.sunk { background: rgba(4, 15, 24, 0.35); }
+.cell.hit, .cell.miss, .cell.sunk, .cell.sunk-ship { background: rgba(4, 15, 24, 0.35); }
+.cell.sunk-ship { background: rgba(120, 25, 25, 0.18); }
 
 .cell.hit::after,
 .cell.miss::after,
@@ -718,11 +777,11 @@ main {
 .fleet-item.is-selected { border-color: rgba(230, 194, 122, 0.65); background: var(--gold-dim); color: var(--text); }
 .fleet-item.is-placed { color: var(--text); }
 .fleet-item.is-placed .fleet-name::after {
-  content: "已就位";
-  margin-left: 8px;
+  content: "✓";
+  margin-left: 5px;
   color: var(--green);
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  letter-spacing: 0;
 }
 .fleet-item.is-sunk .fleet-name { color: var(--red); text-decoration: line-through; }
 .fleet-item.is-sunk .fleet-name::after {

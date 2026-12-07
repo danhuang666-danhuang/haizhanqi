@@ -262,12 +262,15 @@
     const place = B.coord(shot.r, shot.c);
     const def = B.fleetDef(shot.ship);
     const name = shot.shipName || (def ? def.name : '舰艇');
+    const hpText = (typeof shot.hp === 'number' && typeof shot.maxHp === 'number' && shot.maxHp > 0)
+      ? ' · HP ' + shot.hp + '/' + shot.maxHp
+      : '';
     if (!shot.hit) {
       addLog((mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
     } else if (shot.sunk) {
       addLog((mine ? '你 击沉了 对方的 ' : '对方 击沉了 你的 ') + name + '（' + place + '）', 'is-sunk');
     } else {
-      addLog((mine ? '你 命中 对方的 ' : '对方 命中 你的 ') + name + '（' + place + '）', 'is-hit');
+      addLog((mine ? '你 命中 对方的 ' : '对方 命中 你的 ') + name + '（' + place + '）' + hpText, 'is-hit');
     }
   }
 
@@ -359,9 +362,59 @@
     });
   }
 
+  /** 敌方命中按 result.ship 计数；同一格重复命中也会累加 */
+  function damageByShipKey(shots) {
+    const dmg = {};
+    B.FLEET.forEach(function (def) { dmg[def.key] = 0; });
+    (shots || []).forEach(function (s) {
+      if (!s || !s.hit || !s.ship) return;
+      if (dmg[s.ship] === undefined) return;
+      dmg[s.ship]++;
+    });
+    return dmg;
+  }
+
+  function renderFleetBars(el, damage) {
+    if (!el) return;
+    const dmg = damage || {};
+    el.innerHTML = '';
+    B.FLEET.forEach(function (def) {
+      const maxHp = def.hp || def.len;
+      const taken = Math.min(maxHp, Math.max(0, Number(dmg[def.key]) || 0));
+      const remain = maxHp - taken;
+      const ratio = maxHp ? remain / maxHp : 0;
+
+      const bar = document.createElement('div');
+      bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '');
+      bar.title = def.name + ' HP ' + remain + '/' + maxHp;
+
+      const top = document.createElement('div');
+      top.className = 'fleet-bar-top';
+      const name = document.createElement('span');
+      name.className = 'fleet-bar-name';
+      name.textContent = def.name;
+      const hp = document.createElement('span');
+      hp.className = 'fleet-bar-hp';
+      hp.textContent = remain + '/' + maxHp;
+      top.appendChild(name);
+      top.appendChild(hp);
+
+      const track = document.createElement('div');
+      track.className = 'fleet-bar-track';
+      const fill = document.createElement('i');
+      fill.className = 'fleet-bar-fill' +
+        (ratio <= 0.25 ? ' is-low' : ratio <= 0.5 ? ' is-mid' : '');
+      fill.style.width = Math.round(ratio * 100) + '%';
+      track.appendChild(fill);
+
+      bar.appendChild(top);
+      bar.appendChild(track);
+      el.appendChild(bar);
+    });
+  }
+
   /** 从已击沉的结果里恢复敌方沉船的贴图位置 */
-  function sunkEnemyShips() {
-    const out = [];
+  function sunkEnemyShips() {    const out = [];
     const seen = {};
     (S.game.shots || []).forEach(function (shot) {
       if (shot.by !== mySide() || !shot.sunk || !shot.ship || seen[shot.ship]) return;
@@ -541,6 +594,7 @@
       const len = document.createElement('span');
       len.className = 'fleet-len';
       len.textContent = def.len + ' 格';
+      len.title = 'HP ' + def.hp;
 
       btn.appendChild(icon);
       btn.appendChild(name);
@@ -606,7 +660,7 @@
     const def = B.fleetDef(S.selKey);
     if (!def) return;
     const rest = ships.filter(function (s) { return s.key !== S.selKey; });
-    const cand = { key: def.key, name: def.name, len: def.len, r: r, c: c, dir: S.dir };
+    const cand = { key: def.key, name: def.name, len: def.len, hp: def.hp, r: r, c: c, dir: S.dir };
     if (!B.canPlace(rest, cand)) {
       toast('这里放不下，按 R 旋转或换一格', true);
       return;
@@ -776,6 +830,8 @@
         if (!shot.hit) cls += ' miss';
         else if (shot.sunk || ownSunkCells[key]) cls += ' sunk';
         else cls += ' hit';
+      } else if (ownSunkCells[key]) {
+        cls += ' sunk-ship';
       }
       if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
       cell.className = cls;
@@ -801,7 +857,12 @@
       if (shot) {
         if (!shot.hit) cls += ' miss';
         else if (shot.sunk || enemySunkCells[key]) cls += ' sunk';
-        else cls += ' hit';
+        else {
+          cls += ' hit';
+          if (g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline()) cls += ' playable';
+        }
+      } else if (enemySunkCells[key]) {
+        cls += ' sunk-ship';
       } else if (S.pending && S.pending.r === r && S.pending.c === c) {
         cls += ' pending';
       } else if (g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline()) {
@@ -814,6 +875,9 @@
     const sunkEnemy = sunkEnemyShips();
     renderShipSprites(enemyGrid, sunkEnemy, new Set(sunkEnemy.map(function (s) { return s.key; })));
     enemyGrid.classList.toggle('firing', !!S.pending);
+
+    renderFleetBars($('#ownFleetBars'), B.damageByShip(S.board || [], foeShots));
+    renderFleetBars($('#enemyFleetBars'), damageByShipKey(myShots));
 
     // 舰队状态
     if (S.board) {
@@ -878,14 +942,13 @@
 
   function soloFire(r, c) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
-    if (S.aiBoard && B.shipAt(S.aiBoard, r, c) >= 0 &&
-      S.game.shots.some(function (s) { return s.by === 'host' && s.r === r && s.c === c; })) return;
 
     const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const res = B.resolveShot(S.aiBoard, r, c, prior);
     const shot = {
       by: 'host', r: r, c: c, hit: res.hit, sunk: res.sunk,
       ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
+      damage: res.damage, hp: res.hp, maxHp: res.maxHp,
     };
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
@@ -937,6 +1000,7 @@
     const shot = {
       by: 'guest', r: r, c: c, hit: res.hit, sunk: res.sunk,
       ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
+      damage: res.damage, hp: res.hp, maxHp: res.maxHp,
     };
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
@@ -984,6 +1048,9 @@
       shipName: typeof s.shipName === 'string' ? s.shipName : '',
       cells: cells.length ? cells : null,
       allSunk: !!s.allSunk,
+      damage: Number.isFinite(Number(s.damage)) ? Number(s.damage) : 0,
+      hp: Number.isFinite(Number(s.hp)) ? Number(s.hp) : 0,
+      maxHp: Number.isFinite(Number(s.maxHp)) ? Number(s.maxHp) : 0,
     };
   }
 
@@ -1018,7 +1085,7 @@
           by: s.by, r: s.r, c: s.c, hit: s.hit, sunk: s.sunk,
           ship: s.ship, shipName: s.shipName,
           cells: s.cells ? s.cells.map(function (p) { return [p[0], p[1]]; }) : null,
-          allSunk: s.allSunk,
+          allSunk: s.allSunk, damage: s.damage, hp: s.hp, maxHp: s.maxHp,
         };
       }),
       winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
@@ -1585,7 +1652,6 @@
       toast('上一发还在等对手回执');
       return;
     }
-    if (S.game.shots.some(function (s) { return s.by === mySide() && s.r === r && s.c === c; })) return;
 
     const id = targetId();
     if (!id) {
@@ -1675,7 +1741,6 @@
 
     const r = Number(msg.r);
     const c = Number(msg.c);
-    if (S.game.shots.some(function (s) { return s.by === msg.by && s.r === r && s.c === c; })) return;
 
     const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
     const res = B.resolveShot(S.board, r, c, prior);
@@ -1683,6 +1748,7 @@
       seq: msg.seq, by: msg.by, r: r, c: c,
       hit: res.hit, sunk: res.sunk, ship: res.ship, shipName: res.shipName,
       cells: res.cells, allSunk: res.allSunk,
+      damage: res.damage, hp: res.hp, maxHp: res.maxHp,
     };
     S.results[msg.seq] = result;
     // 注意：用 msg.from（射手的设备 id）回信；msg.by 只是 'host'/'guest' 阵营标签
@@ -1699,7 +1765,6 @@
       if (res.seq < S.game.seq && S.net) S.net.publishState(S.game);
       return;
     }
-    if (S.game.shots.some(function (s) { return s.by === res.by && s.r === res.r && s.c === res.c; })) return;
 
     const shot = cleanShot(res);
     if (!shot) return;
@@ -1980,9 +2045,9 @@
         toast('还没轮到你');
         return;
       }
+      if (!cell.classList.contains('playable')) return;
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
-      if (S.game.shots.some(function (s) { return s.by === mySide() && s.r === r && s.c === c; })) return;
       if (S.mode === 'solo') soloFire(r, c);
       else fireOnline(r, c);
     });
