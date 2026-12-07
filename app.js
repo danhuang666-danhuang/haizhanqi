@@ -507,6 +507,11 @@
         (isCooling ? ' · 冷却中' : '') +
         (selectable && remain > 0 ? ' · 点击查看技能' : '');
 
+      const klass = document.createElement('div');
+      klass.className = 'fleet-bar-class';
+      klass.textContent = def.className;
+      bar.appendChild(klass);
+
       const top = document.createElement('div');
       top.className = 'fleet-bar-top';
       const name = document.createElement('span');

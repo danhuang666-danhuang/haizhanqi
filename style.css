@@ -501,6 +501,16 @@ main {
   white-space: nowrap;
 }
 
+.fleet-bar-class {
+  margin-bottom: 1px;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 8px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .fleet-bar-name {
   overflow: hidden;
   text-overflow: ellipsis;
