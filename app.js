@@ -641,13 +641,13 @@
     list.innerHTML = '';
     const info = document.createElement('div');
     info.className = 'skill-dialog-ship';
-    info.textContent = '选择普通版或进阶版；两者共用 1 次使用次数。';
+    info.textContent = '选择普通版或进阶版；两者共用 1 次使用次数，齐射后暴露自身位置。';
     list.appendChild(info);
 
     const normal = document.createElement('button');
     normal.type = 'button';
     normal.className = 'skill-dialog-btn';
-    normal.innerHTML = '<span><b>普通齐射</b><small>6 枚随机位置、随机角度，从随机一条边进入</small></span><small>普通</small>';
+    normal.innerHTML = '<span><b>普通齐射</b><small>6 枚随机位置、随机角度从随机一条边进入；齐射后暴露自身</small></span><small>普通</small>';
     normal.addEventListener('click', function () {
       S.skillBranch = 'normal';
       closeDialog('skillDialog');
@@ -659,14 +659,14 @@
     advanced.type = 'button';
     advanced.className = 'skill-dialog-btn';
     if (def.key === 'harder') {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，误差 0–4；剩余随机</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，误差 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
         fireHarderAdvanced(def.key);
       });
     } else {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，6 枚全打，误差 0–3</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，6 枚全打，误差 0–3；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
