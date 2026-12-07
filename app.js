@@ -1039,6 +1039,8 @@
 
     const stats = document.createElement('div');
     stats.className = 'codex-stats';
+    const hpKnown = cls.hp != null && cls.hp !== '' && Number.isFinite(Number(cls.hp));
+    const damageKnown = cls.damage != null && cls.damage !== '' && Number.isFinite(Number(cls.damage));
     function addStat(text) {
       const s = document.createElement('span');
       s.className = 'codex-stat';
@@ -1046,16 +1048,17 @@
       stats.appendChild(s);
     }
     addStat(cls.len + ' 格');
-    addStat(cls.hp != null && cls.hp !== '' && Number.isFinite(Number(cls.hp)) ? 'HP ' + cls.hp : 'HP 待定');
-    addStat(cls.damage != null && cls.damage !== '' && Number.isFinite(Number(cls.damage))
-      ? '普通伤害 ' + cls.damage : '普通伤害 待定');
+    addStat(hpKnown ? 'HP ' + cls.hp : 'HP 待定');
+    addStat(damageKnown ? '普通伤害 ' + cls.damage : '普通伤害 待定');
     title.appendChild(stats);
 
     const desc = document.createElement('p');
     desc.className = 'codex-class-desc';
     desc.textContent = implemented
       ? '型号属性；下面每艘功勋号可以单独覆盖 HP、普通伤害和技能。'
-      : '未实装：具体功勋号、HP、普通伤害和技能都待定。';
+      : (hpKnown
+        ? 'HP 已定；具体功勋号、普通伤害和技能待定。'
+        : '未实装：具体功勋号、HP、普通伤害和技能都待定。');
     title.appendChild(desc);
 
     head.appendChild(art);

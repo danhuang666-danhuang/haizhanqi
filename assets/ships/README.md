@@ -15,8 +15,8 @@
 | 小鲨级（Cavalla / Harder） | `shark.png` | 60×30 | 1 |
 | 白鱼级 | `whitefish.png` | 60×30 | 1 |
 | 弗莱彻级 | `fletcher.png` | 90×30 | 2 |
-| 克利夫兰级（未实装） | `cleveland.png` | 120×30 | 待定 |
-| 巴尔的摩级（未实装） | `baltimore.png` | 120×30 | 待定 |
+| 克利夫兰级（未实装） | `cleveland.png` | 120×30 | 3 |
+| 巴尔的摩级（未实装） | `baltimore.png` | 120×30 | 4 |
 
 前 5 个是占位 SVG，可以直接覆盖同名文件替换。后 3 个是上色后的 PNG：
 `shark.png` 目前由小鲨级的 USS Cavalla / USS Harder 共用，`whitefish.png` 是白鱼级，

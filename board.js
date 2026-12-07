@@ -27,8 +27,8 @@
     gato: { key: 'gato', name: '小鲨级', len: 2, hp: 1, damage: 1, art: 'shark' },
     balao: { key: 'balao', name: '白鱼级', len: 2, hp: 1, damage: 1, art: 'whitefish' },
     fletcher: { key: 'fletcher', name: '弗莱彻级', len: 3, hp: 2, damage: 2, art: 'fletcher' },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', len: 4, hp: null, damage: null, art: 'cleveland', prototype: true },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', len: 4, hp: null, damage: null, art: 'baltimore', prototype: true },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。

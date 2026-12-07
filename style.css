@@ -1203,7 +1203,7 @@ main {
   gap: 8px;
   width: 100%;
   margin-bottom: 6px;
-  padding: 9px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 0;
   background: rgba(4, 15, 24, 0.55);
@@ -1219,11 +1219,11 @@ main {
   color: var(--text);
 }
 
-.codex-class-name { font-size: 12px; color: var(--text); }
+.codex-class-name { font-size: 15px; color: var(--text); }
 .codex-class-meta {
   color: var(--faint);
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -1257,14 +1257,14 @@ main {
 }
 
 .codex-class-title { min-width: 0; }
-.codex-class-title h3 { font-size: 18px; color: var(--text); letter-spacing: 0.06em; }
+.codex-class-title h3 { font-size: 22px; color: var(--text); letter-spacing: 0.06em; }
 .codex-badge {
   display: inline-block;
   margin-left: 8px;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border: 1px solid var(--line-strong);
   color: var(--gold);
-  font-size: 9px;
+  font-size: 12px;
   vertical-align: middle;
 }
 .codex-badge.is-muted { color: var(--faint); }
@@ -1272,27 +1272,27 @@ main {
 .codex-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 12px;
 }
 .codex-stat {
-  padding: 2px 6px;
+  padding: 5px 10px;
   border: 1px solid var(--line);
-  color: var(--muted);
+  color: var(--text);
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 9px;
+  font-size: 18px;
 }
 
 .codex-class-desc {
-  margin-top: 8px;
+  margin-top: 10px;
   color: var(--faint);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .codex-ship-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 10px;
   margin-top: 12px;
 }
@@ -1318,23 +1318,24 @@ main {
 .codex-ship-name {
   margin-top: 8px;
   color: var(--text);
-  font-size: 13px;
+  font-size: 20px;
   font-weight: 600;
 }
-.codex-ship-class { margin-top: 2px; color: var(--faint); font-size: 10px; }
+.codex-ship-class { margin-top: 3px; color: var(--faint); font-size: 14px; }
 .codex-ship-stats {
-  margin-top: 6px;
-  color: var(--muted);
+  margin-top: 9px;
+  color: var(--text);
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 9px;
+  font-size: 18px;
+  line-height: 1.55;
 }
 .codex-ship-skill {
-  margin-top: 7px;
-  padding-top: 7px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.6;
 }
 .codex-ship-skill b { color: var(--gold); font-weight: 600; }
 
@@ -1343,7 +1344,7 @@ main {
   padding: 18px;
   border: 1px dashed var(--line-strong);
   color: var(--faint);
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.7;
 }
 
