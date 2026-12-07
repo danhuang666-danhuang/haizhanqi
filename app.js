@@ -1809,7 +1809,7 @@
   }
 
   function torpedoExplodes(range) {
-    if (range > 15) return true;
+    if (range > 20) return true;
     for (let d = 7; d <= range; d++) {
       const chance = 0.10 + (d - 7) * 0.05;
       if (Math.random() < chance) return true;
