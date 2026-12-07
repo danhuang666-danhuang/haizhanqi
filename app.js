@@ -35,6 +35,8 @@
     return {
       phase: 'lobby', epoch: epoch || 1, turn: 'host', seq: 0, shots: [], winner: null,
       hostReady: false, guestReady: false, hostId: '', guestId: '', ts: 0,
+      actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
+      cooldowns: { host: [], guest: [] },
     };
   }
 
@@ -69,6 +71,7 @@
     activeShip: null,
     codexClass: 'gato',
     pending: null,
+    actionPending: false,
     lastShot: null,
     log: [],
     loggedSeq: 0,
@@ -293,6 +296,12 @@
     const dmgText = dealt > 1 ? ' · -' + dealt + ' HP' : '';
     const who = shot.attackerName ? shot.attackerName + ' · ' : '';
 
+    if (shot.action === 'recon') {
+      addLog(who + (mine ? '你' : '对方') + ' 侦察 ' + place + '：' +
+        (shot.contact ? '发现敌舰' : '无舰'), mine ? 'is-you' : 'is-system');
+      return;
+    }
+
     if (!shot.hit) {
       addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
     } else if (shot.sunk) {
@@ -413,7 +422,7 @@
     return dmg;
   }
 
-  function renderFleetBars(el, fleet, damage, activeKey, selectable) {
+  function renderFleetBars(el, fleet, damage, activeKey, selectable, coolSet) {
     if (!el) return;
     const dmg = damage || {};
     el.innerHTML = '';
@@ -425,12 +434,15 @@
 
       const bar = document.createElement('div');
       const isActive = activeKey === def.key;
+      const isCooling = !!(coolSet && coolSet.has(def.key));
       bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '') +
         (isActive ? ' is-active' : '') +
-        (selectable && remain > 0 ? ' is-selectable' : '');
+        (isCooling ? ' is-cooling' : '') +
+        (selectable && remain > 0 && !isCooling ? ' is-selectable' : '');
       bar.dataset.ship = def.key;
       bar.title = def.name + '（' + def.className + '） HP ' + remain + '/' + maxHp +
-        (selectable && remain > 0 ? ' · 点击选为开火舰' : '');
+        (isCooling ? ' · 冷却中' : '') +
+        (selectable && remain > 0 && !isCooling ? ' · 点击选为开火舰' : '');
 
       const top = document.createElement('div');
       top.className = 'fleet-bar-top';
@@ -463,15 +475,21 @@
     if (!el) return;
 
     const aliveDefs = myAliveShips();
-    const used = (S.game && S.game.shots)
-      ? B.usedSkills(S.game.shots, mySide(), S.fleet, aliveDefs)
-      : new Set();
+    const cool = cooldownSet(mySide());
     const alive = new Set(aliveDefs.map(function (d) { return d.key; }));
     const active = ensureActiveShip();
+    const skillDone = actionUsed(mySide(), 'skill');
+    const reconDone = actionUsed(mySide(), 'recon');
     const canUse = S.mode && S.game.phase === 'battle' &&
-      S.game.turn === mySide() && !S.pending && !opponentOffline();
+      S.game.turn === mySide() && !S.pending && !S.actionPending && !opponentOffline();
 
-    if (S.armedSkill && (!alive.has(S.armedSkill) || used.has(S.armedSkill))) S.armedSkill = null;
+    if (S.armedSkill) {
+      const armedDef = B.fleetDef(S.armedSkill);
+      if (!armedDef || !alive.has(armedDef.key) || cool.has(armedDef.key) || skillDone ||
+        skillLeft(mySide(), armedDef, armedDef.skill) <= 0) {
+        S.armedSkill = null;
+      }
+    }
     if (S.armedSkill && S.armedSkill !== S.activeShip) S.activeShip = S.armedSkill;
 
     el.innerHTML = '';
@@ -479,8 +497,9 @@
       const skillKey = def.skill || def.key;
       const sk = B.SKILLS[skillKey];
       if (!sk) return;
-      const cooling = used.has(def.key);
+      const cooling = cool.has(def.key);
       const sunk = !alive.has(def.key);
+      const left = skillLeft(mySide(), def, skillKey);
       const armed = S.armedSkill === def.key;
       const isActive = active && active.key === def.key;
       const btn = document.createElement('button');
@@ -492,9 +511,10 @@
         (isActive ? ' is-active' : '');
       btn.dataset.skill = skillKey;
       btn.dataset.ship = def.key;
-      btn.disabled = !canUse || cooling || sunk;
+      btn.disabled = !canUse || cooling || sunk || left <= 0 || skillDone;
       btn.title = def.name + '（' + def.className + '）· ' + sk.name + '：' + sk.desc +
-        ' · 普通伤害 ' + def.damage + (cooling ? '（冷却中）' : '') + (sunk ? '（已沉没）' : '');
+        ' · 剩余 ' + (left === Infinity ? '∞' : left) +
+        (cooling ? '（冷却中）' : '') + (sunk ? '（已沉没）' : '');
 
       const ship = document.createElement('span');
       ship.className = 'skill-ship';
@@ -508,8 +528,9 @@
       desc.textContent = sk.desc;
       const state = document.createElement('span');
       state.className = 'skill-state';
-      state.textContent = sunk ? '已沉没' : cooling ? '冷却中' : armed ? '已选择' :
-        isActive ? '开火舰' : canUse ? '就绪' : '待命';
+      state.textContent = sunk ? '已沉没' : cooling ? '冷却中' : left <= 0 ? '次数用尽' :
+        armed ? '已选择' : isActive ? '开火舰 · 剩' + (left === Infinity ? '∞' : left) :
+          canUse ? '就绪 · 剩' + (left === Infinity ? '∞' : left) : '待命';
 
       btn.appendChild(ship);
       btn.appendChild(name);
@@ -517,6 +538,21 @@
       btn.appendChild(state);
       el.appendChild(btn);
     });
+
+    const status = $('#actionStatus');
+    if (status) {
+      status.textContent = '侦察 ' + (reconDone ? '✓' : '○') +
+        ' · 技能 ' + (skillDone ? '✓' : '○') +
+        ' · 冷却 ' + cool.size + '/' + alive.size;
+    }
+    const coolBtn = $('#btnCooldown');
+    if (coolBtn) {
+      coolBtn.disabled = !canUse || skillDone || !active || cool.has(active.key);
+    }
+    const endBtn = $('#btnEndTurn');
+    if (endBtn) {
+      endBtn.disabled = !canUse;
+    }
 
     if (hint) {
       if (S.game.phase === 'over') {
@@ -526,15 +562,18 @@
         const sk = B.SKILLS[def.skill || def.key];
         hint.textContent = '已选择 ' + (def ? def.name : '') + '·' + sk.name +
           '：点击敌方海域释放；' + sk.desc;
-      } else if (S.pending) {
-        hint.textContent = '等待这一发的回执…';
+      } else if (S.pending || S.actionPending) {
+        hint.textContent = '等待对手回执…';
       } else if (S.game.turn !== mySide()) {
-        hint.textContent = '等待你的回合。' + S.fleet.length + ' 艘舰艇全部用过技能后一起刷新。';
+        hint.textContent = '等待你的回合。每回合 1 次侦察 + 1 次技能。';
       } else if (opponentOffline()) {
         hint.textContent = '对手离线，等待重连。';
+      } else if (reconDone && !skillDone) {
+        hint.textContent = '侦察已用；选择技能，或点「主动冷却 / 结束回合」。';
+      } else if (!reconDone && skillDone) {
+        hint.textContent = '技能已用；还可以侦察 1 格，或结束回合。';
       } else if (active) {
-        hint.textContent = '开火舰：' + active.name + '（' + active.className + '）· 普通伤害 ' +
-          active.damage + '；点血条换船，选技能强化下一发。';
+        hint.textContent = '点敌方格侦察；选技能后点目标释放。开火舰：' + active.name;
       } else {
         hint.textContent = '舰队已全部沉没。';
       }
@@ -650,6 +689,66 @@
       S.activeShip = alive[0].key;
     }
     return B.fleetDef(S.activeShip);
+  }
+
+  function skillUsedCount(side, shipKey, skillKey) {
+    return (S.game.shots || []).filter(function (s) {
+      return s.by === side && s.action !== 'recon' && s.attacker === shipKey && s.skill === skillKey;
+    }).length;
+  }
+
+  function skillLeft(side, def, skillKey) {
+    return Math.max(0, B.skillUses(skillKey) - skillUsedCount(side, def.key, skillKey));
+  }
+
+  function cooldownSet(side) {
+    return new Set((S.game.cooldowns && S.game.cooldowns[side]) || []);
+  }
+
+  function aliveKeysForSide(side) {
+    if (side === mySide()) return myAliveShips().map(function (d) { return d.key; });
+    const sunk = new Set();
+    (S.game.shots || []).forEach(function (s) {
+      if (s.by === mySide() && s.sunk && s.ship) sunk.add(s.ship);
+    });
+    return (S.enemyFleet || []).filter(function (d) { return !sunk.has(d.key); })
+      .map(function (d) { return d.key; });
+  }
+
+  function refreshCooldowns(side) {
+    const alive = aliveKeysForSide(side);
+    const cool = cooldownSet(side);
+    if (!alive.length || !alive.every(function (k) { return cool.has(k); })) return false;
+    S.game.cooldowns[side] = [];
+    addLog(side === mySide() ? '全队冷却完成 · 技能冷却已刷新' : '对方全队冷却完成', 'is-system');
+    return true;
+  }
+
+  function addCooldown(side, shipKey) {
+    if (!S.game.cooldowns) S.game.cooldowns = { host: [], guest: [] };
+    if (!S.game.cooldowns[side]) S.game.cooldowns[side] = [];
+    if (S.game.cooldowns[side].indexOf(shipKey) < 0) S.game.cooldowns[side].push(shipKey);
+    refreshCooldowns(side);
+  }
+
+  function actionUsed(side, type) {
+    return !!(S.game.actions && S.game.actions[side] && S.game.actions[side][type]);
+  }
+
+  function markAction(side, type) {
+    if (!S.game.actions) {
+      S.game.actions = { host: { recon: false, skill: false }, guest: { recon: false, skill: false } };
+    }
+    if (!S.game.actions[side]) S.game.actions[side] = { recon: false, skill: false };
+    S.game.actions[side][type] = true;
+  }
+
+  function actionsDone(side) {
+    return actionUsed(side, 'recon') && actionUsed(side, 'skill');
+  }
+
+  function resetActions() {
+    S.game.actions = { host: { recon: false, skill: false }, guest: { recon: false, skill: false } };
   }
 
   function saveBoard() {
@@ -1164,13 +1263,13 @@
       btext = '对手已离线 · 等待重连';
       bcls += ' is-alert';
     } else if (g.phase === 'battle' && g.turn === me) {
-      btext = '你的回合 · 点击敌方海域开火';
+      btext = '你的回合 · 侦察或释放技能';
       bcls += ' is-you';
     } else if (S.mode === 'solo') {
-      btext = '敌方瞄准中…';
+      btext = '敌方行动中…';
       bcls += ' is-waiting';
     } else if (g.phase === 'battle') {
-      btext = '对方回合 · 等待对方开火';
+      btext = '对方回合 · 等待对方侦察/技能';
       bcls += ' is-waiting';
     } else {
       btext = '等待开局';
@@ -1228,23 +1327,29 @@
       const key = r + ',' + c;
       const shot = myMap[key];
       let cls = 'cell';
+      let mark = '';
       if (shot) {
-        if (!shot.hit) cls += ' miss';
-        else if (shot.sunk || enemySunkCells[key]) cls += ' sunk';
-        else {
+        if (shot.action === 'recon') {
+          if (shot.contact) { cls += ' contact'; mark = '?'; }
+          else { cls += ' scouted'; mark = '·'; }
+        } else if (!shot.hit) {
+          cls += ' miss';
+        } else if (shot.sunk || enemySunkCells[key]) {
+          cls += ' sunk';
+        } else {
           cls += ' hit';
-          if (g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline()) cls += ' playable';
+          if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) cls += ' playable';
         }
       } else if (enemySunkCells[key]) {
         cls += ' sunk-ship';
       } else if (S.pending && S.pending.r === r && S.pending.c === c) {
         cls += ' pending';
-      } else if (g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline()) {
+      } else if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) {
         cls += ' playable';
       }
       if (S.lastShot && S.lastShot.by === me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
       cell.className = cls;
-      cell.textContent = '';
+      cell.textContent = mark;
     });
     const sunkEnemy = sunkEnemyShips();
     renderShipSprites(enemyGrid, sunkEnemy, new Set(sunkEnemy.map(function (s) { return s.key; })));
@@ -1253,7 +1358,8 @@
     const activeShip = ensureActiveShip();
     const canPickShip = g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline();
     renderFleetBars($('#ownFleetBars'), S.fleet,
-      B.damageByShip(S.board || [], foeShots), activeShip ? activeShip.key : null, canPickShip);
+      B.damageByShip(S.board || [], foeShots), activeShip ? activeShip.key : null, canPickShip,
+      cooldownSet(me));
     renderFleetBars($('#enemyFleetBars'), S.enemyFleet, damageByShipKey(myShots, S.enemyFleet));
     renderSkillBar();
 
@@ -1290,6 +1396,7 @@
     S.results = {};
     S.overShown = false;
     S.pending = null;
+    S.actionPending = false;
     S.armedSkill = null;
     S.activeShip = null;
     S.lastShot = null;
@@ -1313,6 +1420,8 @@
     S.game = {
       phase: 'battle', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [],
       winner: null, hostReady: true, guestReady: true, hostId: 'you', guestId: 'ai', ts: Date.now(),
+      actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
+      cooldowns: { host: [], guest: [] },
     };
     S.log = [];
     S.loggedSeq = 0;
@@ -1326,32 +1435,56 @@
     renderAll();
   }
 
-  function soloFire(r, c) {
+  function soloFire(r, c, action) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
+    if (actionUsed('host', action)) return;
 
     const active = ensureActiveShip();
     if (!active) return;
-    const skill = S.armedSkill === active.key ? (active.skill || active.key) : '';
-    const base = active.damage || 1;
-    const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-    const res = B.resolveShot(S.aiBoard, r, c, prior, skill, base);
-    const shot = {
-      by: 'host', r: r, c: c, hit: res.hit, sunk: res.sunk,
-      ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
-      damage: res.damage, hp: res.hp, maxHp: res.maxHp,
-      skill: res.skill, dmg: res.dmg, scan: res.scan, radar: res.radar,
-      attacker: active.key, attackerName: active.name, base: base,
-    };
+    let shot = null;
+    let res = null;
+
+    if (action === 'recon') {
+      res = B.resolveRecon(S.aiBoard, r, c);
+      shot = {
+        by: 'host', r: r, c: c, hit: false, contact: !!res.contact,
+        sunk: false, ship: res.ship || '', shipName: res.shipName || '', cells: null,
+        allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: '',
+        scan: null, radar: null, action: 'recon',
+        attacker: active.key, attackerName: active.name, base: 0,
+      };
+      markAction('host', 'recon');
+    } else {
+      const skill = S.armedSkill === active.key ? (active.skill || active.key) : '';
+      if (!skill || cooldownSet('host').has(active.key) || skillLeft('host', active, skill) <= 0) return;
+      const base = active.damage || 1;
+      const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
+      res = B.resolveShot(S.aiBoard, r, c, prior, skill, base);
+      shot = {
+        by: 'host', r: r, c: c, hit: res.hit, contact: !!res.hit,
+        sunk: res.sunk, ship: res.ship, shipName: res.shipName,
+        cells: res.cells, allSunk: res.allSunk,
+        damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+        skill: res.skill, dmg: res.dmg, scan: res.scan, radar: res.radar,
+        action: 'skill', attacker: active.key, attackerName: active.name, base: base,
+      };
+      markAction('host', 'skill');
+      addCooldown('host', active.key);
+    }
+
     S.armedSkill = null;
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
     S.game.ts = Date.now();
+    refreshCooldowns('host');
+    refreshCooldowns('guest');
     S.lastShot = shot;
     if (res.allSunk) {
       S.game.phase = 'over';
       S.game.winner = 'host';
-    } else {
+    } else if (actionsDone('host')) {
       S.game.turn = 'guest';
+      resetActions();
     }
     logShot(shot);
     S.loggedSeq = S.game.shots.length;
@@ -1360,7 +1493,86 @@
       showOver();
       return;
     }
-    S.aiTimer = setTimeout(soloAiShot, 720);
+    if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+  }
+
+  function hostAfterAction(side) {
+    if (S.mode !== 'online' || S.role !== 'host') return;
+    if (S.game.phase !== 'battle') return;
+    if (actionsDone(side)) {
+      S.game.turn = side === 'host' ? 'guest' : 'host';
+      resetActions();
+    }
+    S.game.ts = Date.now();
+    saveHostGame();
+    if (S.net) {
+      S.net.publishState(S.game);
+      S.net.setHostState({ phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+    }
+    renderAll();
+  }
+
+  function doCooldown() {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.pending || S.actionPending || actionUsed(mySide(), 'skill')) return;
+    const active = ensureActiveShip();
+    if (!active || cooldownSet(mySide()).has(active.key)) {
+      toast('这艘船已经在冷却');
+      return;
+    }
+    if (S.mode === 'solo') {
+      markAction('host', 'skill');
+      addCooldown('host', active.key);
+      addLog(active.name + ' 主动进入冷却', 'is-system');
+      if (actionsDone('host')) {
+        S.game.turn = 'guest';
+        resetActions();
+      }
+      S.game.ts = Date.now();
+      renderBattle();
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+      return;
+    }
+    if (S.role === 'host') {
+      markAction('host', 'skill');
+      addCooldown('host', active.key);
+      addLog(active.name + ' 主动进入冷却', 'is-system');
+      hostAfterAction('host');
+      return;
+    }
+    S.actionPending = true;
+    S.net.publishShot(targetId(), {
+      seq: S.game.seq, by: 'guest', action: 'cooldown', attacker: active.key,
+    });
+    renderBattle();
+  }
+
+  function doEndTurn() {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.pending || S.actionPending) return;
+    if (S.mode === 'solo') {
+      S.game.turn = 'guest';
+      resetActions();
+      S.game.ts = Date.now();
+      renderBattle();
+      S.aiTimer = setTimeout(soloAiTurn, 720);
+      return;
+    }
+    if (S.role === 'host') {
+      S.game.turn = 'guest';
+      resetActions();
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) {
+        S.net.publishState(S.game);
+        S.net.setHostState({ phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+      }
+      renderAll();
+      return;
+    }
+    S.actionPending = true;
+    S.net.publishShot(targetId(), { seq: S.game.seq, by: 'guest', action: 'end' });
+    renderBattle();
   }
 
   function aiPick() {
@@ -1380,50 +1592,79 @@
     return free[Math.floor(Math.random() * free.length)];
   }
 
-  function soloAiShot() {
+  function soloAiTurn() {
     S.aiTimer = 0;
     if (S.screen !== 'battle' || S.mode !== 'solo') return;
     if (S.game.phase !== 'battle' || S.game.turn !== 'guest' || !S.board) return;
 
-    const pick = aiPick();
-    const r = pick[0];
-    const c = pick[1];
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
     const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
     if (!aiAlive.length) return;
-    const aiShip = aiAlive[Math.floor(Math.random() * aiAlive.length)];
-    const base = aiShip.damage || 1;
-    const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
-    const res = B.resolveShot(S.board, r, c, prior, '', base);
-    const shot = {
-      by: 'guest', r: r, c: c, hit: res.hit, sunk: res.sunk,
-      ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
-      damage: res.damage, hp: res.hp, maxHp: res.maxHp,
-      skill: '', dmg: res.dmg, scan: res.scan, radar: res.radar,
-      attacker: aiShip.key, attackerName: aiShip.name, base: base,
-    };
-    S.game.shots.push(shot);
-    S.game.seq = S.game.shots.length;
-    S.game.ts = Date.now();
-    S.lastShot = shot;
 
-    if (res.hit) {
-      if (res.sunk) S.aiQueue = [];
-      else {
-        [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) {
-          if (B.inBounds(p[0], p[1])) S.aiQueue.push(p);
-        });
+    // AI 先侦察一格
+    const rp = aiPick();
+    const recon = B.resolveRecon(S.board, rp[0], rp[1]);
+    const reconShot = {
+      by: 'guest', r: rp[0], c: rp[1], hit: false, contact: !!recon.contact,
+      sunk: false, ship: recon.ship || '', shipName: recon.shipName || '', cells: null,
+      allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: '',
+      scan: null, radar: null, action: 'recon',
+      attacker: aiAlive[0].key, attackerName: aiAlive[0].name, base: 0,
+    };
+    S.game.shots.push(reconShot);
+    S.game.seq = S.game.shots.length;
+    markAction('guest', 'recon');
+    logShot(reconShot);
+
+    // 再尝试放一个技能；没有可用技能就主动冷却一艘
+    const cool = cooldownSet('guest');
+    const usable = aiAlive.filter(function (d) {
+      return !cool.has(d.key) && skillLeft('guest', d, d.skill) > 0;
+    });
+    let acted = false;
+    let skillResult = null;
+    if (usable.length) {
+      const ship = usable[Math.floor(Math.random() * usable.length)];
+      const pick = aiPick();
+      const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
+      skillResult = B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1);
+      const shot = {
+        by: 'guest', r: pick[0], c: pick[1], hit: skillResult.hit, contact: !!skillResult.hit,
+        sunk: skillResult.sunk, ship: skillResult.ship, shipName: skillResult.shipName,
+        cells: skillResult.cells, allSunk: skillResult.allSunk,
+        damage: skillResult.damage, hp: skillResult.hp, maxHp: skillResult.maxHp,
+        skill: skillResult.skill, dmg: skillResult.dmg, scan: skillResult.scan, radar: skillResult.radar,
+        action: 'skill', attacker: ship.key, attackerName: ship.name, base: ship.damage || 1,
+      };
+      S.game.shots.push(shot);
+      S.game.seq = S.game.shots.length;
+      markAction('guest', 'skill');
+      addCooldown('guest', ship.key);
+      logShot(shot);
+      acted = true;
+      if (skillResult.allSunk) {
+        S.game.phase = 'over';
+        S.game.winner = 'guest';
+      }
+    } else {
+      const canCool = aiAlive.find(function (d) { return !cool.has(d.key); });
+      if (canCool) {
+        markAction('guest', 'skill');
+        addCooldown('guest', canCool.key);
+        addLog(canCool.name + ' 主动进入冷却', 'is-system');
+        acted = true;
       }
     }
 
-    if (res.allSunk) {
-      S.game.phase = 'over';
-      S.game.winner = 'guest';
-    } else {
+    S.game.ts = Date.now();
+    refreshCooldowns('host');
+    refreshCooldowns('guest');
+    S.lastShot = S.game.shots[S.game.shots.length - 1];
+    if (S.game.phase !== 'over' && (actionsDone('guest') || !acted)) {
       S.game.turn = 'host';
+      resetActions();
     }
-    logShot(shot);
     S.loggedSeq = S.game.shots.length;
     renderBattle();
     if (S.game.phase === 'over') showOver();
@@ -1462,6 +1703,8 @@
       attacker: typeof s.attacker === 'string' ? s.attacker : '',
       attackerName: typeof s.attackerName === 'string' ? s.attackerName : '',
       base: Number.isFinite(Number(s.base)) ? Number(s.base) : 1,
+      action: s.action === 'recon' ? 'recon' : 'skill',
+      contact: !!s.contact,
     };
   }
 
@@ -1485,7 +1728,32 @@
       hostId: g && typeof g.hostId === 'string' ? g.hostId : '',
       guestId: g && typeof g.guestId === 'string' ? g.guestId : '',
       ts: Math.max(0, Number(g && g.ts) || 0),
+      actions: cleanActions(g && g.actions),
+      cooldowns: cleanCooldowns(g && g.cooldowns),
     };
+  }
+
+  function cleanActions(a) {
+    const out = { host: { recon: false, skill: false }, guest: { recon: false, skill: false } };
+    ['host', 'guest'].forEach(function (side) {
+      if (a && a[side]) {
+        out[side].recon = !!a[side].recon;
+        out[side].skill = !!a[side].skill;
+      }
+    });
+    return out;
+  }
+
+  function cleanCooldowns(c) {
+    const out = { host: [], guest: [] };
+    ['host', 'guest'].forEach(function (side) {
+      if (c && Array.isArray(c[side])) {
+        out[side] = c[side].filter(function (k) {
+          return typeof k === 'string' && !!B.fleetDef(k);
+        });
+      }
+    });
+    return out;
   }
 
   function cloneGame(g) {
@@ -1500,10 +1768,12 @@
           skill: s.skill, dmg: s.dmg, scan: s.scan,
           radar: s.radar ? { row: s.radar.row, col: s.radar.col } : null,
           attacker: s.attacker, attackerName: s.attackerName, base: s.base,
+          action: s.action, contact: s.contact,
         };
       }),
       winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
       hostId: g.hostId, guestId: g.guestId, ts: g.ts,
+      actions: cleanActions(g.actions), cooldowns: cleanCooldowns(g.cooldowns),
     };
   }
 
@@ -1523,6 +1793,7 @@
     const wasBattle = prev.phase === 'battle' && !epochChanged;
     const prevLen = prev.shots.length;
     S.game = next;
+    if (S.actionPending) S.actionPending = false;
     if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
       S.armedSkill = null;
     }
@@ -1672,6 +1943,8 @@
     const next = {
       phase: 'lobby', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [], winner: null,
       hostReady: false, guestReady: false, hostId: S.selfId, guestId: guestId || '', ts: Date.now(),
+      actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
+      cooldowns: { host: [], guest: [] },
     };
     S.fleet = drawNewFleet();
     S.fleetEpoch = next.epoch;
@@ -2103,6 +2376,8 @@
       phase: 'battle', epoch: S.game.epoch, turn: 'host', seq: 0, shots: [], winner: null,
       hostReady: true, guestReady: true,
       hostId: S.selfId, guestId: guestId, ts: Date.now(),
+      actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
+      cooldowns: { host: [], guest: [] },
     };
     applyGame(next);
     saveHostGame();
@@ -2118,10 +2393,10 @@
     return (S.hostPresence && S.hostPresence.id) || S.game.hostId || '';
   }
 
-  function fireOnline(r, c) {
+  function fireOnline(r, c, action) {
     if (S.mode !== 'online' || !S.net) return;
     if (S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-    if (S.pending) {
+    if (S.pending || S.actionPending) {
       toast('上一发还在等对手回执');
       return;
     }
@@ -2133,9 +2408,10 @@
     }
     const active = ensureActiveShip();
     if (!active) return;
-    const skill = S.armedSkill === active.key ? (active.skill || active.key) : '';
+    const skill = action === 'skill' && S.armedSkill === active.key
+      ? (active.skill || active.key) : '';
     S.pending = {
-      seq: S.game.seq, r: r, c: c, skill: skill,
+      seq: S.game.seq, r: r, c: c, skill: skill, action: action,
       attacker: active.key, attackerName: active.name, base: active.damage || 1,
       attempts: 0, timer: 0,
     };
@@ -2156,6 +2432,7 @@
       by: mySide(),
       r: S.pending.r,
       c: S.pending.c,
+      action: S.pending.action || 'skill',
       skill: S.pending.skill || '',
       attacker: S.pending.attacker || '',
       attackerName: S.pending.attackerName || '',
@@ -2210,11 +2487,40 @@
 
   function onShotMessage(msg) {
     if (S.mode !== 'online') return;
-    if (!S.board) return;
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
-    if (!B.inBounds(Number(msg.r), Number(msg.c))) return;
     if (S.game.turn !== msg.by) return;
+
+    if (msg.action === 'end' || msg.action === 'cooldown') {
+      if (S.role !== 'host') return;
+      if (msg.action === 'end') {
+        S.game.turn = msg.by === 'host' ? 'guest' : 'host';
+        resetActions();
+      } else {
+        if (actionUsed(msg.by, 'skill')) return;
+        const def = B.fleetDef(msg.attacker);
+        if (!def || cooldownSet(msg.by).has(def.key)) return;
+        markAction(msg.by, 'skill');
+        addCooldown(msg.by, def.key);
+        addLog(def.name + ' 主动进入冷却', 'is-system');
+        if (actionsDone(msg.by)) {
+          S.game.turn = msg.by === 'host' ? 'guest' : 'host';
+          resetActions();
+        }
+      }
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) {
+        S.net.publishState(S.game);
+        S.net.setHostState({ phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+      }
+      renderAll();
+      return;
+    }
+
+    if (!S.board) return;
+    if (!B.inBounds(Number(msg.r), Number(msg.c))) return;
+    if (actionUsed(msg.by, msg.action === 'recon' ? 'recon' : 'skill')) return;
 
     // 重复指令：把上次的结算再发一遍，避免对方卡住
     if (msg.seq < S.game.seq) {
@@ -2226,6 +2532,23 @@
 
     const r = Number(msg.r);
     const c = Number(msg.c);
+    const action = msg.action === 'recon' ? 'recon' : 'skill';
+
+    if (action === 'recon') {
+      const res = B.resolveRecon(S.board, r, c);
+      const result = {
+        seq: msg.seq, by: msg.by, r: r, c: c, action: 'recon',
+        hit: false, contact: !!res.contact, sunk: false,
+        ship: res.ship || '', shipName: res.shipName || '', cells: null,
+        allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: '',
+        scan: null, radar: null,
+        attacker: msg.attacker || '', attackerName: msg.attackerName || '', base: 0,
+      };
+      S.results[msg.seq] = result;
+      if (S.net) S.net.publishResult(msg.from, result);
+      if (S.role === 'host') hostCommitResult(result);
+      return;
+    }
 
     const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
     const atkDef = (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
@@ -2233,8 +2556,8 @@
     const skill = atkDef && atkDef.skill !== msg.skill ? '' : (msg.skill || '');
     const res = B.resolveShot(S.board, r, c, prior, skill, base);
     const result = {
-      seq: msg.seq, by: msg.by, r: r, c: c,
-      hit: res.hit, sunk: res.sunk, ship: res.ship, shipName: res.shipName,
+      seq: msg.seq, by: msg.by, r: r, c: c, action: 'skill',
+      hit: res.hit, contact: !!res.hit, sunk: res.sunk, ship: res.ship, shipName: res.shipName,
       cells: res.cells, allSunk: res.allSunk,
       damage: res.damage, hp: res.hp, maxHp: res.maxHp,
       skill: res.skill, dmg: res.dmg, scan: res.scan, radar: res.radar,
@@ -2259,23 +2582,30 @@
 
     const shot = cleanShot(res);
     if (!shot) return;
+    if (actionUsed(res.by, shot.action)) return;
     const next = cloneGame(S.game);
     next.shots.push(shot);
     next.seq = next.shots.length;
     if (res.allSunk) {
       next.phase = 'over';
       next.winner = res.by;
-    } else {
-      next.turn = res.by === 'host' ? 'guest' : 'host';
     }
-    next.ts = Date.now();
     applyGame(next);
+    markAction(res.by, shot.action);
+    if (shot.action === 'skill' && shot.attacker) addCooldown(res.by, shot.attacker);
+    refreshCooldowns('host');
+    refreshCooldowns('guest');
+    if (!res.allSunk && actionsDone(res.by)) {
+      S.game.turn = res.by === 'host' ? 'guest' : 'host';
+      resetActions();
+    }
+    S.game.ts = Date.now();
     saveHostGame();
     if (S.net) {
-      S.net.publishState(next);
+      S.net.publishState(S.game);
       S.net.setHostState({
-        phase: next.phase,
-        guestId: next.guestId || null,
+        phase: S.game.phase,
+        guestId: S.game.guestId || null,
         ready: true,
       });
     }
@@ -2565,11 +2895,15 @@
       const bar = e.target.closest('.fleet-bar');
       if (!bar || !bar.dataset.ship || !bar.classList.contains('is-selectable')) return;
       if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-      if (S.pending || opponentOffline()) return;
+      if (S.pending || S.actionPending || opponentOffline()) return;
+      if (cooldownSet(mySide()).has(bar.dataset.ship)) return;
       S.activeShip = bar.dataset.ship;
       S.armedSkill = null;
       renderBattle();
     });
+
+    $('#btnCooldown').addEventListener('click', doCooldown);
+    $('#btnEndTurn').addEventListener('click', doEndTurn);
 
     $('#enemyGrid').addEventListener('click', function (e) {
       const cell = e.target.closest('.cell[data-r]');
@@ -2580,11 +2914,36 @@
         toast('还没轮到你');
         return;
       }
-      if (!cell.classList.contains('playable')) return;
+      if (S.pending || S.actionPending) return;
+
+      const me = mySide();
+      const action = S.armedSkill ? 'skill' : 'recon';
+      if (action === 'recon' && actionUsed(me, 'recon')) {
+        toast('本回合侦察已用过，请使用技能或结束回合');
+        return;
+      }
+      if (action === 'skill') {
+        const def = B.fleetDef(S.armedSkill);
+        if (!def || actionUsed(me, 'skill')) {
+          toast('本回合技能已用过，请侦察或结束回合');
+          return;
+        }
+        if (cooldownSet(me).has(def.key)) {
+          toast('这艘船正在冷却');
+          return;
+        }
+        if (skillLeft(me, def, def.skill) <= 0) {
+          toast('这个技能次数已经用完');
+          S.armedSkill = null;
+          renderBattle();
+          return;
+        }
+      }
+
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
-      if (S.mode === 'solo') soloFire(r, c);
-      else fireOnline(r, c);
+      if (S.mode === 'solo') soloFire(r, c, action);
+      else fireOnline(r, c, action);
     });
 
     $('#btnLeave').addEventListener('click', function () { goHome(false); });

@@ -538,6 +538,8 @@ main {
 }
 
 .fleet-bar.is-selectable { cursor: pointer; }
+.fleet-bar.is-cooling { opacity: 0.55; }
+.fleet-bar.is-cooling .fleet-bar-name { text-decoration: line-through; }
 .fleet-bar.is-selectable:hover {
   border-color: var(--line-strong);
   background: rgba(95, 210, 232, 0.06);
@@ -633,6 +635,19 @@ main {
   line-height: 1.4;
 }
 
+.action-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-status {
+  color: var(--faint);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+}
+
 /* ---------------- 棋盘（像素风） ---------------- */
 
 .board-shell {
@@ -714,6 +729,19 @@ main {
   z-index: 4;
   background: rgba(95, 210, 232, 0.12);
   box-shadow: inset 0 0 0 2px var(--cyan);
+}
+
+.cell.contact {
+  color: var(--gold);
+  background: rgba(216, 178, 106, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(216, 178, 106, 0.65);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cell.scouted {
+  color: var(--faint);
+  background: rgba(95, 210, 232, 0.05);
+  font-size: 12px;
 }
 
 .cell.has-ship { background: transparent; }

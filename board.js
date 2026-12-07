@@ -67,6 +67,8 @@
       damage: num(meta.damage, cls.damage),
       art: meta.art || cls.art,
       skill: meta.skill || key,
+      skills: Array.isArray(meta.skills) ? meta.skills.slice()
+        : (Array.isArray(cls.skills) ? cls.skills.slice() : [meta.skill || key]),
     };
   }
 
@@ -128,6 +130,13 @@
 
   function skillDef(key) {
     return SKILLS[key] || null;
+  }
+
+  function skillUses(key) {
+    const sk = SKILLS[key];
+    if (!sk) return 0;
+    if (sk.uses === Infinity) return Infinity;
+    return sk.uses == null ? 3 : Math.max(0, Number(sk.uses) || 0);
   }
 
   // 从船池里抽 count 艘（自己这边不重复）。
@@ -317,6 +326,26 @@
   }
 
   /**
+   * 侦察一格：只返回是否有敌舰，不造成伤害。
+   */
+  function resolveRecon(ships, r, c) {
+    const idx = shipAt(ships, r, c);
+    if (idx < 0) {
+      return {
+        hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null,
+        allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: '',
+        scan: null, radar: null,
+      };
+    }
+    const ship = ships[idx];
+    return {
+      hit: false, contact: true, sunk: false, ship: ship.key, shipName: ship.name, cells: null,
+      allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: '',
+      scan: null, radar: null,
+    };
+  }
+
+  /**
    * 结算一发炮弹。
    * priorShots 是「同一名射手」此前打在该棋盘上的所有炮弹。
    * skill 可选：功勋号的技能 key；baseDamage 是开火舰的普通伤害。
@@ -466,6 +495,7 @@
     SKILLS: SKILLS,
     fleetDef: fleetDef,
     skillDef: skillDef,
+    skillUses: skillUses,
     inBounds: inBounds,
     cellsOfShip: cellsOfShip,
     shipAt: shipAt,
@@ -473,6 +503,7 @@
     validateFleet: validateFleet,
     randomFleet: randomFleet,
     resolveShot: resolveShot,
+    resolveRecon: resolveRecon,
     damageByShip: damageByShip,
     hpOf: hpOf,
     usedSkills: usedSkills,
