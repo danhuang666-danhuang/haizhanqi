@@ -77,6 +77,7 @@
     armedSkillId: '',
     skillBranch: '',
     activeShip: null,
+    codexCategory: 'submarine',
     codexClass: 'gato',
     codexShip: '',
     pending: null,
@@ -1269,18 +1270,21 @@
   }
 
   function codexGroups() {
-    const groups = [];
-    Object.keys(B.SHIP_CLASSES).forEach(function (classKey) {
-      const cls = B.SHIP_CLASSES[classKey];
-      const ships = [];
-      Object.keys(B.SHIPS).forEach(function (shipKey) {
-        if (B.SHIPS[shipKey].classKey !== classKey) return;
-        const def = B.fleetDef(shipKey);
-        if (def) ships.push(def);
+    return B.SHIP_CATEGORIES.map(function (cat) {
+      const models = [];
+      Object.keys(B.SHIP_CLASSES).forEach(function (classKey) {
+        const cls = B.SHIP_CLASSES[classKey];
+        if (cls.category !== cat.key) return;
+        const ships = [];
+        Object.keys(B.SHIPS).forEach(function (shipKey) {
+          if (B.SHIPS[shipKey].classKey !== classKey) return;
+          const def = B.fleetDef(shipKey);
+          if (def) ships.push(def);
+        });
+        models.push({ cls: cls, ships: ships });
       });
-      groups.push({ cls: cls, ships: ships });
+      return { cat: cat, models: models };
     });
-    return groups;
   }
 
   function renderCodex() {
@@ -1288,58 +1292,90 @@
     const detail = $('#codexDetail');
     if (!classesEl || !detail) return;
 
-    const groups = codexGroups();
-    if (!groups.length) return;
-    let selected = S.codexClass;
-    if (!groups.some(function (g) { return g.cls.key === selected; })) selected = groups[0].cls.key;
-    S.codexClass = selected;
-    let group = groups.find(function (g) { return g.cls.key === selected; }) || groups[0];
+    const categories = codexGroups();
+    if (!categories.length) return;
+    let catGroup = categories.find(function (c) { return c.cat.key === S.codexCategory; });
+    if (!catGroup) {
+      catGroup = categories.find(function (c) {
+        return c.models.some(function (m) { return m.cls.key === S.codexClass; });
+      }) || categories[0];
+    }
+    S.codexCategory = catGroup.cat.key;
+    if (!catGroup.models.some(function (m) { return m.cls.key === S.codexClass; })) {
+      S.codexClass = catGroup.models[0] ? catGroup.models[0].cls.key : '';
+      S.codexShip = '';
+    }
+    const group = catGroup.models.find(function (m) { return m.cls.key === S.codexClass; }) || catGroup.models[0];
+    if (!group) return;
+    const selected = group.cls.key;
+    const visibleShips = group.ships.filter(function (d) { return d.name !== group.cls.name; });
     let shipDef = null;
     if (S.codexShip) {
-      shipDef = group.ships.find(function (d) { return d.key === S.codexShip; }) || null;
+      shipDef = visibleShips.find(function (d) { return d.key === S.codexShip; }) || null;
       if (!shipDef) S.codexShip = '';
     }
 
     classesEl.innerHTML = '';
-    groups.forEach(function (g) {
-      const cls = g.cls;
-      const wrap = document.createElement('div');
-      wrap.className = 'codex-class-group';
+    categories.forEach(function (cg) {
+      const catWrap = document.createElement('div');
+      catWrap.className = 'codex-category-group';
+      const catBtn = document.createElement('button');
+      catBtn.type = 'button';
+      catBtn.className = 'codex-category-item' + (cg.cat.key === S.codexCategory ? ' is-active' : '');
+      catBtn.dataset.category = cg.cat.key;
+      const catName = document.createElement('span');
+      catName.className = 'codex-category-name';
+      catName.textContent = cg.cat.name;
+      const catMeta = document.createElement('span');
+      catMeta.className = 'codex-class-meta';
+      catMeta.textContent = (cg.cat.key === S.codexCategory ? '▾ ' : '▸ ') + cg.models.length + ' 型';
+      catBtn.appendChild(catName);
+      catBtn.appendChild(catMeta);
+      catWrap.appendChild(catBtn);
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'codex-class-item' + (cls.key === selected ? ' is-active' : '');
-      btn.dataset.class = cls.key;
-      const name = document.createElement('span');
-      name.className = 'codex-class-name';
-      name.textContent = cls.name;
-      const meta = document.createElement('span');
-      meta.className = 'codex-class-meta';
-      meta.textContent = (cls.key === selected ? '▾ ' : '▸ ') + (g.ships.length ? g.ships.length + ' 艘' : '未实装');
-      btn.appendChild(name);
-      btn.appendChild(meta);
-      wrap.appendChild(btn);
+      if (cg.cat.key === S.codexCategory) {
+        cg.models.forEach(function (g) {
+          const cls = g.cls;
+          const wrap = document.createElement('div');
+          wrap.className = 'codex-class-group';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'codex-class-item' + (cls.key === selected ? ' is-active' : '');
+          btn.dataset.class = cls.key;
+          const name = document.createElement('span');
+          name.className = 'codex-class-name';
+          name.textContent = cls.name;
+          const meta = document.createElement('span');
+          meta.className = 'codex-class-meta';
+          meta.textContent = (cls.key === selected ? '▾ ' : '▸ ') +
+            (g.ships.length ? g.ships.length + ' 艘' : '未实装');
+          btn.appendChild(name);
+          btn.appendChild(meta);
+          wrap.appendChild(btn);
 
-      if (cls.key === selected) {
-        const list = document.createElement('div');
-        list.className = 'codex-ship-list';
-        if (!g.ships.length) {
-          const empty = document.createElement('div');
-          empty.className = 'codex-ship-empty';
-          empty.textContent = '暂无具体功勋舰';
-          list.appendChild(empty);
-        }
-        g.ships.forEach(function (def) {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'codex-ship-item' + (shipDef && shipDef.key === def.key ? ' is-active' : '');
-          item.dataset.ship = def.key;
-          item.textContent = def.name;
-          list.appendChild(item);
+          if (cls.key === selected) {
+            const list = document.createElement('div');
+            list.className = 'codex-ship-list';
+            if (!visibleShips.length) {
+              const empty = document.createElement('div');
+              empty.className = 'codex-ship-empty';
+              empty.textContent = '该型号暂无细分功勋舰';
+              list.appendChild(empty);
+            }
+            visibleShips.forEach(function (def) {
+              const item = document.createElement('button');
+              item.type = 'button';
+              item.className = 'codex-ship-item' + (shipDef && shipDef.key === def.key ? ' is-active' : '');
+              item.dataset.ship = def.key;
+              item.textContent = def.name;
+              list.appendChild(item);
+            });
+            wrap.appendChild(list);
+          }
+          catWrap.appendChild(wrap);
         });
-        wrap.appendChild(list);
       }
-      classesEl.appendChild(wrap);
+      classesEl.appendChild(catWrap);
     });
 
     const cls = group.cls;
@@ -3574,6 +3610,15 @@
     $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
     $('#btnHome').addEventListener('click', function () { goHome(false); });
     $('#codexClasses').addEventListener('click', function (e) {
+      const catBtn = e.target.closest('.codex-category-item');
+      if (catBtn && catBtn.dataset.category) {
+        S.codexCategory = catBtn.dataset.category;
+        const cat = codexGroups().find(function (c) { return c.cat.key === S.codexCategory; });
+        S.codexClass = cat && cat.models[0] ? cat.models[0].cls.key : '';
+        S.codexShip = '';
+        renderCodex();
+        return;
+      }
       const shipBtn = e.target.closest('.codex-ship-item');
       if (shipBtn && shipBtn.dataset.ship) {
         S.codexShip = shipBtn.dataset.ship;
@@ -3583,6 +3628,8 @@
       const btn = e.target.closest('.codex-class-item');
       if (!btn || !btn.dataset.class) return;
       S.codexClass = btn.dataset.class;
+      const cls = B.SHIP_CLASSES[S.codexClass];
+      if (cls && cls.category) S.codexCategory = cls.category;
       S.codexShip = '';
       renderCodex();
     });

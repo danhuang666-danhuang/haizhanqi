@@ -1268,6 +1268,26 @@ main {
   border-right: 1px solid var(--line);
 }
 
+.codex-category-group { margin-bottom: 8px; }
+.codex-category-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line-strong);
+  background: rgba(9, 28, 40, 0.85);
+  color: var(--gold);
+  text-align: left;
+  cursor: pointer;
+}
+.codex-category-item:hover { border-color: var(--gold); }
+.codex-category-item.is-active { background: var(--gold-dim); }
+.codex-category-name { font-size: 15px; font-weight: 700; letter-spacing: 0.06em; }
+.codex-category-group .codex-class-item { margin-top: 4px; margin-left: 8px; width: calc(100% - 8px); }
+.codex-category-group .codex-ship-list { margin-left: 24px; }
+
 .codex-class-item {
   display: flex;
   align-items: center;

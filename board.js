@@ -18,17 +18,25 @@
   const SIZE = 20;
 
   // 型号：长度、血量、普通伤害、默认贴图。功勋号继承型号，可单独覆盖。
+  const SHIP_CATEGORIES = [
+    { key: 'carrier', name: '航空母舰' },
+    { key: 'battleship', name: '战列舰' },
+    { key: 'cruiser', name: '巡洋舰' },
+    { key: 'submarine', name: '潜艇' },
+    { key: 'destroyer', name: '驱逐舰' },
+  ];
+
   const SHIP_CLASSES = {
-    carrier: { key: 'carrier', name: '航空母舰', len: 5, hp: 5, damage: 1, art: 'carrier' },
-    battleship: { key: 'battleship', name: '战列舰', len: 4, hp: 4, damage: 2, art: 'battleship' },
-    cruiser: { key: 'cruiser', name: '巡洋舰', len: 3, hp: 3, damage: 1, art: 'cruiser' },
-    submarine: { key: 'submarine', name: '潜艇', len: 2, hp: 2, damage: 1, art: 'submarine' },
-    destroyer: { key: 'destroyer', name: '驱逐舰', len: 3, hp: 3, damage: 2, art: 'destroyer' },
-    gato: { key: 'gato', name: '小鲨级', len: 2, hp: 1, damage: 1, art: 'shark' },
-    balao: { key: 'balao', name: '白鱼级', len: 2, hp: 1, damage: 1, art: 'whitefish' },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', len: 3, hp: 2, damage: 2, art: 'fletcher' },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true },
+    carrier: { key: 'carrier', name: '航空母舰', category: 'carrier', len: 5, hp: 5, damage: 1, art: 'carrier' },
+    battleship: { key: 'battleship', name: '战列舰', category: 'battleship', len: 4, hp: 4, damage: 2, art: 'battleship' },
+    cruiser: { key: 'cruiser', name: '巡洋舰', category: 'cruiser', len: 3, hp: 3, damage: 1, art: 'cruiser' },
+    submarine: { key: 'submarine', name: '潜艇', category: 'submarine', len: 2, hp: 2, damage: 1, art: 'submarine' },
+    destroyer: { key: 'destroyer', name: '驱逐舰', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'destroyer' },
+    gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark' },
+    balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish' },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher' },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -41,9 +49,9 @@
     destroyer: { key: 'destroyer', name: '驱逐舰', classKey: 'destroyer' },
     cavalla: { key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'] },
     harder: { key: 'harder', name: 'USS Harder', classKey: 'gato', skills: ['torpedo'] },
-    whitefish: { key: 'whitefish', name: '白鱼级', classKey: 'balao', skills: ['torpedo', 'dive'] },
+    whitefish: { key: 'whitefish', name: 'USS Whitefish', classKey: 'balao', skills: ['torpedo', 'dive'] },
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', classKey: 'fletcher' },
+    fletcher: { key: 'fletcher', name: 'USS Fletcher', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
   };
 
@@ -510,6 +518,7 @@
     SIZE: SIZE,
     FLEET: FLEET,
     SHIP_CLASSES: SHIP_CLASSES,
+    SHIP_CATEGORIES: SHIP_CATEGORIES,
     SHIPS: SHIPS,
     DRAFT_SIZE: DRAFT_SIZE,
     drawFleet: drawFleet,
