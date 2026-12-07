@@ -312,6 +312,12 @@
       return;
     }
 
+    if (shot.scout) {
+      addLog(tag + who + (mine ? '你' : '对方') + ' 侦察机 ' + place + '：' +
+        (shot.contact ? '发现敌舰' : '无舰'), mine ? 'is-you' : 'is-system');
+      return;
+    }
+
     if (shot.exploded) {
       addLog(tag + who + (mine ? '你' : '对方') + ' 的鱼雷在 ' + place + ' 自爆', 'is-system');
       return;
@@ -1628,7 +1634,10 @@
       if (enemySunkCells[key] || (shot && shot.sunk)) {
         cls += (shot && shot.hit) ? ' sunk' : ' sunk-ship';
       } else if (shot) {
-        if (shot.action === 'recon') {
+        if (shot.scout) {
+          if (shot.contact) { cls += ' contact'; mark = '?'; }
+          else { cls += ' scouted'; mark = '·'; }
+        } else if (shot.action === 'recon') {
           if (shot.contact) { cls += ' contact'; mark = '?'; }
           else { cls += ' scouted'; mark = '·'; }
         } else if (!shot.hit) {
@@ -1751,7 +1760,7 @@
   function isScoutedCell(prior, r, c) {
     return (prior || []).some(function (s) {
       if (s.path && s.path.some(function (p) { return p[0] === r && p[1] === c; })) return true;
-      return s.r === r && s.c === c && (s.action === 'recon' || s.hit || s.contact);
+      return s.r === r && s.c === c && (s.action === 'recon' || s.scout || s.hit || s.contact);
     });
   }
 
@@ -1913,6 +1922,27 @@
     return shots;
   }
 
+  function buildAirScoutShots(board, center, prior, attacker, attackerName, skillKey) {
+    const shots = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const r = center[0] + dr;
+        const c = center[1] + dc;
+        if (!B.inBounds(r, c)) continue;
+        const res = B.resolveRecon(board, r, c);
+        shots.push({
+          by: '', r: r, c: c, hit: false, contact: !!res.contact,
+          scout: true, sunk: false, ship: res.ship || '', shipName: res.shipName || '', cells: null,
+          allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0,
+          skill: skillKey, scan: null, radar: null,
+          action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
+          primary: shots.length === 0,
+        });
+      }
+    }
+    return shots;
+  }
+
   function soloFire(r, c, action) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
     if (actionUsed('host', action)) return;
@@ -1965,7 +1995,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'yorktownBomb')) {
       if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
@@ -1996,6 +2026,34 @@
         showOver();
         return;
       }
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+      return;
+    }
+
+    if (action === 'skill' && (skillKey === 'airScout' || skillKey === 'airScout3')) {
+      if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
+      const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
+      const shots = buildAirScoutShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
+      if (!shots.length) return;
+      S.armedSkill = null;
+      S.armedSkillId = '';
+      S.skillBranch = '';
+      markAction('host', 'skill');
+      addCooldown('host', active.key);
+      shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
+      S.game.seq = S.game.shots.length;
+      S.game.ts = Date.now();
+      refreshCooldowns('host');
+      refreshCooldowns('guest');
+      S.lastShot = shots[shots.length - 1];
+      if (actionsDone('host')) {
+        S.game.turn = 'guest';
+        S.game.turnCount = (S.game.turnCount || 0) + 1;
+        resetActions();
+      }
+      shots.forEach(logShot);
+      S.loggedSeq = S.game.shots.length;
+      renderBattle();
       if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
       return;
     }
@@ -2477,6 +2535,7 @@
       exploded: !!s.exploded,
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
+      scout: !!s.scout,
       path: Array.isArray(s.path) ? s.path.filter(function (p) {
         return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
       }).map(function (p) { return [Number(p[0]), Number(p[1])]; }) : null,
@@ -2604,6 +2663,7 @@
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           guardBlocked: s.guardBlocked,
+          scout: s.scout,
           path: s.path ? s.path.map(function (p) { return [p[0], p[1]]; }) : null,
         };
       }),
@@ -3450,7 +3510,7 @@
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun') {
+    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'yorktownBomb') {
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
       shots.forEach(function (s) {
@@ -3464,6 +3524,25 @@
         seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
         shots: shots, allSunk: shots.some(function (s) { return s.allSunk; }),
         guardDamage: shots.reduce(function (a, s) { return a + (Number(s.guardDamage) || 0); }, 0),
+        attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
+      };
+      S.results[msg.seq] = result;
+      if (S.net) S.net.publishResult(msg.from, result);
+      if (S.role === 'host') hostCommitResult(result);
+      return;
+    }
+
+    if (skill === 'airScout' || skill === 'airScout3') {
+      const shots = buildAirScoutShots(S.board, [r, c], prior,
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
+      shots.forEach(function (s) {
+        s.by = msg.by;
+        s.contact = reconContactFor(mySide(), S.board, s.r, s.c, s.contact);
+        if (!s.contact) { s.ship = ''; s.shipName = ''; }
+      });
+      const result = {
+        seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
+        shots: shots, allSunk: false, guardDamage: 0,
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
       };
       S.results[msg.seq] = result;

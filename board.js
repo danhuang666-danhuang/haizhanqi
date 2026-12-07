@@ -27,8 +27,8 @@
   ];
 
   const SHIP_CLASSES = {
-    yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 4, damage: 0, art: 'yorktown', skills: ['carrier'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 4, damage: null, art: 'colorado', skills: ['coloradoGun'] },
+    yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 4, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 4, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -170,6 +170,21 @@
       name: '火炮齐射', desc: '4 发炮弹；命中后每发造成 2–3 伤',
       uses: Infinity, shells: 4, spread: 4, damageMin: 2, damageMax: 3,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
+    },
+    yorktownBomb: {
+      name: '舰载机轰炸', desc: '2 枚炸弹；命中后每枚造成 2 伤',
+      uses: Infinity, shells: 2, spread: 2, damageMin: 2, damageMax: 2,
+      resolve: function () { return { damage: 2 }; },
+    },
+    airScout: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害',
+      uses: Infinity, scout: true,
+      resolve: function () { return {}; },
+    },
+    airScout3: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害',
+      uses: 3, scout: true,
+      resolve: function () { return {}; },
     },
     fletcherTorpedo: {
       name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–6 格',
