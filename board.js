@@ -34,7 +34,7 @@
     destroyer: { key: 'destroyer', name: '驱逐舰', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'destroyer', skills: ['destroyer'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun'] },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: [] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: [] },
   };
@@ -156,8 +156,13 @@
     },
     fletcherGun: {
       name: '火炮齐射', desc: '5 发炮弹在 3×3 区域内随机落点；命中后每发造成 0–1 伤，可重复落在同一格',
-      uses: 3,
+      uses: Infinity,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
+    },
+    fletcherTorpedo: {
+      name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–6 格',
+      uses: 5, torpedo: true,
+      resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
       name: '鱼雷齐射', desc: '6 枚鱼雷，每枚 3 伤；普通版随机弹道，进阶版按型号分配',

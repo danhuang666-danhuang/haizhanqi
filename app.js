@@ -1466,7 +1466,8 @@
         row.className = 'codex-skill-row';
         const nameEl = document.createElement('div');
         nameEl.className = 'codex-skill-name';
-        nameEl.textContent = (i + 1) + '. ' + sk.name + (sk.uses != null ? ' · ' + sk.uses + ' 次' : '');
+        nameEl.textContent = (i + 1) + '. ' + sk.name +
+          (sk.uses != null ? ' · ' + (sk.uses === Infinity ? '∞' : sk.uses) + ' 次' : '');
         const descEl = document.createElement('div');
         descEl.className = 'codex-skill-desc';
         descEl.textContent = sk.desc;
@@ -1778,10 +1779,11 @@
     const targets = [];
     const isPrecise = skillKey === 'precise';
     const isBase = skillKey === 'torpedo';
-    if (!isBase && !isPrecise) return shots;
+    const isFletcher = skillKey === 'fletcherTorpedo';
+    if (!isBase && !isPrecise && !isFletcher) return shots;
 
     const taunt = guardTauntPoint(mySide());
-    if (isPrecise && taunt) target = [taunt[0], taunt[1]];
+    if ((isPrecise || isFletcher) && taunt) target = [taunt[0], taunt[1]];
     if (branch === 'advanced' && attacker === 'cavalla' && taunt) target = [taunt[0], taunt[1]];
 
     if (isPrecise) {
@@ -1789,6 +1791,9 @@
         return { invalid: true, shots: [] };
       }
       targets.push([target[0], target[1], 5]);
+    } else if (isFletcher) {
+      if (!target) return { invalid: true, shots: [] };
+      for (let i = 0; i < 2; i++) targets.push([target[0], target[1], 6]);
     } else if (branch === 'advanced' && attacker === 'harder') {
       const guard = guardState(mySide());
       if (guard && guard.cells && guard.cells.length) {
@@ -1879,7 +1884,7 @@
     let shot = null;
     let res = null;
 
-    if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise')) {
+    if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise' || skillKey === 'fletcherTorpedo')) {
       if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name);
@@ -3423,7 +3428,7 @@
       return;
     }
 
-    if (skill === 'torpedo' || skill === 'precise') {
+    if (skill === 'torpedo' || skill === 'precise' || skill === 'fletcherTorpedo') {
       const built = buildTorpedoShots(S.board, skill, msg.branch || '', [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '');
       if (built.invalid) {
