@@ -528,16 +528,18 @@
 
   function animateGunVolley(shots) {
     if (!shots || !shots.length) return;
+    const own = shots.filter(function (s) { return s && s.by === mySide(); });
+    if (!own.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const last = shots[shots.length - 1];
+    const last = own[own.length - 1];
     const gunSkills = { fletcherGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1 };
     if (!gunSkills[last.skill]) return;
-    const aid = last.actionId || ('legacy-' + shots.length + '-' + last.r + '-' + last.c);
+    const aid = last.actionId || ('legacy-' + own.length + '-' + last.r + '-' + last.c);
     if (S.animatedActions && S.animatedActions[aid]) return;
     if (!S.animatedActions) S.animatedActions = {};
     S.animatedActions[aid] = true;
     const group = last.actionId
-      ? shots.filter(function (s) { return s.actionId === last.actionId; })
+      ? own.filter(function (s) { return s.actionId === last.actionId; })
       : [last];
     const ship = (S.board || []).find(function (s) { return s.key === last.attacker; });
     const ownGrid = $('#ownGrid');
