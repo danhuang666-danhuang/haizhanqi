@@ -504,6 +504,69 @@
     return out;
   }
 
+  function cellCenter(grid, r, c) {
+    if (!grid) return null;
+    const cell = grid.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]');
+    if (!cell) return null;
+    const rect = cell.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  function shipCenter(grid, ship) {
+    if (!ship) return null;
+    const cells = B.cellsOfShip(ship);
+    let x = 0;
+    let y = 0;
+    let n = 0;
+    cells.forEach(function (p) {
+      const pt = cellCenter(grid, p[0], p[1]);
+      if (pt) { x += pt.x; y += pt.y; n++; }
+    });
+    return n ? { x: x / n, y: y / n } : null;
+  }
+
+  function animateGunVolley(shots) {
+    if (!shots || !shots.length) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const last = shots[shots.length - 1];
+    const gunSkills = { fletcherGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1 };
+    if (!gunSkills[last.skill]) return;
+    const aid = last.actionId || ('legacy-' + shots.length + '-' + last.r + '-' + last.c);
+    if (S.animatedActions && S.animatedActions[aid]) return;
+    if (!S.animatedActions) S.animatedActions = {};
+    S.animatedActions[aid] = true;
+    const group = last.actionId
+      ? shots.filter(function (s) { return s.actionId === last.actionId; })
+      : [last];
+    const ship = (S.board || []).find(function (s) { return s.key === last.attacker; });
+    const ownGrid = $('#ownGrid');
+    const enemyGrid = $('#enemyGrid');
+    const start = shipCenter(ownGrid, ship);
+    if (!start || !enemyGrid) return;
+
+    group.forEach(function (shot, i) {
+      const end = cellCenter(enemyGrid, shot.r, shot.c);
+      if (!end) return;
+      const token = document.createElement('span');
+      token.className = 'shell-token';
+      document.body.appendChild(token);
+      const midX = (start.x + end.x) / 2;
+      const midY = (start.y + end.y) / 2 - 80;
+      const anim = token.animate([
+        { transform: 'translate(' + start.x + 'px,' + start.y + 'px) scale(0.8)', opacity: 0.4 },
+        { transform: 'translate(' + midX + 'px,' + midY + 'px) scale(1)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(' + end.x + 'px,' + end.y + 'px) scale(0.9)', opacity: 0.9 },
+      ], {
+        duration: 620,
+        delay: i * 80,
+        easing: 'cubic-bezier(.22,.72,.24,1)',
+        fill: 'forwards',
+      });
+      anim.onfinish = function () { token.remove(); };
+    });
+  }
+
   function renderFleetBars(el, fleet, damage, activeKey, selectable, coolSet) {
     if (!el) return;
     const dmg = damage || {};
@@ -1748,6 +1811,7 @@
     $('#enemyFleetStatus').textContent = '已击沉 ' + enemySunkKeys.size + ' / ' + S.enemyFleet.length + ' 艘';
 
     renderLog();
+    animateGunVolley(myShots);
   }
 
   /* ---------------- 单人演习 ---------------- */
