@@ -156,6 +156,8 @@
     });
     const homeBtn = $('#btnHome');
     if (homeBtn) homeBtn.hidden = name === 'home';
+    const badge = $('#connBadge');
+    if (badge) badge.hidden = name === 'home';
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   }
 
