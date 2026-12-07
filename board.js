@@ -153,27 +153,27 @@
     },
     fletcherGun: {
       name: '火炮齐射', desc: '4 发炮弹；命中后每发造成 0–1 伤',
-      uses: Infinity, shells: 4, spread: 4, damageMin: 0, damageMax: 1,
+      uses: Infinity, shells: 4, spread: 3, damageMin: 0, damageMax: 1,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
     },
     baltimoreGun: {
       name: '火炮齐射', desc: '5 发炮弹；命中后每发造成 1–2 伤',
-      uses: Infinity, shells: 5, spread: 3, damageMin: 1, damageMax: 2,
+      uses: Infinity, shells: 5, spread: 2, damageMin: 1, damageMax: 2,
       resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
     },
     clevelandGun: {
       name: '火炮齐射', desc: '5 发炮弹；命中后每发造成 1 伤',
-      uses: Infinity, shells: 5, spread: 4, damageMin: 1, damageMax: 1,
+      uses: Infinity, shells: 5, spread: 3, damageMin: 1, damageMax: 1,
       resolve: function () { return { damage: 1 }; },
     },
     coloradoGun: {
       name: '火炮齐射', desc: '4 发炮弹；命中后每发造成 2–3 伤',
-      uses: Infinity, shells: 4, spread: 4, damageMin: 2, damageMax: 3,
+      uses: Infinity, shells: 4, spread: 3, damageMin: 2, damageMax: 3,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     yorktownBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹；命中后每枚造成 2 伤',
-      uses: Infinity, shells: 2, spread: 2, damageMin: 2, damageMax: 2,
+      uses: Infinity, shells: 2, spread: 1, damageMin: 2, damageMax: 2,
       resolve: function () { return { damage: 2 }; },
     },
     airScout: {
