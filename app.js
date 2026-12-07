@@ -423,8 +423,8 @@
     }
     $('#placeHint').textContent = hint;
     $('#placeSub').textContent = online
-      ? '先选舰艇，再点格子放置；点已放置的舰艇可以拿起来重放。布阵只保存在本机。'
-      : '先选舰艇，再点格子放置；点已放置的舰艇可以拿起来重放。';
+      ? '点选舰艇放到棋盘；点已放置的舰艇可重新摆放。布阵只保存在本机。'
+      : '点选舰艇放到棋盘；点已放置的舰艇可重新摆放。';
 
     renderFleetList();
     renderPlaceGrid();

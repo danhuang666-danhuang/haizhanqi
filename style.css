@@ -279,23 +279,20 @@ main {
 
 .screen-home {
   display: none;
-  padding-top: clamp(24px, 6vh, 72px);
+  min-height: calc(100vh - 190px);
+  padding: clamp(24px, 5vh, 64px) 0;
 }
-.screen-home.active { display: flex; flex-direction: column; }
+.screen-home.active {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .hero {
   position: relative;
-  max-width: 760px;
+  max-width: 680px;
   margin: 0 auto;
   text-align: center;
-}
-
-.eyebrow {
-  margin-bottom: 12px;
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.42em;
 }
 
 .hero h1 {
@@ -338,58 +335,6 @@ main {
   color: var(--faint);
   font-size: 12px;
   letter-spacing: 0.02em;
-}
-
-.feature-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 980px;
-  margin: clamp(44px, 8vh, 88px) auto 0;
-}
-
-.feature {
-  position: relative;
-  padding: 22px 20px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(14, 36, 54, 0.55), rgba(9, 24, 38, 0.35));
-  overflow: hidden;
-}
-
-.feature::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(95, 210, 232, 0.4), transparent);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.feature:hover::before { opacity: 1; }
-
-.feature-no {
-  display: block;
-  margin-bottom: 14px;
-  color: var(--gold);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-}
-
-.feature h3 { font-size: 15px; font-weight: 600; letter-spacing: 0.06em; }
-.feature p { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
-
-.home-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 36px;
-  color: var(--faint);
-  font-size: 11px;
-  letter-spacing: 0.08em;
 }
 
 .dot { color: var(--faint); }
@@ -1100,7 +1045,6 @@ main {
   .place-layout { grid-template-columns: minmax(0, 1fr); }
   .side-panel { width: 100%; }
   .fleet-list { grid-template-columns: 1fr 1fr; }
-  .feature-row { grid-template-columns: 1fr; max-width: 520px; }
   .rules-grid { grid-template-columns: 1fr; }
   .room-bar { justify-content: flex-start; }
   .turn-banner { order: 3; flex-basis: 100%; }
@@ -1119,7 +1063,6 @@ main {
   .fleet-list { grid-template-columns: 1fr; }
   .room-code strong { font-size: 16px; }
   .btn-lg { padding: 12px 20px; }
-  .feature { padding: 18px 16px; }
   .dialog { padding: 20px 18px; }
   .dialog-over h2 { font-size: 26px; }
 }
