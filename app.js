@@ -438,11 +438,11 @@
       bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '') +
         (isActive ? ' is-active' : '') +
         (isCooling ? ' is-cooling' : '') +
-        (selectable && remain > 0 && !isCooling ? ' is-selectable' : '');
+        (selectable && remain > 0 ? ' is-selectable' : '');
       bar.dataset.ship = def.key;
       bar.title = def.name + '（' + def.className + '） HP ' + remain + '/' + maxHp +
         (isCooling ? ' · 冷却中' : '') +
-        (selectable && remain > 0 && !isCooling ? ' · 点击选为开火舰' : '');
+        (selectable && remain > 0 ? ' · 点击查看技能' : '');
 
       const top = document.createElement('div');
       top.className = 'fleet-bar-top';
@@ -467,6 +467,65 @@
       bar.appendChild(track);
       el.appendChild(bar);
     });
+  }
+
+  function openShipSkills(def) {
+    if (!def) return;
+    const list = $('#skillDialogList');
+    const title = $('#skillDialogTitle');
+    if (!list || !title) return;
+
+    const me = mySide();
+    const foeShots = S.game.shots.filter(function (s) { return s.by !== me; });
+    const taken = Math.min(def.hp || def.len, (B.damageByShip(S.board || [], foeShots)[def.key] || 0));
+    const hp = (def.hp || def.len) - taken;
+    const cooling = cooldownSet(me).has(def.key);
+    const skillDone = actionUsed(me, 'skill');
+    const canAct = S.game.phase === 'battle' && S.game.turn === me &&
+      !S.pending && !S.actionPending && !opponentOffline();
+
+    title.textContent = def.name + ' · ' + def.className;
+    list.innerHTML = '';
+
+    const info = document.createElement('div');
+    info.className = 'skill-dialog-ship';
+    info.textContent = 'HP ' + hp + ' / ' + (def.hp || def.len) +
+      (cooling ? ' · 冷却中' : '') + (skillDone ? ' · 本回合技能已用' : '');
+    list.appendChild(info);
+
+    const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
+    skills.forEach(function (skillKey) {
+      const sk = B.SKILLS[skillKey];
+      if (!sk) return;
+      const left = skillLeft(me, def, skillKey);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'skill-dialog-btn';
+      btn.disabled = !canAct || cooling || skillDone || left <= 0;
+      btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
+        '<small>剩 ' + (left === Infinity ? '∞' : left) + '</small>';
+      btn.addEventListener('click', function () {
+        S.activeShip = def.key;
+        S.armedSkill = def.key;
+        closeDialog('skillDialog');
+        renderBattle();
+      });
+      list.appendChild(btn);
+    });
+
+    const cool = document.createElement('button');
+    cool.type = 'button';
+    cool.className = 'skill-dialog-btn skill-dialog-cool';
+    cool.disabled = !canAct || cooling || skillDone;
+    cool.innerHTML = '<span><b>主动冷却</b><small>不消耗技能次数，直接让整船进入冷却</small></span>' +
+      '<small>' + (cooling ? '已冷却' : '可用') + '</small>';
+    cool.addEventListener('click', function () {
+      closeDialog('skillDialog');
+      doCooldown(def.key);
+    });
+    list.appendChild(cool);
+
+    openDialog('skillDialog');
   }
 
   function renderSkillBar() {
@@ -1510,14 +1569,15 @@
     renderAll();
   }
 
-  function doCooldown() {
+  function doCooldown(shipKey) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending || actionUsed(mySide(), 'skill')) return;
-    const active = ensureActiveShip();
+    const active = shipKey ? B.fleetDef(shipKey) : ensureActiveShip();
     if (!active || cooldownSet(mySide()).has(active.key)) {
       toast('这艘船已经在冷却');
       return;
     }
+    S.activeShip = active.key;
     if (S.mode === 'solo') {
       markAction('host', 'skill');
       addCooldown('host', active.key);
@@ -2894,13 +2954,12 @@
       if (!bar || !bar.dataset.ship || !bar.classList.contains('is-selectable')) return;
       if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
       if (S.pending || S.actionPending || opponentOffline()) return;
-      if (cooldownSet(mySide()).has(bar.dataset.ship)) return;
-      S.activeShip = bar.dataset.ship;
-      S.armedSkill = null;
-      renderBattle();
+      const def = B.fleetDef(bar.dataset.ship);
+      if (!def) return;
+      openShipSkills(def);
     });
 
-    $('#btnCooldown').addEventListener('click', doCooldown);
+    $('#btnCooldown').addEventListener('click', function () { doCooldown(); });
     $('#btnEndTurn').addEventListener('click', doEndTurn);
 
     $('#enemyGrid').addEventListener('click', function (e) {

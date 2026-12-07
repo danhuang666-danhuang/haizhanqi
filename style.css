@@ -552,7 +552,29 @@ main {
   margin: 0 auto 10px;
 }
 
-.skill-bar {
+.skill-bar { display: none; }
+
+.skill-dialog { width: min(520px, calc(100vw - 32px)); }
+.skill-dialog-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.skill-dialog-ship { color: var(--faint); font-size: 12px; margin-bottom: 2px; }
+.skill-dialog-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--text);
+  background: rgba(9, 28, 40, 0.72);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.skill-dialog-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(95, 210, 232, 0.12); }
+.skill-dialog-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.skill-dialog-btn b { font-size: 13px; }
+.skill-dialog-btn small { color: var(--faint); font-size: 11px; }
+.skill-dialog-cool { border-color: rgba(216, 178, 106, 0.4); }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   gap: 4px;
