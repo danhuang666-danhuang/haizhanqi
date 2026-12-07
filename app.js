@@ -230,6 +230,10 @@
   }
 
   function openDialog(id) {
+    if (id === 'skillDialog') {
+      openSkillPopover();
+      return;
+    }
     const d = $('#' + id);
     if (d && !d.open) {
       try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
@@ -237,10 +241,38 @@
   }
 
   function closeDialog(id) {
+    if (id === 'skillDialog') {
+      closeSkillPopover();
+      return;
+    }
     const d = $('#' + id);
     if (d && d.open) {
       try { d.close(); } catch (e) { d.removeAttribute('open'); }
     }
+  }
+
+  let skillPopoverPoint = { x: 0, y: 0 };
+
+  function openSkillPopover(x, y) {
+    const el = $('#skillDialog');
+    if (!el) return;
+    if (Number.isFinite(x) && Number.isFinite(y)) skillPopoverPoint = { x: x, y: y };
+    el.hidden = false;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    let left = skillPopoverPoint.x + 16;
+    let top = skillPopoverPoint.y + 16;
+    if (left + w > window.innerWidth - 12) left = skillPopoverPoint.x - w - 16;
+    if (top + h > window.innerHeight - 12) top = skillPopoverPoint.y - h - 16;
+    left = Math.max(12, Math.min(left, window.innerWidth - w - 12));
+    top = Math.max(12, Math.min(top, window.innerHeight - h - 12));
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+  }
+
+  function closeSkillPopover() {
+    const el = $('#skillDialog');
+    if (el) el.hidden = true;
   }
 
   function isTyping(el) {
@@ -553,8 +585,9 @@
     else fireOnline(0, 0, 'skill');
   }
 
-  function openShipSkills(def) {
+  function openShipSkills(def, x, y) {
     if (!def) return;
+    if (Number.isFinite(x) && Number.isFinite(y)) skillPopoverPoint = { x: x, y: y };
     const list = $('#skillDialogList');
     const title = $('#skillDialogTitle');
     if (!list || !title) return;
@@ -3819,6 +3852,16 @@
   /* ---------------- 事件绑定 ---------------- */
 
   function bindEvents() {
+    document.addEventListener('pointerdown', function (e) {
+      const pop = $('#skillDialog');
+      if (!pop || pop.hidden) return;
+      if (pop.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('#ownFleetBars')) return;
+      closeSkillPopover();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeSkillPopover();
+    });
     $('#btnCreate').addEventListener('click', openCreateDialog);
     $('#btnJoin').addEventListener('click', function () { openJoinDialog('', ''); });
     $('#btnSolo').addEventListener('click', startSolo);
@@ -3960,7 +4003,21 @@
       if (S.pending || S.actionPending || opponentOffline()) return;
       const def = B.fleetDef(bar.dataset.ship);
       if (!def) return;
-      openShipSkills(def);
+      openShipSkills(def, e.clientX, e.clientY);
+    });
+
+    $('#ownGrid').addEventListener('click', function (e) {
+      if (S.screen !== 'battle' || S.mode !== 'solo' && S.mode !== 'online') return;
+      if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+      if (S.pending || S.actionPending || opponentOffline()) return;
+      const cell = e.target.closest('.cell[data-r]');
+      if (!cell || !S.board) return;
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      const idx = B.shipAt(S.board, r, c);
+      if (idx < 0) return;
+      const def = B.fleetDef(S.board[idx].key);
+      if (def) openShipSkills(def, e.clientX, e.clientY);
     });
 
     $('#btnCooldown').addEventListener('click', function () { doCooldown(); });
