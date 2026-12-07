@@ -28,7 +28,7 @@
 
   const SHIP_CLASSES = {
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
-    essex: { key: 'essex', name: '埃塞克斯级', category: 'carrier', len: 5, width: 2, hp: 7, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
+    essex: { key: 'essex', name: '埃塞克斯级', category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
     colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 8, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
     iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 9, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
