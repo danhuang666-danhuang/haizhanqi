@@ -347,7 +347,8 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  margin: 8px 0 18px;
+  max-width: 1020px;
+  margin: 8px auto 18px;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -421,7 +422,7 @@ main {
 
 .place-layout {
   display: grid;
-  grid-template-columns: minmax(0, 620px) 300px;
+  grid-template-columns: auto 260px;
   justify-content: center;
   gap: clamp(16px, 3vw, 32px);
   align-items: start;
@@ -429,18 +430,15 @@ main {
 
 .battle-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px;
+  grid-template-columns: auto auto 260px;
+  justify-content: center;
   gap: clamp(14px, 2.2vw, 26px);
   align-items: start;
 }
 
-.board-column { min-width: 0; }
+.board-column { width: fit-content; min-width: 0; }
 
-.place-layout .board-shell {
-  max-width: 620px;
-  margin-left: auto;
-  margin-right: auto;
-}
+.place-layout .board-shell { max-width: 100%; }
 
 .board-head {
   display: flex;
@@ -460,177 +458,210 @@ main {
 
 .board-hint { color: var(--faint); font-size: 11px; }
 
+/* ---------------- 棋盘（像素风） ---------------- */
+
 .board-shell {
   position: relative;
-  padding: clamp(7px, 1vw, 12px);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background:
-    linear-gradient(180deg, rgba(14, 36, 54, 0.72), rgba(6, 17, 28, 0.72));
-  box-shadow: var(--shadow);
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px;
+  border: 2px solid #2b4a5d;
+  border-radius: 0;
+  background: #071827;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.28);
 }
 
 .board-shell::before,
 .board-shell::after {
   content: "";
   position: absolute;
-  width: 14px;
-  height: 14px;
-  border-color: rgba(230, 194, 122, 0.55);
+  width: 12px;
+  height: 12px;
+  border-color: var(--gold);
   border-style: solid;
   pointer-events: none;
 }
-.board-shell::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
-.board-shell::after { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
-
-/* ---------------- 棋盘 ---------------- */
+.board-shell::before { top: -2px; left: -2px; border-width: 3px 0 0 3px; }
+.board-shell::after { right: -2px; bottom: -2px; border-width: 0 3px 3px 0; }
 
 .grid {
+  --cell: 30px;
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: clamp(2px, 0.35vw, 4px);
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  padding: clamp(2px, 0.5vw, 6px);
-  border-radius: 8px;
-  background:
-    radial-gradient(120% 120% at 50% 0%, rgba(43, 103, 128, 0.2), transparent 60%),
-    #081b2a;
+  grid-template-columns: repeat(11, var(--cell));
+  grid-template-rows: repeat(11, var(--cell));
+  gap: 0;
+  width: calc(var(--cell) * 11);
+  height: calc(var(--cell) * 11);
+  padding: 0;
+  border-radius: 0;
+  background-color: #0a2231;
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.018) 75%),
+    linear-gradient(45deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.018) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+  image-rendering: pixelated;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .cell {
+  position: relative;
   display: grid;
   place-items: center;
   min-width: 0;
   min-height: 0;
   padding: 0;
-  border: 1px solid rgba(130, 180, 200, 0.12);
-  border-radius: 3px;
-  background: rgba(23, 56, 78, 0.5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset -1px -1px 0 rgba(120, 170, 190, 0.16);
   color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
   font-size: clamp(8px, 1vw, 11px);
   line-height: 1;
-  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  transition: background 0.08s steps(1), box-shadow 0.08s steps(1);
 }
 
 .cell.coord {
-  border-color: transparent;
-  background: transparent;
-  color: #59798c;
-  font-size: clamp(7px, 0.85vw, 10px);
+  background: rgba(4, 15, 24, 0.72);
+  color: #6f91a3;
+  font-size: clamp(7px, 0.8vw, 10px);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   cursor: default;
 }
 
 .cell.playable { cursor: crosshair; }
 .cell.playable:hover {
-  border-color: rgba(95, 210, 232, 0.6);
-  background: rgba(95, 210, 232, 0.14);
+  z-index: 4;
+  background: rgba(95, 210, 232, 0.12);
+  box-shadow: inset 0 0 0 2px var(--cyan);
 }
 
-.cell.has-ship {
-  border-color: rgba(166, 197, 214, 0.38);
-  background: linear-gradient(145deg, var(--ship-a), var(--ship-b));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
+.cell.has-ship { background: transparent; }
 
 .cell.preview-ok {
-  border-color: rgba(99, 216, 164, 0.8);
-  background: rgba(99, 216, 164, 0.25);
-  box-shadow: inset 0 0 0 1px rgba(99, 216, 164, 0.5);
+  z-index: 3;
+  background: rgba(99, 216, 164, 0.28);
+  box-shadow: inset 0 0 0 2px var(--green);
 }
 .cell.preview-bad {
-  border-color: rgba(255, 107, 107, 0.8);
-  background: rgba(255, 107, 107, 0.24);
+  z-index: 3;
+  background: rgba(255, 107, 107, 0.3);
+  box-shadow: inset 0 0 0 2px var(--red);
 }
 
 .cell.is-selected {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(230, 194, 122, 0.25);
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
-/* 命中 / 打空 */
-.cell.hit {
-  border-color: rgba(255, 138, 90, 0.65);
-  background:
-    radial-gradient(circle at 50% 42%, #ffd08a 0 12%, #ff8b4a 30%, #b83a2b 64%, #6d1d18 100%);
-  box-shadow: 0 0 12px rgba(255, 116, 72, 0.35);
-  animation: hit-in 0.3s ease both;
+/* 命中 / 打空：方块像素标记，盖在船图之上 */
+.cell.hit, .cell.miss, .cell.sunk { background: rgba(4, 15, 24, 0.35); }
+
+.cell.hit::after,
+.cell.miss::after,
+.cell.sunk::after {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  content: "";
+  border-radius: 0;
+  pointer-events: none;
 }
+
 .cell.hit::after {
-  content: "";
-  width: 38%;
-  height: 38%;
-  border-radius: 50%;
-  background: rgba(255, 244, 214, 0.9);
-  box-shadow: 0 0 10px rgba(255, 210, 140, 0.9);
+  width: 34%;
+  height: 34%;
+  background: #ff7b3a;
+  box-shadow: inset 0 0 0 2px #ffd28d, 0 0 0 1px #5e1a12;
 }
 
-.cell.miss {
-  border-color: rgba(120, 170, 195, 0.2);
-  background: rgba(10, 31, 46, 0.85);
-}
 .cell.miss::after {
-  content: "";
-  width: 16%;
-  height: 16%;
-  border-radius: 50%;
-  background: #9fc2d3;
-  opacity: 0.75;
+  width: 18%;
+  height: 18%;
+  background: #8fb8c9;
+  box-shadow: 0 0 0 1px rgba(4, 15, 24, 0.8);
 }
 
-.cell.sunk {
-  border-color: rgba(255, 90, 90, 0.55);
-  background:
-    repeating-linear-gradient(45deg, rgba(120, 22, 22, 0.8) 0 5px, rgba(70, 12, 12, 0.9) 5px 10px);
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.5);
-}
 .cell.sunk::after {
   content: "×";
-  color: #ffb1a8;
-  font-size: clamp(11px, 1.5vw, 16px);
+  color: #ff9a86;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
+  text-shadow: 1px 1px 0 #2a0808;
 }
 
-.cell.last-shot { animation: last-shot 0.9s ease; }
-
-@keyframes hit-in {
-  from { transform: scale(1.25); filter: brightness(1.8); }
-  to { transform: scale(1); filter: none; }
-}
-@keyframes last-shot {
-  0% { box-shadow: 0 0 0 0 rgba(95, 210, 232, 0.65); }
-  100% { box-shadow: 0 0 0 10px rgba(95, 210, 232, 0); }
+.cell.last-shot {
+  z-index: 4;
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
 }
 
-.grid-enemy .cell:not(.hit):not(.miss):not(.sunk) {
-  background:
-    radial-gradient(circle at 50% 0%, rgba(50, 116, 142, 0.24), transparent 70%),
-    rgba(20, 50, 70, 0.55);
+.grid-enemy .cell:not(.hit):not(.miss):not(.sunk):not(.coord) {
+  background: rgba(12, 36, 52, 0.32);
 }
 
 .grid-enemy.firing { cursor: progress; }
 .grid-enemy.firing .cell { pointer-events: none; }
 
 .grid-enemy .cell.pending {
-  border-color: var(--cyan);
-  background: rgba(95, 210, 232, 0.22);
-  animation: pending-pulse 1.1s ease-in-out infinite;
+  z-index: 4;
+  background: rgba(95, 210, 232, 0.2);
+  box-shadow: inset 0 0 0 2px var(--cyan);
 }
-@keyframes pending-pulse {
-  50% { background: rgba(95, 210, 232, 0.06); }
+
+/* ---------------- 像素舰船贴图 ----------------
+ * 图片在 assets/ships/，横向、船头朝右、透明背景。
+ * 竖放时由 .dir-v 自动旋转 90°；替换同名文件即可换船。 */
+
+.ship-sprite {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
+}
+
+.ship-sprite .ship-art {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+
+.ship-sprite.dir-v .ship-art {
+  left: 100%;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: var(--art-w);
+  height: var(--art-h);
+  transform-origin: top left;
+  transform: rotate(90deg);
+}
+
+.ship-sprite[data-ship="carrier"] .ship-art { background-image: url("assets/ships/carrier.svg"); }
+.ship-sprite[data-ship="battleship"] .ship-art { background-image: url("assets/ships/battleship.svg"); }
+.ship-sprite[data-ship="cruiser"] .ship-art { background-image: url("assets/ships/cruiser.svg"); }
+.ship-sprite[data-ship="submarine"] .ship-art { background-image: url("assets/ships/submarine.svg"); }
+.ship-sprite[data-ship="destroyer"] .ship-art { background-image: url("assets/ships/destroyer.svg"); }
+
+.ship-sprite.is-sunk {
+  filter: grayscale(1) brightness(0.55) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
+  opacity: 0.9;
 }
 
 /* ---------------- 侧栏 ---------------- */
 
 .side-panel {
-  padding: 20px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: linear-gradient(180deg, rgba(14, 36, 54, 0.8), rgba(8, 23, 37, 0.6));
@@ -755,7 +786,7 @@ main {
 .turn-banner.is-over { color: var(--gold); border-color: rgba(230, 194, 122, 0.4); background: var(--gold-dim); cursor: pointer; }
 .turn-banner.is-alert { color: var(--red); border-color: rgba(255, 107, 107, 0.4); background: var(--red-dim); }
 
-.battle-layout .board-shell { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28); }
+.battle-layout .board-shell { box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.28); }
 
 .log-panel {
   display: flex;
@@ -1031,10 +1062,13 @@ main {
 
 @media (max-width: 1120px) {
   .battle-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: auto auto;
+    justify-content: center;
   }
   .battle-layout .log-panel {
     grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 520px);
     max-height: 320px;
     min-height: 0;
   }
@@ -1042,21 +1076,29 @@ main {
 }
 
 @media (max-width: 880px) {
-  .place-layout { grid-template-columns: minmax(0, 1fr); }
-  .side-panel { width: 100%; }
+  .place-layout {
+    grid-template-columns: auto;
+    justify-items: center;
+  }
+  .side-panel { width: 300px; max-width: 100%; }
   .fleet-list { grid-template-columns: 1fr 1fr; }
   .rules-grid { grid-template-columns: 1fr; }
   .room-bar { justify-content: flex-start; }
   .turn-banner { order: 3; flex-basis: 100%; }
   .topbar { padding: 12px 16px; }
   .brand-text { font-size: 18px; }
-  .place-layout .board-shell { max-width: 100%; }
 }
 
 @media (max-width: 680px) {
   body { font-size: 14px; }
-  .battle-layout { grid-template-columns: minmax(0, 1fr); }
-  .battle-layout .log-panel { grid-column: auto; }
+  .battle-layout {
+    grid-template-columns: auto;
+    justify-items: center;
+  }
+  .battle-layout .log-panel {
+    grid-column: auto;
+    width: min(100%, 380px);
+  }
   .hero h1 { letter-spacing: 0.1em; text-indent: 0.1em; }
   .hero-actions { flex-direction: column; align-items: stretch; }
   .hero-actions .btn { width: 100%; }
@@ -1068,6 +1110,8 @@ main {
 }
 
 @media (max-width: 380px) {
+  main { padding-left: 8px; padding-right: 8px; }
+  .grid { --cell: 26px; }
   .top-actions .badge span { display: none; }
   .badge { padding: 6px; }
 }

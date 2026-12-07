@@ -323,6 +323,68 @@
     return container.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]');
   }
 
+  /* ---------------- 像素舰船贴图 ---------------- */
+
+  function makeShipSprite(ship, sunk) {
+    const def = B.fleetDef(ship.key);
+    if (!def) return null;
+    const cellPct = 100 / (B.SIZE + 1); // 11 列：1 列坐标 + 10 列棋盘
+    const el = document.createElement('div');
+    el.className = 'ship-sprite dir-' + (ship.dir === 'v' ? 'v' : 'h') + (sunk ? ' is-sunk' : '');
+    el.dataset.ship = ship.key;
+    el.style.left = ((ship.c + 1) * cellPct) + '%';
+    el.style.top = ((ship.r + 1) * cellPct) + '%';
+    if (ship.dir === 'v') {
+      el.style.width = cellPct + '%';
+      el.style.height = (ship.len * cellPct) + '%';
+      // 旋转后的船图：外框是 1 格宽 × len 格高
+      el.style.setProperty('--art-w', (ship.len * 100) + '%');
+      el.style.setProperty('--art-h', (100 / ship.len) + '%');
+    } else {
+      el.style.width = (ship.len * cellPct) + '%';
+      el.style.height = cellPct + '%';
+    }
+    const art = document.createElement('span');
+    art.className = 'ship-art';
+    el.appendChild(art);
+    return el;
+  }
+
+  function renderShipSprites(grid, ships, sunkSet) {
+    if (!grid) return;
+    Array.prototype.forEach.call(grid.querySelectorAll('.ship-sprite'), function (n) { n.remove(); });
+    (ships || []).forEach(function (ship) {
+      const el = makeShipSprite(ship, !!(sunkSet && sunkSet.has(ship.key)));
+      if (el) grid.appendChild(el);
+    });
+  }
+
+  /** 从已击沉的结果里恢复敌方沉船的贴图位置 */
+  function sunkEnemyShips() {
+    const out = [];
+    const seen = {};
+    (S.game.shots || []).forEach(function (shot) {
+      if (shot.by !== mySide() || !shot.sunk || !shot.ship || seen[shot.ship]) return;
+      if (!Array.isArray(shot.cells) || !shot.cells.length) return;
+      seen[shot.ship] = true;
+      let r0 = 99, r1 = -1, c0 = 99, c1 = -1;
+      shot.cells.forEach(function (p) {
+        const r = Number(p[0]);
+        const c = Number(p[1]);
+        if (!B.inBounds(r, c)) return;
+        if (r < r0) r0 = r;
+        if (r > r1) r1 = r;
+        if (c < c0) c0 = c;
+        if (c > c1) c1 = c;
+      });
+      const def = B.fleetDef(shot.ship);
+      if (!def || r1 < 0) return;
+      const dir = (r1 - r0) >= (c1 - c0) ? 'v' : 'h';
+      out.push({ key: shot.ship, name: def.name, len: def.len, r: r0, c: c0, dir: dir });
+    });
+    return out;
+  }
+
   function fleetReady() {
     return B.validateFleet(S.board) === null;
   }
@@ -517,6 +579,8 @@
       cell.className = cls;
       cell.textContent = '';
     });
+
+    renderShipSprites(grid, S.board, null);
   }
 
   function onPlaceCell(r, c) {
@@ -717,6 +781,7 @@
       cell.className = cls;
       cell.textContent = '';
     });
+    renderShipSprites(ownGrid, S.board, foeSunk);
 
     const myMap = {};
     myShots.forEach(function (s) { myMap[s.r + ',' + s.c] = s; });
@@ -746,6 +811,8 @@
       cell.className = cls;
       cell.textContent = '';
     });
+    const sunkEnemy = sunkEnemyShips();
+    renderShipSprites(enemyGrid, sunkEnemy, new Set(sunkEnemy.map(function (s) { return s.key; })));
     enemyGrid.classList.toggle('firing', !!S.pending);
 
     // 舰队状态
