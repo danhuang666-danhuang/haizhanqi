@@ -39,9 +39,10 @@
     cruiser: { key: 'cruiser', name: '巡洋舰', classKey: 'cruiser' },
     submarine: { key: 'submarine', name: '潜艇', classKey: 'submarine' },
     destroyer: { key: 'destroyer', name: '驱逐舰', classKey: 'destroyer' },
-    cavalla: { key: 'cavalla', name: 'USS Cavalla', classKey: 'gato' },
-    harder: { key: 'harder', name: 'USS Harder', classKey: 'gato' },
-    whitefish: { key: 'whitefish', name: '白鱼级', classKey: 'balao' },
+    cavalla: { key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'] },
+    harder: { key: 'harder', name: 'USS Harder', classKey: 'gato', skills: ['torpedo'] },
+    whitefish: { key: 'whitefish', name: '白鱼级', classKey: 'balao', skills: ['torpedo', 'dive'] },
+    archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', classKey: 'fletcher' },
   };
 
@@ -125,6 +126,21 @@
         if (!ctx.hit) return {};
         return { damage: SUBMARINE_CLASS_KEYS[ctx.target.classKey] ? 3 : 2 };
       },
+    },
+    torpedo: {
+      name: '鱼雷齐射', desc: '6 枚鱼雷，每枚 3 伤；普通版随机弹道，进阶版按型号分配',
+      uses: 1, torpedo: true, selfExpose: true,
+      resolve: function () { return { damage: 3 }; },
+    },
+    precise: {
+      name: '精准射击', desc: '1 枚鱼雷，3 伤，误差 0–5；只能打已侦察格',
+      uses: 3, torpedo: true, precise: true,
+      resolve: function () { return { damage: 3 }; },
+    },
+    dive: {
+      name: '下潜', desc: '主动下潜 2 个全局回合：免伤、侦察不可见、不能行动',
+      uses: 2, dive: true,
+      resolve: function () { return {}; },
     },
   };
 

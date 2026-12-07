@@ -767,6 +767,15 @@ main {
   font-size: 12px;
 }
 
+.cell.exposed {
+  box-shadow: inset 0 0 0 2px rgba(240, 203, 117, 0.95);
+  color: #ffe7a4;
+  font-weight: 700;
+}
+.cell.own-exposed {
+  box-shadow: inset 0 0 0 2px rgba(255, 110, 100, 0.9);
+}
+
 .cell.contact {
   color: #f0cb75;
   background: rgba(216, 178, 106, 0.25);
