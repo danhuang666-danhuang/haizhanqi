@@ -485,6 +485,22 @@
     return dmg;
   }
 
+  function latestImpactCells(shots) {
+    const list = (shots || []).filter(function (s) {
+      return s && !s.scout && s.action !== 'recon';
+    });
+    if (!list.length) return {};
+    const last = list[list.length - 1];
+    const group = last.actionId
+      ? list.filter(function (s) { return s.actionId === last.actionId; })
+      : [last];
+    const out = {};
+    group.forEach(function (s) {
+      if (typeof s.r === 'number' && typeof s.c === 'number') out[s.r + ',' + s.c] = true;
+    });
+    return out;
+  }
+
   function renderFleetBars(el, fleet, damage, activeKey, selectable, coolSet) {
     if (!el) return;
     const dmg = damage || {};
@@ -1569,6 +1585,8 @@
     foeShots.forEach(function (s) {
       (s.path || []).forEach(function (p, i) { foeTrail[p[0] + ',' + p[1]] = i; });
     });
+    const myLatestImpact = latestImpactCells(myShots);
+    const foeLatestImpact = latestImpactCells(foeShots);
 
     $('#battleCode').textContent = online ? N.formatCode(S.code) : 'SOLO';
     $('#btnCopyCode2').hidden = !online;
@@ -1638,6 +1656,7 @@
       if (ship >= 0) cls += ' has-ship';
       if (ownExposedCells[key]) cls += ' own-exposed';
       if (foeTrail[key] !== undefined) cls += ' torpedo-trail';
+      if (foeLatestImpact[key]) cls += ' impact-latest';
       if (shot) {
         if (!shot.hit) cls += ' miss';
         else if (shot.sunk || ownSunkCells[key]) cls += ' sunk';
@@ -1698,6 +1717,7 @@
         cls += ' torpedo-trail';
         if (!shot && !mark) { cls += ' scouted'; mark = '·'; }
       }
+      if (myLatestImpact[key]) cls += ' impact-latest';
       cell.className = cls;
       if (myTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (myTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
@@ -1843,6 +1863,7 @@
   }
 
   function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName) {
+    const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const targets = [];
     const isPrecise = skillKey === 'precise';
@@ -1955,12 +1976,14 @@
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
         primary: i === 0, torpedo: true, exploded: !!exploded,
         selfExpose: i === 0 && !!((B.SKILLS[skillKey] || {}).selfExpose), path: path,
+        actionId: actionId,
       });
     }
     return { invalid: false, shots: shots };
   }
 
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey) {
+    const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
     const sk = B.SKILLS[key] || {};
     const shells = Math.max(1, Number(sk.shells) || 5);
@@ -1978,7 +2001,7 @@
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-        primary: i === 0,
+        primary: i === 0, actionId: actionId,
       });
     }
     return shots;
@@ -2600,6 +2623,7 @@
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
       scout: !!s.scout,
+      actionId: typeof s.actionId === 'string' ? s.actionId : '',
       path: Array.isArray(s.path) ? s.path.filter(function (p) {
         return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
       }).map(function (p) { return [Number(p[0]), Number(p[1])]; }) : null,
@@ -2728,6 +2752,7 @@
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           guardBlocked: s.guardBlocked,
           scout: s.scout,
+          actionId: s.actionId,
           path: s.path ? s.path.map(function (p) { return [p[0], p[1]]; }) : null,
         };
       }),

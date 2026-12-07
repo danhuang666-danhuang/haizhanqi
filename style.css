@@ -883,6 +883,22 @@ main {
   box-shadow: inset 0 0 0 1px rgba(255, 120, 110, 0.55), 0 0 10px rgba(255, 90, 80, 0.45);
 }
 
+.cell.impact-latest {
+  z-index: 5;
+  box-shadow: inset 0 0 0 2px #8fe8ff, 0 0 12px rgba(95, 210, 232, 0.8);
+}
+.cell.hit.impact-latest {
+  box-shadow: inset 0 0 0 2px #ffe7a4, 0 0 0 2px #8fe8ff, 0 0 14px rgba(240, 203, 117, 0.7);
+}
+.cell.miss.impact-latest {
+  background: rgba(95, 210, 232, 0.22);
+  box-shadow: inset 0 0 0 2px #8fe8ff, 0 0 12px rgba(95, 210, 232, 0.6);
+}
+.cell.sunk.impact-latest,
+.cell.sunk-ship.impact-latest {
+  box-shadow: inset 0 0 0 2px #8fe8ff, 0 0 14px rgba(255, 90, 80, 0.7);
+}
+
 .cell.hit::after,
 .cell.miss::after,
 .cell.sunk::after {
