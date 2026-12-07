@@ -1161,6 +1161,7 @@
     S.joined = true;
     S.ready = false;
     S.game = blankGame();
+    S.game.hostId = S.selfId;
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
@@ -1250,6 +1251,7 @@
     S.joined = true;
     S.ready = false;
     S.game = loadHostGame(normalized) || blankGame();
+    if (!S.game.hostId) S.game.hostId = S.selfId;
     if (S.game.phase === 'battle' || S.game.phase === 'over') S.ready = true;
     S.log = [];
     S.loggedSeq = 0;
