@@ -27,12 +27,7 @@
   ];
 
   const SHIP_CLASSES = {
-    carrier: { key: 'carrier', name: '航空母舰', category: 'carrier', len: 5, hp: 5, damage: 1, art: 'carrier', skills: ['carrier'] },
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 4, damage: 0, art: 'yorktown', skills: ['carrier'] },
-    battleship: { key: 'battleship', name: '战列舰', category: 'battleship', len: 4, hp: 4, damage: 2, art: 'battleship', skills: ['battleship'] },
-    cruiser: { key: 'cruiser', name: '巡洋舰', category: 'cruiser', len: 3, hp: 3, damage: 1, art: 'cruiser', skills: ['cruiser'] },
-    submarine: { key: 'submarine', name: '潜艇', category: 'submarine', len: 2, hp: 2, damage: 1, art: 'submarine', skills: ['submarine'] },
-    destroyer: { key: 'destroyer', name: '驱逐舰', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'destroyer', skills: ['destroyer'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },

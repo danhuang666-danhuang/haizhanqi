@@ -1287,7 +1287,7 @@
         models.push({ cls: cls, ships: ships });
       });
       return { cat: cat, models: models };
-    });
+    }).filter(function (c) { return c.models.length > 0; });
   }
 
   function renderCodex() {
