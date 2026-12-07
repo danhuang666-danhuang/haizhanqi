@@ -44,6 +44,7 @@
     whitefish: { key: 'whitefish', name: '白鱼级', classKey: 'balao', skills: ['torpedo', 'dive'] },
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', classKey: 'fletcher' },
+    johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'cleveland', skills: ['johnston'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -140,6 +141,11 @@
     dive: {
       name: '下潜', desc: '主动下潜 2 个全局回合：免伤、侦察不可见、不能行动',
       uses: 2, dive: true,
+      resolve: function () { return {}; },
+    },
+    johnston: {
+      name: '死战', desc: '主动暴露自身；持续 2 个自己的回合内不会沉没；敌方单体技能优先打向本舰，分配类技能也优先分配本舰',
+      uses: 1, guard: true,
       resolve: function () { return {}; },
     },
   };

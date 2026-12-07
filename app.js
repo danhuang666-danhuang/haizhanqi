@@ -39,6 +39,8 @@
       cooldowns: { host: [], guest: [] },
       dive: { host: null, guest: null },
       diveUses: { host: [], guest: [] },
+      guard: { host: null, guest: null },
+      guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
       turnCount: 0,
     };
@@ -76,6 +78,7 @@
     skillBranch: '',
     activeShip: null,
     codexClass: 'gato',
+    codexShip: '',
     pending: null,
     actionPending: false,
     lastShot: null,
@@ -315,7 +318,9 @@
 
     if (!shot.hit) {
       if (shot.contact) {
-        addLog(tag + who + (mine ? '你' : '对方') + ' 命中下潜目标 ' + place + '，未造成伤害', 'is-system');
+        addLog(tag + who + (mine ? '你' : '对方') +
+          (shot.guardBlocked ? ' 命中死战目标 ' : ' 命中下潜目标 ') + place +
+          (shot.guardBlocked ? '，伤害被吸收' : '，未造成伤害'), 'is-system');
       } else {
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
@@ -552,6 +557,7 @@
     const hp = (def.hp || def.len) - taken;
     const cooling = cooldownSet(me).has(def.key);
     const diving = isDiving(me, def.key);
+    const guarding = !!(guardState(me) && guardState(me).ship === def.key);
     const skillDone = actionUsed(me, 'skill');
     const canAct = S.game.phase === 'battle' && S.game.turn === me &&
       !S.pending && !S.actionPending && !opponentOffline();
@@ -562,6 +568,7 @@
     const info = document.createElement('div');
     info.className = 'skill-dialog-ship';
     info.textContent = 'HP ' + hp + ' / ' + (def.hp || def.len) +
+      (guarding ? ' · 死战中' : '') +
       (diving ? ' · 下潜中' : '') +
       (cooling ? ' · 冷却中' : '') + (skillDone ? ' · 本回合技能已用' : '');
     list.appendChild(info);
@@ -574,7 +581,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
-      btn.disabled = !canAct || cooling || diving || skillDone || left <= 0;
+      btn.disabled = !canAct || cooling || diving || guarding || skillDone || left <= 0;
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
         '<small>剩 ' + (left === Infinity ? '∞' : left) + '</small>';
       btn.addEventListener('click', function () {
@@ -591,6 +598,11 @@
           useDive(def.key);
           return;
         }
+        if (skillKey === 'johnston') {
+          closeDialog('skillDialog');
+          useGuard(def.key);
+          return;
+        }
         closeDialog('skillDialog');
         renderBattle();
       });
@@ -600,7 +612,7 @@
     const cool = document.createElement('button');
     cool.type = 'button';
     cool.className = 'skill-dialog-btn skill-dialog-cool';
-    cool.disabled = !canAct || cooling || diving || skillDone;
+    cool.disabled = !canAct || cooling || diving || guarding || skillDone;
     cool.innerHTML = '<span><b>主动冷却</b><small>不消耗技能次数，直接让整船进入冷却</small></span>' +
       '<small>' + (cooling ? '已冷却' : '可用') + '</small>';
     cool.addEventListener('click', function () {
@@ -856,10 +868,38 @@
     return !!(d && d.ship === shipKey && Number(d.until) > Number(S.game.turnCount));
   }
 
+  function ensureGuardState() {
+    if (!S.game.guard) S.game.guard = { host: null, guest: null };
+    if (!S.game.guardUses) S.game.guardUses = { host: [], guest: [] };
+    if (!Number.isFinite(Number(S.game.turnCount))) S.game.turnCount = 0;
+  }
+
+  function guardState(side) {
+    ensureGuardState();
+    const g = S.game.guard[side];
+    if (!g || !(Number(g.until) > Number(S.game.turnCount))) return null;
+    return g;
+  }
+
+  function guardCell(side) {
+    const g = guardState(side);
+    if (!g) return null;
+    const ship = (side === mySide() ? (S.board || []) : (S.board || []))
+      .find(function (s) { return s.key === g.ship; });
+    if (!ship) return null;
+    const cells = B.cellsOfShip(ship);
+    return cells.length ? cells[Math.floor(Math.random() * cells.length)] : null;
+  }
+
   function skillLeft(side, def, skillKey) {
     if (skillKey === 'dive') {
       ensureDiveState();
       const used = (S.game.diveUses[side] || []).filter(function (k) { return k === def.key; }).length;
+      return Math.max(0, B.skillUses(skillKey) - used);
+    }
+    if (skillKey === 'johnston') {
+      ensureGuardState();
+      const used = (S.game.guardUses[side] || []).filter(function (k) { return k === def.key; }).length;
       return Math.max(0, B.skillUses(skillKey) - used);
     }
     return Math.max(0, B.skillUses(skillKey) - skillUsedCount(side, def.key, skillKey));
@@ -1253,39 +1293,74 @@
     let selected = S.codexClass;
     if (!groups.some(function (g) { return g.cls.key === selected; })) selected = groups[0].cls.key;
     S.codexClass = selected;
+    let group = groups.find(function (g) { return g.cls.key === selected; }) || groups[0];
+    let shipDef = null;
+    if (S.codexShip) {
+      shipDef = group.ships.find(function (d) { return d.key === S.codexShip; }) || null;
+      if (!shipDef) S.codexShip = '';
+    }
 
     classesEl.innerHTML = '';
     groups.forEach(function (g) {
       const cls = g.cls;
+      const wrap = document.createElement('div');
+      wrap.className = 'codex-class-group';
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'codex-class-item' + (cls.key === selected ? ' is-active' : '');
       btn.dataset.class = cls.key;
-
       const name = document.createElement('span');
       name.className = 'codex-class-name';
       name.textContent = cls.name;
       const meta = document.createElement('span');
       meta.className = 'codex-class-meta';
-      meta.textContent = g.ships.length ? g.ships.length + ' 艘' : '未实装';
-
+      meta.textContent = (cls.key === selected ? '▾ ' : '▸ ') + (g.ships.length ? g.ships.length + ' 艘' : '未实装');
       btn.appendChild(name);
       btn.appendChild(meta);
-      classesEl.appendChild(btn);
+      wrap.appendChild(btn);
+
+      if (cls.key === selected) {
+        const list = document.createElement('div');
+        list.className = 'codex-ship-list';
+        if (!g.ships.length) {
+          const empty = document.createElement('div');
+          empty.className = 'codex-ship-empty';
+          empty.textContent = '暂无具体功勋舰';
+          list.appendChild(empty);
+        }
+        g.ships.forEach(function (def) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'codex-ship-item' + (shipDef && shipDef.key === def.key ? ' is-active' : '');
+          item.dataset.ship = def.key;
+          item.textContent = def.name;
+          list.appendChild(item);
+        });
+        wrap.appendChild(list);
+      }
+      classesEl.appendChild(wrap);
     });
 
-    const group = groups.find(function (g) { return g.cls.key === selected; }) || groups[0];
     const cls = group.cls;
-    const implemented = group.ships.length > 0;
+    const model = shipDef || {
+      key: cls.key, name: cls.name, className: cls.name,
+      len: cls.len, hp: cls.hp, art: cls.art, skills: cls.skills || [],
+    };
+    const implemented = !!shipDef || group.ships.length > 0;
+    const artKey = model.art || cls.art;
+    const hpKnown = model.hp != null && model.hp !== '' && Number.isFinite(Number(model.hp));
+
     detail.innerHTML = '';
 
     const head = document.createElement('div');
     head.className = 'codex-class-head';
+
     const art = document.createElement('div');
-    art.className = 'codex-art';
+    art.className = 'codex-art codex-model-art';
     const img = document.createElement('img');
-    img.src = shipArtPath(cls.art);
-    img.alt = cls.name;
+    img.src = shipArtPath(artKey);
+    img.alt = model.name;
     img.loading = 'lazy';
     img.onerror = function () { this.style.display = 'none'; };
     art.appendChild(img);
@@ -1293,99 +1368,80 @@
     const title = document.createElement('div');
     title.className = 'codex-class-title';
     const h3 = document.createElement('h3');
-    h3.textContent = cls.name;
-    const badge = document.createElement('span');
-    badge.className = 'codex-badge' + (implemented ? '' : ' is-muted');
-    badge.textContent = implemented ? '已实装' : '未实装';
-    h3.appendChild(badge);
+    h3.textContent = model.name;
+    if (!shipDef) {
+      const badge = document.createElement('span');
+      badge.className = 'codex-badge' + (implemented ? '' : ' is-muted');
+      badge.textContent = implemented ? '型号' : '未实装';
+      h3.appendChild(badge);
+    }
     title.appendChild(h3);
+
+    const sub = document.createElement('div');
+    sub.className = 'codex-model-sub';
+    sub.textContent = shipDef ? shipDef.className : '型号总览';
+    title.appendChild(sub);
 
     const stats = document.createElement('div');
     stats.className = 'codex-stats';
-    const hpKnown = cls.hp != null && cls.hp !== '' && Number.isFinite(Number(cls.hp));
-    const damageKnown = cls.damage != null && cls.damage !== '' && Number.isFinite(Number(cls.damage));
     function addStat(text) {
       const s = document.createElement('span');
       s.className = 'codex-stat';
       s.textContent = text;
       stats.appendChild(s);
     }
-    addStat(cls.len + ' 格');
-    addStat(hpKnown ? 'HP ' + cls.hp : 'HP 待定');
-    addStat('伤害由武器决定');
+    addStat(model.len + ' 格');
+    addStat(hpKnown ? 'HP ' + model.hp : 'HP 待定');
     title.appendChild(stats);
 
     const desc = document.createElement('p');
     desc.className = 'codex-class-desc';
-    desc.textContent = implemented
-      ? '型号属性；下面每艘功勋号可以单独覆盖 HP 和技能。'
-      : (hpKnown
-        ? 'HP 已定；具体功勋号、武器伤害和技能待定。'
-        : '未实装：具体功勋号、HP、武器伤害和技能都待定。');
+    desc.textContent = shipDef
+      ? '功勋舰具体数据；技能次数与效果见下方。'
+      : (implemented
+        ? '这是型号总览。点左侧型号展开功勋舰，再点具体功勋舰查看技能。'
+        : '这个型号目前只有舰体贴图，还没有具体功勋舰和战斗数据。');
     title.appendChild(desc);
 
     head.appendChild(art);
     head.appendChild(title);
     detail.appendChild(head);
 
-    if (!implemented) {
-      const empty = document.createElement('div');
-      empty.className = 'codex-empty';
-      empty.textContent = '这个型号目前只有舰体贴图，还没有具体功勋号和战斗数据。';
-      detail.appendChild(empty);
-      return;
-    }
-
-    const grid = document.createElement('div');
-    grid.className = 'codex-ship-grid';
-    group.ships.forEach(function (def) {
-      const card = document.createElement('div');
-      card.className = 'codex-ship-card';
-
-      const cardArt = document.createElement('div');
-      cardArt.className = 'codex-ship-art';
-      const cardImg = document.createElement('img');
-      cardImg.src = shipArtPath(def.art);
-      cardImg.alt = def.name;
-      cardImg.loading = 'lazy';
-      cardImg.onerror = function () { this.style.display = 'none'; };
-      cardArt.appendChild(cardImg);
-
-      const name = document.createElement('div');
-      name.className = 'codex-ship-name';
-      name.textContent = def.name;
-      const klass = document.createElement('div');
-      klass.className = 'codex-ship-class';
-      klass.textContent = def.className;
-      const st = document.createElement('div');
-      st.className = 'codex-ship-stats';
-      st.textContent = def.len + ' 格 · HP ' + def.hp;
-
-      const skill = document.createElement('div');
-      skill.className = 'codex-ship-skill';
-      const skillKeys = (def.skills && def.skills.length) ? def.skills : [def.skill];
+    if (shipDef) {
+      const skillKeys = (shipDef.skills && shipDef.skills.length) ? shipDef.skills : [shipDef.skill];
       const skillDefs = skillKeys.map(function (k) { return B.SKILLS[k]; }).filter(Boolean);
-      if (skillDefs.length) {
-        skill.appendChild(document.createTextNode('技能 · '));
-        skillDefs.forEach(function (s, i) {
-          if (i) skill.appendChild(document.createTextNode(' / '));
-          const b = document.createElement('b');
-          b.textContent = s.name;
-          skill.appendChild(b);
-        });
-        skill.appendChild(document.createTextNode('：' + skillDefs.map(function (s) { return s.desc; }).join('；')));
+      const box = document.createElement('div');
+      box.className = 'codex-skill-box';
+      const h4 = document.createElement('h4');
+      h4.textContent = '技能';
+      box.appendChild(h4);
+      if (!skillDefs.length) {
+        const p = document.createElement('p');
+        p.className = 'codex-empty';
+        p.textContent = '技能待定。';
+        box.appendChild(p);
       } else {
-        skill.textContent = '技能待定';
+        skillDefs.forEach(function (sk, i) {
+          const row = document.createElement('div');
+          row.className = 'codex-skill-row';
+          const nameEl = document.createElement('div');
+          nameEl.className = 'codex-skill-name';
+          nameEl.textContent = (i + 1) + '. ' + sk.name + (sk.uses != null ? ' · ' + sk.uses + ' 次' : '');
+          const descEl = document.createElement('div');
+          descEl.className = 'codex-skill-desc';
+          descEl.textContent = sk.desc;
+          row.appendChild(nameEl);
+          row.appendChild(descEl);
+          box.appendChild(row);
+        });
       }
-
-      card.appendChild(cardArt);
-      card.appendChild(name);
-      card.appendChild(klass);
-      card.appendChild(st);
-      card.appendChild(skill);
-      grid.appendChild(card);
-    });
-    detail.appendChild(grid);
+      detail.appendChild(box);
+    } else if (group.ships.length) {
+      const hint = document.createElement('div');
+      hint.className = 'codex-empty';
+      hint.textContent = '左侧展开型号后，点具体功勋舰查看技能详情。';
+      detail.appendChild(hint);
+    }
   }
 
   function openCodex() {
@@ -1406,6 +1462,7 @@
   function renderBattle() {
     const online = S.mode === 'online';
     const g = S.game;
+    if (g.phase === 'battle') checkGuardExpiry();
     const me = mySide();
     const myShots = g.shots.filter(function (s) { return s.by === me; });
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
@@ -1606,6 +1663,8 @@
       cooldowns: { host: [], guest: [] },
       dive: { host: null, guest: null },
       diveUses: { host: [], guest: [] },
+      guard: { host: null, guest: null },
+      guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
       turnCount: 0,
     };
@@ -1674,14 +1733,27 @@
     const isBase = skillKey === 'torpedo';
     if (!isBase && !isPrecise) return shots;
 
+    const taunt = guardTauntPoint(mySide());
+    if (isPrecise && taunt) target = [taunt[0], taunt[1]];
+    if (branch === 'advanced' && attacker === 'cavalla' && taunt) target = [taunt[0], taunt[1]];
+
     if (isPrecise) {
       if (!target || !isScoutedCell(prior, target[0], target[1])) {
         return { invalid: true, shots: [] };
       }
       targets.push([target[0], target[1], 5]);
     } else if (branch === 'advanced' && attacker === 'harder') {
+      const guard = guardState(mySide());
+      if (guard && guard.cells && guard.cells.length) {
+        for (let i = 0; i < 2 && targets.length < 6; i++) {
+          const p = guard.cells[Math.floor(Math.random() * guard.cells.length)];
+          targets.push([p[0], p[1], 10]);
+        }
+      }
       const exposed = exposedEnemyShipKeys(board, prior);
       exposed.forEach(function (key) {
+        if (targets.length >= 6) return;
+        if (guard && key === guard.ship) return;
         const ship = board.find(function (s) { return s.key === key; });
         if (!ship) return;
         const cells = B.cellsOfShip(ship);
@@ -1873,6 +1945,95 @@
     return !isDiving(side, board[idx].key);
   }
 
+  function guardTauntPoint(side) {
+    const g = guardState(side);
+    if (!g) return null;
+    if (g.cells && g.cells.length) {
+      return g.cells[Math.floor(Math.random() * g.cells.length)];
+    }
+    return guardCell(side);
+  }
+
+  function applyGuardToResult(res, side, r, c) {
+    const g = guardState(side);
+    if (!g || !res || !res.hit) return res;
+    const idx = B.shipAt(S.board || [], r, c);
+    if (idx < 0 || (S.board || [])[idx].key !== g.ship) return res;
+    const raw = Number(res.dmg) || Number(res.damage) || 0;
+    return {
+      hit: false, contact: true, sunk: false, ship: g.ship,
+      shipName: (B.fleetDef(g.ship) || {}).name || '', cells: null, allSunk: false,
+      damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: res.scan, radar: res.radar,
+      guardDamage: raw, guardBlocked: true,
+    };
+  }
+
+  function addGuardDamage(side, amount) {
+    ensureGuardState();
+    const g = S.game.guard[side];
+    if (!g || !(Number(g.until) > Number(S.game.turnCount))) return;
+    g.damage = (Number(g.damage) || 0) + Math.max(0, Number(amount) || 0);
+  }
+
+  function checkGuardExpiry() {
+    if (S.mode !== 'solo' && !(S.mode === 'online' && S.role === 'host')) return false;
+    ensureGuardState();
+    let changed = false;
+    ['host', 'guest'].forEach(function (side) {
+      const g = S.game.guard[side];
+      if (!g || Number(S.game.turnCount) < Number(g.until)) return;
+      const raw = Math.max(0, Number(g.damage) || 0);
+      const def = B.fleetDef(g.ship);
+      const hp = def ? def.hp : 1;
+      const sunk = raw >= hp;
+      if (raw > 0) {
+        const cells = (g.cells && g.cells.length) ? g.cells : [[0, 0]];
+        const shot = {
+          by: side === 'host' ? 'guest' : 'host',
+          r: cells[0][0], c: cells[0][1], hit: true, contact: true,
+          sunk: sunk, ship: g.ship, shipName: def ? def.name : g.ship,
+          cells: sunk ? cells : null, allSunk: false,
+          damage: sunk ? 0 : hp - raw, hp: Math.max(0, hp - raw), maxHp: hp,
+          dmg: raw, skill: '', scan: null, radar: null, action: 'skill',
+          attacker: '', attackerName: '死战', base: 0,
+        };
+        S.game.shots.push(shot);
+        S.game.seq = S.game.shots.length;
+        addLog((def ? def.name : g.ship) + ' 死战结束，累计承受 ' + raw + ' 伤害' +
+          (sunk ? '，沉没' : '，剩 ' + (hp - raw) + ' HP'), sunk ? 'is-sunk' : 'is-hit');
+        S.loggedSeq = S.game.seq;
+      }
+      S.game.guard[side] = null;
+      changed = true;
+      if (sunk) {
+        if (side === 'host' && S.board) {
+          const hostShots = S.game.shots.filter(function (s) { return s.by === 'guest'; });
+          if (B.sunkKeys(S.board, hostShots).size >= S.fleet.length) {
+            S.game.phase = 'over';
+            S.game.winner = 'guest';
+          }
+        } else if (side === 'guest') {
+          const sunkEnemy = new Set();
+          S.game.shots.forEach(function (s) {
+            if (s.by === 'host' && s.sunk && s.ship) sunkEnemy.add(s.ship);
+          });
+          if (sunkEnemy.size >= (S.enemyFleet || []).length) {
+            S.game.phase = 'over';
+            S.game.winner = 'host';
+          }
+        }
+      }
+    });
+    if (changed) {
+      S.game.ts = Date.now();
+      if (S.mode === 'online' && S.role === 'host') {
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+      }
+    }
+    return changed;
+  }
+
   function useDive(shipKey) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending || actionUsed(mySide(), 'skill')) return;
@@ -1911,6 +2072,52 @@
     S.actionPending = true;
     S.net.publishShot(targetId(), {
       seq: S.game.seq, by: 'guest', action: 'dive', attacker: def.key,
+    });
+    renderBattle();
+  }
+
+  function useGuard(shipKey) {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.pending || S.actionPending || actionUsed(mySide(), 'skill')) return;
+    ensureGuardState();
+    const def = B.fleetDef(shipKey);
+    if (!def) return;
+    if (cooldownSet(mySide()).has(def.key) || guardState(mySide())) return;
+    if (skillLeft(mySide(), def, 'johnston') <= 0) return;
+    S.activeShip = def.key;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    const cells = ownShipCells(def.key);
+    if (S.mode === 'solo') {
+      markAction('host', 'skill');
+      S.game.guardUses.host.push(def.key);
+      S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells };
+      exposeShip('host', def.key, cells);
+      addLog(def.name + ' 发动死战，位置暴露', 'is-system');
+      if (actionsDone('host')) {
+        S.game.turn = 'guest';
+        S.game.turnCount = (S.game.turnCount || 0) + 1;
+        resetActions();
+      }
+      S.game.ts = Date.now();
+      renderBattle();
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+      return;
+    }
+    if (S.role === 'host') {
+      markAction('host', 'skill');
+      S.game.guardUses.host.push(def.key);
+      S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells };
+      exposeShip('host', def.key, cells);
+      addLog(def.name + ' 发动死战，位置暴露', 'is-system');
+      hostAfterAction('host');
+      return;
+    }
+    S.actionPending = true;
+    S.net.publishShot(targetId(), {
+      seq: S.game.seq, by: 'guest', action: 'guard', attacker: def.key,
+      expose: [{ ship: def.key, cells: cells }],
     });
     renderBattle();
   }
@@ -2034,12 +2241,14 @@
     let skillResult = null;
     if (usable.length) {
       const ship = usable[Math.floor(Math.random() * usable.length)];
-      const pick = aiPick();
+      const pick = guardTauntPoint('host') || aiPick();
       const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
       skillResult = B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1);
       skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
+      skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
       const shot = {
-        by: 'guest', r: pick[0], c: pick[1], hit: skillResult.hit, contact: !!skillResult.hit,
+        by: 'guest', r: pick[0], c: pick[1], hit: skillResult.hit, contact: !!skillResult.contact,
+        guardBlocked: !!skillResult.guardBlocked,
         sunk: skillResult.sunk, ship: skillResult.ship, shipName: skillResult.shipName,
         cells: skillResult.cells, allSunk: skillResult.allSunk,
         damage: skillResult.damage, hp: skillResult.hp, maxHp: skillResult.maxHp,
@@ -2050,6 +2259,7 @@
       S.game.seq = S.game.shots.length;
       markAction('guest', 'skill');
       addCooldown('guest', ship.key);
+      if (skillResult.guardDamage) addGuardDamage('host', skillResult.guardDamage);
       logShot(shot);
       acted = true;
       if (skillResult.allSunk) {
@@ -2119,6 +2329,7 @@
       torpedo: !!s.torpedo,
       exploded: !!s.exploded,
       selfExpose: !!s.selfExpose,
+      guardBlocked: !!s.guardBlocked,
     };
   }
 
@@ -2146,6 +2357,8 @@
       cooldowns: cleanCooldowns(g && g.cooldowns),
       dive: cleanDive(g && g.dive),
       diveUses: cleanDiveUses(g && g.diveUses),
+      guard: cleanGuard(g && g.guard),
+      guardUses: cleanDiveUses(g && g.guardUses),
       exposed: cleanExposed(g && g.exposed),
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
     };
@@ -2156,6 +2369,23 @@
     ['host', 'guest'].forEach(function (side) {
       if (d && d[side] && typeof d[side].ship === 'string') {
         out[side] = { ship: d[side].ship, until: Math.max(0, Number(d[side].until) || 0) };
+      }
+    });
+    return out;
+  }
+
+  function cleanGuard(d) {
+    const out = { host: null, guest: null };
+    ['host', 'guest'].forEach(function (side) {
+      if (d && d[side] && typeof d[side].ship === 'string') {
+        out[side] = {
+          ship: d[side].ship,
+          until: Math.max(0, Number(d[side].until) || 0),
+          damage: Math.max(0, Number(d[side].damage) || 0),
+          cells: Array.isArray(d[side].cells) ? d[side].cells.filter(function (p) {
+            return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
+          }).map(function (p) { return [Number(p[0]), Number(p[1])]; }) : [],
+        };
       }
     });
     return out;
@@ -2223,12 +2453,14 @@
           attacker: s.attacker, attackerName: s.attackerName, base: s.base,
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
+          guardBlocked: s.guardBlocked,
         };
       }),
       winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
       hostId: g.hostId, guestId: g.guestId, ts: g.ts,
       actions: cleanActions(g.actions), cooldowns: cleanCooldowns(g.cooldowns),
       dive: cleanDive(g.dive), diveUses: cleanDiveUses(g.diveUses),
+      guard: cleanGuard(g.guard), guardUses: cleanDiveUses(g.guardUses),
       exposed: cleanExposed(g.exposed),
       turnCount: g.turnCount || 0,
     };
@@ -2968,12 +3200,30 @@
     if (S.game.phase !== 'battle') return;
     if (S.game.turn !== msg.by) return;
 
-    if (msg.action === 'end' || msg.action === 'cooldown' || msg.action === 'dive') {
+    if (msg.action === 'end' || msg.action === 'cooldown' || msg.action === 'dive' || msg.action === 'guard') {
       if (S.role !== 'host') return;
       if (msg.action === 'end') {
         S.game.turn = msg.by === 'host' ? 'guest' : 'host';
         S.game.turnCount = (S.game.turnCount || 0) + 1;
         resetActions();
+      } else if (msg.action === 'guard') {
+        if (actionUsed(msg.by, 'skill')) return;
+        ensureGuardState();
+        const def = B.fleetDef(msg.attacker);
+        if (!def || guardState(msg.by)) return;
+        markAction(msg.by, 'skill');
+        S.game.guardUses[msg.by].push(def.key);
+        const cells = (msg.expose && msg.expose[0] && msg.expose[0].cells) || [];
+        S.game.guard[msg.by] = {
+          ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells,
+        };
+        exposeShip(msg.by, def.key, cells);
+        addLog(def.name + ' 发动死战，位置暴露', 'is-system');
+        if (actionsDone(msg.by)) {
+          S.game.turn = msg.by === 'host' ? 'guest' : 'host';
+          S.game.turnCount = (S.game.turnCount || 0) + 1;
+          resetActions();
+        }
       } else if (msg.action === 'dive') {
         if (actionUsed(msg.by, 'skill')) return;
         ensureDiveState();
@@ -3026,7 +3276,6 @@
     const r = Number(msg.r);
     const c = Number(msg.c);
     const action = msg.action === 'recon' ? 'recon' : 'skill';
-
     if (action === 'recon') {
       const res = B.resolveRecon(S.board, r, c);
       const contact = reconContactFor(mySide(), S.board, r, c, res.contact);
@@ -3067,10 +3316,13 @@
         s.by = msg.by;
         const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
         Object.keys(filtered).forEach(function (k) { s[k] = filtered[k]; });
+        const guarded = applyGuardToResult(s, mySide(), s.r, s.c);
+        Object.keys(guarded).forEach(function (k) { s[k] = guarded[k]; });
       });
       const result = {
         seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
         shots: built.shots, allSunk: built.shots.some(function (s) { return s.allSunk; }),
+        guardDamage: built.shots.reduce(function (a, s) { return a + (Number(s.guardDamage) || 0); }, 0),
         expose: msg.expose || [],
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
       };
@@ -3080,15 +3332,21 @@
       return;
     }
 
-    const res = B.resolveShot(S.board, r, c, prior, skill, base);
-    const filtered = applyDiveToResult(res, S.board, mySide(), r, c);
+    const taunt = guardTauntPoint(mySide());
+    const tr = taunt ? taunt[0] : r;
+    const tc = taunt ? taunt[1] : c;
+    let res = B.resolveShot(S.board, tr, tc, prior, skill, base);
+    let filtered = applyDiveToResult(res, S.board, mySide(), tr, tc);
+    filtered = applyGuardToResult(filtered, mySide(), tr, tc);
     const result = {
-      seq: msg.seq, by: msg.by, r: r, c: c, action: 'skill',
+      seq: msg.seq, by: msg.by, r: tr, c: tc, action: 'skill',
       hit: filtered.hit, contact: !!filtered.contact, sunk: filtered.sunk,
       ship: filtered.ship, shipName: filtered.shipName,
       cells: filtered.cells, allSunk: filtered.allSunk,
       damage: filtered.damage, hp: filtered.hp, maxHp: filtered.maxHp,
       skill: res.skill, dmg: filtered.dmg, scan: filtered.scan, radar: filtered.radar,
+      guardDamage: filtered.guardDamage || 0,
+      guardBlocked: !!filtered.guardBlocked,
       attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || msg.attackerName || '',
       base: base,
     };
@@ -3122,6 +3380,7 @@
     applyGame(next);
     markAction(res.by, shots[0].action);
     if (shots[0].action === 'skill' && shots[0].attacker) addCooldown(res.by, shots[0].attacker);
+    if (res.guardDamage) addGuardDamage(res.by === 'host' ? 'guest' : 'host', res.guardDamage);
     if (res.expose && res.expose.length) {
       res.expose.forEach(function (x) { exposeShip(res.by, x.ship, x.cells); });
     }
@@ -3315,9 +3574,16 @@
     $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
     $('#btnHome').addEventListener('click', function () { goHome(false); });
     $('#codexClasses').addEventListener('click', function (e) {
+      const shipBtn = e.target.closest('.codex-ship-item');
+      if (shipBtn && shipBtn.dataset.ship) {
+        S.codexShip = shipBtn.dataset.ship;
+        renderCodex();
+        return;
+      }
       const btn = e.target.closest('.codex-class-item');
       if (!btn || !btn.dataset.class) return;
       S.codexClass = btn.dataset.class;
+      S.codexShip = '';
       renderCodex();
     });
     $('#btnBrand').addEventListener('click', function () { goHome(false); });

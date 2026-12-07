@@ -1299,6 +1299,78 @@ main {
   white-space: nowrap;
 }
 
+.codex-class-group { margin-bottom: 4px; }
+.codex-ship-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 8px 12px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.codex-ship-item {
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+.codex-ship-item:hover { color: var(--text); border-color: var(--line); }
+.codex-ship-item.is-active {
+  color: var(--text);
+  border-color: var(--gold);
+  background: var(--gold-dim);
+}
+.codex-ship-empty {
+  padding: 6px 8px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.codex-model-sub {
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 13px;
+}
+.codex-model-art {
+  flex: 0 0 260px;
+  height: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.codex-model-art img {
+  width: auto;
+  height: auto;
+  max-width: 360px;
+  max-height: 360px;
+  transform: rotate(90deg);
+  transform-origin: center;
+}
+
+.codex-skill-box {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: rgba(4, 15, 24, 0.45);
+}
+.codex-skill-box h4 {
+  margin: 0 0 8px;
+  color: var(--gold);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+.codex-skill-row {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.codex-skill-row:first-of-type { border-top: 0; }
+.codex-skill-name { color: var(--text); font-size: 18px; font-weight: 600; }
+.codex-skill-desc { margin-top: 3px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+
 .codex-detail {
   overflow: auto;
   padding-right: 6px;
