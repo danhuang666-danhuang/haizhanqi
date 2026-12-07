@@ -44,7 +44,7 @@
     whitefish: { key: 'whitefish', name: '白鱼级', classKey: 'balao', skills: ['torpedo', 'dive'] },
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', classKey: 'fletcher' },
-    johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'cleveland', skills: ['johnston'] },
+    johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';

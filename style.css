@@ -1347,7 +1347,7 @@ main {
   height: auto;
   max-width: 360px;
   max-height: 360px;
-  transform: rotate(90deg);
+  transform: rotate(-90deg);
   transform-origin: center;
 }
 
