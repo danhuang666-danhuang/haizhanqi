@@ -1,0 +1,1983 @@
+/* =============================================================
+ * app.js —— 海战棋的界面与对局流程
+ *
+ * 三个屏幕：首页 → 布阵 → 对战。
+ * 联机模型：双方各自保存舰队，房主是回合裁判，只广播
+ * { phase, turn, shots[] } 快照；舰位从不发给对手。
+ * ============================================================= */
+(function () {
+  'use strict';
+
+  const B = window.SeaBoard;
+  const N = window.SeaNet;
+
+  const BROKERS = [
+    { id: 'emqx', name: 'EMQX · broker.emqx.io', short: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+    { id: 'hivemq', name: 'HiveMQ · broker.hivemq.com', short: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+    { id: 'mosquitto', name: 'Mosquitto · test.mosquitto.org', short: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' },
+  ];
+
+  const LS = {
+    selfId: 'hz.selfId',
+    name: 'hz.name',
+    broker: 'hz.broker',
+    board: 'hz.board.',
+    game: 'hz.game.',
+  };
+
+  const $ = function (sel, root) { return (root || document).querySelector(sel); };
+  const $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ---------------- 状态 ---------------- */
+
+  function blankGame(epoch) {
+    return {
+      phase: 'lobby', epoch: epoch || 1, turn: 'host', seq: 0, shots: [], winner: null,
+      hostReady: false, guestReady: false, hostId: '', guestId: '', ts: 0,
+    };
+  }
+
+  const S = {
+    screen: 'home',
+    mode: null,          // null | solo | online
+    role: null,          // host | guest
+    code: '',
+    brokerId: 'emqx',
+    selfId: '',
+    name: '',
+    net: null,
+    status: 'idle',
+    joined: false,
+    hostPresence: null,
+    guestPresence: null,
+    joinTimer: 0,
+    game: blankGame(),
+    board: null,
+    aiBoard: null,
+    aiQueue: [],
+    aiTimer: 0,
+    stateTimer: 0,
+    selKey: 'carrier',
+    dir: 'h',
+    hover: null,
+    ready: false,
+    pending: null,
+    lastShot: null,
+    log: [],
+    loggedSeq: 0,
+    results: {},
+    overShown: false,
+    toastTimer: 0,
+  };
+
+  /* ---------------- 小工具 ---------------- */
+
+  function randomHex(bytes) {
+    const a = new Uint8Array(bytes);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+    else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+    let s = '';
+    for (let i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2);
+    return s;
+  }
+
+  function ensureSelfId() {
+    let id = '';
+    try { id = localStorage.getItem(LS.selfId) || ''; } catch (e) { /* ignore */ }
+    if (!/^[0-9a-f]{16}$/.test(id)) {
+      id = randomHex(8);
+      try { localStorage.setItem(LS.selfId, id); } catch (e) { /* ignore */ }
+    }
+    return id;
+  }
+
+  function loadName() {
+    try { return localStorage.getItem(LS.name) || ''; } catch (e) { return ''; }
+  }
+
+  function saveName(name) {
+    try { localStorage.setItem(LS.name, name); } catch (e) { /* ignore */ }
+  }
+
+  function loadBrokerId() {
+    let id = '';
+    try { id = localStorage.getItem(LS.broker) || ''; } catch (e) { /* ignore */ }
+    return brokerById(id).id;
+  }
+
+  function saveBrokerId(id) {
+    try { localStorage.setItem(LS.broker, id); } catch (e) { /* ignore */ }
+  }
+
+  function brokerById(id) {
+    for (let i = 0; i < BROKERS.length; i++) if (BROKERS[i].id === id) return BROKERS[i];
+    return BROKERS[0];
+  }
+
+  function broker() { return brokerById(S.brokerId); }
+
+  function mySide() {
+    if (S.mode === 'solo') return 'host';
+    return S.role === 'guest' ? 'guest' : 'host';
+  }
+
+  function otherSide() {
+    return mySide() === 'host' ? 'guest' : 'host';
+  }
+
+  function cleanName(raw) {
+    const s = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
+    return s || '指挥官';
+  }
+
+  function setUrl(params) {
+    try {
+      const url = new URL(location.href);
+      url.search = '';
+      if (params) {
+        Object.keys(params).forEach(function (k) {
+          if (params[k] != null && params[k] !== '') url.searchParams.set(k, params[k]);
+        });
+      }
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* file:// 下个别浏览器不允许，忽略 */ }
+  }
+
+  function inviteLink() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return '';
+    return location.origin + location.pathname + '?room=' + S.code + '&broker=' + S.brokerId;
+  }
+
+  function setScreen(name) {
+    S.screen = name;
+    ['home', 'place', 'battle'].forEach(function (key) {
+      const el = $('#screen-' + key);
+      if (el) el.classList.toggle('active', key === name);
+    });
+    const homeBtn = $('#btnHome');
+    if (homeBtn) homeBtn.hidden = name === 'home';
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+
+  const STATUS_TEXT = {
+    idle: '未连接',
+    solo: '单机',
+    connecting: '连接中',
+    connected: '已连接',
+    reconnecting: '重连中',
+    closed: '已断开',
+    offline: '已断开',
+    error: '连接异常',
+  };
+
+  function setConn(state, message) {
+    S.status = state;
+    const badge = $('#connBadge');
+    if (!badge) return;
+    badge.className = 'badge badge-' + state;
+    const label = badge.querySelector('span');
+    if (label) label.textContent = STATUS_TEXT[state] || state;
+    if (message) badge.title = message;
+    else badge.removeAttribute('title');
+  }
+
+  function toast(text, isError) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'toast show' + (isError ? ' is-error' : '');
+    if (S.toastTimer) clearTimeout(S.toastTimer);
+    S.toastTimer = setTimeout(function () {
+      el.className = 'toast' + (isError ? ' is-error' : '');
+    }, isError ? 4200 : 2600);
+  }
+
+  function openDialog(id) {
+    const d = $('#' + id);
+    if (d && !d.open) {
+      try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+    }
+  }
+
+  function closeDialog(id) {
+    const d = $('#' + id);
+    if (d && d.open) {
+      try { d.close(); } catch (e) { d.removeAttribute('open'); }
+    }
+  }
+
+  function isTyping(el) {
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      toast(okMsg || '已复制');
+    } catch (e) {
+      toast('复制失败，请手动选中复制', true);
+    }
+  }
+
+  /* ---------------- 日志 ---------------- */
+
+  function addLog(text, cls) {
+    S.log.push({ text: String(text), cls: cls || '', ts: Date.now() });
+    if (S.log.length > 100) S.log.shift();
+    renderLog();
+  }
+
+  function renderLog() {
+    const box = $('#log');
+    if (!box) return;
+    const frag = document.createDocumentFragment();
+    S.log.slice(-60).forEach(function (entry) {
+      const d = document.createElement('div');
+      d.className = 'log-entry ' + entry.cls;
+      d.textContent = entry.text;
+      frag.appendChild(d);
+    });
+    box.innerHTML = '';
+    box.appendChild(frag);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function logShot(shot) {
+    const mine = shot.by === mySide();
+    const place = B.coord(shot.r, shot.c);
+    const def = B.fleetDef(shot.ship);
+    const name = shot.shipName || (def ? def.name : '舰艇');
+    if (!shot.hit) {
+      addLog((mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
+    } else if (shot.sunk) {
+      addLog((mine ? '你 击沉了 对方的 ' : '对方 击沉了 你的 ') + name + '（' + place + '）', 'is-sunk');
+    } else {
+      addLog((mine ? '你 命中 对方的 ' : '对方 命中 你的 ') + name + '（' + place + '）', 'is-hit');
+    }
+  }
+
+  /* ---------------- 棋盘渲染 ---------------- */
+
+  function makeGrid(container, onCell) {
+    container.innerHTML = '';
+    const frag = document.createDocumentFragment();
+
+    function coordCell(text) {
+      const d = document.createElement('div');
+      d.className = 'cell coord';
+      d.textContent = text;
+      return d;
+    }
+
+    frag.appendChild(coordCell(''));
+    for (let c = 0; c < B.SIZE; c++) frag.appendChild(coordCell(B.LETTERS[c]));
+    for (let r = 0; r < B.SIZE; r++) {
+      frag.appendChild(coordCell(String(r + 1)));
+      for (let c = 0; c < B.SIZE; c++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cell';
+        b.dataset.r = String(r);
+        b.dataset.c = String(c);
+        b.setAttribute('aria-label', B.coord(r, c));
+        frag.appendChild(b);
+      }
+    }
+    container.appendChild(frag);
+  }
+
+  function eachCell(container, fn) {
+    const cells = container.querySelectorAll('.cell[data-r]');
+    for (let i = 0; i < cells.length; i++) {
+      fn(cells[i], Number(cells[i].dataset.r), Number(cells[i].dataset.c));
+    }
+  }
+
+  function cellAt(container, r, c) {
+    return container.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]');
+  }
+
+  function fleetReady() {
+    return B.validateFleet(S.board) === null;
+  }
+
+  function firstUnplaced() {
+    const placed = {};
+    (S.board || []).forEach(function (s) { placed[s.key] = true; });
+    for (let i = 0; i < B.FLEET.length; i++) if (!placed[B.FLEET[i].key]) return B.FLEET[i].key;
+    return null;
+  }
+
+  function saveBoard() {
+    if (S.mode !== 'online' || !S.code || !S.board) return;
+    if (!fleetReady()) return;
+    try {
+      localStorage.setItem(LS.board + S.code + '.' + S.role, JSON.stringify(B.serialize(S.board)));
+    } catch (e) { /* 隐私模式可能写不了，忽略 */ }
+  }
+
+  function loadBoard(code, role) {
+    try {
+      const raw = localStorage.getItem(LS.board + code + '.' + role);
+      if (!raw) return null;
+      const ships = B.deserialize(JSON.parse(raw));
+      if (!ships || B.validateFleet(ships) !== null) return null;
+      return ships;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearBoard(code, role) {
+    try { localStorage.removeItem(LS.board + code + '.' + role); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- 对局状态的本机备份 ----------------
+   * 公共中继不一定支持 retained（EMQX 实测就不投递），
+   * 所以房主每次变更都把快照写进 localStorage，刷新后自己恢复、
+   * 再主动广播给客人；客人的快照则靠房主重发。
+   */
+
+  function saveHostGame() {
+    if (S.mode !== 'online' || S.role !== 'host' || !S.code) return;
+    try {
+      localStorage.setItem(LS.game + S.code, JSON.stringify(S.game));
+    } catch (e) { /* ignore */ }
+  }
+
+  function loadHostGame(code) {
+    try {
+      const raw = localStorage.getItem(LS.game + code);
+      if (!raw) return null;
+      const g = normalizeGame(JSON.parse(raw));
+      if (!g.hostId || g.hostId !== S.selfId) return null;
+      return g;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function clearHostGame(code) {
+    try { localStorage.removeItem(LS.game + code); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- 布阵 ---------------- */
+
+  function previewShip() {
+    if (!S.selKey || !S.hover) return null;
+    const def = B.fleetDef(S.selKey);
+    if (!def) return null;
+    const existing = (S.board || []).findIndex(function (s) { return s.key === S.selKey; });
+    const cand = { key: def.key, name: def.name, len: def.len, r: S.hover.r, c: S.hover.c, dir: S.dir };
+    const valid = B.canPlace(S.board || [], cand, existing);
+    return { cells: B.cellsOfShip(cand), valid: valid, existing: existing, cand: cand };
+  }
+
+  function renderPlace() {
+    const online = S.mode === 'online';
+    const codeText = online ? N.formatCode(S.code) : 'SOLO';
+    $('#placeCode').textContent = codeText;
+    $('#placeBroker').textContent = online ? broker().short : '离线';
+    renderPlayers($('#placePlayers'));
+
+    $('#btnCopyCode').hidden = !online;
+    $('#btnCopyLink').hidden = !online;
+
+    // 提示
+    let hint = '';
+    if (S.selKey) {
+      const def = B.fleetDef(S.selKey);
+      hint = '放置 ' + def.name + '（' + def.len + ' 格，' + (S.dir === 'h' ? '横向' : '竖向') + '）';
+    } else if (fleetReady()) {
+      hint = '舰队已全部就位';
+    } else {
+      hint = '点击格子放置舰艇';
+    }
+    if (S.hover && S.selKey) {
+      const pv = previewShip();
+      if (pv && !pv.valid) hint = '这个位置放不下，按 R 旋转或换一格';
+    }
+    $('#placeHint').textContent = hint;
+    $('#placeSub').textContent = online
+      ? '先选舰艇，再点格子放置；点已放置的舰艇可以拿起来重放。布阵只保存在本机。'
+      : '先选舰艇，再点格子放置；点已放置的舰艇可以拿起来重放。';
+
+    renderFleetList();
+    renderPlaceGrid();
+
+    const ready = fleetReady();
+    const btn = $('#btnReady');
+    btn.disabled = !ready || S.ready;
+    if (S.ready) btn.textContent = '已准备';
+    else if (S.mode === 'solo') btn.textContent = '开始战斗';
+    else btn.textContent = '准备完成';
+
+    const stateEl = $('#readyState');
+    if (S.mode === 'solo') {
+      stateEl.textContent = ready ? '舰队就位，随时可以开战' : '还差 ' + (B.FLEET.length - (S.board || []).length) + ' 艘舰艇';
+    } else if (S.ready) {
+      stateEl.textContent = '已准备，等待对手开始';
+      if (S.role === 'guest' && S.hostPresence && S.hostPresence.ready) stateEl.textContent = '已准备，等待房主开始';
+      if (S.role === 'host' && S.guestPresence && S.guestPresence.ready) stateEl.textContent = '双方都已准备，即将开战';
+    } else if (S.role === 'host' && S.guestPresence && S.guestPresence.ready) {
+      stateEl.textContent = '对手已准备，等你准备';
+    } else {
+      stateEl.textContent = '';
+    }
+  }
+
+  function renderFleetList() {
+    const list = $('#fleetList');
+    if (!list) return;
+    list.innerHTML = '';
+    const placed = {};
+    (S.board || []).forEach(function (s) { placed[s.key] = s; });
+
+    B.FLEET.forEach(function (def) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fleet-item';
+      if (S.selKey === def.key) btn.classList.add('is-selected');
+      if (placed[def.key]) btn.classList.add('is-placed');
+      btn.dataset.key = def.key;
+
+      const icon = document.createElement('span');
+      icon.className = 'fleet-icon';
+      for (let i = 0; i < def.len; i++) icon.appendChild(document.createElement('i'));
+
+      const name = document.createElement('span');
+      name.className = 'fleet-name';
+      name.textContent = def.name;
+
+      const len = document.createElement('span');
+      len.className = 'fleet-len';
+      len.textContent = def.len + ' 格';
+
+      btn.appendChild(icon);
+      btn.appendChild(name);
+      btn.appendChild(len);
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  function renderPlaceGrid() {
+    const grid = $('#placeGrid');
+    if (!grid) return;
+    const pv = previewShip();
+    const previewOk = {};
+    const previewBad = {};
+    if (pv) {
+      pv.cells.forEach(function (p) {
+        if (pv.valid) previewOk[p[0] + ',' + p[1]] = true;
+        else previewBad[p[0] + ',' + p[1]] = true;
+      });
+    }
+    const shipMap = {};
+    (S.board || []).forEach(function (s) {
+      B.cellsOfShip(s).forEach(function (p) { shipMap[p[0] + ',' + p[1]] = s; });
+    });
+
+    eachCell(grid, function (cell, r, c) {
+      const key = r + ',' + c;
+      let cls = 'cell playable';
+      if (shipMap[key]) {
+        cls += ' has-ship';
+        if (S.selKey && shipMap[key].key === S.selKey) cls += ' is-selected';
+      }
+      if (previewOk[key]) cls += ' preview-ok';
+      if (previewBad[key]) cls += ' preview-bad';
+      cell.className = cls;
+      cell.textContent = '';
+    });
+  }
+
+  function onPlaceCell(r, c) {
+    if (S.screen !== 'place') return;
+    const ships = S.board || [];
+    const idx = B.shipAt(ships, r, c);
+
+    if (idx >= 0) {
+      // 拿起这艘船
+      const ship = ships[idx];
+      S.selKey = ship.key;
+      S.dir = ship.dir;
+      S.board = ships.filter(function (_, i) { return i !== idx; });
+      S.hover = { r: r, c: c };
+      renderPlace();
+      return;
+    }
+
+    if (!S.selKey) {
+      toast('先在右侧选一艘还没放置的舰艇');
+      return;
+    }
+    const def = B.fleetDef(S.selKey);
+    if (!def) return;
+    const rest = ships.filter(function (s) { return s.key !== S.selKey; });
+    const cand = { key: def.key, name: def.name, len: def.len, r: r, c: c, dir: S.dir };
+    if (!B.canPlace(rest, cand)) {
+      toast('这里放不下，按 R 旋转或换一格', true);
+      return;
+    }
+    S.board = rest.concat([cand]);
+    S.dir = cand.dir;
+    saveBoard();
+    const next = firstUnplaced();
+    S.selKey = next;
+    S.hover = next ? S.hover : null;
+    renderPlace();
+    if (!next) toast('舰队已就位，可以准备了');
+  }
+
+  function rotateShip() {
+    if (S.screen !== 'place') return;
+    S.dir = S.dir === 'h' ? 'v' : 'h';
+    renderPlace();
+  }
+
+  function randomizeBoard() {
+    S.board = B.randomFleet();
+    S.selKey = null;
+    S.hover = null;
+    saveBoard();
+    renderPlace();
+    toast('已随机布阵');
+  }
+
+  function clearBoardPlacement() {
+    S.board = [];
+    S.selKey = 'carrier';
+    S.hover = null;
+    renderPlace();
+  }
+
+  function selectFleet(key) {
+    const ships = S.board || [];
+    const idx = ships.findIndex(function (s) { return s.key === key; });
+    if (idx >= 0) {
+      const ship = ships[idx];
+      S.dir = ship.dir;
+      S.board = ships.filter(function (_, i) { return i !== idx; });
+    }
+    S.selKey = key;
+    S.hover = null;
+    renderPlace();
+  }
+
+  /* ---------------- 房间信息 ---------------- */
+
+  function renderPlayers(el) {
+    if (!el) return;
+    el.innerHTML = '';
+    if (S.mode === 'solo') {
+      el.textContent = '单机演习 · 人机对战';
+      return;
+    }
+    if (S.mode !== 'online') {
+      el.textContent = '';
+      return;
+    }
+
+    const list = [];
+    if (S.role === 'host') {
+      list.push({ name: S.name, you: true, host: true, online: true });
+      if (S.guestPresence) {
+        list.push({ name: S.guestPresence.name, online: S.guestPresence.online !== false });
+      } else if (S.game.guestId) {
+        list.push({ name: '对手', online: false });
+      } else {
+        list.push({ name: '等待加入…', online: false, waiting: true });
+      }
+    } else {
+      if (S.hostPresence) list.push({ name: S.hostPresence.name, online: S.hostPresence.online !== false, host: true });
+      else list.push({ name: '房主', online: false, host: true });
+      list.push({ name: S.name, you: true, online: true });
+    }
+
+    list.forEach(function (p) {
+      const span = document.createElement('span');
+      span.className = 'player' +
+        (p.you ? ' is-you' : '') +
+        (p.host ? ' is-host' : '') +
+        (p.online === false ? ' is-offline' : '');
+      span.textContent = p.name;
+      el.appendChild(span);
+    });
+  }
+
+  function opponentOffline() {
+    if (S.mode !== 'online') return false;
+    if (S.role === 'host') {
+      if (S.game.phase === 'lobby') return false;
+      return !S.guestPresence || S.guestPresence.online === false;
+    }
+    return !S.hostPresence || S.hostPresence.online === false;
+  }
+
+  /* ---------------- 对战渲染 ---------------- */
+
+  function renderBattle() {
+    const online = S.mode === 'online';
+    const g = S.game;
+    const me = mySide();
+    const myShots = g.shots.filter(function (s) { return s.by === me; });
+    const foeShots = g.shots.filter(function (s) { return s.by !== me; });
+
+    $('#battleCode').textContent = online ? N.formatCode(S.code) : 'SOLO';
+    $('#btnCopyCode2').hidden = !online;
+
+    const meta = $('#battleMeta');
+    if (!online) {
+      meta.textContent = '单机演习 · 人机对战';
+    } else {
+      renderPlayers(meta);
+    }
+
+    // 回合条
+    const banner = $('#turnBanner');
+    let btext = '';
+    let bcls = 'turn-banner';
+    if (g.phase === 'over') {
+      btext = g.winner === me ? '胜利 · 对方舰队全灭' : '败北 · 我方舰队全灭';
+      bcls += ' is-over';
+    } else if (opponentOffline()) {
+      btext = '对手已离线 · 等待重连';
+      bcls += ' is-alert';
+    } else if (g.phase === 'battle' && g.turn === me) {
+      btext = '你的回合 · 点击敌方海域开火';
+      bcls += ' is-you';
+    } else if (S.mode === 'solo') {
+      btext = '敌方瞄准中…';
+      bcls += ' is-waiting';
+    } else if (g.phase === 'battle') {
+      btext = '对方回合 · 等待对方开火';
+      bcls += ' is-waiting';
+    } else {
+      btext = '等待开局';
+    }
+    banner.className = bcls;
+    banner.textContent = btext;
+
+    // 战报状态
+    $('#battleStatus').textContent = S.pending ? '等待回执…'
+      : g.phase === 'over' ? '对局结束'
+        : g.turn === me ? '轮到你' : '等待中';
+
+    // 我方棋盘
+    const ownGrid = $('#ownGrid');
+    const enemyGrid = $('#enemyGrid');
+    const foeMap = {};
+    foeShots.forEach(function (s) { foeMap[s.r + ',' + s.c] = s; });
+    const foeSunk = S.board ? B.sunkKeys(S.board, foeShots) : new Set();
+    const ownSunkCells = {};
+    foeShots.forEach(function (s) {
+      if (s.sunk && s.cells) s.cells.forEach(function (p) { ownSunkCells[p[0] + ',' + p[1]] = true; });
+    });
+
+    eachCell(ownGrid, function (cell, r, c) {
+      const key = r + ',' + c;
+      const ship = S.board ? B.shipAt(S.board, r, c) : -1;
+      const shot = foeMap[key];
+      let cls = 'cell';
+      if (ship >= 0) cls += ' has-ship';
+      if (shot) {
+        if (!shot.hit) cls += ' miss';
+        else if (shot.sunk || ownSunkCells[key]) cls += ' sunk';
+        else cls += ' hit';
+      }
+      if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
+      cell.className = cls;
+      cell.textContent = '';
+    });
+
+    const myMap = {};
+    myShots.forEach(function (s) { myMap[s.r + ',' + s.c] = s; });
+    const enemySunkCells = {};
+    const enemySunkKeys = new Set();
+    myShots.forEach(function (s) {
+      if (s.sunk) {
+        if (s.ship) enemySunkKeys.add(s.ship);
+        if (s.cells) s.cells.forEach(function (p) { enemySunkCells[p[0] + ',' + p[1]] = true; });
+      }
+    });
+
+    eachCell(enemyGrid, function (cell, r, c) {
+      const key = r + ',' + c;
+      const shot = myMap[key];
+      let cls = 'cell';
+      if (shot) {
+        if (!shot.hit) cls += ' miss';
+        else if (shot.sunk || enemySunkCells[key]) cls += ' sunk';
+        else cls += ' hit';
+      } else if (S.pending && S.pending.r === r && S.pending.c === c) {
+        cls += ' pending';
+      } else if (g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline()) {
+        cls += ' playable';
+      }
+      if (S.lastShot && S.lastShot.by === me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
+      cell.className = cls;
+      cell.textContent = '';
+    });
+    enemyGrid.classList.toggle('firing', !!S.pending);
+
+    // 舰队状态
+    if (S.board) {
+      const remain = B.FLEET.length - foeSunk.size;
+      $('#ownFleetStatus').textContent = '剩余 ' + remain + ' / ' + B.FLEET.length + ' 艘';
+    } else {
+      $('#ownFleetStatus').textContent = '布阵记录缺失';
+    }
+    $('#enemyFleetStatus').textContent = '已击沉 ' + enemySunkKeys.size + ' / ' + B.FLEET.length + ' 艘';
+
+    renderLog();
+  }
+
+  /* ---------------- 单人演习 ---------------- */
+
+  function startSolo() {
+    S.mode = 'solo';
+    S.role = 'host';
+    S.code = '';
+    S.board = null;
+    S.aiBoard = null;
+    S.aiQueue = [];
+    S.selKey = 'carrier';
+    S.dir = 'h';
+    S.ready = false;
+    S.game = blankGame();
+    S.log = [];
+    S.loggedSeq = 0;
+    S.results = {};
+    S.overShown = false;
+    S.pending = null;
+    S.lastShot = null;
+    clearTimers();
+    setUrl(null);
+    setConn('solo');
+    setScreen('place');
+    renderAll();
+  }
+
+  function startSoloBattle() {
+    if (!fleetReady()) {
+      toast('先把 5 艘舰艇放好', true);
+      return;
+    }
+    S.aiBoard = B.randomFleet();
+    S.aiQueue = [];
+    S.ready = true;
+    S.game = {
+      phase: 'battle', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [],
+      winner: null, hostReady: true, guestReady: true, hostId: 'you', guestId: 'ai', ts: Date.now(),
+    };
+    S.log = [];
+    S.loggedSeq = 0;
+    S.results = {};
+    S.overShown = false;
+    S.pending = null;
+    S.lastShot = null;
+    addLog('演习开始 · 你先手', 'is-system');
+    setScreen('battle');
+    renderAll();
+  }
+
+  function soloFire(r, c) {
+    if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
+    if (S.aiBoard && B.shipAt(S.aiBoard, r, c) >= 0 &&
+      S.game.shots.some(function (s) { return s.by === 'host' && s.r === r && s.c === c; })) return;
+
+    const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
+    const res = B.resolveShot(S.aiBoard, r, c, prior);
+    const shot = {
+      by: 'host', r: r, c: c, hit: res.hit, sunk: res.sunk,
+      ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
+    };
+    S.game.shots.push(shot);
+    S.game.seq = S.game.shots.length;
+    S.game.ts = Date.now();
+    S.lastShot = shot;
+    if (res.allSunk) {
+      S.game.phase = 'over';
+      S.game.winner = 'host';
+    } else {
+      S.game.turn = 'guest';
+    }
+    logShot(shot);
+    S.loggedSeq = S.game.shots.length;
+    renderBattle();
+    if (S.game.phase === 'over') {
+      showOver();
+      return;
+    }
+    S.aiTimer = setTimeout(soloAiShot, 720);
+  }
+
+  function aiPick() {
+    const shots = S.game.shots.filter(function (s) { return s.by === 'guest'; });
+    const tried = new Set(shots.map(function (s) { return s.r + ',' + s.c; }));
+    while (S.aiQueue.length) {
+      const p = S.aiQueue.shift();
+      if (B.inBounds(p[0], p[1]) && !tried.has(p[0] + ',' + p[1])) return p;
+    }
+    const free = [];
+    for (let r = 0; r < B.SIZE; r++) {
+      for (let c = 0; c < B.SIZE; c++) {
+        if (!tried.has(r + ',' + c)) free.push([r, c]);
+      }
+    }
+    if (!free.length) return [0, 0];
+    return free[Math.floor(Math.random() * free.length)];
+  }
+
+  function soloAiShot() {
+    S.aiTimer = 0;
+    if (S.screen !== 'battle' || S.mode !== 'solo') return;
+    if (S.game.phase !== 'battle' || S.game.turn !== 'guest' || !S.board) return;
+
+    const pick = aiPick();
+    const r = pick[0];
+    const c = pick[1];
+    const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
+    const res = B.resolveShot(S.board, r, c, prior);
+    const shot = {
+      by: 'guest', r: r, c: c, hit: res.hit, sunk: res.sunk,
+      ship: res.ship, shipName: res.shipName, cells: res.cells, allSunk: res.allSunk,
+    };
+    S.game.shots.push(shot);
+    S.game.seq = S.game.shots.length;
+    S.game.ts = Date.now();
+    S.lastShot = shot;
+
+    if (res.hit) {
+      if (res.sunk) S.aiQueue = [];
+      else {
+        [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(function (p) {
+          if (B.inBounds(p[0], p[1])) S.aiQueue.push(p);
+        });
+      }
+    }
+
+    if (res.allSunk) {
+      S.game.phase = 'over';
+      S.game.winner = 'guest';
+    } else {
+      S.game.turn = 'host';
+    }
+    logShot(shot);
+    S.loggedSeq = S.game.shots.length;
+    renderBattle();
+    if (S.game.phase === 'over') showOver();
+  }
+
+  /* ---------------- 对局数据 ---------------- */
+
+  function cleanShot(s) {
+    if (!s || !B.inBounds(Number(s.r), Number(s.c))) return null;
+    const cells = [];
+    if (s.sunk && Array.isArray(s.cells)) {
+      s.cells.forEach(function (p) {
+        const r = Number(p && p[0]);
+        const c = Number(p && p[1]);
+        if (B.inBounds(r, c)) cells.push([r, c]);
+      });
+    }
+    return {
+      by: s.by === 'guest' ? 'guest' : 'host',
+      r: Number(s.r), c: Number(s.c),
+      hit: !!s.hit, sunk: !!s.sunk,
+      ship: typeof s.ship === 'string' ? s.ship : '',
+      shipName: typeof s.shipName === 'string' ? s.shipName : '',
+      cells: cells.length ? cells : null,
+      allSunk: !!s.allSunk,
+    };
+  }
+
+  function normalizeGame(g) {
+    const shots = [];
+    if (g && Array.isArray(g.shots)) {
+      g.shots.forEach(function (s) {
+        const shot = cleanShot(s);
+        if (shot) shots.push(shot);
+      });
+    }
+    return {
+      phase: g && (g.phase === 'battle' || g.phase === 'over') ? g.phase : 'lobby',
+      epoch: Math.max(1, Number(g && g.epoch) || 1),
+      turn: g && g.turn === 'guest' ? 'guest' : 'host',
+      seq: shots.length,
+      shots: shots,
+      winner: g && (g.winner === 'host' || g.winner === 'guest') ? g.winner : null,
+      hostReady: !!(g && g.hostReady),
+      guestReady: !!(g && g.guestReady),
+      hostId: g && typeof g.hostId === 'string' ? g.hostId : '',
+      guestId: g && typeof g.guestId === 'string' ? g.guestId : '',
+      ts: Math.max(0, Number(g && g.ts) || 0),
+    };
+  }
+
+  function cloneGame(g) {
+    return {
+      phase: g.phase, epoch: g.epoch, turn: g.turn, seq: g.seq,
+      shots: g.shots.map(function (s) {
+        return {
+          by: s.by, r: s.r, c: s.c, hit: s.hit, sunk: s.sunk,
+          ship: s.ship, shipName: s.shipName,
+          cells: s.cells ? s.cells.map(function (p) { return [p[0], p[1]]; }) : null,
+          allSunk: s.allSunk,
+        };
+      }),
+      winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
+      hostId: g.hostId, guestId: g.guestId, ts: g.ts,
+    };
+  }
+
+  function applyGame(next) {
+    const prev = S.game;
+    const epochChanged = next.epoch !== prev.epoch;
+    if (epochChanged) {
+      S.log = [];
+      S.loggedSeq = 0;
+      S.results = {};
+      S.overShown = false;
+      S.lastShot = null;
+      clearPending();
+      closeDialog('overDialog');
+    }
+
+    const wasBattle = prev.phase === 'battle' && !epochChanged;
+    const prevLen = prev.shots.length;
+    S.game = next;
+
+    if (next.phase === 'battle' && !wasBattle) {
+      if (next.shots.length === 0) {
+        addLog('战斗开始 · ' + (next.turn === mySide() ? '你先手' : '对方先手'), 'is-system');
+      } else {
+        S.loggedSeq = Math.max(0, next.shots.length - 6);
+        addLog('已同步战场 · 最近 ' + (next.shots.length - S.loggedSeq) + ' 发', 'is-system');
+      }
+    }
+
+    for (let i = S.loggedSeq; i < next.shots.length; i++) logShot(next.shots[i]);
+    S.loggedSeq = next.shots.length;
+
+    if (next.shots.length > prevLen) S.lastShot = next.shots[next.shots.length - 1];
+
+    if (S.pending && next.seq > S.pending.seq) clearPending();
+
+    if (next.phase === 'over' && !S.overShown) {
+      renderAll();
+      showOver();
+      return;
+    }
+    renderAll();
+  }
+
+  function clearPending() {
+    if (S.pending && S.pending.timer) clearTimeout(S.pending.timer);
+    S.pending = null;
+  }
+
+  function clearTimers() {
+    clearPending();
+    if (S.aiTimer) { clearTimeout(S.aiTimer); S.aiTimer = 0; }
+    if (S.joinTimer) { clearTimeout(S.joinTimer); S.joinTimer = 0; }
+    if (S.toastTimer) { clearTimeout(S.toastTimer); S.toastTimer = 0; }
+    stopStateHeartbeat();
+  }
+
+  /* 公共中继偶尔会丢一条 QoS1 消息（实测过），房主在对局中
+   * 每 5 秒补发一次快照。客人按 seq 去重，补发不会改变局面。 */
+  function startStateHeartbeat() {
+    stopStateHeartbeat();
+    S.stateTimer = setInterval(function () {
+      if (S.mode !== 'online' || S.role !== 'host' || !S.net || !S.net.isConnected()) return;
+      if (S.game.phase !== 'battle' && S.game.phase !== 'over') return;
+      S.net.publishState(S.game);
+    }, 5000);
+  }
+
+  function stopStateHeartbeat() {
+    if (S.stateTimer) {
+      clearInterval(S.stateTimer);
+      S.stateTimer = 0;
+    }
+  }
+
+  /* ---------------- 结算 ---------------- */
+
+  function showOver() {
+    if (S.overShown) return;
+    S.overShown = true;
+
+    const g = S.game;
+    const me = mySide();
+    const win = g.winner === me;
+    const dialog = $('#overDialog');
+    dialog.classList.toggle('is-win', win);
+    dialog.classList.toggle('is-lose', !win);
+    $('#overEmblem').textContent = win ? '⚓' : '✕';
+    $('#overTitle').textContent = win ? '胜利' : '败北';
+    $('#overText').textContent = win
+      ? (S.mode === 'solo' ? '你击沉了电脑的全部舰艇。' : '你击沉了对方全部 5 艘舰艇。')
+      : (S.mode === 'solo' ? '你的舰队被电脑全部击沉。' : '你的舰队被对方全部击沉。');
+
+    const myShots = g.shots.filter(function (s) { return s.by === me; });
+    const hits = myShots.filter(function (s) { return s.hit; }).length;
+    const rate = myShots.length ? Math.round(hits / myShots.length * 100) : 0;
+    const stats = $('#overStats');
+    stats.innerHTML = '';
+    [
+      ['回合', String(g.shots.length)],
+      ['命中', String(hits)],
+      ['命中率', rate + '%'],
+    ].forEach(function (pair) {
+      const d = document.createElement('div');
+      d.className = 'over-stat';
+      const strong = document.createElement('strong');
+      strong.textContent = pair[1];
+      const span = document.createElement('span');
+      span.textContent = pair[0];
+      d.appendChild(strong);
+      d.appendChild(span);
+      stats.appendChild(d);
+    });
+
+    const again = $('#btnAgain');
+    if (S.mode === 'online' && S.role === 'guest') {
+      again.textContent = '等待房主重开';
+      again.disabled = true;
+    } else {
+      again.textContent = '再来一局';
+      again.disabled = false;
+    }
+    openDialog('overDialog');
+  }
+
+  function resetForNextGame() {
+    if (S.mode === 'solo') {
+      closeDialog('overDialog');
+      S.game = blankGame(S.game.epoch + 1);
+      S.aiBoard = null;
+      S.aiQueue = [];
+      S.ready = false;
+      S.overShown = false;
+      S.lastShot = null;
+      S.log = [];
+      S.loggedSeq = 0;
+      S.results = {};
+      S.selKey = firstUnplaced();
+      setScreen('place');
+      renderAll();
+      return;
+    }
+    if (S.mode === 'online' && S.role === 'host') {
+      hostReset();
+      return;
+    }    toast('等房主重开一局');
+  }
+
+  function hostReset() {
+    if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
+    stopStateHeartbeat();
+    const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id) || null;
+    S.ready = false;
+    if (S.guestPresence) S.guestPresence = Object.assign({}, S.guestPresence, { ready: false });
+    const next = {
+      phase: 'lobby', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [], winner: null,
+      hostReady: false, guestReady: false, hostId: S.selfId, guestId: guestId || '', ts: Date.now(),
+    };
+    applyGame(next);
+    saveHostGame();
+    S.net.publishState(next);
+    S.net.setHostState({ phase: 'lobby', guestId: guestId, ready: false });
+    closeDialog('overDialog');
+    setScreen('place');
+    renderAll();
+  }
+
+  /* ---------------- 联机：建房 / 加入 ---------------- */
+
+  function buildNet(role) {
+    return N.createNet({
+      brokerUrl: broker().url,
+      roomCode: S.code,
+      role: role,
+      name: S.name,
+      selfId: S.selfId,
+      onStatus: function (s) { onNetStatus(s); },
+      onHost: function (p) { onHostPresence(p); },
+      onGuest: function (p) { onGuestPresence(p); },
+      onGuestRemoved: function (id) { onGuestRemoved(id); },
+      onState: function (msg) { onStateMessage(msg); },
+      onShot: function (msg) { onShotMessage(msg); },
+      onResult: function (msg) { onResultMessage(msg); },
+      onLog: function (msg) { if (window.console) console.info('[net]', msg); },
+    });
+  }
+
+  function onNetStatus(s) {
+    if (S.mode !== 'online') return;
+    if (s.state === 'connected') {
+      setConn('connected');
+      maybeResendPending();
+    } else if (s.state === 'connecting') {
+      setConn('connecting');
+    } else if (s.state === 'reconnecting') {
+      setConn('reconnecting');
+    } else if (s.state === 'closed') {
+      setConn('closed');
+    } else if (s.state === 'offline') {
+      setConn('offline');
+    } else if (s.state === 'error') {
+      setConn('error', s.message);
+      if (s.message) addLog('中继：' + s.message, 'is-system');
+    }
+  }
+
+  async function createRoom(name, brokerId) {
+    closeDialog('createDialog');
+    S.mode = 'online';
+    S.role = 'host';
+    S.name = name;
+    S.brokerId = brokerId;
+    S.code = N.randomCode();
+    S.hostPresence = null;
+    S.guestPresence = null;
+    S.joined = true;
+    S.ready = false;
+    S.game = blankGame();
+    S.log = [];
+    S.loggedSeq = 0;
+    S.results = {};
+    S.overShown = false;
+    S.pending = null;
+    S.board = loadBoard(S.code, 'host');
+    S.selKey = firstUnplaced();
+    S.dir = 'h';
+    saveName(name);
+    saveBrokerId(brokerId);
+    setUrl({ room: S.code, host: '1', broker: brokerId });
+    setConn('connecting');
+    setScreen('place');
+    renderAll();
+
+    try {
+      S.net = await buildNet('host');
+      await S.net.connect();
+      setConn('connected');
+      await S.net.setHostState({ phase: 'lobby', guestId: null, ready: false });
+      addLog('房间已创建 · ' + N.formatCode(S.code), 'is-system');
+      toast('房间已创建，把房间码发给朋友');
+      renderAll();
+    } catch (err) {
+      handleConnectError(err);
+    }
+  }
+
+  async function joinRoom(code, name, brokerId) {
+    const normalized = N.normalizeCode(code);
+    if (!N.isValidCode(normalized)) {
+      toast('房间码需要 6 位字母或数字', true);
+      return;
+    }
+    closeDialog('joinDialog');
+    S.mode = 'online';
+    S.role = 'guest';
+    S.name = name;
+    S.brokerId = brokerId;
+    S.code = normalized;
+    S.hostPresence = null;
+    S.guestPresence = null;
+    S.joined = false;
+    S.ready = false;
+    S.game = blankGame();
+    S.log = [];
+    S.loggedSeq = 0;
+    S.results = {};
+    S.overShown = false;
+    S.pending = null;
+    S.board = loadBoard(S.code, 'guest');
+    S.selKey = firstUnplaced();
+    S.dir = 'h';
+    saveName(name);
+    saveBrokerId(brokerId);
+    setUrl({ room: S.code, broker: brokerId });
+    setConn('connecting');
+    setScreen('place');
+    renderAll();
+
+    try {
+      S.net = await buildNet('guest');
+      await S.net.connect();
+      setConn('connected');
+      await S.net.setGuestState({
+        ready: false,
+        boardHash: S.board ? B.hash(S.board) : '',
+      });
+      startJoinTimer();
+      addLog('已连接中继，正在寻找房间…', 'is-system');
+      renderAll();
+    } catch (err) {
+      handleConnectError(err);
+    }
+  }
+
+  async function resumeHost(code, brokerId) {
+    const normalized = N.normalizeCode(code);
+    if (!N.isValidCode(normalized)) { goHome(true); return; }
+    S.mode = 'online';
+    S.role = 'host';
+    S.name = cleanName(loadName());
+    S.brokerId = brokerById(brokerId).id;
+    S.code = normalized;
+    S.hostPresence = null;
+    S.guestPresence = null;
+    S.joined = true;
+    S.ready = false;
+    S.game = loadHostGame(normalized) || blankGame();
+    if (S.game.phase === 'battle' || S.game.phase === 'over') S.ready = true;
+    S.log = [];
+    S.loggedSeq = 0;
+    S.results = {};
+    S.overShown = false;
+    S.pending = null;
+    S.board = loadBoard(S.code, 'host');
+    S.selKey = firstUnplaced();
+    S.dir = 'h';
+    setConn('connecting');
+    setScreen(S.game.phase === 'lobby' ? 'place' : 'battle');
+    renderAll();
+
+    try {
+      S.net = await buildNet('host');
+      await S.net.connect();
+      setConn('connected');
+      await S.net.setHostState({
+        phase: S.game.phase,
+        guestId: S.game.guestId || null,
+        ready: S.ready,
+      });
+      if (S.game.phase !== 'lobby') {
+        S.game.ts = Date.now();
+        await S.net.publishState(S.game);
+        startStateHeartbeat();
+      }
+      addLog('已回到房间 · ' + N.formatCode(S.code), 'is-system');
+      renderAll();
+    } catch (err) {
+      handleConnectError(err);
+    }
+  }
+
+  function handleConnectError(err) {
+    const msg = err && err.message ? err.message : '连接失败';
+    setConn('error', msg);
+    toast('连接中继失败：' + msg, true);
+    if (S.net) {
+      const net = S.net;
+      S.net = null;
+      net.disconnect().catch(function () {});
+    }
+    setUrl(null);
+    S.mode = null;
+    S.role = null;
+    S.code = '';
+    setScreen('home');
+    renderAll();
+  }
+
+  function startJoinTimer() {
+    if (S.joinTimer) clearTimeout(S.joinTimer);
+    S.joinTimer = setTimeout(function () {
+      S.joinTimer = 0;
+      if (S.mode !== 'online' || S.role !== 'guest' || S.joined) return;
+      toast('没有找到这个房间：确认房间码和中继是否与房主一致', true);
+      addLog('没有找到房间，可能是房间码或中继不一致', 'is-system');
+    }, 12000);
+  }
+
+  /* ---------------- 联机：在场状态 ---------------- */
+
+  function onHostPresence(p) {
+    if (S.mode !== 'online' || S.role !== 'guest') return;
+    S.hostPresence = p;
+
+    if (!p.online) {
+      if (S.joined) {
+        setConn('offline');
+        renderAll();
+      } else {
+        toast('房主当前不在线，仍在等待…', true);
+      }
+      return;
+    }
+    setConn('connected');
+
+    if (p.guestId && p.guestId !== S.selfId) {
+      toast('房间已满：房主正在和另一位玩家对局', true);
+      goHome(true);
+      return;
+    }
+
+    // 房主刷新后如果暂时不知道客人是谁，客人主动报一次到
+    if (S.joined && S.net && p.guestId !== S.selfId) {
+      S.net.publishPresence();
+    }
+
+    if (!S.joined) {
+      S.joined = true;
+      if (S.joinTimer) { clearTimeout(S.joinTimer); S.joinTimer = 0; }
+      addLog('已进入房间 · 房主 ' + p.name, 'is-system');
+      if (S.board) {
+        S.net.setGuestState({ ready: S.ready, boardHash: B.hash(S.board) });
+      }
+      if (p.phase === 'battle' || p.phase === 'over') {
+        S.ready = true;
+        if (S.net) S.net.setGuestState({ ready: true, boardHash: S.board ? B.hash(S.board) : '' });
+        if (!S.board) toast('对局已开始，但本机没有你的布阵记录，无法继续', true);
+        setScreen('battle');
+      } else {
+        setScreen('place');
+      }
+    } else {
+      maybeResendPending();
+      if ((p.phase === 'battle' || p.phase === 'over') && S.game.phase === 'lobby') {
+        S.ready = true;
+        if (S.net) S.net.setGuestState({ ready: true, boardHash: S.board ? B.hash(S.board) : '' });
+        setScreen('battle');
+      }
+    }
+    renderAll();
+  }
+
+  function onGuestPresence(p) {
+    if (S.mode !== 'online' || S.role !== 'host') return;
+
+    if (S.game.guestId && p.id !== S.game.guestId) return; // 房间已满，忽略第三人
+
+    if (!S.game.guestId) {
+      S.game = Object.assign({}, S.game, { guestId: p.id });
+      saveHostGame();
+      if (S.net) {
+        S.net.setHostState({
+          phase: S.game.phase,
+          guestId: p.id,
+          ready: S.ready,
+        });
+      }
+      addLog('对手已加入 · ' + p.name, 'is-system');
+    }
+
+    S.guestPresence = p;
+    if (p.online === false) {
+      renderAll();
+      return;
+    }
+
+    // 公共中继的 retained 不可靠：客人每次上线/重连，房主都主动补一份快照
+    if (S.net) {
+      S.net.setHostState({
+        phase: S.game.phase,
+        guestId: S.game.guestId || p.id,
+        ready: S.ready || S.game.phase === 'battle' || S.game.phase === 'over',
+      });
+      if (S.game.phase !== 'lobby') S.net.publishState(S.game);
+    }
+    saveHostGame();
+    maybeResendPending();
+    renderAll();
+
+    if (p.ready && S.ready && S.game.phase === 'lobby') {
+      hostStartBattle();
+    }
+  }
+
+  function onGuestRemoved(id) {
+    if (S.mode !== 'online' || S.role !== 'host') return;
+    if (S.game.guestId && id !== S.game.guestId) return;
+
+    S.guestPresence = null;
+    addLog('对手离开了房间', 'is-system');
+
+    if (S.game.phase === 'lobby' || S.game.phase === 'over') {
+      S.game = Object.assign({}, S.game, { guestId: '' });
+      saveHostGame();
+      if (S.net) S.net.setHostState({ phase: S.game.phase, guestId: null, ready: S.ready });
+    }
+    renderAll();
+  }
+
+  /* ---------------- 联机：开局 / 开火 / 结算 ---------------- */
+
+  function hostReady() {
+    if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
+    if (S.ready) return;
+    if (!fleetReady()) {
+      toast('先把 5 艘舰艇放好', true);
+      return;
+    }
+    S.ready = true;
+    saveBoard();
+    saveHostGame();
+    S.net.setHostState({
+      phase: S.game.phase,
+      guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
+      ready: true,
+    });
+    addLog('你已准备', 'is-system');
+    if (S.guestPresence && S.guestPresence.ready) hostStartBattle();
+    else renderPlace();
+  }
+
+  function guestReady() {
+    if (S.mode !== 'online' || S.role !== 'guest' || !S.net) return;
+    if (S.ready) return;
+    if (!fleetReady()) {
+      toast('先把 5 艘舰艇放好', true);
+      return;
+    }
+    S.ready = true;
+    saveBoard();
+    S.net.setGuestState({ ready: true, boardHash: B.hash(S.board) });
+    addLog('你已准备，等待房主开始', 'is-system');
+    renderPlace();
+  }
+
+  function hostStartBattle() {
+    if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
+    if (S.game.phase !== 'lobby') return;
+    if (!fleetReady()) {
+      toast('先把 5 艘舰艇放好', true);
+      return;
+    }
+    const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id);
+    if (!guestId) {
+      toast('还没有对手加入', true);
+      return;
+    }
+    if (!S.guestPresence || !S.guestPresence.ready) {
+      toast('等待对手准备', true);
+      return;
+    }
+    S.ready = true;
+    const next = {
+      phase: 'battle', epoch: S.game.epoch, turn: 'host', seq: 0, shots: [], winner: null,
+      hostReady: true, guestReady: true,
+      hostId: S.selfId, guestId: guestId, ts: Date.now(),
+    };
+    applyGame(next);
+    saveHostGame();
+    S.net.publishState(next);
+    S.net.setHostState({ phase: 'battle', guestId: guestId, ready: true });
+    startStateHeartbeat();
+    setScreen('battle');
+    renderAll();
+  }
+
+  function targetId() {
+    if (S.role === 'host') return S.game.guestId || (S.guestPresence && S.guestPresence.id) || '';
+    return (S.hostPresence && S.hostPresence.id) || S.game.hostId || '';
+  }
+
+  function fireOnline(r, c) {
+    if (S.mode !== 'online' || !S.net) return;
+    if (S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.pending) {
+      toast('上一发还在等对手回执');
+      return;
+    }
+    if (S.game.shots.some(function (s) { return s.by === mySide() && s.r === r && s.c === c; })) return;
+
+    const id = targetId();
+    if (!id) {
+      toast('对手还没进入房间', true);
+      return;
+    }
+    S.pending = { seq: S.game.seq, r: r, c: c, attempts: 0, timer: 0 };
+    S.lastShot = null;
+    resendShot();
+    armPendingTimer();
+    renderBattle();
+  }
+
+  function resendShot() {
+    if (!S.pending || !S.net) return;
+    const id = targetId();
+    if (!id) return;
+    S.pending.attempts++;
+    S.net.publishShot(id, {
+      seq: S.pending.seq,
+      by: mySide(),
+      r: S.pending.r,
+      c: S.pending.c,
+    });
+  }
+
+  function armPendingTimer() {
+    if (!S.pending) return;
+    if (S.pending.timer) clearTimeout(S.pending.timer);
+    S.pending.timer = setTimeout(function () {
+      if (!S.pending) return;
+      if (!S.net || !S.net.isConnected()) {
+        S.pending.timer = 0;
+        return;
+      }
+      if (S.pending.attempts < 4) {
+        resendShot();
+        armPendingTimer();
+      } else {
+        toast('还没收到对手回执，保持等待；对方重连后会自动重发', true);
+        armPendingTimerLong();
+      }
+    }, 3000);
+  }
+
+  function armPendingTimerLong() {
+    if (!S.pending) return;
+    if (S.pending.timer) clearTimeout(S.pending.timer);
+    S.pending.timer = setTimeout(function () {
+      if (!S.pending) return;
+      if (S.net && S.net.isConnected()) resendShot();
+      armPendingTimerLong();
+    }, 7000);
+  }
+
+  function maybeResendPending() {
+    if (!S.pending || !S.net || !S.net.isConnected()) return;
+    // 对手刚重连/中继刚恢复时，不管之前重试过几次都再发一次
+    S.pending.attempts = 0;
+    resendShot();
+    armPendingTimer();
+  }
+
+  function onResultMessage(msg) {
+    if (S.mode !== 'online') return;
+    if (msg.by !== mySide()) return;
+    if (S.pending && msg.seq === S.pending.seq) clearPending();
+    if (S.role === 'host') hostCommitResult(msg);
+    else renderBattle();
+  }
+
+  function onShotMessage(msg) {
+    if (S.mode !== 'online') return;
+    if (!S.board) return;
+    if (msg.by !== otherSide()) return;
+    if (S.game.phase !== 'battle') return;
+    if (!B.inBounds(Number(msg.r), Number(msg.c))) return;
+    if (S.game.turn !== msg.by) return;
+
+    // 重复指令：把上次的结算再发一遍，避免对方卡住
+    if (msg.seq < S.game.seq) {
+      const cached = S.results[msg.seq];
+      if (cached && S.net) S.net.publishResult(msg.from, cached);
+      return;
+    }
+    if (msg.seq !== S.game.seq) return;
+
+    const r = Number(msg.r);
+    const c = Number(msg.c);
+    if (S.game.shots.some(function (s) { return s.by === msg.by && s.r === r && s.c === c; })) return;
+
+    const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
+    const res = B.resolveShot(S.board, r, c, prior);
+    const result = {
+      seq: msg.seq, by: msg.by, r: r, c: c,
+      hit: res.hit, sunk: res.sunk, ship: res.ship, shipName: res.shipName,
+      cells: res.cells, allSunk: res.allSunk,
+    };
+    S.results[msg.seq] = result;
+    // 注意：用 msg.from（射手的设备 id）回信；msg.by 只是 'host'/'guest' 阵营标签
+    if (S.net) S.net.publishResult(msg.from, result);
+
+    if (S.role === 'host') hostCommitResult(result);
+  }
+
+  function hostCommitResult(res) {
+    if (S.mode !== 'online' || S.role !== 'host') return;
+    if (S.game.phase !== 'battle') return;
+    if (res.by !== S.game.turn) return;
+    if (res.seq !== S.game.seq) {
+      if (res.seq < S.game.seq && S.net) S.net.publishState(S.game);
+      return;
+    }
+    if (S.game.shots.some(function (s) { return s.by === res.by && s.r === res.r && s.c === res.c; })) return;
+
+    const shot = cleanShot(res);
+    if (!shot) return;
+    const next = cloneGame(S.game);
+    next.shots.push(shot);
+    next.seq = next.shots.length;
+    if (res.allSunk) {
+      next.phase = 'over';
+      next.winner = res.by;
+    } else {
+      next.turn = res.by === 'host' ? 'guest' : 'host';
+    }
+    next.ts = Date.now();
+    applyGame(next);
+    saveHostGame();
+    if (S.net) {
+      S.net.publishState(next);
+      S.net.setHostState({
+        phase: next.phase,
+        guestId: next.guestId || null,
+        ready: true,
+      });
+    }
+  }
+
+  /* ---------------- 联机：快照同步 ---------------- */
+
+  function onStateMessage(msg) {
+    if (S.mode !== 'online') return;
+    const next = normalizeGame(msg);
+    if (!next.hostId) return;
+    if (next.epoch === S.game.epoch && next.seq === S.game.seq &&
+      next.ts === S.game.ts && next.phase === S.game.phase) return;
+
+    if (S.role === 'host') {
+      if (next.hostId !== S.selfId) return;
+      if (next.ts < S.game.ts) return;
+      if (next.epoch < S.game.epoch) return;
+      if (next.epoch === S.game.epoch && next.seq < S.game.seq) return;
+
+      applyGame(next);
+      saveHostGame();
+      if (next.phase === 'battle' || next.phase === 'over') {
+        S.ready = true;
+        startStateHeartbeat();
+      } else {
+        stopStateHeartbeat();
+      }
+      if (next.phase !== 'lobby' && !S.board) {
+        toast('本机没有这个房间的布阵记录，无法继续（可重开一局）', true);
+      }
+      if (S.net) {
+        S.net.setHostState({
+          phase: next.phase,
+          guestId: next.guestId || null,
+          ready: next.phase === 'battle' || next.phase === 'over' ? true : S.ready,
+        });
+      }
+      if (next.phase === 'lobby') setScreen('place');
+      else setScreen('battle');
+      renderAll();
+      return;
+    }
+
+    // 客人：以房主快照为准
+    if (S.hostPresence && next.hostId !== S.hostPresence.id) return;
+    if (next.epoch < S.game.epoch) return;
+    if (next.epoch === S.game.epoch) {
+      if (next.seq < S.game.seq) return;
+      if (next.ts < S.game.ts) return;
+    }
+
+    applyGame(next);
+
+    if (next.phase === 'lobby') {
+      S.ready = false;
+      if (S.net) {
+        S.net.setGuestState({
+          ready: false,
+          boardHash: S.board ? B.hash(S.board) : '',
+        });
+      }
+      setScreen('place');
+    } else {
+      S.ready = true;
+      if (!S.board) toast('本机没有你的布阵记录，对局无法继续', true);
+      setScreen('battle');
+    }
+    renderAll();
+  }
+
+  /* ---------------- 离开 ---------------- */
+
+  function goHome(force) {
+    if (!force && S.screen === 'battle' && S.game.phase === 'battle') {
+      if (!window.confirm('对局还没结束，确定离开吗？')) return;
+    }
+    clearTimers();
+    if (S.role === 'host' && S.code) clearHostGame(S.code);
+    if (S.net) {
+      const net = S.net;
+      S.net = null;
+      net.disconnect().catch(function () {});
+    }
+    S.mode = null;
+    S.role = null;
+    S.code = '';
+    S.game = blankGame();
+    S.board = null;
+    S.aiBoard = null;
+    S.aiQueue = [];
+    S.hostPresence = null;
+    S.guestPresence = null;
+    S.joined = false;
+    S.ready = false;
+    S.selKey = 'carrier';
+    S.dir = 'h';
+    S.hover = null;
+    S.pending = null;
+    S.lastShot = null;
+    S.log = [];
+    S.loggedSeq = 0;
+    S.results = {};
+    S.overShown = false;
+    ['createDialog', 'joinDialog', 'rulesDialog', 'overDialog'].forEach(closeDialog);
+    setUrl(null);
+    setConn('idle');
+    setScreen('home');
+    renderAll();
+  }
+
+  /* ---------------- 渲染入口 ---------------- */
+
+  function renderAll() {
+    const build = window.__BUILD__;
+    const tag = $('#buildTag');
+    if (tag) tag.textContent = build ? '版本 ' + String(build).slice(0, 8) : '本地版';
+
+    if (S.screen === 'place') renderPlace();
+    else if (S.screen === 'battle') renderBattle();
+  }
+
+  /* ---------------- 弹窗 ---------------- */
+
+  function fillBrokerSelect(select, current) {
+    if (!select) return;
+    select.innerHTML = '';
+    BROKERS.forEach(function (b) {
+      const opt = document.createElement('option');
+      opt.value = b.id;
+      opt.textContent = b.name;
+      select.appendChild(opt);
+    });
+    select.value = brokerById(current).id;
+  }
+
+  function openCreateDialog() {
+    $('#createName').value = S.name;
+    fillBrokerSelect($('#createBroker'), loadBrokerId());
+    openDialog('createDialog');
+  }
+
+  function openJoinDialog(code, brokerId) {
+    if (code) $('#joinCode').value = N.normalizeCode(code);
+    $('#joinName').value = S.name;
+    fillBrokerSelect($('#joinBroker'), brokerId || loadBrokerId());
+    openDialog('joinDialog');
+    setTimeout(function () { $('#joinCode').focus(); }, 40);
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+
+  function bindEvents() {
+    $('#btnCreate').addEventListener('click', openCreateDialog);
+    $('#btnJoin').addEventListener('click', function () { openJoinDialog('', ''); });
+    $('#btnSolo').addEventListener('click', startSolo);
+    $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
+    $('#btnHome').addEventListener('click', function () { goHome(false); });
+    $('#btnBrand').addEventListener('click', function () { goHome(false); });
+
+    $('#createForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = cleanName($('#createName').value);
+      const brokerId = $('#createBroker').value;
+      createRoom(name, brokerId);
+    });
+
+    $('#joinForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = cleanName($('#joinName').value);
+      const brokerId = $('#joinBroker').value;
+      const code = N.normalizeCode($('#joinCode').value);
+      if (!N.isValidCode(code)) {
+        toast('房间码需要 6 位字母或数字', true);
+        $('#joinCode').focus();
+        return;
+      }
+      joinRoom(code, name, brokerId);
+    });
+
+    $('#joinCode').addEventListener('input', function (e) {
+      const pos = e.target.selectionStart;
+      const before = e.target.value;
+      const after = N.normalizeCode(before);
+      if (before !== after) {
+        e.target.value = after;
+        try { e.target.setSelectionRange(pos, pos); } catch (err) { /* ignore */ }
+      }
+    });
+
+    $$('[data-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () { closeDialog(btn.dataset.close); });
+    });
+
+    // 布阵
+    const placeGrid = $('#placeGrid');
+    placeGrid.addEventListener('click', function (e) {
+      const cell = e.target.closest('.cell[data-r]');
+      if (!cell) return;
+      onPlaceCell(Number(cell.dataset.r), Number(cell.dataset.c));
+    });
+    placeGrid.addEventListener('pointermove', function (e) {
+      const cell = e.target.closest('.cell[data-r]');
+      if (!cell) return;
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      if (!S.hover || S.hover.r !== r || S.hover.c !== c) {
+        S.hover = { r: r, c: c };
+        if (S.selKey) renderPlace();
+      }
+    });
+    placeGrid.addEventListener('pointerleave', function () {
+      if (S.hover) {
+        S.hover = null;
+        renderPlace();
+      }
+    });
+
+    $('#fleetList').addEventListener('click', function (e) {
+      const item = e.target.closest('.fleet-item');
+      if (!item) return;
+      selectFleet(item.dataset.key);
+    });
+
+    $('#btnRotate').addEventListener('click', rotateShip);
+    $('#btnRandom').addEventListener('click', randomizeBoard);
+    $('#btnClear').addEventListener('click', clearBoardPlacement);
+
+    $('#btnReady').addEventListener('click', function () {
+      if (S.mode === 'solo') {
+        startSoloBattle();
+      } else if (S.mode === 'online' && S.role === 'host') {
+        hostReady();
+      } else if (S.mode === 'online' && S.role === 'guest') {
+        guestReady();
+      }
+    });
+
+    // 复制
+    $('#btnCopyCode').addEventListener('click', function () { copyText(S.code, '房间码已复制'); });
+    $('#btnCopyCode2').addEventListener('click', function () { copyText(S.code, '房间码已复制'); });
+    $('#btnCopyLink').addEventListener('click', function () {
+      const link = inviteLink();
+      if (!link) {
+        toast('本地 file:// 打开时请直接发房间码；邀请链接需要 https 托管', true);
+        return;
+      }
+      copyText(link, '邀请链接已复制');
+    });
+
+    // 对战
+    $('#enemyGrid').addEventListener('click', function (e) {
+      const cell = e.target.closest('.cell[data-r]');
+      if (!cell) return;
+      if (S.mode !== 'online' && S.mode !== 'solo') return;
+      if (S.game.phase !== 'battle') return;
+      if (S.game.turn !== mySide()) {
+        toast('还没轮到你');
+        return;
+      }
+      const r = Number(cell.dataset.r);
+      const c = Number(cell.dataset.c);
+      if (S.game.shots.some(function (s) { return s.by === mySide() && s.r === r && s.c === c; })) return;
+      if (S.mode === 'solo') soloFire(r, c);
+      else fireOnline(r, c);
+    });
+
+    $('#btnLeave').addEventListener('click', function () { goHome(false); });
+    $('#turnBanner').addEventListener('click', function () {
+      if (S.game.phase === 'over') {
+        S.overShown = false;
+        showOver();
+      }
+    });
+
+    // 结算
+    $('#btnAgain').addEventListener('click', resetForNextGame);
+    $('#btnReview').addEventListener('click', function () { closeDialog('overDialog'); });
+    $('#btnOverHome').addEventListener('click', function () {
+      closeDialog('overDialog');
+      goHome(true);
+    });
+
+    // 键盘
+    document.addEventListener('keydown', function (e) {
+      if (isTyping(e.target)) return;
+      if ((e.key === 'r' || e.key === 'R') && S.screen === 'place') {
+        e.preventDefault();
+        rotateShip();
+      }
+    });
+  }
+
+  /* ---------------- 启动 ---------------- */
+
+  // 开发排查用：控制台可查看内部状态（不参与游戏逻辑）
+  window.__SEA__ = {
+    state: S,
+    net: function () { return S.net; },
+    fire: fireOnline,
+    shotMessage: onShotMessage,
+    resultMessage: onResultMessage,
+  };
+
+  function init() {
+    S.selfId = ensureSelfId();
+    S.name = cleanName(loadName());
+    S.brokerId = loadBrokerId();
+
+    $('#createName').value = S.name;
+    $('#joinName').value = S.name;
+    fillBrokerSelect($('#createBroker'), S.brokerId);
+    fillBrokerSelect($('#joinBroker'), S.brokerId);
+
+    bindEvents();
+    makeGrid($('#placeGrid'));
+    makeGrid($('#ownGrid'));
+    makeGrid($('#enemyGrid'));
+    setConn('idle');
+    setScreen('home');
+    renderAll();
+
+    const params = new URLSearchParams(location.search);
+    const room = N.normalizeCode(params.get('room') || '');
+    const brokerParam = params.get('broker') || '';
+    if (room && N.isValidCode(room)) {
+      if (params.get('host') === '1') {
+        resumeHost(room, brokerParam);
+      } else {
+        const saved = loadBoard(room, 'guest');
+        if (saved) {
+          joinRoom(room, S.name, brokerParam || S.brokerId);
+        } else {
+          openJoinDialog(room, brokerParam || S.brokerId);
+        }
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

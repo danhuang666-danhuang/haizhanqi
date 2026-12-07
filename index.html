@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>window.__BUILD__="20261207105831";</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07131f">
+<title>海战棋 · 在线对战</title>
+<meta name="description" content="10×10 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
+<link rel="icon" href="favicon.svg?v=20261207105831" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261207105831">
+</head>
+<body>
+<div class="sea-bg" aria-hidden="true">
+  <div class="sea-glow"></div>
+  <div class="sea-lines"></div>
+</div>
+
+<header class="topbar">
+  <button class="brand" id="btnBrand" type="button" aria-label="返回首页">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="5" r="2.4"></circle>
+        <path d="M12 7.4V21"></path>
+        <path d="M8 10h8"></path>
+        <path d="M4 15c1.8 3 4.6 4.5 8 4.5s6.2-1.5 8-4.5"></path>
+      </svg>
+    </span>
+    <span class="brand-text">海战棋<small>BATTLESHIP</small></span>
+  </button>
+  <div class="top-actions">
+    <span id="connBadge" class="badge badge-idle"><i></i><span>未连接</span></span>
+    <button id="btnRules" class="btn btn-quiet" type="button">规则</button>
+    <button id="btnHome" class="btn btn-quiet" type="button">首页</button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ======================= 首页 ======================= -->
+  <section id="screen-home" class="screen screen-home">
+    <div class="hero">
+      <p class="eyebrow">TURN-BASED NAVAL DUEL</p>
+      <h1>海战棋</h1>
+      <p class="lede">10×10 海域，5 艘战舰。一发一回合，先击沉对方全部舰艇者胜。</p>
+      <div class="hero-actions">
+        <button id="btnCreate" class="btn btn-primary btn-lg" type="button">创建房间</button>
+        <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">加入房间</button>
+        <button id="btnSolo" class="btn btn-quiet btn-lg" type="button">单机演习</button>
+      </div>
+      <p class="hero-note">不经过游戏服务器：消息走公共 MQTT 中继，房间码派生密钥加密。</p>
+    </div>
+
+    <div class="feature-row">
+      <article class="feature">
+        <span class="feature-no">01</span>
+        <h3>房间码联机</h3>
+        <p>6 位房间码，或直接分享邀请链接。双方用同一个公共中继即可开局。</p>
+      </article>
+      <article class="feature">
+        <span class="feature-no">02</span>
+        <h3>端到端加密</h3>
+        <p>房间码经 PBKDF2 派生 AES-GCM 密钥，中继只看到哈希主题名和密文。</p>
+      </article>
+      <article class="feature">
+        <span class="feature-no">03</span>
+        <h3>舰队不离开本机</h3>
+        <p>布阵只存在你的浏览器里。房主只记录回合与命中，看不到你的舰位。</p>
+      </article>
+    </div>
+
+    <div class="home-foot">
+      <span>静态网页 · 无需注册 · 不收集数据</span>
+      <span class="dot" aria-hidden="true">·</span>
+      <span>推荐用 Edge / Chrome 打开</span>
+    </div>
+  </section>
+
+  <!-- ======================= 布阵 ======================= -->
+  <section id="screen-place" class="screen">
+    <div class="room-bar">
+      <div class="room-code">
+        <span class="label">房间码</span>
+        <strong id="placeCode">------</strong>
+        <button id="btnCopyCode" class="btn btn-mini" type="button">复制</button>
+        <button id="btnCopyLink" class="btn btn-mini" type="button">邀请链接</button>
+      </div>
+      <div class="room-meta">
+        <span id="placeBroker" class="broker-label">EMQX</span>
+        <span id="placePlayers" class="players">单机演习</span>
+      </div>
+    </div>
+
+    <div class="place-layout">
+      <div class="board-column">
+        <div class="board-head">
+          <h2>我方海域</h2>
+          <span id="placeHint" class="board-hint">点击格子放置舰艇</span>
+        </div>
+        <div class="board-shell">
+          <div id="placeGrid" class="grid" aria-label="布阵棋盘"></div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <h2>部署舰队</h2>
+        <p class="muted" id="placeSub">先选舰艇，再点格子放置；点已放置的舰艇可以拿起来重放。</p>
+        <ul id="fleetList" class="fleet-list"></ul>
+        <div class="place-tools">
+          <button id="btnRotate" class="btn btn-mini" type="button">旋转 <kbd>R</kbd></button>
+          <button id="btnRandom" class="btn btn-mini" type="button">随机布阵</button>
+          <button id="btnClear" class="btn btn-mini" type="button">清空</button>
+        </div>
+        <button id="btnReady" class="btn btn-primary btn-block" type="button" disabled>准备完成</button>
+        <p id="readyState" class="ready-state"></p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ======================= 对战 ======================= -->
+  <section id="screen-battle" class="screen">
+    <div class="room-bar">
+      <div class="room-code">
+        <span class="label">房间码</span>
+        <strong id="battleCode">------</strong>
+        <button id="btnCopyCode2" class="btn btn-mini" type="button">复制</button>
+      </div>
+      <div id="turnBanner" class="turn-banner">等待开局</div>
+      <div id="battleMeta" class="room-meta"></div>
+    </div>
+
+    <div class="battle-layout">
+      <div class="board-column own-board">
+        <div class="board-head">
+          <h2>我方海域</h2>
+          <span id="ownFleetStatus" class="board-hint"></span>
+        </div>
+        <div class="board-shell">
+          <div id="ownGrid" class="grid" aria-label="我方棋盘"></div>
+        </div>
+      </div>
+
+      <div class="board-column enemy-board">
+        <div class="board-head">
+          <h2>敌方海域</h2>
+          <span id="enemyFleetStatus" class="board-hint"></span>
+        </div>
+        <div class="board-shell">
+          <div id="enemyGrid" class="grid grid-enemy" aria-label="敌方棋盘"></div>
+        </div>
+      </div>
+
+      <aside class="side-panel log-panel">
+        <div class="log-head">
+          <h2>战报</h2>
+          <span id="battleStatus" class="muted"></span>
+        </div>
+        <div id="log" class="log" aria-live="polite"></div>
+        <button id="btnLeave" class="btn btn-danger btn-block" type="button">离开对局</button>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>海战棋 · 静态网页联机</span>
+  <span class="dot" aria-hidden="true">·</span>
+  <span>中继只转发密文</span>
+  <span class="dot" aria-hidden="true">·</span>
+  <span id="buildTag">本地版</span>
+</footer>
+
+<!-- ======================= 创建房间 ======================= -->
+<dialog id="createDialog" class="dialog">
+  <form id="createForm" method="dialog">
+    <div class="dialog-head">
+      <h2>创建房间</h2>
+      <button class="dialog-close" type="button" data-close="createDialog" aria-label="关闭">×</button>
+    </div>
+    <p class="dialog-note">建房后把 6 位房间码或邀请链接发给朋友。</p>
+    <label class="field">
+      <span>你的昵称</span>
+      <input id="createName" type="text" maxlength="12" placeholder="指挥官" autocomplete="nickname">
+    </label>
+    <label class="field">
+      <span>中继服务器</span>
+      <select id="createBroker"></select>
+    </label>
+    <p class="dialog-tip">公共中继是共用设施，偶尔会限流或掉线；房主和客人必须选同一个。</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-quiet" data-close="createDialog">取消</button>
+      <button type="submit" class="btn btn-primary">建房</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ======================= 加入房间 ======================= -->
+<dialog id="joinDialog" class="dialog">
+  <form id="joinForm" method="dialog">
+    <div class="dialog-head">
+      <h2>加入房间</h2>
+      <button class="dialog-close" type="button" data-close="joinDialog" aria-label="关闭">×</button>
+    </div>
+    <p class="dialog-note">输入房主发来的 6 位房间码。</p>
+    <label class="field">
+      <span>房间码</span>
+      <input id="joinCode" type="text" maxlength="8" placeholder="ABC234" autocapitalize="characters"
+             autocomplete="off" spellcheck="false" inputmode="text">
+    </label>
+    <label class="field">
+      <span>你的昵称</span>
+      <input id="joinName" type="text" maxlength="12" placeholder="指挥官" autocomplete="nickname">
+    </label>
+    <label class="field">
+      <span>中继服务器</span>
+      <select id="joinBroker"></select>
+    </label>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-quiet" data-close="joinDialog">取消</button>
+      <button type="submit" class="btn btn-primary">加入</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ======================= 规则 ======================= -->
+<dialog id="rulesDialog" class="dialog dialog-wide">
+  <div class="dialog-head">
+    <h2>规则与联机说明</h2>
+    <button class="dialog-close" type="button" data-close="rulesDialog" aria-label="关闭">×</button>
+  </div>
+  <div class="rules-grid">
+    <section>
+      <h3>怎么下</h3>
+      <ol>
+        <li>各自在 10×10 海域布阵：航母 5、战列舰 4、巡洋舰 3、潜艇 3、驱逐舰 2。</li>
+        <li>双方准备后，房主先手；之后每打一发换手，命中或打空都一样换手。</li>
+        <li>点对方海域开火。命中、打空、击沉都会标在棋盘上。</li>
+        <li>先击沉对方全部 5 艘舰艇的一方获胜。</li>
+      </ol>
+    </section>
+    <section>
+      <h3>联机怎么连</h3>
+      <ul>
+        <li>房主点「创建房间」，把房间码或邀请链接发给朋友。</li>
+        <li>朋友点「加入房间」输入房间码；两边要选同一个中继。</li>
+        <li>刷新页面会自动尝试回到原房间；舰队布阵存在本机浏览器里。</li>
+        <li>公共中继可能掉线，状态栏会提示；重连后会同步对局快照。</li>
+      </ul>
+    </section>
+    <section>
+      <h3>公平性</h3>
+      <p>你的舰位只保存在本机，对手和房主都收不到。房主只做回合裁判：
+      记录每一发的坐标与结果，再把对局快照广播给双方。</p>
+      <p class="muted">这是朋友间娱乐用的轻量协议；没有服务器仲裁，双方仍需自觉。</p>
+    </section>
+    <section>
+      <h3>隐私与限制</h3>
+      <p>房间码是唯一口令，别公开贴出去。中继能看到主题名和流量大小，但读不到内容。
+      页面不收集任何数据；昵称和布阵只存在浏览器 localStorage。</p>
+    </section>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn btn-primary" data-close="rulesDialog">知道了</button>
+  </div>
+</dialog>
+
+<!-- ======================= 结算 ======================= -->
+<dialog id="overDialog" class="dialog dialog-over">
+  <div id="overEmblem" class="over-emblem" aria-hidden="true">⚓</div>
+  <h2 id="overTitle">战斗结束</h2>
+  <p id="overText" class="over-text"></p>
+  <div class="over-stats" id="overStats"></div>
+  <div class="dialog-actions">
+    <button id="btnAgain" class="btn btn-primary" type="button">再来一局</button>
+    <button id="btnReview" class="btn btn-quiet" type="button">查看战场</button>
+    <button id="btnOverHome" class="btn btn-quiet" type="button">返回首页</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/mqtt.min.js?v=20261207105831"></script>
+<script src="net.js?v=20261207105831"></script>
+<script src="board.js?v=20261207105831"></script>
+<script src="app.js?v=20261207105831"></script>
+</body>
+</html>
