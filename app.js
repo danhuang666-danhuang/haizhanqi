@@ -1877,6 +1877,19 @@
     return Array.from(keys).filter(function (k) { return !sunk.has(k); });
   }
 
+  function extendToEdge(entry, point) {
+    const dr = Math.sign(point[0] - entry[0]);
+    const dc = Math.sign(point[1] - entry[1]);
+    if (!dr && !dc) return point;
+    let r = point[0];
+    let c = point[1];
+    while (B.inBounds(r + dr, c + dc)) {
+      r += dr;
+      c += dc;
+    }
+    return [r, c];
+  }
+
   function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName) {
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
@@ -1919,13 +1932,13 @@
         }
       });
       while (targets.length < 6) {
-        targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 4]);
+        targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 4, true]);
       }
     } else if (branch === 'advanced' && attacker === 'cavalla' && target) {
       for (let i = 0; i < 6; i++) targets.push([target[0], target[1], 3]);
     } else {
       for (let i = 0; i < 6; i++) {
-        targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 0]);
+        targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 0, true]);
       }
     }
 
@@ -1935,11 +1948,12 @@
       const impact = isPrecise && i === 0
         ? torpedoErrorPoint(targets[i][0], targets[i][1], 2)
         : torpedoErrorPoint(targets[i][0], targets[i][1], targets[i][2]);
-      let path = B.linePath(entry[0], entry[1], impact[0], impact[1]);
+      const endpoint = targets[i][3] ? extendToEdge(entry, impact) : impact;
+      let path = B.linePath(entry[0], entry[1], endpoint[0], endpoint[1]);
       const sunkBefore = B.sunkKeys(board, prior || []);
       const allPrior = (prior || []).concat(shots);
-      let hr = impact[0];
-      let hc = impact[1];
+      let hr = endpoint[0];
+      let hc = endpoint[1];
       let exploded = false;
       let stopAt = path.length - 1;
       let hitIdx = -1;
