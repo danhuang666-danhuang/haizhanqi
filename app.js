@@ -535,7 +535,7 @@
     if (!own.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const last = own[own.length - 1];
-    const gunSkills = { fletcherGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1 };
+    const gunSkills = { fletcherGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1 };
     if (!gunSkills[last.skill]) return;
     const aid = last.actionId || ('legacy-' + own.length + '-' + last.r + '-' + last.c);
     if (S.animatedActions && S.animatedActions[aid]) return;
@@ -2264,7 +2264,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'yorktownBomb')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
@@ -3794,7 +3794,7 @@
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'yorktownBomb') {
+    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb') {
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
       shots.forEach(function (s) {

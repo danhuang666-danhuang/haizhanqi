@@ -1054,6 +1054,7 @@ main {
 .ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png"); }
 .ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png"); }
 .ship-sprite[data-ship="colorado"] .ship-art { background-image: url("assets/ships/colorado.png"); }
+.ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png"); }
 
 .ship-sprite.is-sunk {
   filter: grayscale(1) brightness(0.55) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
