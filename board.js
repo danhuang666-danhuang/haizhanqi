@@ -187,7 +187,7 @@
       resolve: function () { return { damage: 2 }; },
     },
     essexBomb: {
-      name: '舰载机轰炸', desc: '3 枚炸弹；命中后每枚造成 2 伤',
+      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；冷却 3 回合',
       uses: Infinity, cooldown: 3, shells: 3, spread: 1, damageMin: 2, damageMax: 2,
       resolve: function () { return { damage: 2 }; },
     },
