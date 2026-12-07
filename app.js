@@ -962,11 +962,11 @@
   }
 
   function drawNewFleet() {
-    return B.drawFleet(B.DRAFT_SIZE, B.FLEET);
+    return B.fixedFleet();
   }
 
   function defaultFleet() {
-    return B.drawFleet(B.DRAFT_SIZE, B.FLEET);
+    return B.fixedFleet();
   }
 
   function ensureFleet() {

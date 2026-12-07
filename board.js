@@ -1,7 +1,7 @@
 /* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
- * 20×20 海域，5 艘舰艇：
+ * 20×20 海域，每局固定 7 艘舰艇：
  *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 2 · 驱逐舰 3
  *
  * 坐标约定：r = 行（0..19，显示为 1..20），c = 列（0..19，显示为 A..T）。
@@ -63,7 +63,7 @@
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
-  const DRAFT_SIZE = 5;
+  const DRAFT_SIZE = 7;
   const SUBMARINE_CLASS_KEYS = { submarine: true, gato: true, balao: true };
 
   function fleetDef(key) {
@@ -86,6 +86,7 @@
       name: meta.name || cls.name,
       classKey: cls.key,
       className: cls.name,
+      category: cls.category,
       len: num(meta.len, cls.len),
       width: Math.max(1, num(meta.width, num(cls.width, 1))),
       hp: num(meta.hp, cls.hp),
@@ -239,6 +240,25 @@
     });
   }
 
+  // 固定编成：1 航母、1 战列舰、1 潜艇、2 巡洋舰、2 驱逐舰。
+  function fixedFleet(pool) {
+    const src = (pool || FLEET).slice();
+    const take = function (category, count) {
+      const list = src.filter(function (d) { return d.category === category; });
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = list[i];
+        list[i] = list[j];
+        list[j] = t;
+      }
+      return list.slice(0, count);
+    };
+    return []
+      .concat(take('carrier', 1), take('battleship', 1), take('submarine', 1),
+        take('cruiser', 2), take('destroyer', 2))
+      .map(function (d) { return Object.assign({}, d); });
+  }
+
   function inBounds(r, c) {
     return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
   }
@@ -317,7 +337,7 @@
 
   /**
    * 校验整支舰队：数量与船池一致、型号齐全、位置合法、互不重叠。
-   * fleet 是本局抽到的船（不传则用默认 5 艘）。
+   * fleet 是本局编成的船（不传则用默认 7 艘）。
    */
   function validateFleet(ships, fleet) {
     const expected = fleet || FLEET;
@@ -340,7 +360,7 @@
     return null;
   }
 
-  /** 随机摆一整支舰队；不传 fleet 时用默认 5 艘 */
+  /** 随机摆一整支舰队；不传 fleet 时用默认 7 艘 */
   function randomFleet(fleet) {
     const defs = fleet || FLEET;
     for (let attempt = 0; attempt < 500; attempt++) {
@@ -601,6 +621,7 @@
     SHIPS: SHIPS,
     DRAFT_SIZE: DRAFT_SIZE,
     drawFleet: drawFleet,
+    fixedFleet: fixedFleet,
     LETTERS: LETTERS,
     SKILLS: SKILLS,
     fleetDef: fleetDef,
