@@ -1948,7 +1948,7 @@
       const impact = isPrecise && i === 0
         ? torpedoErrorPoint(targets[i][0], targets[i][1], 2)
         : torpedoErrorPoint(targets[i][0], targets[i][1], targets[i][2]);
-      const endpoint = targets[i][3] ? extendToEdge(entry, impact) : impact;
+      const endpoint = extendToEdge(entry, impact);
       let path = B.linePath(entry[0], entry[1], endpoint[0], endpoint[1]);
       const sunkBefore = B.sunkKeys(board, prior || []);
       const allPrior = (prior || []).concat(shots);
