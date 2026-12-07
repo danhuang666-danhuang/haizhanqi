@@ -28,6 +28,7 @@
 
   const SHIP_CLASSES = {
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
+    essex: { key: 'essex', name: '埃塞克斯级', category: 'carrier', len: 5, width: 2, hp: 7, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
     colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 8, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
     iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 9, damage: null, art: 'iowa', skills: ['iowaGun'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
@@ -58,6 +59,7 @@
     fletcher: { key: 'fletcher', name: '弗莱彻号', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: '约翰斯顿号', classKey: 'fletcher', skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: '约克城号', classKey: 'yorktown' },
+    essex: { key: 'essex', name: '埃塞克斯号', classKey: 'essex' },
     baltimore: { key: 'baltimore', name: '巴尔的摩号', classKey: 'baltimore' },
     cleveland: { key: 'cleveland', name: '克利夫兰号', classKey: 'cleveland' },
     colorado: { key: 'colorado', name: '科罗拉多号', classKey: 'colorado' },
@@ -182,6 +184,11 @@
     yorktownBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹；命中后每枚造成 2 伤',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 2, damageMax: 2,
+      resolve: function () { return { damage: 2 }; },
+    },
+    essexBomb: {
+      name: '舰载机轰炸', desc: '3 枚炸弹；命中后每枚造成 2 伤',
+      uses: Infinity, cooldown: 3, shells: 3, spread: 1, damageMin: 2, damageMax: 2,
       resolve: function () { return { damage: 2 }; },
     },
     airScout: {
