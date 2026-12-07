@@ -216,6 +216,25 @@
     return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
   }
 
+  function linePath(r0, c0, r1, c1) {
+    const out = [];
+    let r = r0;
+    let c = c0;
+    const dr = Math.abs(r1 - r0);
+    const dc = Math.abs(c1 - c0);
+    const sr = r0 < r1 ? 1 : -1;
+    const sc = c0 < c1 ? 1 : -1;
+    let err = dr - dc;
+    for (let guard = 0; guard < SIZE * 3; guard++) {
+      if (inBounds(r, c)) out.push([r, c]);
+      if (r === r1 && c === c1) break;
+      const e2 = 2 * err;
+      if (e2 > -dc) { err -= dc; r += sr; }
+      if (e2 < dr) { err += dr; c += sc; }
+    }
+    return out;
+  }
+
   function cellKey(r, c) {
     return r + ',' + c;
   }
@@ -556,6 +575,7 @@
     skillDef: skillDef,
     skillUses: skillUses,
     inBounds: inBounds,
+    linePath: linePath,
     cellsOfShip: cellsOfShip,
     shipAt: shipAt,
     canPlace: canPlace,

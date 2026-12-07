@@ -776,6 +776,23 @@ main {
   box-shadow: inset 0 0 0 2px rgba(255, 110, 100, 0.9);
 }
 
+.cell.torpedo-trail {
+  animation: torpedoTrail 0.55s ease var(--trail-delay, 0ms) 1;
+}
+@keyframes torpedoTrail {
+  0% {
+    background: rgba(95, 210, 232, 0.7);
+    box-shadow: inset 0 0 0 2px #8fe8ff;
+  }
+  70% {
+    background: rgba(95, 210, 232, 0.28);
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 .cell.contact {
   color: #f0cb75;
   background: rgba(216, 178, 106, 0.25);

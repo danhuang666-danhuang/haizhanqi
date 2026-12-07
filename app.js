@@ -1514,6 +1514,14 @@
     const me = mySide();
     const myShots = g.shots.filter(function (s) { return s.by === me; });
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
+    const myTrail = {};
+    myShots.forEach(function (s) {
+      (s.path || []).forEach(function (p, i) { myTrail[p[0] + ',' + p[1]] = i; });
+    });
+    const foeTrail = {};
+    foeShots.forEach(function (s) {
+      (s.path || []).forEach(function (p, i) { foeTrail[p[0] + ',' + p[1]] = i; });
+    });
 
     $('#battleCode').textContent = online ? N.formatCode(S.code) : 'SOLO';
     $('#btnCopyCode2').hidden = !online;
@@ -1582,6 +1590,7 @@
       let cls = 'cell';
       if (ship >= 0) cls += ' has-ship';
       if (ownExposedCells[key]) cls += ' own-exposed';
+      if (foeTrail[key] !== undefined) cls += ' torpedo-trail';
       if (shot) {
         if (!shot.hit) cls += ' miss';
         else if (shot.sunk || ownSunkCells[key]) cls += ' sunk';
@@ -1591,6 +1600,8 @@
       }
       if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
       cell.className = cls;
+      if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 55) + 'ms');
+      else cell.style.removeProperty('--trail-delay');
       cell.textContent = '';
     });
     renderShipSprites(ownGrid, S.board, foeSunk);
@@ -1633,7 +1644,13 @@
         cls += ' exposed';
         if (!mark) mark = '!';
       }
+      if (myTrail[key] !== undefined) {
+        cls += ' torpedo-trail';
+        if (!shot && !mark) { cls += ' scouted'; mark = '·'; }
+      }
       cell.className = cls;
+      if (myTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (myTrail[key] * 55) + 'ms');
+      else cell.style.removeProperty('--trail-delay');
       cell.textContent = mark;
     });
     const sunkEnemy = sunkEnemyShips();
@@ -1730,6 +1747,7 @@
 
   function isScoutedCell(prior, r, c) {
     return (prior || []).some(function (s) {
+      if (s.path && s.path.some(function (p) { return p[0] === r && p[1] === c; })) return true;
       return s.r === r && s.c === c && (s.action === 'recon' || s.hit || s.contact);
     });
   }
@@ -1833,21 +1851,36 @@
         : torpedoErrorPoint(targets[i][0], targets[i][1], targets[i][2]);
       const range = torpedoRange(entry, impact[0], impact[1]);
       const exploded = torpedoExplodes(range);
+      let path = B.linePath(entry[0], entry[1], impact[0], impact[1]);
+      let hr = impact[0];
+      let hc = impact[1];
       let res = {
         hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null,
         allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
       };
       if (!exploded) {
-        res = B.resolveShot(board, impact[0], impact[1], (prior || []).concat(shots), skillKey, 3);
+        let firstHit = -1;
+        for (let p = 0; p < path.length; p++) {
+          if (B.shipAt(board, path[p][0], path[p][1]) >= 0) {
+            firstHit = p;
+            break;
+          }
+        }
+        if (firstHit >= 0) {
+          hr = path[firstHit][0];
+          hc = path[firstHit][1];
+          path = path.slice(0, firstHit + 1);
+        }
+        res = B.resolveShot(board, hr, hc, (prior || []).concat(shots), skillKey, 3);
       }
       shots.push({
-        by: '', r: impact[0], c: impact[1], hit: res.hit, contact: !!res.hit,
+        by: '', r: hr, c: hc, hit: res.hit, contact: !!res.hit,
         sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: skillKey, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
         primary: i === 0, torpedo: true, exploded: !!exploded,
-        selfExpose: i === 0 && skillKey === 'torpedo',
+        selfExpose: i === 0 && skillKey === 'torpedo', path: path,
       });
     }
     return { invalid: false, shots: shots };
@@ -2437,6 +2470,9 @@
       exploded: !!s.exploded,
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
+      path: Array.isArray(s.path) ? s.path.filter(function (p) {
+        return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
+      }).map(function (p) { return [Number(p[0]), Number(p[1])]; }) : null,
     };
   }
 
@@ -2561,6 +2597,7 @@
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           guardBlocked: s.guardBlocked,
+          path: s.path ? s.path.map(function (p) { return [p[0], p[1]]; }) : null,
         };
       }),
       winner: g.winner, hostReady: g.hostReady, guestReady: g.guestReady,
