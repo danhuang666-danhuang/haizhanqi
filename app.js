@@ -331,13 +331,13 @@
     const def = B.fleetDef(shot.ship);
     const name = shot.shipName || (def ? def.name : '舰艇');
     const skill = shot.skill && B.SKILLS[shot.skill];
-    const tag = skill ? '【' + skill.name + '】' : '';
+    const tag = (mine && skill) ? '【' + skill.name + '】' : '';
     const dealt = shot.dmg == null ? (shot.hit ? 1 : 0) : Number(shot.dmg) || 0;
-    const hpText = (typeof shot.hp === 'number' && typeof shot.maxHp === 'number' && shot.maxHp > 0)
+    const hpText = (!mine && typeof shot.hp === 'number' && typeof shot.maxHp === 'number' && shot.maxHp > 0)
       ? ' · HP ' + shot.hp + '/' + shot.maxHp
       : '';
-    const dmgText = dealt > 1 ? ' · -' + dealt + ' HP' : '';
-    const who = shot.attackerName ? shot.attackerName + ' · ' : '';
+    const dmgText = (!mine && dealt > 1) ? ' · -' + dealt + ' HP' : '';
+    const who = (mine && shot.attackerName) ? shot.attackerName + ' · ' : '';
 
     if (shot.action === 'recon') {
       addLog(who + (mine ? '你' : '对方') + ' 侦察 ' + place + '：' +
@@ -365,9 +365,10 @@
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
     } else if (shot.sunk) {
-      addLog(tag + who + (mine ? '你 击沉了 对方的 ' : '对方 击沉了 你的 ') + name + '（' + place + '）', 'is-sunk');
+      addLog(tag + who + (mine ? '你 击沉了 对方一艘敌舰' : '对方 击沉了 你的 ' + name) + '（' + place + '）', 'is-sunk');
     } else {
-      addLog(tag + who + (mine ? '你 命中 对方的 ' : '对方 命中 你的 ') + name + '（' + place + '）' + dmgText + hpText, 'is-hit');
+      addLog(tag + who + (mine ? '你 命中 对方一艘敌舰' : '对方 命中 你的 ' + name) +
+        '（' + place + '）' + dmgText + hpText, 'is-hit');
     }
 
     if (shot.scan != null) {
@@ -1837,8 +1838,6 @@
       else cell.style.removeProperty('--trail-delay');
       cell.textContent = mark;
     });
-    const sunkEnemy = sunkEnemyShips();
-    renderShipSprites(enemyGrid, sunkEnemy, new Set(sunkEnemy.map(function (s) { return s.key; })));
     enemyGrid.classList.toggle('firing', !!S.pending);
 
     const activeShip = ensureActiveShip();
@@ -1846,7 +1845,8 @@
     renderFleetBars($('#ownFleetBars'), S.fleet,
       B.damageByShip(S.board || [], foeShots), activeShip ? activeShip.key : null, canPickShip,
       cooldownSet(me));
-    renderFleetBars($('#enemyFleetBars'), S.enemyFleet, damageByShipKey(myShots, S.enemyFleet));
+    // 敌方编成和逐舰血量是隐藏信息，只保留“已击沉 X / N 艘”的汇总。
+    $('#enemyFleetBars').innerHTML = '';
     renderSkillBar();
 
     // 舰队状态
@@ -3670,7 +3670,7 @@
           ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells,
         };
         exposeShip(msg.by, def.key, cells);
-        addLog(def.name + ' 发动死战，位置暴露', 'is-system');
+        addLog((msg.by === mySide() ? def.name : '对方') + ' 发动死战，位置暴露', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
           S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -3684,7 +3684,7 @@
         markAction(msg.by, 'skill');
         S.game.diveUses[msg.by].push(def.key);
         S.game.dive[msg.by] = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
-        addLog(def.name + ' 进入下潜', 'is-system');
+        addLog((msg.by === mySide() ? def.name : '对方') + ' 进入下潜', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
           S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -3696,7 +3696,7 @@
         if (!def || cooldownSet(msg.by).has(def.key)) return;
         markAction(msg.by, 'skill');
         addCooldown(msg.by, def.key);
-        addLog(def.name + ' 主动进入冷却', 'is-system');
+        addLog((msg.by === mySide() ? def.name : '对方') + ' 主动进入冷却', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
           S.game.turnCount = (S.game.turnCount || 0) + 1;
