@@ -32,7 +32,7 @@
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: [] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: [] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -56,6 +56,7 @@
     fletcher: { key: 'fletcher', name: 'USS Fletcher', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: 'USS Yorktown', classKey: 'yorktown' },
+    baltimore: { key: 'baltimore', name: 'USS Baltimore', classKey: 'baltimore' },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -148,9 +149,14 @@
       },
     },
     fletcherGun: {
-      name: '火炮齐射', desc: '5 发炮弹在 3×3 区域内随机落点；命中后每发造成 0–1 伤，可重复落在同一格',
-      uses: Infinity,
+      name: '火炮齐射', desc: '4 发炮弹；命中后每发造成 0–1 伤',
+      uses: Infinity, shells: 4, spread: 4, damageMin: 0, damageMax: 1,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
+    },
+    baltimoreGun: {
+      name: '火炮齐射', desc: '5 发炮弹；命中后每发造成 1–2 伤',
+      uses: Infinity, shells: 5, spread: 3, damageMin: 1, damageMax: 2,
+      resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
     },
     fletcherTorpedo: {
       name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–6 格',

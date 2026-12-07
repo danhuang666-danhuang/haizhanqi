@@ -1889,19 +1889,23 @@
     return { invalid: false, shots: shots };
   }
 
-  function buildFletcherGunShots(board, center, prior, attacker, attackerName) {
+  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey) {
+    const key = skillKey || 'fletcherGun';
+    const sk = B.SKILLS[key] || {};
+    const shells = Math.max(1, Number(sk.shells) || 5);
+    const spread = Math.max(0, Number(sk.spread) || 1);
     const shots = [];
-    for (let i = 0; i < 5; i++) {
-      const dr = Math.floor(Math.random() * 3) - 1;
-      const dc = Math.floor(Math.random() * 3) - 1;
+    for (let i = 0; i < shells; i++) {
+      const dr = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
+      const dc = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
       const r = Math.max(0, Math.min(B.SIZE - 1, center[0] + dr));
       const c = Math.max(0, Math.min(B.SIZE - 1, center[1] + dc));
-      const res = B.resolveShot(board, r, c, (prior || []).concat(shots), 'fletcherGun', 1);
+      const res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
         sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
-        skill: 'fletcherGun', dmg: res.dmg, scan: res.scan, radar: res.radar,
+        skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
         primary: i === 0,
       });
@@ -1961,10 +1965,10 @@
       return;
     }
 
-    if (action === 'skill' && skillKey === 'fletcherGun') {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun')) {
       if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name);
+      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
       if (!shots.length) return;
       S.armedSkill = null;
       S.armedSkillId = '';
@@ -3446,9 +3450,9 @@
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun') {
+    if (skill === 'fletcherGun' || skill === 'baltimoreGun') {
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '');
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
       shots.forEach(function (s) {
         s.by = msg.by;
         const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
