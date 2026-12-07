@@ -558,14 +558,14 @@
     advanced.type = 'button';
     advanced.className = 'skill-dialog-btn';
     if (def.key === 'harder') {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，误差 0–10；剩余随机</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，误差 0–4；剩余随机</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
         fireHarderAdvanced(def.key);
       });
     } else {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，6 枚全打，误差 0–7</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，6 枚全打，误差 0–3</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
@@ -1853,16 +1853,16 @@
       if (!target || !isScoutedCell(prior, target[0], target[1])) {
         return { invalid: true, shots: [] };
       }
-      targets.push([target[0], target[1], 5]);
+      targets.push([target[0], target[1], 2]);
     } else if (isFletcher) {
       if (!target) return { invalid: true, shots: [] };
-      for (let i = 0; i < 2; i++) targets.push([target[0], target[1], 6]);
+      for (let i = 0; i < 2; i++) targets.push([target[0], target[1], 3]);
     } else if (branch === 'advanced' && attacker === 'harder') {
       const guard = guardState(mySide());
       if (guard && guard.cells && guard.cells.length) {
         for (let i = 0; i < 2 && targets.length < 6; i++) {
           const p = guard.cells[Math.floor(Math.random() * guard.cells.length)];
-          targets.push([p[0], p[1], 10]);
+          targets.push([p[0], p[1], 4]);
         }
       }
       const exposed = exposedEnemyShipKeys(board, prior);
@@ -1874,14 +1874,14 @@
         const cells = B.cellsOfShip(ship);
         for (let i = 0; i < 2 && targets.length < 6; i++) {
           const p = cells[Math.floor(Math.random() * cells.length)];
-          targets.push([p[0], p[1], 10]);
+          targets.push([p[0], p[1], 4]);
         }
       });
       while (targets.length < 6) {
-        targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 10]);
+        targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 4]);
       }
     } else if (branch === 'advanced' && attacker === 'cavalla' && target) {
-      for (let i = 0; i < 6; i++) targets.push([target[0], target[1], 7]);
+      for (let i = 0; i < 6; i++) targets.push([target[0], target[1], 3]);
     } else {
       for (let i = 0; i < 6; i++) {
         targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 0]);

@@ -43,14 +43,14 @@
       key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'],
       branches: {
         normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤。',
-        advanced: '进阶齐射：选 1 个目标，6 枚全部打向该目标；落点误差 0–7 格；每枚 3 伤。',
+        advanced: '进阶齐射：选 1 个目标，6 枚全部打向该目标；落点误差 0–3 格；每枚 3 伤。',
       },
     },
     harder: {
       key: 'harder', name: 'USS Harder', classKey: 'gato', skills: ['torpedo'],
       branches: {
         normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤。',
-        advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，误差 0–10 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤。',
+        advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，误差 0–4 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤。',
       },
     },
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
@@ -187,7 +187,7 @@
       resolve: function () { return {}; },
     },
     fletcherTorpedo: {
-      name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–6 格',
+      name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–3 格',
       uses: 5, torpedo: true,
       resolve: function () { return { damage: 3 }; },
     },
@@ -197,7 +197,7 @@
       resolve: function () { return { damage: 3 }; },
     },
     precise: {
-      name: '精准射击', desc: '1 枚鱼雷，3 伤，误差 0–5；只能打已侦察格',
+      name: '精准射击', desc: '1 枚鱼雷，3 伤，误差 0–2；只能打已侦察格',
       uses: 3, torpedo: true, precise: true,
       resolve: function () { return { damage: 3 }; },
     },
