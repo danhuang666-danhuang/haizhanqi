@@ -1443,41 +1443,52 @@
     head.appendChild(title);
     detail.appendChild(head);
 
-    if (shipDef) {
-      const skillKeys = (shipDef.skills && shipDef.skills.length) ? shipDef.skills : [shipDef.skill];
-      const skillDefs = skillKeys.map(function (k) { return B.SKILLS[k]; }).filter(Boolean);
-      const box = document.createElement('div');
-      box.className = 'codex-skill-box';
-      const h4 = document.createElement('h4');
-      h4.textContent = '技能';
-      box.appendChild(h4);
-      if (!skillDefs.length) {
-        const p = document.createElement('p');
-        p.className = 'codex-empty';
-        p.textContent = '技能待定。';
-        box.appendChild(p);
-      } else {
-        skillDefs.forEach(function (sk, i) {
-          const row = document.createElement('div');
-          row.className = 'codex-skill-row';
-          const nameEl = document.createElement('div');
-          nameEl.className = 'codex-skill-name';
-          nameEl.textContent = (i + 1) + '. ' + sk.name + (sk.uses != null ? ' · ' + sk.uses + ' 次' : '');
-          const descEl = document.createElement('div');
-          descEl.className = 'codex-skill-desc';
-          descEl.textContent = sk.desc;
-          row.appendChild(nameEl);
-          row.appendChild(descEl);
-          box.appendChild(row);
-        });
-      }
-      detail.appendChild(box);
-    } else if (group.ships.length) {
-      const hint = document.createElement('div');
-      hint.className = 'codex-empty';
-      hint.textContent = '左侧展开型号后，点具体功勋舰查看技能详情。';
-      detail.appendChild(hint);
+    const skillKeys = shipDef
+      ? ((shipDef.skills && shipDef.skills.length) ? shipDef.skills : [shipDef.skill])
+      : (cls.skills || []);
+    const skillDefs = skillKeys.map(function (k) {
+      return { key: k, def: B.SKILLS[k] };
+    }).filter(function (x) { return !!x.def; });
+    const box = document.createElement('div');
+    box.className = 'codex-skill-box';
+    const h4 = document.createElement('h4');
+    h4.textContent = shipDef ? '技能' : '型号通用技能';
+    box.appendChild(h4);
+    if (!skillDefs.length) {
+      const p = document.createElement('p');
+      p.className = 'codex-empty';
+      p.textContent = shipDef ? '技能待定。' : '该型号暂无通用技能。';
+      box.appendChild(p);
+    } else {
+      skillDefs.forEach(function (item, i) {
+        const sk = item.def;
+        const row = document.createElement('div');
+        row.className = 'codex-skill-row';
+        const nameEl = document.createElement('div');
+        nameEl.className = 'codex-skill-name';
+        nameEl.textContent = (i + 1) + '. ' + sk.name + (sk.uses != null ? ' · ' + sk.uses + ' 次' : '');
+        const descEl = document.createElement('div');
+        descEl.className = 'codex-skill-desc';
+        descEl.textContent = sk.desc;
+        row.appendChild(nameEl);
+        row.appendChild(descEl);
+        if (shipDef && shipDef.branches && item.key === 'torpedo') {
+          const branch = document.createElement('div');
+          branch.className = 'codex-branch';
+          const bn = document.createElement('div');
+          bn.className = 'codex-branch-row';
+          bn.innerHTML = '<b>普通版</b>' + shipDef.branches.normal;
+          const ba = document.createElement('div');
+          ba.className = 'codex-branch-row';
+          ba.innerHTML = '<b>进阶版</b>' + shipDef.branches.advanced;
+          branch.appendChild(bn);
+          branch.appendChild(ba);
+          row.appendChild(branch);
+        }
+        box.appendChild(row);
+      });
     }
+    detail.appendChild(box);
   }
 
   function openCodex() {

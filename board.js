@@ -27,16 +27,16 @@
   ];
 
   const SHIP_CLASSES = {
-    carrier: { key: 'carrier', name: '航空母舰', category: 'carrier', len: 5, hp: 5, damage: 1, art: 'carrier' },
-    battleship: { key: 'battleship', name: '战列舰', category: 'battleship', len: 4, hp: 4, damage: 2, art: 'battleship' },
-    cruiser: { key: 'cruiser', name: '巡洋舰', category: 'cruiser', len: 3, hp: 3, damage: 1, art: 'cruiser' },
-    submarine: { key: 'submarine', name: '潜艇', category: 'submarine', len: 2, hp: 2, damage: 1, art: 'submarine' },
-    destroyer: { key: 'destroyer', name: '驱逐舰', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'destroyer' },
-    gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark' },
-    balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish' },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher' },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true },
+    carrier: { key: 'carrier', name: '航空母舰', category: 'carrier', len: 5, hp: 5, damage: 1, art: 'carrier', skills: ['carrier'] },
+    battleship: { key: 'battleship', name: '战列舰', category: 'battleship', len: 4, hp: 4, damage: 2, art: 'battleship', skills: ['battleship'] },
+    cruiser: { key: 'cruiser', name: '巡洋舰', category: 'cruiser', len: 3, hp: 3, damage: 1, art: 'cruiser', skills: ['cruiser'] },
+    submarine: { key: 'submarine', name: '潜艇', category: 'submarine', len: 2, hp: 2, damage: 1, art: 'submarine', skills: ['submarine'] },
+    destroyer: { key: 'destroyer', name: '驱逐舰', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'destroyer', skills: ['destroyer'] },
+    gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
+    balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: [] },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: [] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: [] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -47,8 +47,20 @@
     cruiser: { key: 'cruiser', name: '巡洋舰', classKey: 'cruiser' },
     submarine: { key: 'submarine', name: '潜艇', classKey: 'submarine' },
     destroyer: { key: 'destroyer', name: '驱逐舰', classKey: 'destroyer' },
-    cavalla: { key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'] },
-    harder: { key: 'harder', name: 'USS Harder', classKey: 'gato', skills: ['torpedo'] },
+    cavalla: {
+      key: 'cavalla', name: 'USS Cavalla', classKey: 'gato', skills: ['torpedo'],
+      branches: {
+        normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤。',
+        advanced: '进阶齐射：选 1 个目标，6 枚全部打向该目标；落点误差 0–7 格；每枚 3 伤。',
+      },
+    },
+    harder: {
+      key: 'harder', name: 'USS Harder', classKey: 'gato', skills: ['torpedo'],
+      branches: {
+        normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤。',
+        advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，误差 0–10 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤。',
+      },
+    },
     whitefish: { key: 'whitefish', name: 'USS Whitefish', classKey: 'balao', skills: ['torpedo', 'dive'] },
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: 'USS Fletcher', classKey: 'fletcher' },
@@ -77,8 +89,16 @@
       damage: num(meta.damage, cls.damage),
       art: meta.art || cls.art,
       skill: meta.skill || key,
-      skills: Array.isArray(meta.skills) ? meta.skills.slice()
-        : (Array.isArray(cls.skills) ? cls.skills.slice() : [meta.skill || key]),
+      skills: (function () {
+        const classSkills = Array.isArray(cls.skills) ? cls.skills : [];
+        const namedSkills = Array.isArray(meta.skills) ? meta.skills : [];
+        const out = [];
+        classSkills.concat(namedSkills).forEach(function (k) {
+          if (out.indexOf(k) < 0) out.push(k);
+        });
+        return out.length ? out : [meta.skill || key];
+      })(),
+      branches: meta.branches || null,
     };
   }
 

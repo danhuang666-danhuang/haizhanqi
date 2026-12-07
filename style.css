@@ -1390,6 +1390,24 @@ main {
 .codex-skill-row:first-of-type { border-top: 0; }
 .codex-skill-name { color: var(--text); font-size: 18px; font-weight: 600; }
 .codex-skill-desc { margin-top: 3px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.codex-branch {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: rgba(4, 15, 24, 0.35);
+}
+.codex-branch-row {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.codex-branch-row + .codex-branch-row { margin-top: 6px; }
+.codex-branch-row b {
+  display: inline-block;
+  min-width: 52px;
+  color: var(--gold);
+  font-weight: 600;
+}
 
 .codex-detail {
   overflow: auto;
