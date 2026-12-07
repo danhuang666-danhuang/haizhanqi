@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261207171827";</script>
+<script>window.__BUILD__="20261207172205";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261207171827" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261207171827">
+<link rel="icon" href="favicon.svg?v=20261207172205" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261207172205">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -221,7 +221,7 @@
       <h3>怎么下</h3>
       <ol>
         <li>每局从船池随机抽 5 艘舰艇，在 20×20 海域布阵；现在船池有航母、战列舰、巡洋舰、潜艇、驱逐舰、USS Cavalla、USS Harder、白鱼级、弗莱彻级。</li>
-        <li>点自己舰队血条选择本回合开火舰；普通伤害看型号（战列舰、驱逐舰、弗莱彻级为 2，其余为 1）。</li>
+        <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
         <li>每艘舰艇血量看船：USS Cavalla、USS Harder、白鱼级只有 1 HP，弗莱彻级 2 HP，其余等于舰长。普通命中按开火舰伤害扣，技能按标注伤害扣；<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>每回合有 <b>1 次侦察 + 1 次技能</b>；点击敌方格只侦察，显示有/无舰，不造成伤害。</li>
         <li>选中技能后点目标释放。技能次数用完后不恢复；使用技能后整艘船进入冷却。</li>
@@ -310,9 +310,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261207171827"></script>
-<script src="net.js?v=20261207171827"></script>
-<script src="board.js?v=20261207171827"></script>
-<script src="app.js?v=20261207171827"></script>
+<script src="lib/mqtt.min.js?v=20261207172205"></script>
+<script src="net.js?v=20261207172205"></script>
+<script src="board.js?v=20261207172205"></script>
+<script src="app.js?v=20261207172205"></script>
 </body>
 </html>
