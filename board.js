@@ -30,7 +30,7 @@
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 5, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
     colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
-    balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
+    balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun'] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 5, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun'] },
@@ -53,7 +53,7 @@
         advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，总计 4 枚；误差 0–4 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤；齐射后暴露自身位置。',
       },
     },
-    archerfish: { key: 'archerfish', name: '射水鱼号', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
+    archerfish: { key: 'archerfish', name: '射水鱼号', classKey: 'balao', skills: ['singleTorpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: '弗莱彻号', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: '约翰斯顿号', classKey: 'fletcher', skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: '约克城号', classKey: 'yorktown' },
@@ -190,6 +190,11 @@
     fletcherTorpedo: {
       name: '鱼雷', desc: '向指定目标发射 1 枚鱼雷，3 伤，落点误差 0–3 格，可从指定边发射',
       uses: 5, torpedo: true,
+      resolve: function () { return { damage: 3 }; },
+    },
+    singleTorpedo: {
+      name: '单发鱼雷', desc: '向指定目标发射 1 枚鱼雷，3 伤，落点误差 0–3 格，可从指定边发射',
+      uses: 4, torpedo: true,
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
