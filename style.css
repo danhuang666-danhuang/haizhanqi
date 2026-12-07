@@ -262,9 +262,9 @@ kbd {
 main {
   flex: 1;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1500px;
   margin: 0 auto;
-  padding: 0 clamp(16px, 4vw, 48px) 40px;
+  padding: 0 clamp(12px, 2vw, 24px) 40px;
 }
 
 .screen { display: none; animation: screen-in 0.32s ease both; }
@@ -347,7 +347,7 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  max-width: 1020px;
+  max-width: 1320px;
   margin: 8px auto 18px;
   padding: 10px 14px;
   border: 1px solid var(--line);
@@ -430,10 +430,26 @@ main {
 
 .battle-layout {
   display: grid;
-  grid-template-columns: auto auto 260px;
-  justify-content: center;
+  grid-template-columns: auto;
+  justify-items: center;
   gap: clamp(14px, 2.2vw, 26px);
   align-items: start;
+}
+
+.battle-layout .log-panel {
+  width: min(100%, 520px);
+}
+
+@media (min-width: 1360px) {
+  .battle-layout {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 16px;
+  }
+  .battle-layout .log-panel {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }
 
 .board-column { width: fit-content; min-width: 0; }
@@ -485,14 +501,14 @@ main {
 .board-shell::after { right: -2px; bottom: -2px; border-width: 0 3px 3px 0; }
 
 .grid {
-  --cell: 30px;
+  --cell: min(30px, calc((100vw - 80px) / 21));
   position: relative;
   display: grid;
-  grid-template-columns: repeat(11, var(--cell));
-  grid-template-rows: repeat(11, var(--cell));
+  grid-template-columns: repeat(21, var(--cell));
+  grid-template-rows: repeat(21, var(--cell));
   gap: 0;
-  width: calc(var(--cell) * 11);
-  height: calc(var(--cell) * 11);
+  width: calc(var(--cell) * 21);
+  height: calc(var(--cell) * 21);
   padding: 0;
   border-radius: 0;
   background-color: #0a2231;
@@ -528,7 +544,7 @@ main {
 .cell.coord {
   background: rgba(4, 15, 24, 0.72);
   color: #6f91a3;
-  font-size: clamp(7px, 0.8vw, 10px);
+  font-size: min(10px, calc(var(--cell) * 0.42));
   font-weight: 600;
   letter-spacing: 0;
   cursor: default;
@@ -591,7 +607,7 @@ main {
 .cell.sunk::after {
   content: "×";
   color: #ff9a86;
-  font-size: 12px;
+  font-size: min(12px, calc(var(--cell) * 0.5));
   font-weight: 700;
   line-height: 1;
   text-shadow: 1px 1px 0 #2a0808;
@@ -1060,22 +1076,7 @@ main {
 
 /* ---------------- 响应式 ---------------- */
 
-@media (max-width: 1120px) {
-  .battle-layout {
-    grid-template-columns: auto auto;
-    justify-content: center;
-  }
-  .battle-layout .log-panel {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: min(100%, 520px);
-    max-height: 320px;
-    min-height: 0;
-  }
-  .log { min-height: 120px; max-height: 180px; }
-}
-
-@media (max-width: 880px) {
+@media (max-width: 980px) {
   .place-layout {
     grid-template-columns: auto;
     justify-items: center;
@@ -1091,12 +1092,7 @@ main {
 
 @media (max-width: 680px) {
   body { font-size: 14px; }
-  .battle-layout {
-    grid-template-columns: auto;
-    justify-items: center;
-  }
   .battle-layout .log-panel {
-    grid-column: auto;
     width: min(100%, 380px);
   }
   .hero h1 { letter-spacing: 0.1em; text-indent: 0.1em; }
@@ -1110,8 +1106,6 @@ main {
 }
 
 @media (max-width: 380px) {
-  main { padding-left: 8px; padding-right: 8px; }
-  .grid { --cell: 26px; }
   .top-actions .badge span { display: none; }
   .badge { padding: 6px; }
 }

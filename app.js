@@ -328,7 +328,7 @@
   function makeShipSprite(ship, sunk) {
     const def = B.fleetDef(ship.key);
     if (!def) return null;
-    const cellPct = 100 / (B.SIZE + 1); // 11 列：1 列坐标 + 10 列棋盘
+    const cellPct = 100 / (B.SIZE + 1); // 21 列：1 列坐标 + 20 列棋盘
     const el = document.createElement('div');
     el.className = 'ship-sprite dir-' + (ship.dir === 'v' ? 'v' : 'h') + (sunk ? ' is-sunk' : '');
     el.dataset.ship = ship.key;
