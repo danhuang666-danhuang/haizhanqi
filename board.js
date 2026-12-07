@@ -61,7 +61,6 @@
         advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，误差 0–10 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤。',
       },
     },
-    whitefish: { key: 'whitefish', name: 'USS Whitefish', classKey: 'balao', skills: ['torpedo', 'dive'] },
     archerfish: { key: 'archerfish', name: 'USS Archerfish', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: 'USS Fletcher', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
