@@ -1266,7 +1266,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png');
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261207b';
   }
 
   function codexGroups() {
@@ -1397,7 +1397,7 @@
     const img = document.createElement('img');
     img.src = shipArtPath(artKey);
     img.alt = model.name;
-    img.loading = 'lazy';
+    img.decoding = 'async';
     img.onerror = function () { this.style.display = 'none'; };
     art.appendChild(img);
 
