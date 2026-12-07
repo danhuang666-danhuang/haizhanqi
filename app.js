@@ -1848,6 +1848,26 @@
     return { invalid: false, shots: shots };
   }
 
+  function buildFletcherGunShots(board, center, prior, attacker, attackerName) {
+    const shots = [];
+    for (let i = 0; i < 5; i++) {
+      const dr = Math.floor(Math.random() * 3) - 1;
+      const dc = Math.floor(Math.random() * 3) - 1;
+      const r = Math.max(0, Math.min(B.SIZE - 1, center[0] + dr));
+      const c = Math.max(0, Math.min(B.SIZE - 1, center[1] + dc));
+      const res = B.resolveShot(board, r, c, (prior || []).concat(shots), 'fletcherGun', 1);
+      shots.push({
+        by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
+        sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
+        allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+        skill: 'fletcherGun', dmg: res.dmg, scan: res.scan, radar: res.radar,
+        action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
+        primary: i === 0,
+      });
+    }
+    return shots;
+  }
+
   function soloFire(r, c, action) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
     if (actionUsed('host', action)) return;
@@ -1890,6 +1910,41 @@
         resetActions();
       }
       built.shots.forEach(logShot);
+      S.loggedSeq = S.game.shots.length;
+      renderBattle();
+      if (S.game.phase === 'over') {
+        showOver();
+        return;
+      }
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+      return;
+    }
+
+    if (action === 'skill' && skillKey === 'fletcherGun') {
+      if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
+      const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
+      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name);
+      if (!shots.length) return;
+      S.armedSkill = null;
+      S.armedSkillId = '';
+      S.skillBranch = '';
+      markAction('host', 'skill');
+      addCooldown('host', active.key);
+      shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
+      S.game.seq = S.game.shots.length;
+      S.game.ts = Date.now();
+      refreshCooldowns('host');
+      refreshCooldowns('guest');
+      S.lastShot = shots[shots.length - 1];
+      if (shots.some(function (s) { return s.allSunk; })) {
+        S.game.phase = 'over';
+        S.game.winner = 'host';
+      } else if (actionsDone('host')) {
+        S.game.turn = 'guest';
+        S.game.turnCount = (S.game.turnCount || 0) + 1;
+        resetActions();
+      }
+      shots.forEach(logShot);
       S.loggedSeq = S.game.shots.length;
       renderBattle();
       if (S.game.phase === 'over') {
@@ -3345,6 +3400,28 @@
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
+
+    if (skill === 'fletcherGun') {
+      const shots = buildFletcherGunShots(S.board, [r, c], prior,
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '');
+      shots.forEach(function (s) {
+        s.by = msg.by;
+        const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
+        Object.keys(filtered).forEach(function (k) { s[k] = filtered[k]; });
+        const guarded = applyGuardToResult(s, mySide(), s.r, s.c);
+        Object.keys(guarded).forEach(function (k) { s[k] = guarded[k]; });
+      });
+      const result = {
+        seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
+        shots: shots, allSunk: shots.some(function (s) { return s.allSunk; }),
+        guardDamage: shots.reduce(function (a, s) { return a + (Number(s.guardDamage) || 0); }, 0),
+        attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
+      };
+      S.results[msg.seq] = result;
+      if (S.net) S.net.publishResult(msg.from, result);
+      if (S.role === 'host') hostCommitResult(result);
+      return;
+    }
 
     if (skill === 'torpedo' || skill === 'precise') {
       const built = buildTorpedoShots(S.board, skill, msg.branch || '', [r, c], prior,

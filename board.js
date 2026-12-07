@@ -34,7 +34,7 @@
     destroyer: { key: 'destroyer', name: '驱逐舰', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'destroyer', skills: ['destroyer'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: [] },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: [] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: [] },
   };
@@ -78,6 +78,13 @@
     const num = function (v, fallback) {
       return Number.isFinite(Number(v)) ? Number(v) : fallback;
     };
+    const classSkills = Array.isArray(cls.skills) ? cls.skills : [];
+    const namedSkills = Array.isArray(meta.skills) ? meta.skills : [];
+    const skills = [];
+    classSkills.concat(namedSkills).forEach(function (k) {
+      if (skills.indexOf(k) < 0) skills.push(k);
+    });
+    if (!skills.length) skills.push(meta.skill || key);
     return {
       key: key,
       name: meta.name || cls.name,
@@ -87,16 +94,8 @@
       hp: num(meta.hp, cls.hp),
       damage: num(meta.damage, cls.damage),
       art: meta.art || cls.art,
-      skill: meta.skill || key,
-      skills: (function () {
-        const classSkills = Array.isArray(cls.skills) ? cls.skills : [];
-        const namedSkills = Array.isArray(meta.skills) ? meta.skills : [];
-        const out = [];
-        classSkills.concat(namedSkills).forEach(function (k) {
-          if (out.indexOf(k) < 0) out.push(k);
-        });
-        return out.length ? out : [meta.skill || key];
-      })(),
+      skill: skills[0],
+      skills: skills,
       branches: meta.branches || null,
     };
   }
@@ -154,6 +153,11 @@
         if (!ctx.hit) return {};
         return { damage: SUBMARINE_CLASS_KEYS[ctx.target.classKey] ? 3 : 2 };
       },
+    },
+    fletcherGun: {
+      name: '火炮齐射', desc: '5 发炮弹在 3×3 区域内随机落点；命中后每发造成 0–1 伤，可重复落在同一格',
+      uses: 3,
+      resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
     },
     torpedo: {
       name: '鱼雷齐射', desc: '6 枚鱼雷，每枚 3 伤；普通版随机弹道，进阶版按型号分配',
