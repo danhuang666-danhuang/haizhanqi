@@ -1845,13 +1845,25 @@
     return false;
   }
 
+  function spreadPoint(r, c, radius) {
+    const max = Math.max(0, Math.floor(Number(radius) || 0));
+    if (max <= 0) return [r, c];
+    const distance = Math.floor(Math.random() * (max + 1));
+    const ring = [];
+    for (let dr = -distance; dr <= distance; dr++) {
+      for (let dc = -distance; dc <= distance; dc++) {
+        if (Math.max(Math.abs(dr), Math.abs(dc)) !== distance) continue;
+        const nr = r + dr;
+        const nc = c + dc;
+        if (B.inBounds(nr, nc)) ring.push([nr, nc]);
+      }
+    }
+    if (ring.length) return ring[Math.floor(Math.random() * ring.length)];
+    return [r, c];
+  }
+
   function torpedoErrorPoint(r, c, radius) {
-    const dr = Math.floor(Math.random() * (radius * 2 + 1)) - radius;
-    const dc = Math.floor(Math.random() * (radius * 2 + 1)) - radius;
-    return [
-      Math.max(0, Math.min(B.SIZE - 1, r + dr)),
-      Math.max(0, Math.min(B.SIZE - 1, c + dc)),
-    ];
+    return spreadPoint(r, c, radius);
   }
 
   function exposedEnemyShipKeys(board, prior) {
@@ -1993,10 +2005,9 @@
     const spread = Math.max(0, Number(sk.spread) || 1);
     const shots = [];
     for (let i = 0; i < shells; i++) {
-      const dr = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
-      const dc = Math.floor(Math.random() * (spread * 2 + 1)) - spread;
-      const r = Math.max(0, Math.min(B.SIZE - 1, center[0] + dr));
-      const c = Math.max(0, Math.min(B.SIZE - 1, center[1] + dc));
+      const point = spreadPoint(center[0], center[1], spread);
+      const r = point[0];
+      const c = point[1];
       const res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
