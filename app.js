@@ -1090,7 +1090,7 @@
   }
 
   function actionsDone(side) {
-    return actionUsed(side, 'recon') || actionUsed(side, 'skill');
+    return actionUsed(side, 'recon') && actionUsed(side, 'skill');
   }
 
   function resetActions() {
@@ -1689,7 +1689,7 @@
       btext = '对手已离线 · 等待重连';
       bcls += ' is-alert';
     } else if (g.phase === 'battle' && g.turn === me) {
-      btext = '你的回合 · 侦察或释放技能';
+      btext = '你的回合 · 侦察 + 技能';
       bcls += ' is-you';
     } else if (S.mode === 'solo') {
       btext = '敌方行动中…';
