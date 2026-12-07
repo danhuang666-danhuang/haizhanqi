@@ -1892,31 +1892,55 @@
     for (let i = 0; i < targets.length; i++) {
       const entry = randomEdgePoint(side);
       const impact = isPrecise && i === 0
-        ? torpedoErrorPoint(targets[i][0], targets[i][1], 5)
+        ? torpedoErrorPoint(targets[i][0], targets[i][1], 2)
         : torpedoErrorPoint(targets[i][0], targets[i][1], targets[i][2]);
-      const range = torpedoRange(entry, impact[0], impact[1]);
-      const exploded = torpedoExplodes(range);
       let path = B.linePath(entry[0], entry[1], impact[0], impact[1]);
+      const sunkBefore = B.sunkKeys(board, prior || []);
+      const allPrior = (prior || []).concat(shots);
       let hr = impact[0];
       let hc = impact[1];
+      let exploded = false;
+      let stopAt = path.length - 1;
+      let hitIdx = -1;
+      for (let p = 0; p < path.length; p++) {
+        const idx = B.shipAt(board, path[p][0], path[p][1]);
+        if (idx >= 0 && !sunkBefore.has(board[idx].key)) {
+          hitIdx = p;
+          hr = path[p][0];
+          hc = path[p][1];
+          break;
+        }
+        if (p > 0) {
+          if (p > 20) {
+            exploded = true;
+            stopAt = Math.min(p, 20);
+            break;
+          }
+          if (p >= 7) {
+            const chance = 0.10 + (p - 7) * 0.05;
+            if (Math.random() < chance) {
+              exploded = true;
+              stopAt = p;
+              hr = path[p][0];
+              hc = path[p][1];
+              break;
+            }
+          }
+        }
+      }
       let res = {
         hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null,
         allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
       };
-      if (!exploded) {
-        let firstHit = -1;
-        for (let p = 0; p < path.length; p++) {
-          if (B.shipAt(board, path[p][0], path[p][1]) >= 0) {
-            firstHit = p;
-            break;
-          }
+      if (hitIdx >= 0) {
+        path = path.slice(0, hitIdx + 1);
+        res = B.resolveShot(board, hr, hc, allPrior, skillKey, 3);
+      } else {
+        path = path.slice(0, stopAt + 1);
+        if (exploded && path.length) {
+          hr = path[path.length - 1][0];
+          hc = path[path.length - 1][1];
         }
-        if (firstHit >= 0) {
-          hr = path[firstHit][0];
-          hc = path[firstHit][1];
-          path = path.slice(0, firstHit + 1);
-        }
-        res = B.resolveShot(board, hr, hc, (prior || []).concat(shots), skillKey, 3);
       }
       shots.push({
         by: '', r: hr, c: hc, hit: res.hit, contact: !!res.hit,
