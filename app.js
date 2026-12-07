@@ -76,6 +76,7 @@
     armedSkill: null,
     armedSkillId: '',
     skillBranch: '',
+    torpedoSide: null,
     activeShip: null,
     codexCategory: 'submarine',
     codexClass: 'gato',
@@ -633,6 +634,33 @@
     });
   }
 
+  function appendTorpedoSidePicker(list) {
+    const wrap = document.createElement('div');
+    wrap.className = 'torpedo-side';
+    const label = document.createElement('div');
+    label.className = 'torpedo-side-label';
+    label.textContent = '鱼雷发射边';
+    wrap.appendChild(label);
+    const row = document.createElement('div');
+    row.className = 'torpedo-side-row';
+    const options = [['随机', null], ['上', 0], ['下', 1], ['左', 2], ['右', 3]];
+    options.forEach(function (opt) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'torpedo-side-btn';
+      btn.textContent = opt[0];
+      if (String(S.torpedoSide) === String(opt[1])) btn.classList.add('is-active');
+      btn.addEventListener('click', function () {
+        S.torpedoSide = opt[1];
+        Array.from(row.children).forEach(function (x) { x.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+      });
+      row.appendChild(btn);
+    });
+    wrap.appendChild(row);
+    list.appendChild(wrap);
+  }
+
   function openTorpedoBranch(def, skillKey) {
     const list = $('#skillDialogList');
     const title = $('#skillDialogTitle');
@@ -643,11 +671,12 @@
     info.className = 'skill-dialog-ship';
     info.textContent = '选择普通版或进阶版；两者共用 1 次使用次数，齐射后暴露自身位置。';
     list.appendChild(info);
+    appendTorpedoSidePicker(list);
 
     const normal = document.createElement('button');
     normal.type = 'button';
     normal.className = 'skill-dialog-btn';
-    normal.innerHTML = '<span><b>普通齐射</b><small>6 枚随机位置、随机角度从随机一条边进入；齐射后暴露自身</small></span><small>普通</small>';
+    normal.innerHTML = '<span><b>普通齐射</b><small>4 枚随机位置、随机角度从选定边进入；齐射后暴露自身</small></span><small>普通</small>';
     normal.addEventListener('click', function () {
       S.skillBranch = 'normal';
       closeDialog('skillDialog');
@@ -659,14 +688,14 @@
     advanced.type = 'button';
     advanced.className = 'skill-dialog-btn';
     if (def.key === 'harder') {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，误差 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，总计 4 枚；误差 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
         fireHarderAdvanced(def.key);
       });
     } else {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，6 枚全打，误差 0–3；齐射后暴露自身</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，4 枚全打，误差 0–3；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
@@ -716,6 +745,11 @@
     list.appendChild(info);
 
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
+    if (skills.some(function (k) {
+      return k === 'torpedo' || k === 'precise' || k === 'fletcherTorpedo';
+    })) {
+      appendTorpedoSidePicker(list);
+    }
     skills.forEach(function (skillKey) {
       const sk = B.SKILLS[skillKey];
       if (!sk) return;
@@ -1968,7 +2002,7 @@
     return [r, c];
   }
 
-  function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName) {
+  function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, launchSide) {
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const targets = [];
@@ -1988,39 +2022,41 @@
       targets.push([target[0], target[1], 2]);
     } else if (isFletcher) {
       if (!target) return { invalid: true, shots: [] };
-      for (let i = 0; i < 2; i++) targets.push([target[0], target[1], 3]);
+      targets.push([target[0], target[1], 3]);
     } else if (branch === 'advanced' && attacker === 'harder') {
       const guard = guardState(mySide());
       if (guard && guard.cells && guard.cells.length) {
-        for (let i = 0; i < 2 && targets.length < 6; i++) {
+        for (let i = 0; i < 2 && targets.length < 4; i++) {
           const p = guard.cells[Math.floor(Math.random() * guard.cells.length)];
           targets.push([p[0], p[1], 4]);
         }
       }
       const exposed = exposedEnemyShipKeys(board, prior);
       exposed.forEach(function (key) {
-        if (targets.length >= 6) return;
+        if (targets.length >= 4) return;
         if (guard && key === guard.ship) return;
         const ship = board.find(function (s) { return s.key === key; });
         if (!ship) return;
         const cells = B.cellsOfShip(ship);
-        for (let i = 0; i < 2 && targets.length < 6; i++) {
+        for (let i = 0; i < 2 && targets.length < 4; i++) {
           const p = cells[Math.floor(Math.random() * cells.length)];
           targets.push([p[0], p[1], 4]);
         }
       });
-      while (targets.length < 6) {
+      while (targets.length < 4) {
         targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 4, true]);
       }
     } else if (branch === 'advanced' && attacker === 'cavalla' && target) {
-      for (let i = 0; i < 6; i++) targets.push([target[0], target[1], 3]);
+      for (let i = 0; i < 4; i++) targets.push([target[0], target[1], 3]);
     } else {
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 4; i++) {
         targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 0, true]);
       }
     }
 
-    const side = Math.floor(Math.random() * 4);
+    const side = (Number.isInteger(launchSide) && launchSide >= 0 && launchSide <= 3)
+      ? launchSide
+      : Math.floor(Math.random() * 4);
     for (let i = 0; i < targets.length; i++) {
       const entry = randomEdgePoint(side);
       const impact = isPrecise && i === 0
@@ -2148,7 +2184,7 @@
     if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise' || skillKey === 'fletcherTorpedo')) {
       if (cooldownSet('host').has(active.key) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name);
+      const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, S.torpedoSide);
       if (built.invalid) {
         toast('精准射击只能打已经侦察过的格子', true);
         return;
@@ -2282,6 +2318,7 @@
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
+    S.torpedoSide = null;
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
     S.game.ts = Date.now();
@@ -3527,11 +3564,12 @@
     S.pending = {
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
-      base: active.damage || 1, attempts: 0, timer: 0,
+      base: active.damage || 1, side: S.torpedoSide, attempts: 0, timer: 0,
     };
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
+    S.torpedoSide = null;
     S.lastShot = null;
     resendShot();
     armPendingTimer();
@@ -3551,6 +3589,7 @@
       action: S.pending.action || 'skill',
       skill: S.pending.skill || '',
       branch: S.pending.branch || '',
+      side: S.pending.side,
       expose: S.pending.expose || [],
       attacker: S.pending.attacker || '',
       attackerName: S.pending.attackerName || '',
@@ -3751,7 +3790,7 @@
 
     if (skill === 'torpedo' || skill === 'precise' || skill === 'fletcherTorpedo') {
       const built = buildTorpedoShots(S.board, skill, msg.branch || '', [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '');
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', msg.side);
       if (built.invalid) {
         const invalid = {
           seq: msg.seq, by: msg.by, r: r, c: c, action: 'skill', skill: skill,

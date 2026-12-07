@@ -42,15 +42,15 @@
     cavalla: {
       key: 'cavalla', name: '卡瓦拉号', classKey: 'gato', skills: ['torpedo'],
       branches: {
-        normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤；齐射后暴露自身位置。',
-        advanced: '进阶齐射：选 1 个目标，6 枚全部打向该目标；落点误差 0–3 格；每枚 3 伤；齐射后暴露自身位置。',
+        normal: '普通齐射：4 枚鱼雷从选定边随机位置、随机角度进入；每枚 3 伤；齐射后暴露自身位置。',
+        advanced: '进阶齐射：选 1 个目标，4 枚全部打向该目标；落点误差 0–3 格；每枚 3 伤；齐射后暴露自身位置。',
       },
     },
     harder: {
       key: 'harder', name: '哈德号', classKey: 'gato', skills: ['torpedo'],
       branches: {
-        normal: '普通齐射：6 枚鱼雷从随机一条边随机位置、随机角度进入；每枚 3 伤；齐射后暴露自身位置。',
-        advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，误差 0–4 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤；齐射后暴露自身位置。',
+        normal: '普通齐射：4 枚鱼雷从选定边随机位置、随机角度进入；每枚 3 伤；齐射后暴露自身位置。',
+        advanced: '进阶齐射：每个已发现且未沉没的敌舰分配 2 枚，总计 4 枚；误差 0–4 格；分配完后的剩余鱼雷随机角度发射；每枚 3 伤；齐射后暴露自身位置。',
       },
     },
     archerfish: { key: 'archerfish', name: '射水鱼号', classKey: 'balao', skills: ['torpedo', 'dive', 'precise'] },
@@ -187,17 +187,17 @@
       resolve: function () { return {}; },
     },
     fletcherTorpedo: {
-      name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–3 格',
+      name: '鱼雷', desc: '向指定目标发射 1 枚鱼雷，3 伤，落点误差 0–3 格，可从指定边发射',
       uses: 5, torpedo: true,
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
-      name: '鱼雷齐射', desc: '6 枚鱼雷，每枚 3 伤；普通版随机弹道，进阶版按型号分配；齐射后暴露自身位置',
+      name: '鱼雷齐射', desc: '4 枚鱼雷，每枚 3 伤；可选择发射边；普通版随机弹道，进阶版按型号分配；齐射后暴露自身位置',
       uses: 1, torpedo: true, selfExpose: true,
       resolve: function () { return { damage: 3 }; },
     },
     precise: {
-      name: '精准射击', desc: '1 枚鱼雷，3 伤，误差 0–2；只能打已侦察格',
+      name: '精准射击', desc: '1 枚鱼雷，3 伤，误差 0–2；只能打已侦察格；可从指定边发射',
       uses: 3, torpedo: true, precise: true,
       resolve: function () { return { damage: 3 }; },
     },
