@@ -31,7 +31,7 @@
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['torpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 2, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: [] },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 3, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun'] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 4, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun'] },
   };
 
@@ -57,6 +57,7 @@
     johnston: { key: 'johnston', name: 'USS Johnston', classKey: 'fletcher', skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: 'USS Yorktown', classKey: 'yorktown' },
     baltimore: { key: 'baltimore', name: 'USS Baltimore', classKey: 'baltimore' },
+    cleveland: { key: 'cleveland', name: 'USS Cleveland', classKey: 'cleveland' },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -157,6 +158,11 @@
       name: '火炮齐射', desc: '5 发炮弹；命中后每发造成 1–2 伤',
       uses: Infinity, shells: 5, spread: 3, damageMin: 1, damageMax: 2,
       resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
+    },
+    clevelandGun: {
+      name: '火炮齐射', desc: '5 发炮弹；命中后每发造成 1 伤',
+      uses: Infinity, shells: 5, spread: 4, damageMin: 1, damageMax: 1,
+      resolve: function () { return { damage: 1 }; },
     },
     fletcherTorpedo: {
       name: '鱼雷', desc: '向指定目标齐射 2 枚鱼雷，每枚 3 伤，落点误差 0–6 格',
