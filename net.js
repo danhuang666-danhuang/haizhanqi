@@ -23,8 +23,8 @@
 
   const PROTO = 1;
   const PREFIX = 'haizhan/v1/';
-  const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTUVWXYZ'; // 去掉 I / L / O
-  const CODE_LEN = 6;
+  const CODE_ALPHABET = '0123456789';
+  const CODE_LEN = 4;
   const KDF_ITERATIONS = 150000;
   const KDF_SALT = 'haizhan-online-v1';
   const HEARTBEAT_MS = 25000;
@@ -36,23 +36,18 @@
   /* ---------------- 房间码 ---------------- */
 
   function normalizeCode(raw) {
-    let s = String(raw == null ? '' : raw).toUpperCase().replace(/[^0-9A-Z]/g, '');
-    // 输入框里常见的形近字：O→0、I/L→1
-    s = s.replace(/O/g, '0').replace(/[IL]/g, '1');
-    return s;
+    let s = String(raw == null ? '' : raw);
+    s = s.replace(/[Oo]/g, '0').replace(/[ILl]/g, '1');
+    return s.replace(/\D/g, '').slice(0, CODE_LEN);
   }
 
   function isValidCode(code) {
-    if (code.length !== CODE_LEN) return false;
-    for (let i = 0; i < code.length; i++) {
-      if (CODE_ALPHABET.indexOf(code[i]) < 0) return false;
-    }
-    return true;
+    return /^\d{4}$/.test(code);
   }
 
   function formatCode(code) {
     const c = normalizeCode(code);
-    return c.length === CODE_LEN ? c.slice(0, 3) + ' ' + c.slice(3) : c;
+    return c.length === CODE_LEN ? c.slice(0, 2) + ' ' + c.slice(2) : c;
   }
 
   function randomCode() {
@@ -163,7 +158,7 @@
    *
    * opts:
    *   brokerUrl  MQTT WebSocket 地址（wss://...）
-   *   roomCode   6 位房间码
+   *   roomCode   4 位数字房间码
    *   role       'host' | 'guest'
    *   name       昵称
    *   selfId     本端 id（建议 16 位十六进制，存在 localStorage 里保持稳定）
@@ -181,7 +176,7 @@
     const o = opts || {};
     const role = o.role === 'host' ? 'host' : 'guest';
     const code = normalizeCode(o.roomCode);
-    if (!isValidCode(code)) return Promise.reject(new Error('房间码格式不对（需要 ' + CODE_LEN + ' 位字母数字）'));
+    if (!isValidCode(code)) return Promise.reject(new Error('房间码格式不对（需要 4 位数字）'));
     if (!o.brokerUrl) return Promise.reject(new Error('缺少中继服务器地址'));
     if (!o.selfId) return Promise.reject(new Error('缺少本端 id'));
 

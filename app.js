@@ -3151,7 +3151,7 @@
   async function joinRoom(code, name, brokerId) {
     const normalized = N.normalizeCode(code);
     if (!N.isValidCode(normalized)) {
-      toast('房间码需要 6 位字母或数字', true);
+      toast('房间码需要 4 位数字', true);
       return;
     }
     closeDialog('joinDialog');
@@ -4090,7 +4090,7 @@
       const brokerId = $('#joinBroker').value;
       const code = N.normalizeCode($('#joinCode').value);
       if (!N.isValidCode(code)) {
-        toast('房间码需要 6 位字母或数字', true);
+        toast('房间码需要 4 位数字', true);
         $('#joinCode').focus();
         return;
       }
