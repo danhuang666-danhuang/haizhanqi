@@ -497,6 +497,9 @@
     const out = {};
     group.forEach(function (s) {
       if (typeof s.r === 'number' && typeof s.c === 'number') out[s.r + ',' + s.c] = true;
+      (s.path || []).forEach(function (p) {
+        if (Array.isArray(p)) out[p[0] + ',' + p[1]] = true;
+      });
     });
     return out;
   }
