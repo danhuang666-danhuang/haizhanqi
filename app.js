@@ -811,7 +811,6 @@
     const alive = new Set(aliveDefs.map(function (d) { return d.key; }));
     const active = ensureActiveShip();
     const skillDone = actionUsed(mySide(), 'skill');
-    const reconDone = actionUsed(mySide(), 'recon');
     const canUse = S.mode && S.game.phase === 'battle' &&
       S.game.turn === mySide() && !S.pending && !S.actionPending && !opponentOffline();
 
@@ -876,8 +875,7 @@
 
     const status = $('#actionStatus');
     if (status) {
-      status.textContent = '侦察 ' + (reconDone ? '✓' : '○') +
-        ' · 技能 ' + (skillDone ? '✓' : '○') +
+      status.textContent = '技能 ' + (skillDone ? '✓' : '○') +
         ' · 冷却 ' + cool.size + '/' + alive.size;
     }
     const coolBtn = $('#btnCooldown');
@@ -900,15 +898,13 @@
       } else if (S.pending || S.actionPending) {
         hint.textContent = '等待对手回执…';
       } else if (S.game.turn !== mySide()) {
-        hint.textContent = '等待你的回合。每回合 1 次侦察 + 1 次技能。';
+        hint.textContent = '等待你的回合。每回合选择一艘舰船释放技能。';
       } else if (opponentOffline()) {
         hint.textContent = '对手离线，等待重连。';
-      } else if (reconDone && !skillDone) {
-        hint.textContent = '侦察已用；选择技能，或点「主动冷却 / 结束回合」。';
-      } else if (!reconDone && skillDone) {
-        hint.textContent = '技能已用；还可以侦察 1 格，或结束回合。';
+      } else if (skillDone) {
+        hint.textContent = '本回合技能已用，等待换手。';
       } else if (active) {
-        hint.textContent = '点敌方格侦察；选技能后点目标释放。开火舰：' + active.name;
+        hint.textContent = '点己方舰船选择技能，再点敌方海域释放。开火舰：' + active.name;
       } else {
         hint.textContent = '舰队已全部沉没。';
       }
@@ -1125,7 +1121,7 @@
   }
 
   function actionsDone(side) {
-    return actionUsed(side, 'recon') && actionUsed(side, 'skill');
+    return actionUsed(side, 'skill');
   }
 
   function resetActions() {
@@ -1724,13 +1720,13 @@
       btext = '对手已离线 · 等待重连';
       bcls += ' is-alert';
     } else if (g.phase === 'battle' && g.turn === me) {
-      btext = '你的回合 · 侦察 + 技能';
+      btext = '你的回合 · 选择技能';
       bcls += ' is-you';
     } else if (S.mode === 'solo') {
       btext = '敌方行动中…';
       bcls += ' is-waiting';
     } else if (g.phase === 'battle') {
-      btext = '对方回合 · 等待对方侦察/技能';
+      btext = '对方回合 · 等待对方释放技能';
       bcls += ' is-waiting';
     } else {
       btext = '等待开局';
@@ -2655,23 +2651,7 @@
     const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
     if (!aiAlive.length) return;
 
-    // AI 先侦察一格
-    const rp = aiPick();
-    const recon = B.resolveRecon(S.board, rp[0], rp[1]);
-    const reconContact = reconContactFor('host', S.board, rp[0], rp[1], recon.contact);
-    const reconShot = {
-      by: 'guest', r: rp[0], c: rp[1], hit: false, contact: reconContact,
-      sunk: false, ship: reconContact ? (recon.ship || '') : '', shipName: reconContact ? (recon.shipName || '') : '', cells: null,
-      allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: '',
-      scan: null, radar: null, action: 'recon',
-      attacker: aiAlive[0].key, attackerName: aiAlive[0].name, base: 0,
-    };
-    S.game.shots.push(reconShot);
-    S.game.seq = S.game.shots.length;
-    markAction('guest', 'recon');
-    logShot(reconShot);
-
-    // 再尝试放一个技能；没有可用技能就主动冷却一艘
+    // 电脑只使用舰船技能；没有可用技能就主动冷却一艘
     const cool = cooldownSet('guest');
     const usable = aiAlive.filter(function (d) {
       return !cool.has(d.key) && skillLeft('guest', d, d.skill) > 0;
@@ -4261,41 +4241,38 @@
       if (S.pending || S.actionPending) return;
 
       const me = mySide();
-      const action = S.armedSkill ? 'skill' : 'recon';
-      if (action === 'recon' && actionUsed(me, 'recon')) {
-        toast('本回合侦察已用过，请使用技能或结束回合');
+      if (!S.armedSkill) {
+        toast('先点己方舰船选择技能');
         return;
       }
-      if (action === 'skill') {
-        const def = B.fleetDef(S.armedSkill);
-        if (!def || actionUsed(me, 'skill')) {
-          toast('本回合技能已用过，请侦察或结束回合');
-          return;
-        }
-        if (cooldownSet(me).has(def.key)) {
-          toast('这艘船正在冷却');
-          return;
-        }
-        const skillKey = S.armedSkillId || def.skill;
-        if (skillLeft(me, def, skillKey) <= 0) {
-          toast('这个技能次数已经用完');
-          S.armedSkill = null;
-          S.armedSkillId = '';
-          renderBattle();
-          return;
-        }
-        if (skillKey === 'precise' && !isScoutedCell(
-          S.game.shots.filter(function (s) { return s.by === me; }),
-          Number(cell.dataset.r), Number(cell.dataset.c))) {
-          toast('精准射击只能打已经侦察过的格子', true);
-          return;
-        }
+      const def = B.fleetDef(S.armedSkill);
+      if (!def || actionUsed(me, 'skill')) {
+        toast('本回合技能已用过，请结束回合');
+        return;
+      }
+      if (cooldownSet(me).has(def.key)) {
+        toast('这艘船正在冷却');
+        return;
+      }
+      const skillKey = S.armedSkillId || def.skill;
+      if (skillLeft(me, def, skillKey) <= 0) {
+        toast('这个技能次数已经用完');
+        S.armedSkill = null;
+        S.armedSkillId = '';
+        renderBattle();
+        return;
+      }
+      if (skillKey === 'precise' && !isScoutedCell(
+        S.game.shots.filter(function (s) { return s.by === me; }),
+        Number(cell.dataset.r), Number(cell.dataset.c))) {
+        toast('精准射击只能打已经侦察过的格子', true);
+        return;
       }
 
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
-      if (S.mode === 'solo') soloFire(r, c, action);
-      else fireOnline(r, c, action);
+      if (S.mode === 'solo') soloFire(r, c, 'skill');
+      else fireOnline(r, c, 'skill');
     });
 
     $('#btnLeave').addEventListener('click', function () { goHome(false); });

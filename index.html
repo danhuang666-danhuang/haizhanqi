@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261207222843";</script>
+<script>window.__BUILD__="20261207223041";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261207222843" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261207222843">
+<link rel="icon" href="favicon.svg?v=20261207223041" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261207223041">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -223,10 +223,10 @@
         <li>每局固定 7 艘舰艇：1 艘航母、1 艘战列舰、1 艘潜艇、2 艘巡洋舰、2 艘驱逐舰，在 20×20 海域布阵。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
         <li>舰船血量：约克城 6、科罗拉多 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
-        <li>每回合有 <b>1 次侦察 + 1 次技能</b>；点击敌方格只侦察，显示有/无舰，不造成伤害。</li>
+        <li>每回合选择 1 艘己方舰船释放技能；点击敌方格只在该技能已选中时开火。</li>
         <li>选中技能后点目标释放。技能次数用完后不恢复；使用技能后整艘船进入冷却。</li>
         <li>所有存活船都进入冷却后，冷却会一起清除，但技能次数不恢复。也可以点「主动冷却」让一艘船跳过技能、直接冷却。</li>
-        <li>点「结束回合」可提前换手；侦察和技能都用完也会自动换手。</li>
+        <li>点「结束回合」可提前换手；技能用完后也会自动换手。</li>
         <li>先击沉对方全部舰艇的一方获胜。</li>
       </ol>
     </section>
@@ -307,9 +307,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261207222843"></script>
-<script src="net.js?v=20261207222843"></script>
-<script src="board.js?v=20261207222843"></script>
-<script src="app.js?v=20261207222843"></script>
+<script src="lib/mqtt.min.js?v=20261207223041"></script>
+<script src="net.js?v=20261207223041"></script>
+<script src="board.js?v=20261207223041"></script>
+<script src="app.js?v=20261207223041"></script>
 </body>
 </html>
