@@ -2,7 +2,7 @@
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 10×10 海域，5 艘舰艇：
- *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 3 · 驱逐舰 2
+ *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 2 · 驱逐舰 3
  *
  * 坐标约定：r = 行（0..9，显示为 1..10），c = 列（0..9，显示为 A..J）。
  * 舰艇用 { key, name, len, r, c, dir } 表示，dir 为 'h' 横放 / 'v' 竖放。
@@ -20,8 +20,8 @@
     { key: 'carrier', name: '航空母舰', len: 5 },
     { key: 'battleship', name: '战列舰', len: 4 },
     { key: 'cruiser', name: '巡洋舰', len: 3 },
-    { key: 'submarine', name: '潜艇', len: 3 },
-    { key: 'destroyer', name: '驱逐舰', len: 2 },
+    { key: 'submarine', name: '潜艇', len: 2 },
+    { key: 'destroyer', name: '驱逐舰', len: 3 },
   ];
   const LETTERS = 'ABCDEFGHIJ';
 
