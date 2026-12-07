@@ -76,7 +76,7 @@
     armedSkill: null,
     armedSkillId: '',
     skillBranch: '',
-    torpedoSide: null,
+    torpedoSide: 0,
     activeShip: null,
     codexCategory: 'submarine',
     codexClass: 'gato',
@@ -643,7 +643,7 @@
     wrap.appendChild(label);
     const row = document.createElement('div');
     row.className = 'torpedo-side-row';
-    const options = [['随机', null], ['上', 0], ['下', 1], ['左', 2], ['右', 3]];
+    const options = [['上', 0], ['下', 1], ['左', 2], ['右', 3]];
     options.forEach(function (opt) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -2060,7 +2060,7 @@
 
     const side = (Number.isInteger(launchSide) && launchSide >= 0 && launchSide <= 3)
       ? launchSide
-      : Math.floor(Math.random() * 4);
+      : 0;
     for (let i = 0; i < targets.length; i++) {
       const entry = randomEdgePoint(side);
       const impact = isPrecise && i === 0
@@ -2322,7 +2322,7 @@
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
-    S.torpedoSide = null;
+    S.torpedoSide = 0;
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
     S.game.ts = Date.now();
@@ -3573,7 +3573,7 @@
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
-    S.torpedoSide = null;
+    S.torpedoSide = 0;
     S.lastShot = null;
     resendShot();
     armPendingTimer();
