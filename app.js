@@ -3411,6 +3411,13 @@
       isDiscoveredTargetCell(prior, center[0], center[1],
         defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()));
     const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'doolittleRaid';
+    let useAirPatrol = !!airPatrol;
+    if (!useAirPatrol && isBomb && S.mode === 'solo' && defSide === 'guest' &&
+      airPatrolAvailable('guest') && Math.random() < 0.55) {
+      useAirPatrol = true;
+      S.game.airPatrolUses.guest = (Number(S.game.airPatrolUses.guest) || 0) + 1;
+      addLog('敌方大黄蜂号(CV-12)起飞战斗机执行制空权拦截', 'is-system');
+    }
     const defFleet = defSide === mySide() ? S.fleet : S.enemyFleet;
     const targetIdx = B.shipAt(board, center[0], center[1]);
     const targetKey = targetIdx >= 0 ? board[targetIdx].key : '';
@@ -3429,7 +3436,7 @@
       const point = spreadPoint(center[0], center[1], spread);
       const r = point[0];
       const c = point[1];
-      const airHit = !!airPatrol && Math.random() < 0.5;
+      const airHit = !!useAirPatrol && Math.random() < 0.5;
       const vtHit = vtCover && Math.random() < 0.10;
       if (airHit || vtHit) {
         shots.push({
@@ -6006,6 +6013,10 @@
       if ((e.key === 'r' || e.key === 'R') && S.screen === 'place') {
         e.preventDefault();
         rotateShip();
+      } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' && S.redeployShip) {
+        e.preventDefault();
+        S.dir = S.dir === 'h' ? 'v' : 'h';
+        renderBattle();
       }
     });
   }
