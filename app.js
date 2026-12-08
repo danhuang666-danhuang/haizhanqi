@@ -46,6 +46,7 @@
       stun: { host: false, guest: false },
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
+      subs: { host: null, guest: null },
       turnCount: 0,
     };
   }
@@ -1076,14 +1077,13 @@
   }
 
   function fleetReady() {
-    if (S.mode === 'solo') return B.validateFleet(S.board, surfaceFleet(S.fleet)) === null;
-    return B.validateFleet(S.board, S.fleet) === null;
+    return B.validateFleet(S.board, surfaceFleet(S.fleet)) === null;
   }
 
   function firstUnplaced() {
     const placed = {};
     (S.board || []).forEach(function (s) { placed[s.key] = true; });
-    const fleet = S.mode === 'solo' ? surfaceFleet(S.fleet) : (S.fleet || []);
+    const fleet = surfaceFleet(S.fleet);
     for (let i = 0; i < fleet.length; i++) {
       if (!placed[fleet[i].key]) return fleet[i].key;
     }
@@ -1649,7 +1649,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'fleet-item';
-      if (S.mode === 'solo' && def.category === 'submarine') {
+      if (def.category === 'submarine') {
         btn.disabled = true;
         btn.classList.add('is-autodeploy');
       }
@@ -1667,7 +1667,7 @@
 
       const len = document.createElement('span');
       len.className = 'fleet-len';
-      len.textContent = (S.mode === 'solo' && def.category === 'submarine')
+      len.textContent = def.category === 'submarine'
         ? '系统部署' : ((def.width || 1) + '×' + def.len);
       len.title = '型号 ' + def.className + ' · HP ' + def.hp;
 
@@ -1757,7 +1757,7 @@
   }
 
   function randomizeBoard() {
-    S.board = B.randomFleet(S.mode === 'solo' ? surfaceFleet(S.fleet) : S.fleet);
+    S.board = B.randomFleet(surfaceFleet(S.fleet));
     S.selKey = null;
     S.hover = null;
     saveBoard();
@@ -1767,16 +1767,14 @@
 
   function clearBoardPlacement() {
     S.board = [];
-    S.selKey = S.mode === 'solo'
-      ? ((surfaceFleet(S.fleet)[0] || {}).key || null)
-      : 'carrier';
+    S.selKey = (surfaceFleet(S.fleet)[0] || {}).key || null;
     S.hover = null;
     renderPlace();
   }
 
   function selectFleet(key) {
     const def = B.fleetDef(key);
-    if (S.mode === 'solo' && def && def.category === 'submarine') return;
+    if (def && def.category === 'submarine') return;
     const ships = S.board || [];
     const idx = ships.findIndex(function (s) { return s.key === key; });
     if (idx >= 0) {
@@ -2114,6 +2112,7 @@
     const me = mySide();
     if (g.phase === 'battle') checkGuardExpiry();
     if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
+    if (g.phase === 'battle' && S.mode === 'online') setTimeout(ensureOnlineSubPlacement, 220);
     if (g.phase === 'battle' && g.turn === me) setTimeout(applyTurnHeals, 120);
     if (g.phase === 'battle' && g.stun && g.stun[g.turn] && !S.stunTimer &&
       (S.mode === 'solo' || S.role === 'host')) {
@@ -2598,6 +2597,38 @@
     addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
     switchAfterSkill(mySide());
     return true;
+  }
+
+  function ensureOnlineSubPlacement() {
+    if (S.mode !== 'online' || !S.game || S.game.phase !== 'battle' || !S.board) return;
+    if (S.role === 'host' && !S.subs.guest) {
+      const def = subShip(S.enemyFleet);
+      if (def) {
+        const p = randomSubCell(S.board);
+        S.subs.guest = makeSubState(def, 'guest', 'host');
+        S.subs.guest.r = p[0];
+        S.subs.guest.c = p[1];
+        S.game.subs.guest = S.subs.guest;
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+        renderBattle();
+      }
+    }
+    if (S.role === 'guest' && !S.subs.host) {
+      const def = subShip(S.fleet);
+      if (def) {
+        const p = randomSubCell(S.board);
+        S.subs.host = makeSubState(def, 'host', 'guest');
+        S.subs.host.r = p[0];
+        S.subs.host.c = p[1];
+        S.game.subs.host = S.subs.host;
+        const target = radarTargetId();
+        if (target && S.net) {
+          S.net.publishShot(target, { action: 'subPlace', by: 'guest', sub: S.subs.host });
+        }
+        renderBattle();
+      }
+    }
   }
 
   function startSoloBattle() {
@@ -3882,6 +3913,9 @@
     if (!S.game.stun) S.game.stun = { host: false, guest: false };
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
     if (!S.game.refusedHealed) S.game.refusedHealed = { host: false, guest: false };
+    if (!S.game.subs) S.game.subs = { host: null, guest: null };
+    if (S.game.subs.guest) S.subs.guest = S.game.subs.guest;
+    if (S.game.subs.host) S.subs.host = S.game.subs.host;
     if (S.actionPending) S.actionPending = false;
     if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
       S.armedSkill = null;
@@ -4611,6 +4645,15 @@
     if (S.mode !== 'online') return;
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
+    if (msg.action === 'subPlace') {
+      if (S.role !== 'host' || !msg.sub) return;
+      S.subs.host = msg.sub;
+      S.game.subs.host = msg.sub;
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderBattle();
+      return;
+    }
     if (msg.action === 'autoRadar') {
       if (!S.board || !Array.isArray(msg.cells)) return;
       const cells = msg.cells.filter(function (p) {
