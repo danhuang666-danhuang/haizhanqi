@@ -5798,10 +5798,23 @@
 
   /* ---------------- 渲染入口 ---------------- */
 
+  function formatBuildTime(raw) {
+    const s = String(raw || '');
+    if (/^\d{12,14}$/.test(s)) {
+      return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) +
+        ' ' + s.slice(8, 10) + ':' + s.slice(10, 12);
+    }
+    return s ? s.slice(0, 12) : '';
+  }
+
   function renderAll() {
     const build = window.__BUILD__;
     const tag = $('#buildTag');
-    if (tag) tag.textContent = build ? '版本 ' + String(build).slice(0, 8) : '本地版';
+    if (tag) {
+      const label = formatBuildTime(build);
+      tag.textContent = label ? '版本 ' + label : '本地版';
+      tag.title = build ? '构建时间 ' + label : '本地预览';
+    }
 
     if (S.screen === 'place') renderPlace();
     else if (S.screen === 'battle') renderBattle();
