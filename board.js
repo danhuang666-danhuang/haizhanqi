@@ -208,7 +208,7 @@
     },
     airScout3: {
       name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 回合',
-      uses: 3, cooldown: 2, scout: true,
+      uses: 2, cooldown: 2, scout: true,
       resolve: function () { return {}; },
     },
     airScout6: {
