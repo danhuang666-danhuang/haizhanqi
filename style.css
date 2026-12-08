@@ -454,6 +454,11 @@ main {
 
 .board-column { width: fit-content; min-width: 0; }
 
+/* 联机固定主机在左、客机在右；客机视角把自己的棋盘拍到右侧。 */
+#screen-battle.guest-perspective .own-board { order: 2; }
+#screen-battle.guest-perspective .enemy-board { order: 1; }
+#screen-battle.guest-perspective .log-panel { order: 3; }
+
 .place-layout .board-shell { max-width: 100%; }
 
 .board-head {

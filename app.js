@@ -1748,6 +1748,24 @@
       renderPlayers(meta);
     }
 
+    const battleScreen = $('#screen-battle');
+    const guestView = online && S.role === 'guest';
+    battleScreen.classList.toggle('guest-perspective', guestView);
+    const ownTitle = $('#ownBoardTitle');
+    const enemyTitle = $('#enemyBoardTitle');
+    if (ownTitle && enemyTitle) {
+      if (!online) {
+        ownTitle.textContent = '我方海域';
+        enemyTitle.textContent = '敌方海域';
+      } else if (guestView) {
+        ownTitle.textContent = '客机海域 · 我方';
+        enemyTitle.textContent = '主机海域 · 敌方';
+      } else {
+        ownTitle.textContent = '主机海域 · 我方';
+        enemyTitle.textContent = '客机海域 · 敌方';
+      }
+    }
+
     // 回合条
     const banner = $('#turnBanner');
     let btext = '';
