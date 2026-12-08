@@ -400,7 +400,7 @@
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
     } else if (shot.ghost) {
-      addLog((mine ? '你 命中 敌方企业号，触发灰色幽灵撤回' : '对方 命中 你的 企业号，触发灰色幽灵撤回') +
+      addLog((mine ? '你 命中 敌方 CV-6 企业号，触发灰色幽灵撤回' : '对方 命中 你的 CV-6 企业号，触发灰色幽灵撤回') +
         '（' + place + '）', 'is-hit');
     } else if (shot.refused) {
       addLog(tag + who + (mine ? '你 命中 敌方大黄蜂号，触发拒绝沉没' : '对方 命中 你的 大黄蜂号，触发拒绝沉没') +
@@ -1098,7 +1098,7 @@
 
     if (hint) {
       if (S.redeployShip) {
-        hint.textContent = '企业号·灰色幽灵已就绪：点击己方海域重新放置';
+        hint.textContent = 'CV-6 企业号·灰色幽灵已就绪：点击己方海域重新放置';
       } else if (S.game.phase === 'over') {
         hint.textContent = '';
       } else if (S.armedSkill && B.SKILLS[S.armedSkillId || (B.fleetDef(S.armedSkill) || {}).skill]) {
@@ -1520,7 +1520,7 @@
       const dmg = B.damageByShip(S.board || [], S.game.shots.filter(function (s) { return s.by !== mySide(); }))[enterprise.key] || 0;
       if (dmg > 0) {
         repairShipDamage(mySide(), enterprise.key, 1);
-        addLog('企业号·老兵损管：恢复 1 点血量', 'is-system');
+        addLog('CV-6 企业号·老兵损管：恢复 1 点血量', 'is-system');
         if (S.mode === 'online' && S.role === 'guest') {
           const target = radarTargetId();
           if (target && S.net) {
@@ -1557,7 +1557,7 @@
     if (S.game.turn !== side) return;
     if (Number(S.game.turnCount) < Number(ghost.readyAt)) return;
     S.redeployShip = 'enterprise';
-    addLog('企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
+    addLog('CV-6 企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
   }
 
   function redeployGhost(r, c) {
@@ -1568,7 +1568,7 @@
     const test = Object.assign({}, ship, { r: r, c: c, dir: dir, ghost: false });
     const idx = S.board.indexOf(ship);
     if (!B.canPlace(S.board, test, idx)) {
-      toast('这里放不下企业号，换一个位置', true);
+      toast('这里放不下 CV-6 企业号，换一个位置', true);
       return;
     }
     ship.r = r;
@@ -1578,7 +1578,7 @@
     repairShipDamage(mySide(), 'enterprise', 9999);
     S.game.ghost[mySide()] = null;
     S.redeployShip = '';
-    addLog('企业号重新出现在 ' + B.LETTERS[c] + (r + 1), 'is-system');
+    addLog('CV-6 企业号重新出现在 ' + B.LETTERS[c] + (r + 1), 'is-system');
     if (S.mode === 'online' && S.role === 'host') {
       S.game.ts = Date.now();
       saveHostGame();
@@ -3463,7 +3463,7 @@
       airPatrolAvailable('guest') && Math.random() < 0.55) {
       useAirPatrol = true;
       S.game.airPatrolUses.guest = (Number(S.game.airPatrolUses.guest) || 0) + 1;
-      addLog('敌方大黄蜂号(CV-12)起飞战斗机执行制空权拦截', 'is-system');
+      addLog('敌方 CV-12 大黄蜂号起飞战斗机执行制空权拦截', 'is-system');
     }
     const defFleet = defSide === mySide() ? S.fleet : S.enemyFleet;
     const targetIdx = B.shipAt(board, center[0], center[1]);
