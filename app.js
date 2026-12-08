@@ -3201,10 +3201,14 @@
         const r = path[j][0];
         const c = path[j][1];
         if (r === sub.r && c === sub.c) continue;
-        const res = B.resolveShot(board, r, c, (prior || []).concat(shots), skillKey, 1);
+        const defSide = attackerSide === 'host' ? 'guest' : 'host';
+        const res = applyGrayGhost(
+          B.resolveShot(board, r, c, (prior || []).concat(shots), skillKey, 1),
+          board, defSide);
         if (res.hit) {
           hitShot = {
             by: '', r: r, c: c, hit: true, contact: true,
+            ghost: !!res.ghost, refused: !!res.refused,
             sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
             allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
             skill: skillKey, dmg: res.dmg, scan: null, radar: null,
@@ -3342,7 +3346,9 @@
       };
       if (hitIdx >= 0) {
         path = path.slice(0, hitIdx + 1);
-        res = B.resolveShot(board, hr, hc, allPrior, skillKey, 3);
+        res = applyGrayGhost(
+          B.resolveShot(board, hr, hc, allPrior, skillKey, 3),
+          board, attackerSide === 'host' ? 'guest' : 'host');
       } else {
         path = path.slice(0, stopAt + 1);
         if (exploded && path.length) {
@@ -3352,7 +3358,7 @@
       }
       shots.push({
         by: '', r: hr, c: hc, hit: res.hit, contact: !!res.hit,
-        sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
+        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost, ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: skillKey, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
@@ -3409,6 +3415,29 @@
       dlg.oncancel = function (e) { if (e) e.preventDefault(); finish(false); };
       openDialog('airPatrolDialog');
     });
+  }
+
+  function applyGrayGhost(res, board, defSide) {
+    if (!res || !res.sunk || !res.ship) return res;
+    const def = B.fleetDef(res.ship);
+    if (!def || def.key !== 'enterprise') return res;
+    if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
+    if (S.game.ghost[defSide]) return res;
+    const ship = (board || []).find(function (s) { return s.key === 'enterprise'; });
+    if (!ship) return res;
+    ship.ghost = true;
+    res.sunk = false;
+    res.allSunk = false;
+    res.ghost = true;
+    res.damage = 0;
+    res.dmg = 0;
+    res.hp = 0;
+    S.game.ghost[defSide] = {
+      ship: 'enterprise',
+      readyAt: (Number(S.game.turnCount) || 0) + 6,
+      used: true,
+    };
+    return res;
   }
 
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol) {
@@ -3468,24 +3497,9 @@
         });
         continue;
       }
-      const res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
-      if (res.sunk && targetDef && targetDef.key === 'enterprise' &&
-        !(S.game.ghost && S.game.ghost[defSide])) {
-        const ship = board[targetIdx];
-        if (ship) ship.ghost = true;
-        res.sunk = false;
-        res.allSunk = false;
-        res.ghost = true;
-        res.damage = 0;
-        res.dmg = 0;
-        res.hp = 0;
-        if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
-        S.game.ghost[defSide] = {
-          ship: 'enterprise',
-          readyAt: (Number(S.game.turnCount) || 0) + 6,
-          used: true,
-        };
-      }
+      const res = applyGrayGhost(
+        B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1),
+        board, defSide);
       if (res.sunk && targetDef && (targetDef.skills || []).indexOf('refuseToSink') >= 0 &&
         !S.game.refused[defSide]) {
         const maxHp = Number(targetDef.hp) || 1;
@@ -3676,9 +3690,10 @@
       if (!skill || isSkillCooling('host', active.key, skill) || skillLeft('host', active, skill) <= 0) return;
       const base = active.damage || 1;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      res = B.resolveShot(S.aiBoard, r, c, prior, skill, base);
+      res = applyGrayGhost(B.resolveShot(S.aiBoard, r, c, prior, skill, base), S.aiBoard, 'guest');
       shot = {
         by: 'host', r: r, c: c, hit: res.hit, contact: !!res.hit,
+        ghost: !!res.ghost, refused: !!res.refused,
         sunk: res.sunk, ship: res.ship, shipName: res.shipName,
         cells: res.cells, allSunk: res.allSunk,
         damage: res.damage, hp: res.hp, maxHp: res.maxHp,
@@ -4130,7 +4145,9 @@
           skill: ship.skill,
         };
       } else {
-        skillResult = B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1);
+        skillResult = applyGrayGhost(
+          B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1),
+          S.board, 'host');
         skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
         skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
       }
@@ -5499,6 +5516,9 @@
         guardDamage: built.shots.reduce(function (a, s) { return a + (Number(s.guardDamage) || 0); }, 0),
         expose: msg.expose || [],
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
+        refused: built.shots.some(function (s) { return s.refused; }),
+        ghost: built.shots.some(function (s) { return s.ghost; }),
+        ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
       };
       S.results[msg.seq] = result;
       if (S.net) S.net.publishResult(msg.from, result);
@@ -5509,12 +5529,14 @@
     const taunt = guardTauntPoint(mySide());
     const tr = taunt ? taunt[0] : r;
     const tc = taunt ? taunt[1] : c;
-    let res = B.resolveShot(S.board, tr, tc, prior, skill, base);
+    let res = applyGrayGhost(
+      B.resolveShot(S.board, tr, tc, prior, skill, base), S.board, mySide());
     let filtered = applyDiveToResult(res, S.board, mySide(), tr, tc);
     filtered = applyGuardToResult(filtered, mySide(), tr, tc);
     const result = {
       seq: msg.seq, by: msg.by, r: tr, c: tc, action: 'skill',
       hit: filtered.hit, contact: !!filtered.contact, sunk: filtered.sunk,
+      refused: !!filtered.refused, ghost: !!filtered.ghost,
       ship: filtered.ship, shipName: filtered.shipName,
       cells: filtered.cells, allSunk: filtered.allSunk,
       damage: filtered.damage, hp: filtered.hp, maxHp: filtered.maxHp,
@@ -5522,6 +5544,7 @@
       guardDamage: filtered.guardDamage || 0,
       guardBlocked: !!filtered.guardBlocked,
       attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || msg.attackerName || '',
+      ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
       base: base,
     };
     S.results[msg.seq] = result;
