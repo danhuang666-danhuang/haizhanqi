@@ -1167,8 +1167,11 @@
   }
 
   function skillCooldownLeft(side, shipKey, skillKey) {
-    // 显示按“自己的回合”计：冷却 2 = 用一回合、歇一回合。
-    return Math.ceil(skillCooldownRaw(side, shipKey, skillKey) / 2);
+    const raw = skillCooldownRaw(side, shipKey, skillKey);
+    if (raw <= 0) return 0;
+    const sk = B.SKILLS[skillKey] || {};
+    const turns = Math.max(1, Number(sk.cooldown) || 1);
+    return Math.min(turns, Math.ceil(raw / 2));
   }
 
   function isSkillCooling(side, shipKey, skillKey) {
@@ -1210,10 +1213,10 @@
     const all = ensureSkillCooldowns();
     const sk = B.SKILLS[skillKey] || {};
     const turns = Math.max(1, Number(forceTurns) || Number(sk.cooldown) || 1);
-    // turnCount 每行动一次 +1，双方交替行动；一个自己的回合间隔 2。
-    // 冷却 2 应在下一个自己的回合仍不可用，歇一回合后再用。
+    // turnCount 每行动一次 +1，双方交替行动；自己的回合间隔 2。
+    // 冷却 1 = 发动后完整歇一个自己的回合，再下一个自己的回合恢复。
     all[side][skillCooldownKey(shipKey, skillKey)] =
-      Number(S.game.turnCount || 0) + (turns * 2 - 1);
+      Number(S.game.turnCount || 0) + (turns * 2 + 1);
     // 兼容旧字段：不再使用整船冷却列表，保留空数组避免旧客户端报错。
     if (!S.game.cooldowns) S.game.cooldowns = { host: [], guest: [] };
     refreshCooldowns(side);
