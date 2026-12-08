@@ -44,15 +44,15 @@
     cavalla: {
       key: 'cavalla', name: '卡瓦拉号', classKey: 'gato', skills: ['torpedo'],
       branches: {
-        normal: '潜艇鱼雷机制待定；不再使用舰船的内侧边入水规则。',
-        advanced: '潜艇鱼雷机制待定；不再使用舰船的内侧边入水规则。',
+        normal: '普通齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
+        advanced: '进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
     harder: {
       key: 'harder', name: '哈德号', classKey: 'gato', skills: ['torpedo'],
       branches: {
         normal: '潜艇鱼雷机制待定；不再使用舰船的内侧边入水规则。',
-        advanced: '潜艇鱼雷机制待定；哈德号的进阶分配规则也待定，暂不套用舰船内侧边入水。',
+        advanced: '哈德号进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
     archerfish: { key: 'archerfish', name: '射水鱼号', classKey: 'balao', skills: ['singleTorpedo', 'dive', 'precise'] },
@@ -312,17 +312,17 @@
       resolve: function () { return { damage: 3 }; },
     },
     singleTorpedo: {
-      name: '单发鱼雷', desc: '潜艇鱼雷机制待定；不再套用舰船的内侧边入水规则',
+      name: '单发鱼雷', desc: '潜艇从自身位置发射 1 枚鱼雷，射程 7–10 格；3 伤；暴露潜艇大致位置，但可再次移动隐藏；冷却 1 回合',
       uses: 3, cooldown: 1, torpedo: true,
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
-      name: '鱼雷齐射', desc: '潜艇鱼雷机制待定；不再套用舰船的内侧边入水规则；齐射暴露位置后会失去移动能力',
+      name: '鱼雷齐射', desc: '潜艇从自身位置向指定目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
       uses: 1, cooldown: 1, torpedo: true, selfExpose: true,
       resolve: function () { return { damage: 3 }; },
     },
     precise: {
-      name: '精准射击', desc: '潜艇鱼雷机制待定；不再套用舰船的内侧边入水规则',
+      name: '精准射击', desc: '潜艇从自身位置发射 1 枚鱼雷，射程 7–10 格；只能打已侦察格；3 伤；暴露大致位置，但可再次移动隐藏',
       uses: 3, cooldown: 1, torpedo: true, precise: true,
       resolve: function () { return { damage: 3 }; },
     },

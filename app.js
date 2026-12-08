@@ -780,8 +780,8 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
-      const tbd = isSubTorpedoSkill(skillKey);
-      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || skillDone || left <= 0 || tbd;
+      const tbd = false;
+      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || skillDone || left <= 0;
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
         '<small>' + (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))) + '</small>';
       btn.addEventListener('click', function () {
@@ -2240,6 +2240,8 @@
       }
       if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
       if (enemySub && enemySub.exposed && enemySub.r === r && enemySub.c === c) cls += ' depth-target';
+      if (enemySub && enemySub.approx && !enemySub.exposed &&
+        Math.max(Math.abs(enemySub.r - r), Math.abs(enemySub.c - c)) <= 1) cls += ' sub-approx';
       cell.className = cls;
       if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
@@ -2443,6 +2445,7 @@
       exposed: false,
       canMove: true,
       moved: false,
+      approx: false,
       sonar: [],
     };
   }
@@ -2601,6 +2604,7 @@
     sub.r = r;
     sub.c = c;
     sub.moved = true;
+    sub.approx = false;
     sub.sonar = subSonarResults(board, sub);
     if (subAdjacentToShip(board, sub)) {
       sub.exposed = true;
@@ -2702,6 +2706,11 @@
       guard: { host: null, guest: null },
       guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
+      stun: { host: false, guest: false },
+      refused: { host: false, guest: false },
+      refusedHealed: { host: false, guest: false },
+      subs: { host: null, guest: null },
+      airPatrolUses: { host: 0, guest: 0 },
       turnCount: 0,
     };
     S.log = [];
@@ -2711,6 +2720,7 @@
     S.pending = null;
     S.armedSkill = null;
     S.lastShot = null;
+    S.game.subs = { host: S.subs.host, guest: S.subs.guest };
     addLog('演习开始 · 你先手', 'is-system');
     setScreen('battle');
     renderAll();
@@ -2909,9 +2919,76 @@
     return key === 'torpedo' || key === 'singleTorpedo' || key === 'precise';
   }
 
+  function buildSubTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
+    const sub = S.subs[attackerSide];
+    if (!sub || sub.key !== attacker) return { invalid: true, tbd: true, shots: [] };
+    if (!S.game.subs) S.game.subs = { host: null, guest: null };
+    const tr = Number(target[0]);
+    const tc = Number(target[1]);
+    const dist = Math.abs(tr - sub.r) + Math.abs(tc - sub.c);
+    if (!B.inBounds(tr, tc) || dist < 7 || dist > 10) {
+      return { invalid: true, range: true, shots: [] };
+    }
+    if (skillKey === 'precise' && !isScoutedCell(prior, tr, tc, attackerSide)) {
+      return { invalid: true, range: false, shots: [] };
+    }
+    const isSalvo = skillKey === 'torpedo';
+    const vr = tr - sub.r;
+    const vc = tc - sub.c;
+    const len = Math.max(1, Math.sqrt(vr * vr + vc * vc));
+    const pr = Math.round(-vc / len);
+    const pc = Math.round(vr / len);
+    const offsets = isSalvo ? [-1, 0, 1] : [0];
+    const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const shots = [];
+    offsets.forEach(function (off, i) {
+      let er = tr + pr * off;
+      let ec = tc + pc * off;
+      er = Math.max(0, Math.min(B.SIZE - 1, er));
+      ec = Math.max(0, Math.min(B.SIZE - 1, ec));
+      const path = B.linePath(sub.r, sub.c, er, ec);
+      let hitShot = null;
+      for (let j = 0; j < path.length; j++) {
+        const r = path[j][0];
+        const c = path[j][1];
+        if (r === sub.r && c === sub.c) continue;
+        const res = B.resolveShot(board, r, c, (prior || []).concat(shots), skillKey, 1);
+        if (res.hit) {
+          hitShot = {
+            by: '', r: r, c: c, hit: true, contact: true,
+            sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
+            allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+            skill: skillKey, dmg: res.dmg, scan: null, radar: null,
+            action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
+            primary: i === 0, actionId: actionId, path: path,
+          };
+          break;
+        }
+      }
+      if (!hitShot) {
+        const r = path[path.length - 1][0];
+        const c = path[path.length - 1][1];
+        hitShot = {
+          by: '', r: r, c: c, hit: false, contact: false,
+          sunk: false, ship: '', shipName: '', cells: null,
+          allSunk: false, damage: 0, hp: 0, maxHp: 0,
+          skill: skillKey, dmg: 0, scan: null, radar: null,
+          action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
+          primary: i === 0, actionId: actionId, path: path,
+        };
+      }
+      shots.push(hitShot);
+    });
+    sub.approx = true;
+    S.game.subs[attackerSide] = sub;
+    return { invalid: false, shots: shots };
+  }
+
   function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
-    // 潜艇鱼雷机制待定；目前只保留水面舰（弗莱彻号）的侧边入水鱼雷。
-    if (skillKey !== 'fletcherTorpedo') return { invalid: true, tbd: true, shots: [] };
+    // 舰船鱼雷保留内侧边入水；潜艇鱼雷从潜艇格发射。
+    if (skillKey !== 'fletcherTorpedo') {
+      return buildSubTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide);
+    }
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const targets = [];
@@ -3190,7 +3267,8 @@
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, 'host');
       if (built.invalid) {
-        toast(built.tbd ? '潜艇鱼雷机制待定' : '精准射击只能打已经侦察过的格子', true);
+        toast(built.range ? '潜艇鱼雷射程为 7–10 格' :
+          (built.tbd ? '找不到潜艇或鱼雷不可用' : '精准射击只能打已经侦察过的格子'), true);
         return;
       }
       if (!built.shots.length) return;
@@ -3672,6 +3750,7 @@
         aiSub.r = p[0];
         aiSub.c = p[1];
         aiSub.moved = true;
+        aiSub.approx = false;
         aiSub.sonar = subSonarResults(S.board, aiSub);
         if (subAdjacentToShip(S.board, aiSub)) {
           aiSub.exposed = true;
@@ -3702,7 +3781,6 @@
     const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb'; };
     const usable = aiAlive.filter(function (d) {
       return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
-        !isSubTorpedoSkill(d.skill) &&
         (!isBombSkill(d.skill) || discovered.length > 0);
     });
     let acted = false;
@@ -3849,6 +3927,7 @@
         exposed: !!s.exposed,
         canMove: !!s.canMove,
         moved: !!s.moved,
+        approx: !!s.approx,
         sonar: Array.isArray(s.sonar) ? s.sonar.filter(function (x) {
           return x && B.inBounds(Number(x.r), Number(x.c));
         }).map(function (x) {
@@ -4782,6 +4861,10 @@
       S.game.airPatrolUses[otherSide()] =
         (Number(S.game.airPatrolUses[otherSide()]) || 0) + 1;
     }
+    if (msg.subApprox) {
+      const sub = S.game.subs[msg.by];
+      if (sub) sub.approx = true;
+    }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -4817,6 +4900,7 @@
       sub.r = r;
       sub.c = c;
       sub.moved = true;
+      sub.approx = false;
       sub.sonar = subSonarResults(S.board, sub);
       if (subAdjacentToShip(S.board, sub)) {
         sub.exposed = true;
@@ -4981,6 +5065,7 @@
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
         stun: skill === 'doolittleRaid',
         airPatrolUsed: patrol,
+        subApprox: skill === 'torpedo' || skill === 'singleTorpedo' || skill === 'precise',
       };
       if (result.stun) S.game.stun[mySide()] = true;
       S.results[msg.seq] = result;

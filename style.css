@@ -922,6 +922,10 @@ main {
   background: rgba(155, 55, 44, 0.32);
   box-shadow: inset 0 0 0 2px rgba(235, 108, 92, 0.8);
 }
+.cell.sub-approx {
+  box-shadow: inset 0 0 0 1px rgba(112, 208, 190, 0.55);
+  background: rgba(53, 130, 116, 0.18);
+}
 .ship-sprite.is-own-sub { opacity: 0.88; }
 .ship-sprite.is-enemy-sub { filter: drop-shadow(0 0 4px rgba(235, 108, 92, 0.75)); }
 
