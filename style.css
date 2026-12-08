@@ -2214,3 +2214,29 @@ main {
   .gacha-viewport { height: 170px; }
   .gacha-track { top: 15px; }
 }
+
+/* 抽卡卡片外圈：按稀有度给明显的彩色边框 */
+.gacha-card {
+  border-width: 2px;
+  border-style: solid;
+}
+.gacha-card.rarity-frame-1 {
+  border-color: #e8f4f7;
+  box-shadow: 0 0 0 2px rgba(232, 244, 247, 0.55), 0 0 16px rgba(232, 244, 247, 0.32);
+}
+.gacha-card.rarity-frame-2 {
+  border-color: #63d98a;
+  box-shadow: 0 0 0 2px rgba(99, 217, 138, 0.62), 0 0 16px rgba(99, 217, 138, 0.42);
+}
+.gacha-card.rarity-frame-3 {
+  border-color: #5fa8ff;
+  box-shadow: 0 0 0 2px rgba(95, 168, 255, 0.68), 0 0 16px rgba(95, 168, 255, 0.48);
+}
+.gacha-card.rarity-frame-4 {
+  border-color: #ffa64d;
+  box-shadow: 0 0 0 2px rgba(255, 166, 77, 0.75), 0 0 18px rgba(255, 166, 77, 0.58);
+}
+.gacha-card.rarity-frame-5 {
+  border-color: #ff5d5d;
+  box-shadow: 0 0 0 2px rgba(255, 93, 93, 0.82), 0 0 20px rgba(255, 93, 93, 0.65);
+}
