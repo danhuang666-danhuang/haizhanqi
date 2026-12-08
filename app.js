@@ -1190,6 +1190,36 @@
     return out.length ? out : null;
   }
 
+  function modelRarity(def) {
+    const cls = def && B.SHIP_CLASSES[def.classKey];
+    return Math.max(1, Math.min(5, Number(cls && cls.rarity) || 1));
+  }
+
+  function gachaStarRow(label, rarity) {
+    const row = document.createElement('span');
+    row.className = 'gacha-star-row';
+    if (label) {
+      const tag = document.createElement('span');
+      tag.className = 'gacha-star-label';
+      tag.textContent = label;
+      row.appendChild(tag);
+    }
+    row.appendChild(rarityStars(rarity));
+    return row;
+  }
+
+  function gachaStarBox(def) {
+    const box = document.createElement('span');
+    box.className = 'gacha-stars';
+    if (def && !def.base) {
+      box.appendChild(gachaStarRow('型号', modelRarity(def)));
+      box.appendChild(gachaStarRow('功勋', def.rarity));
+    } else {
+      box.appendChild(gachaStarRow('型号', def && def.rarity));
+    }
+    return box;
+  }
+
   function rarityStars(rarity, extraClass) {
     const n = Math.max(1, Math.min(5, Number(rarity) || 1));
     const el = document.createElement('span');
@@ -1816,7 +1846,7 @@
           meta.textContent = (def.className || '') + ' · ' + (def.gachaLabel || '基础');
           card.appendChild(img);
           card.appendChild(name);
-          card.appendChild(rarityStars(def.rarity, 'gacha-rarity'));
+          card.appendChild(gachaStarBox(def));
           card.appendChild(meta);
           cards.push(card);
         });

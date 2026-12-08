@@ -2074,7 +2074,7 @@ main {
 .gacha-viewport {
   position: relative;
   width: 100%;
-  height: 132px;
+  height: 184px;
   overflow: hidden;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
@@ -2094,7 +2094,7 @@ main {
 .gacha-viewport::after { right: 0; background: linear-gradient(270deg, rgba(5, 18, 29, 1), rgba(5, 18, 29, 0)); }
 .gacha-track {
   position: absolute;
-  top: 12px;
+  top: 17px;
   left: 0;
   display: flex;
   gap: 10px;
@@ -2104,12 +2104,12 @@ main {
 }
 .gacha-card {
   display: flex;
-  flex: 0 0 152px;
+  flex: 0 0 166px;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 112px;
-  padding: 6px;
+  justify-content: flex-start;
+  height: 150px;
+  padding: 7px 6px;
   border: 1px solid var(--line);
   background: rgba(9, 31, 46, 0.9);
   color: var(--muted);
@@ -2137,8 +2137,8 @@ main {
   box-shadow: inset 0 0 14px rgba(255, 93, 93, 0.18), 0 0 11px rgba(255, 93, 93, 0.22);
 }
 .gacha-card img {
-  width: 140px;
-  height: 58px;
+  width: 150px;
+  height: 62px;
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -2155,6 +2155,32 @@ main {
 .gacha-card small {
   color: var(--faint);
   font-size: 9px;
+  line-height: 1.15;
+}
+.gacha-stars {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  margin: 2px 0 1px;
+  line-height: 1;
+}
+.gacha-star-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 11px;
+  white-space: nowrap;
+}
+.gacha-star-row .rarity-stars {
+  margin-left: 0;
+  font-size: 10px;
+}
+.gacha-star-label {
+  color: var(--faint);
+  font-size: 8px;
+  letter-spacing: 0.02em;
 }
 .gacha-pointer {
   position: absolute;
@@ -2183,7 +2209,8 @@ main {
 }
 .gacha-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 @media (max-width: 620px) {
-  .gacha-card { flex-basis: 118px; }
-  .gacha-card img { width: 108px; }
-  .gacha-viewport { height: 120px; }
+  .gacha-card { flex-basis: 136px; height: 138px; }
+  .gacha-card img { width: 120px; height: 50px; }
+  .gacha-viewport { height: 170px; }
+  .gacha-track { top: 15px; }
 }
