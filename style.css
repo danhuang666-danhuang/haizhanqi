@@ -1067,6 +1067,30 @@ main {
   opacity: 0.9;
 }
 
+.ship-model-tag {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  max-width: 150px;
+  padding: 2px 4px;
+  overflow: hidden;
+  border: 1px solid rgba(216, 178, 106, 0.55);
+  background: rgba(4, 16, 25, 0.82);
+  color: var(--gold);
+  font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 9px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.ship-sprite.is-sunk .ship-model-tag {
+  border-color: rgba(220, 120, 105, 0.55);
+  color: #f0b0a5;
+}
+
 /* ---------------- 侧栏 ---------------- */
 
 .side-panel {

@@ -342,16 +342,18 @@
       : '';
     const dmgText = (!mine && dealt > 1) ? ' · -' + dealt + ' HP' : '';
     const who = (mine && shot.attackerName) ? shot.attackerName + ' · ' : '';
+    const contactDef = shot.ship ? B.fleetDef(shot.ship) : null;
+    const contactText = shot.contact
+      ? ('发现 ' + (contactDef && (contactDef.className || contactDef.name) ? (contactDef.className || contactDef.name) : '敌舰'))
+      : '无舰';
 
     if (shot.action === 'recon') {
-      addLog(who + (mine ? '你' : '对方') + ' 侦察 ' + place + '：' +
-        (shot.contact ? '发现敌舰' : '无舰'), mine ? 'is-you' : 'is-system');
+      addLog(who + (mine ? '你' : '对方') + ' 侦察 ' + place + '：' + contactText, mine ? 'is-you' : 'is-system');
       return;
     }
 
     if (shot.scout) {
-      addLog(tag + who + (mine ? '你' : '对方') + ' 侦察机 ' + place + '：' +
-        (shot.contact ? '发现敌舰' : '无舰'), mine ? 'is-you' : 'is-system');
+      addLog(tag + who + (mine ? '你' : '对方') + ' 侦察机 ' + place + '：' + contactText, mine ? 'is-you' : 'is-system');
       return;
     }
 
@@ -369,7 +371,11 @@
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
     } else if (shot.sunk) {
-      addLog(tag + who + (mine ? '你 击沉了 对方一艘敌舰' : '对方 击沉了 你的 ' + name) + '（' + place + '）', 'is-sunk');
+      const sunkModel = mine && shot.ship && B.fleetDef(shot.ship)
+        ? '（' + (B.fleetDef(shot.ship).className || B.fleetDef(shot.ship).name) + '）'
+        : '';
+      addLog(tag + who + (mine ? '你 击沉了 对方一艘敌舰' : '对方 击沉了 你的 ' + name) +
+        sunkModel + '（' + place + '）', 'is-sunk');
     } else {
       addLog(tag + who + (mine ? '你 命中 对方一艘敌舰' : '对方 命中 你的 ' + name) +
         '（' + place + '）' + dmgText + hpText, 'is-hit');
@@ -465,6 +471,12 @@
     const art = document.createElement('span');
     art.className = 'ship-art';
     el.appendChild(art);
+    if (ship.model) {
+      const tag = document.createElement('span');
+      tag.className = 'ship-model-tag';
+      tag.textContent = ship.model;
+      el.appendChild(tag);
+    }
     return el;
   }
 
@@ -893,11 +905,12 @@
   }
 
   /** 从已击沉的结果里恢复敌方沉船的贴图位置 */
-  function sunkEnemyShips() {    const out = [];
+  function revealedEnemyShips() {
+    const out = [];
     const seen = {};
     (S.game.shots || []).forEach(function (shot) {
-      if (shot.by !== mySide() || !shot.sunk || !shot.ship || seen[shot.ship]) return;
-      if (!Array.isArray(shot.cells) || !shot.cells.length) return;
+      if (shot.by !== mySide() || seen[shot.ship] || !shot.ship) return;
+      if (!(shot.sunk || shot.scout) || !Array.isArray(shot.cells) || !shot.cells.length) return;
       seen[shot.ship] = true;
       let r0 = 99, r1 = -1, c0 = 99, c1 = -1;
       shot.cells.forEach(function (p) {
@@ -912,7 +925,16 @@
       const def = B.fleetDef(shot.ship);
       if (!def || r1 < 0) return;
       const dir = (r1 - r0) >= (c1 - c0) ? 'v' : 'h';
-      out.push({ key: shot.ship, name: def.name, len: def.len, width: def.width || 1, r: r0, c: c0, dir: dir });
+      out.push({
+        key: shot.ship,
+        name: def.name,
+        model: def.className || def.name,
+        len: def.len,
+        width: def.width || 1,
+        r: r0,
+        c: c0,
+        dir: dir,
+      });
     });
     return out;
   }
@@ -2077,6 +2099,7 @@
       cell.textContent = mark;
     });
     enemyGrid.classList.toggle('firing', !!S.pending);
+    renderShipSprites(enemyGrid, revealedEnemyShips(), enemySunkKeys);
 
     const activeShip = ensureActiveShip();
     const canPickShip = g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline();

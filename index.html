@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261208174153";</script>
+<script>window.__BUILD__="20261208174714";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261208174153" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261208174153">
+<link rel="icon" href="favicon.svg?v=20261208174714" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261208174714">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -242,6 +242,7 @@
     <section>
       <h3>舰艇技能</h3>
       <ul>
+        <li>侦察机只要接触到目标任意一格，就会点亮整艘船的位置并暴露具体型号；敌舰沉没后同样显示型号。</li>
         <li>卡瓦拉号 / 哈德号·鱼雷齐射：3 枚鱼雷，每枚 3 伤，1 次，使用后自曝；可选普通/进阶，从两图相接的内侧边进入。</li>
         <li>白鱼级·单发鱼雷 + 下潜：单发鱼雷 3 次机会，从两图相接的内侧边进入；下潜期间免伤、侦察不可见、不能行动。</li>
         <li>射水鱼号·精准射击：1 枚鱼雷，3 伤，散布 0–2，只能打已侦察格。</li>
@@ -330,9 +331,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261208174153"></script>
-<script src="net.js?v=20261208174153"></script>
-<script src="board.js?v=20261208174153"></script>
-<script src="app.js?v=20261208174153"></script>
+<script src="lib/mqtt.min.js?v=20261208174714"></script>
+<script src="net.js?v=20261208174714"></script>
+<script src="board.js?v=20261208174714"></script>
+<script src="app.js?v=20261208174714"></script>
 </body>
 </html>
