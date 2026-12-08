@@ -583,6 +583,14 @@
     });
   }
 
+  function syncFleetBarHeights() {
+    const own = $('#ownFleetBars');
+    const enemy = $('#enemyFleetBars');
+    if (!own || !enemy) return;
+    const h = own.getBoundingClientRect().height;
+    enemy.style.minHeight = h > 0 ? h + 'px' : '';
+  }
+
   function renderFleetBars(el, fleet, damage, activeKey, selectable, coolSet) {
     if (!el) return;
     const dmg = damage || {};
@@ -1866,6 +1874,7 @@
       cooldownSet(me));
     // 敌方编成和逐舰血量是隐藏信息，只保留“已击沉 X / N 艘”的汇总。
     $('#enemyFleetBars').innerHTML = '';
+    syncFleetBarHeights();
     renderSkillBar();
 
     // 舰队状态
@@ -4102,6 +4111,7 @@
   /* ---------------- 事件绑定 ---------------- */
 
   function bindEvents() {
+    window.addEventListener('resize', syncFleetBarHeights);
     document.addEventListener('pointerdown', function (e) {
       const pop = $('#skillDialog');
       if (!pop || pop.hidden) return;
