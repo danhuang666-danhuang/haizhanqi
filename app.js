@@ -2184,15 +2184,26 @@
 
   function buildAirScoutShots(board, center, prior, attacker, attackerName, skillKey) {
     const shots = [];
+    const seenShips = {};
     for (let dr = -1; dr <= 1; dr++) {
       for (let dc = -1; dc <= 1; dc++) {
         const r = center[0] + dr;
         const c = center[1] + dc;
         if (!B.inBounds(r, c)) continue;
         const res = B.resolveRecon(board, r, c);
+        let contact = !!res.contact;
+        // 侦察机只点亮实际接触到的格子；同一条船在一次 3×3 侦察里
+        // 只标记第一个接触格，不能因为一个格子就点亮整艘船。
+        if (contact) {
+          if (seenShips[res.ship]) contact = false;
+          else seenShips[res.ship] = true;
+        }
         shots.push({
-          by: '', r: r, c: c, hit: false, contact: !!res.contact,
-          scout: true, sunk: false, ship: res.ship || '', shipName: res.shipName || '', cells: null,
+          by: '', r: r, c: c, hit: false, contact: contact,
+          scout: true, sunk: false,
+          ship: contact ? (res.ship || '') : '',
+          shipName: contact ? (res.shipName || '') : '',
+          cells: null,
           allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0,
           skill: skillKey, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
