@@ -1303,6 +1303,7 @@
     const slots = GACHA_SLOTS.slice(0, fleet.length);
     let index = 0;
     const pickedDefs = [];
+    let skipCurrent = null;
 
     function showRound() {
       if (!gachaActive) return;
@@ -1326,7 +1327,8 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const spinMs = reduceMotion ? 0 : 7000;
+      const fastMs = reduceMotion ? 0 : 6500;
+      const snapMs = reduceMotion ? 0 : 420;
       const cards = [];
       for (let c = 0; c < cycles; c++) {
         defs.forEach(function (def, i) {
@@ -1358,27 +1360,43 @@
       const targetOffset = target
         ? target.offsetLeft + target.offsetWidth / 2 - (viewport ? viewport.clientWidth / 2 : 0)
         : 0;
-      // 先强制一次布局，再启动传送带停止动画。
+      // 先快速滚过去，故意停在卡片边缘附近，再短促地吸附到正中。
+      const edgeShift = (Math.random() < 0.5 ? -1 : 1) *
+        (target ? target.offsetWidth * (0.28 + Math.random() * 0.14) : 0);
+      const edgeOffset = targetOffset + edgeShift;
       void track.offsetWidth;
-      track.style.transition = 'transform ' + spinMs +
-        'ms cubic-bezier(0.08, 0.62, 0.1, 1)';
-      track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+      track.style.transition = 'transform ' + fastMs +
+        'ms cubic-bezier(0.08, 0.58, 0.1, 1)';
+      track.style.transform = 'translateX(' + (-edgeOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
-      gachaTimers.push(setTimeout(function () {
-        if (!gachaActive) return;
+
+      let finished = false;
+      function finishRound() {
+        if (finished || !gachaActive) return;
+        finished = true;
+        clearGachaTimers();
         pickedDefs.push(finalDef);
         const chip = document.createElement('span');
         chip.textContent = finalDef.name;
         picked.appendChild(chip);
         index++;
         gachaTimers.push(setTimeout(showRound, 260));
-      }, spinMs + 60));
+      }
+      skipCurrent = finishRound;
+      gachaTimers.push(setTimeout(function () {
+        if (!gachaActive) return;
+        track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.2, 0.9, 0.2, 1)';
+        track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+        gachaTimers.push(setTimeout(finishRound, snapMs + 60));
+      }, fastMs));
     }
 
     const skip = $('#btnSkipGacha');
     if (skip) {
-      skip.onclick = function () { stopGacha(); };
+      skip.onclick = function () {
+        if (skipCurrent) skipCurrent();
+      };
     }
     showRound();
   }
