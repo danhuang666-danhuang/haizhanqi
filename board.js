@@ -65,7 +65,8 @@
     hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', rarity: 5, honored: true, art: 'essex', skills: ['airPatrol'] },
     baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true },
     cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 3, honored: true },
-    colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 4, honored: true },
+    colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 3, honored: true, skills: ['fixedBattery'] },
+    maryland: { key: 'maryland', name: 'BB-46 马里兰号', classKey: 'colorado', rarity: 4, honored: true, art: 'colorado', skills: ['fightMary'] },
     iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 5, honored: true },
   };
 
@@ -283,6 +284,18 @@
       uses: 3, cooldown: 0, reaction: true,
       resolve: function () { return {}; },
     },
+    fixedBattery: {
+      name: '固定炮台',
+      desc: '被动：被击毁后留在原地，仍可发动炮击',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    fightMary: {
+      name: '好斗玛丽',
+      desc: '被动：受到伤害后，本回合炮击不消耗技能机会；仍需冷却',
+      passive: true,
+      resolve: function () { return {}; },
+    },
     yorktownBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 回合',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 2, damageMax: 2,
@@ -426,7 +439,7 @@
 
   function shipAt(ships, r, c) {
     for (let i = 0; i < ships.length; i++) {
-      if (ships[i].ghost) continue;
+      if (ships[i].ghost || ships[i].fixed) continue;
       const cells = cellsOfShip(ships[i]);
       for (let j = 0; j < cells.length; j++) {
         if (cells[j][0] === r && cells[j][1] === c) return i;

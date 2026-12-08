@@ -49,6 +49,7 @@
       subs: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
+      fightMary: { host: false, guest: false },
       turnCount: 0,
     };
   }
@@ -834,14 +835,15 @@
       const bar = document.createElement('div');
       const isActive = activeKey === def.key;
       const isCooling = !!(coolSet && coolSet.has(def.key));
+      const isFixed = (S.board || []).some(function (s) { return s.key === def.key && s.fixed; });
       bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '') +
         (isActive ? ' is-active' : '') +
         (isCooling ? ' is-cooling' : '') +
-        (selectable && remain > 0 ? ' is-selectable' : '');
+        ((selectable && remain > 0) || isFixed ? ' is-selectable' : '');
       bar.dataset.ship = def.key;
       bar.title = battleShipName(def) + '（' + def.className + '） HP ' + remain + '/' + maxHp +
         (isCooling ? ' · 冷却中' : '') +
-        (selectable && remain > 0 ? ' · 点击查看技能' : '');
+        ((selectable && remain > 0) || isFixed ? ' · 点击查看技能' : '');
 
       const klass = document.createElement('div');
       klass.className = 'fleet-bar-class';
@@ -952,7 +954,9 @@
     info.textContent = 'HP ' + hp + ' / ' + (def.hp || def.len) +
       (guarding ? ' · 死战中' : '') +
       (diving ? ' · 下潜中' : '') +
-      (cooling ? ' · 技能冷却中' : '') + (skillDone ? ' · 本回合技能已用' : '');
+      (cooling ? ' · 技能冷却中' : '') + (skillDone ? ' · 本回合技能已用' : '') +
+      (def.key === 'maryland' && S.game.fightMary && S.game.fightMary[me]
+        ? ' · 好斗玛丽已触发' : '');
     list.appendChild(info);
 
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
@@ -961,11 +965,13 @@
       if (!sk || sk.passive || sk.auto || sk.reaction) return;
       const left = skillLeft(me, def, skillKey);
       const cdLeft = skillCooldownLeft(me, def.key, skillKey);
+      const freeFight = def.key === 'maryland' && skillKey === 'coloradoGun' &&
+        S.game.fightMary && S.game.fightMary[me];
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
       const tbd = false;
-      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || skillDone || left <= 0;
+      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || (skillDone && !freeFight) || left <= 0;
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
         '<small>' + (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))) + '</small>';
       btn.addEventListener('click', function () {
@@ -1362,12 +1368,14 @@
 
   function ensureActiveShip() {
     const alive = myAliveShips();
-    if (!alive.length) {
+    const fixed = (S.board || []).filter(function (s) { return s.fixed; });
+    if (!alive.length && !fixed.length) {
       S.activeShip = null;
       return null;
     }
-    if (!S.activeShip || !alive.some(function (d) { return d.key === S.activeShip; })) {
-      S.activeShip = alive[0].key;
+    const fixedKey = fixed.some(function (s) { return s.key === S.activeShip; });
+    if (!S.activeShip || (!alive.some(function (d) { return d.key === S.activeShip; }) && !fixedKey)) {
+      S.activeShip = alive.length ? alive[0].key : fixed[0].key;
     }
     return B.fleetDef(S.activeShip);
   }
@@ -2936,6 +2944,8 @@
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
     S.game.ts = Date.now();
+    if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    S.game.fightMary[side] = false;
     resetActions();
     if (S.mode === 'solo') {
       renderAll();
@@ -3103,6 +3113,7 @@
       subs: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
+      fightMary: { host: false, guest: false },
       turnCount: 0,
     };
     S.log = [];
@@ -3502,7 +3513,9 @@
       }
       shots.push({
         by: '', r: hr, c: hc, hit: res.hit, contact: !!res.hit,
-        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost, ship: res.ship, shipName: res.shipName, cells: res.cells,
+        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
+        fightMary: res.hit && res.ship === 'maryland',
+        ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: skillKey, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
@@ -3561,11 +3574,27 @@
     });
   }
 
+  function applyFixedBattery(res, board, defSide) {
+    if (!res || !res.sunk || !res.ship) return res;
+    const def = B.fleetDef(res.ship);
+    if (!def || def.key !== 'colorado') return res;
+    const ship = (board || []).find(function (s) { return s.key === 'colorado'; });
+    if (ship) ship.fixed = true;
+    res.fixed = true;
+    return res;
+  }
+
   function applyGrayGhost(res, board, defSide) {
+    if (res && res.hit && res.ship === 'maryland') {
+      if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+      S.game.fightMary[defSide] = true;
+    }
+    res = applyFixedBattery(res, board, defSide);
     if (!res || !res.sunk || !res.ship) return res;
     const def = B.fleetDef(res.ship);
     if (!def || def.key !== 'enterprise') return res;
     if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
+    if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (S.game.ghost[defSide]) return res;
     const ship = (board || []).find(function (s) { return s.key === 'enterprise'; });
     if (!ship) return res;
@@ -3658,7 +3687,9 @@
       }
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
-        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost, ship: res.ship, shipName: res.shipName, cells: res.cells,
+        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
+        fightMary: res.hit && res.ship === 'maryland',
+        ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
@@ -3702,12 +3733,13 @@
 
   function soloFire(r, c, action) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
-    if (actionUsed('host', action)) return;
-
     const active = ensureActiveShip();
     if (!active) return;
     const skillKey = S.armedSkillId || active.skill || active.key;
     const branch = S.skillBranch || '';
+    const freeFight = active.key === 'maryland' && skillKey === 'coloradoGun' &&
+      S.game.fightMary && S.game.fightMary.host;
+    if (actionUsed('host', action) && !freeFight) return;
     let shot = null;
     let res = null;
 
@@ -3763,7 +3795,11 @@
       S.armedSkill = null;
       S.armedSkillId = '';
       S.skillBranch = '';
-      markAction('host', 'skill');
+      if (freeFight) {
+        S.game.fightMary.host = false;
+      } else {
+        markAction('host', 'skill');
+      }
       addCooldown('host', active.key, skillKey);
       if (skillKey === 'doolittleRaid') S.game.stun.guest = true;
       shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
@@ -3775,7 +3811,7 @@
       if (shots.some(function (s) { return s.allSunk; })) {
         S.game.phase = 'over';
         S.game.winner = 'host';
-      } else if (actionsDone('host')) {
+      } else if (!freeFight && actionsDone('host')) {
         S.game.turn = 'guest';
         S.game.turnCount = (S.game.turnCount || 0) + 1;
         resetActions();
@@ -4133,6 +4169,8 @@
   function doEndTurn() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending) return;
+    if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    S.game.fightMary[mySide()] = false;
     if (S.mode === 'solo') {
       S.game.turn = 'guest';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -4359,7 +4397,7 @@
       by: s.by === 'guest' ? 'guest' : 'host',
       r: Number(s.r), c: Number(s.c),
       hit: !!s.hit, sunk: !!s.sunk,
-      refused: !!s.refused, ghost: !!s.ghost,
+      refused: !!s.refused, ghost: !!s.ghost, fightMary: !!s.fightMary,
       ship: typeof s.ship === 'string' ? s.ship : '',
       shipName: typeof s.shipName === 'string' ? s.shipName : '',
       cells: cells.length ? cells : null,
@@ -4471,6 +4509,10 @@
         host: cleanGhost(g && g.ghost && g.ghost.host),
         guest: cleanGhost(g && g.ghost && g.ghost.guest),
       },
+      fightMary: {
+        host: !!(g && g.fightMary && g.fightMary.host),
+        guest: !!(g && g.fightMary && g.fightMary.guest),
+      },
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
     };
   }
@@ -4579,7 +4621,7 @@
           attacker: s.attacker, attackerName: s.attackerName, base: s.base,
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
-          intercepted: s.intercepted, refused: s.refused, ghost: s.ghost,
+          intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
           interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
@@ -4620,6 +4662,7 @@
     if (!S.game.subs) S.game.subs = { host: null, guest: null };
     if (!S.game.airPatrolUses) S.game.airPatrolUses = { host: 0, guest: 0 };
     if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
+    if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     S.subs.host = S.game.subs.host || null;
     S.subs.guest = S.game.subs.guest || null;
     if (S.actionPending) S.actionPending = false;
@@ -5254,6 +5297,9 @@
     if (!active) return;
     const skill = action === 'skill' && S.armedSkill === active.key
       ? (S.armedSkillId || active.skill || active.key) : '';
+    const freeFight = skill === 'coloradoGun' && active.key === 'maryland' &&
+      S.game.fightMary && S.game.fightMary[mySide()];
+    if (actionUsed(mySide(), action) && !freeFight) return;
     const skillData = B.SKILLS[skill] || {};
     const expose = skillData.selfExpose
       ? [{ ship: active.key, cells: ownShipCells(active.key) }]
@@ -5261,7 +5307,7 @@
     S.pending = {
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
-      base: active.damage || 1, attempts: 0, timer: 0,
+      base: active.damage || 1, attempts: 0, timer: 0, freeAction: freeFight,
     };
     S.armedSkill = null;
     S.armedSkillId = '';
@@ -5289,6 +5335,7 @@
       attacker: S.pending.attacker || '',
       attackerName: S.pending.attackerName || '',
       base: S.pending.base || 1,
+      freeAction: !!S.pending.freeAction,
     });
   }
 
@@ -5365,6 +5412,9 @@
     }
     if (msg.refused) {
       S.game.refused[otherSide()] = true;
+    }
+    if (msg.fightMary) {
+      S.game.fightMary[otherSide()] = true;
     }
     if (msg.ghost && msg.ghostState) {
       S.game.ghost[otherSide()] = msg.ghostState;
@@ -5607,7 +5657,9 @@
         subApprox: skill === 'torpedo' || skill === 'singleTorpedo' || skill === 'precise',
         refused: shots.some(function (s) { return s.refused; }),
         ghost: shots.some(function (s) { return s.ghost; }),
+        fightMary: shots.some(function (s) { return s.fightMary; }),
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
+        freeAction: !!msg.freeAction,
       };
       if (result.stun) S.game.stun[mySide()] = true;
       S.results[msg.seq] = result;
@@ -5663,7 +5715,9 @@
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
         refused: built.shots.some(function (s) { return s.refused; }),
         ghost: built.shots.some(function (s) { return s.ghost; }),
+        fightMary: built.shots.some(function (s) { return s.fightMary; }),
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
+        freeAction: !!msg.freeAction,
       };
       S.results[msg.seq] = result;
       if (S.net) S.net.publishResult(msg.from, result);
@@ -5720,7 +5774,7 @@
     const list = resultShots;
     const shots = list.map(cleanShot).filter(Boolean);
     if (!shots.length) return;
-    if (actionUsed(res.by, shots[0].action)) return;
+    if (actionUsed(res.by, shots[0].action) && !res.freeAction) return;
     const next = cloneGame(S.game);
     if (!alreadyApplied) {
       shots.forEach(function (s) { next.shots.push(s); });
@@ -5741,7 +5795,11 @@
       next.winner = res.by;
     }
     applyGame(next);
-    markAction(res.by, shots[0].action);
+    if (res.freeAction) {
+      S.game.fightMary[res.by] = false;
+    } else {
+      markAction(res.by, shots[0].action);
+    }
     if (shots[0].action === 'skill' && shots[0].attacker) addCooldown(res.by, shots[0].attacker, shots[0].skill);
     if (res.guardDamage) addGuardDamage(res.by === 'host' ? 'guest' : 'host', res.guardDamage);
     if (res.expose && res.expose.length) {
@@ -5749,7 +5807,8 @@
     }
     refreshCooldowns('host');
     refreshCooldowns('guest');
-    if (!res.allSunk && !shots.some(function (s) { return s.allSunk; }) && actionsDone(res.by)) {
+    if (!res.allSunk && !shots.some(function (s) { return s.allSunk; }) &&
+      !res.freeAction && actionsDone(res.by)) {
       S.game.turn = res.by === 'host' ? 'guest' : 'host';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
       resetActions();
