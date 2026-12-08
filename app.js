@@ -2378,6 +2378,7 @@
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
     const mySub = S.subs[me];
     const enemySub = S.subs[otherSide()];
+    const enemySubCells = enemySub ? subShapeCells(enemySub) : [];
     const subMoves = (S.subMoveMode && mySub && mySub.canMove)
       ? (S.mode === 'solo' ? subLegalMoves(subBoardFor(mySub.owner), mySub) : subMoveCandidates(mySub))
       : {};
@@ -2490,9 +2491,12 @@
         cls += ' sunk-ship';
       }
       if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
-      if (enemySub && enemySub.exposed && enemySub.r === r && enemySub.c === c) cls += ' depth-target';
+      if (enemySub && enemySub.exposed &&
+        enemySubCells.some(function (p) { return p[0] === r && p[1] === c; })) cls += ' depth-target';
       if (enemySub && enemySub.approx && !enemySub.exposed &&
-        Math.max(Math.abs(enemySub.r - r), Math.abs(enemySub.c - c)) <= 1) cls += ' sub-approx';
+        enemySubCells.some(function (p) {
+          return Math.max(Math.abs(p[0] - r), Math.abs(p[1] - c)) <= 1;
+        })) cls += ' sub-approx';
       cell.className = cls;
       if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
@@ -2674,18 +2678,39 @@
     return true;
   }
 
-  function randomSubCell(board) {
+  function subShapeCells(sub) {
+    return B.cellsOfShip(sub || {});
+  }
+
+  function subCanOccupy(board, sub, r, c, dir) {
+    const test = Object.assign({}, sub, { r: r, c: c, dir: dir || sub.dir || 'h' });
+    const cells = subShapeCells(test);
+    return cells.every(function (p) {
+      return B.inBounds(p[0], p[1]) && B.shipAt(board || [], p[0], p[1]) < 0;
+    });
+  }
+
+  function randomSubCell(board, def) {
+    const len = Math.max(1, Number(def && def.len) || 2);
+    const width = Math.max(1, Number(def && def.width) || 1);
     const free = [];
     const fallback = [];
     for (let r = 0; r < B.SIZE; r++) {
       for (let c = 0; c < B.SIZE; c++) {
-        if (B.shipAt(board || [], r, c) >= 0) continue;
-        fallback.push([r, c]);
-        if (subCellDistanceOk(board, r, c)) free.push([r, c]);
+        for (const dir of ['h', 'v']) {
+          const test = { r: r, c: c, dir: dir, len: len, width: width };
+          const cells = subShapeCells(test);
+          if (!cells.every(function (p) { return B.inBounds(p[0], p[1]); })) continue;
+          if (!cells.every(function (p) { return B.shipAt(board || [], p[0], p[1]) < 0; })) continue;
+          fallback.push([r, c, dir]);
+          if (cells.every(function (p) { return subCellDistanceOk(board, p[0], p[1]); })) {
+            free.push([r, c, dir]);
+          }
+        }
       }
     }
     const pool = free.length ? free : fallback;
-    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : [0, 0];
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : [0, 0, 'h'];
   }
 
   function makeSubState(def, owner, boardSide) {
@@ -2695,8 +2720,8 @@
       name: def.name,
       className: def.className,
       art: def.art,
-      len: 1,
-      width: 1,
+      len: Math.max(1, Number(def.len) || 2),
+      width: Math.max(1, Number(def.width) || 1),
       hp: 1,
       owner: owner,
       boardSide: boardSide,
@@ -2715,16 +2740,18 @@
     S.subs = { host: null, guest: null };
     S.subsPlaced = true;
     if (hostDef) {
-      const p = randomSubCell(S.aiBoard);
+      const p = randomSubCell(S.aiBoard, hostDef);
       S.subs.host = makeSubState(hostDef, 'host', 'guest');
       S.subs.host.r = p[0];
       S.subs.host.c = p[1];
+      S.subs.host.dir = p[2] || 'h';
     }
     if (guestDef) {
-      const p = randomSubCell(S.board);
+      const p = randomSubCell(S.board, guestDef);
       S.subs.guest = makeSubState(guestDef, 'guest', 'host');
       S.subs.guest.r = p[0];
       S.subs.guest.c = p[1];
+      S.subs.guest.dir = p[2] || 'h';
     }
   }
 
@@ -2734,12 +2761,15 @@
 
   function subAdjacentToShip(board, sub) {
     if (!sub) return false;
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
-        const r = sub.r + dr;
-        const c = sub.c + dc;
-        if (B.inBounds(r, c) && B.shipAt(board || [], r, c) >= 0) return true;
+    const cells = subShapeCells(sub);
+    for (let i = 0; i < cells.length; i++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const r = cells[i][0] + dr;
+          const c = cells[i][1] + dc;
+          if (B.inBounds(r, c) && B.shipAt(board || [], r, c) >= 0) return true;
+        }
       }
     }
     return false;
@@ -2748,19 +2778,22 @@
   function subSonarResults(board, sub) {
     const out = [];
     const seen = {};
-    for (let dr = -2; dr <= 2; dr++) {
-      for (let dc = -2; dc <= 2; dc++) {
-        const r = sub.r + dr;
-        const c = sub.c + dc;
-        if (!B.inBounds(r, c) || seen[r + ',' + c]) continue;
-        seen[r + ',' + c] = true;
-        const res = B.resolveRecon(board || [], r, c);
-        out.push({
-          r: r, c: c, contact: !!res.contact,
-          ship: res.ship || '', shipName: res.shipName || '',
-        });
+    const centers = subShapeCells(sub);
+    centers.forEach(function (center) {
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const r = center[0] + dr;
+          const c = center[1] + dc;
+          if (!B.inBounds(r, c) || seen[r + ',' + c]) continue;
+          seen[r + ',' + c] = true;
+          const res = B.resolveRecon(board || [], r, c);
+          out.push({
+            r: r, c: c, contact: !!res.contact,
+            ship: res.ship || '', shipName: res.shipName || '',
+          });
+        }
       }
-    }
+    });
     return out;
   }
 
@@ -2781,6 +2814,7 @@
         const key = r + ',' + c;
         if (!B.inBounds(r, c) || dist[key] !== undefined) continue;
         if (B.shipAt(board || [], r, c) >= 0) continue;
+        if (!subCanOccupy(board, sub, r, c, sub.dir)) continue;
         dist[key] = d + 1;
         out[key] = true;
         queue.push([r, c]);
@@ -2797,6 +2831,8 @@
         if (!B.inBounds(r, c)) continue;
         if (Math.abs(r - sub.r) + Math.abs(c - sub.c) > 4) continue;
         if (r === sub.r && c === sub.c) continue;
+        if (B.shipAt(subBoardFor(sub.owner), r, c) >= 0) continue;
+        if (!subCanOccupy(subBoardFor(sub.owner), sub, r, c, sub.dir)) continue;
         out[r + ',' + c] = true;
       }
     }
@@ -2879,7 +2915,8 @@
   function tryDepthCharge(r, c) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return false;
     const enemySub = S.subs[otherSide()];
-    if (!enemySub || !enemySub.exposed || enemySub.r !== r || enemySub.c !== c) return false;
+    if (!enemySub || !enemySub.exposed ||
+      !subShapeCells(enemySub).some(function (p) { return p[0] === r && p[1] === c; })) return false;
     if (actionUsed(mySide(), 'skill')) {
       toast('本回合已经使用过技能', true);
       return true;
@@ -2912,10 +2949,11 @@
     if (S.role === 'host' && !S.subs.guest) {
       const def = subShip(S.enemyFleet);
       if (def) {
-        const p = randomSubCell(S.board);
+        const p = randomSubCell(S.board, def);
         S.subs.guest = makeSubState(def, 'guest', 'host');
         S.subs.guest.r = p[0];
         S.subs.guest.c = p[1];
+        S.subs.guest.dir = p[2] || 'h';
         S.game.subs.guest = S.subs.guest;
         S.subsPlaced = true;
         S.game.ts = Date.now();
@@ -2927,10 +2965,11 @@
     if (S.role === 'guest' && !S.subs.host) {
       const def = subShip(S.fleet);
       if (def) {
-        const p = randomSubCell(S.board);
+        const p = randomSubCell(S.board, def);
         S.subs.host = makeSubState(def, 'host', 'guest');
         S.subs.host.r = p[0];
         S.subs.host.c = p[1];
+        S.subs.host.dir = p[2] || 'h';
         S.game.subs.host = S.subs.host;
         S.subsPlaced = true;
         const target = radarTargetId();
@@ -4273,13 +4312,14 @@
     ['host', 'guest'].forEach(function (side) {
       const s = subs && subs[side];
       if (!s || typeof s.key !== 'string' || !B.inBounds(Number(s.r), Number(s.c))) return;
+      const def = B.fleetDef(s.key);
       out[side] = {
         key: s.key,
         name: typeof s.name === 'string' ? s.name : '',
         className: typeof s.className === 'string' ? s.className : '',
         art: typeof s.art === 'string' ? s.art : 'submarine',
-        len: 1,
-        width: 1,
+        len: Math.max(1, (def && Number(def.len)) || Number(s.len) || 2),
+        width: Math.max(1, (def && Number(def.width)) || Number(s.width) || 1),
         hp: 1,
         owner: s.owner === 'guest' ? 'guest' : 'host',
         boardSide: s.boardSide === 'guest' ? 'guest' : 'host',
