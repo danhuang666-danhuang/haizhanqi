@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -911,6 +911,13 @@
     if (endBtn) {
       endBtn.disabled = !canUse;
     }
+    const subBtn = $('#btnSubMove');
+    if (subBtn) {
+      const mySub = S.mode === 'solo' ? S.subs[mySide()] : null;
+      subBtn.hidden = !mySub;
+      subBtn.disabled = !canUse || skillDone || !mySub || !mySub.canMove || S.subMoveMode;
+      subBtn.textContent = S.subMoveMode ? '选择终点…' : '移动潜艇';
+    }
 
     if (hint) {
       if (S.game.phase === 'over') {
@@ -1069,14 +1076,16 @@
   }
 
   function fleetReady() {
+    if (S.mode === 'solo') return B.validateFleet(S.board, surfaceFleet(S.fleet)) === null;
     return B.validateFleet(S.board, S.fleet) === null;
   }
 
   function firstUnplaced() {
     const placed = {};
     (S.board || []).forEach(function (s) { placed[s.key] = true; });
-    for (let i = 0; i < S.fleet.length; i++) {
-      if (!placed[S.fleet[i].key]) return S.fleet[i].key;
+    const fleet = S.mode === 'solo' ? surfaceFleet(S.fleet) : (S.fleet || []);
+    for (let i = 0; i < fleet.length; i++) {
+      if (!placed[fleet[i].key]) return fleet[i].key;
     }
     return null;
   }
@@ -1612,7 +1621,7 @@
 
     const stateEl = $('#readyState');
     if (S.mode === 'solo') {
-      stateEl.textContent = ready ? '舰队就位，随时可以开战' : '还差 ' + (S.fleet.length - (S.board || []).length) + ' 艘舰艇';
+      stateEl.textContent = ready ? '水面舰队就位，潜艇由系统部署' : '还差 ' + (surfaceFleet(S.fleet).length - (S.board || []).length) + ' 艘水面舰';
     } else if (S.ready) {
       stateEl.textContent = '已准备，等待对手开始';
       if (S.role === 'guest' && S.hostPresence && S.hostPresence.ready) stateEl.textContent = '已准备，等待房主开始';
@@ -1640,6 +1649,10 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'fleet-item';
+      if (S.mode === 'solo' && def.category === 'submarine') {
+        btn.disabled = true;
+        btn.classList.add('is-autodeploy');
+      }
       if (S.selKey === def.key) btn.classList.add('is-selected');
       if (placed[def.key]) btn.classList.add('is-placed');
       btn.dataset.key = def.key;
@@ -1654,7 +1667,8 @@
 
       const len = document.createElement('span');
       len.className = 'fleet-len';
-      len.textContent = (def.width || 1) + '×' + def.len;
+      len.textContent = (S.mode === 'solo' && def.category === 'submarine')
+        ? '系统部署' : ((def.width || 1) + '×' + def.len);
       len.title = '型号 ' + def.className + ' · HP ' + def.hp;
 
       btn.appendChild(icon);
@@ -1743,7 +1757,7 @@
   }
 
   function randomizeBoard() {
-    S.board = B.randomFleet(S.fleet);
+    S.board = B.randomFleet(S.mode === 'solo' ? surfaceFleet(S.fleet) : S.fleet);
     S.selKey = null;
     S.hover = null;
     saveBoard();
@@ -1753,12 +1767,16 @@
 
   function clearBoardPlacement() {
     S.board = [];
-    S.selKey = 'carrier';
+    S.selKey = S.mode === 'solo'
+      ? ((surfaceFleet(S.fleet)[0] || {}).key || null)
+      : 'carrier';
     S.hover = null;
     renderPlace();
   }
 
   function selectFleet(key) {
+    const def = B.fleetDef(key);
+    if (S.mode === 'solo' && def && def.category === 'submarine') return;
     const ships = S.board || [];
     const idx = ships.findIndex(function (s) { return s.key === key; });
     if (idx >= 0) {
@@ -2093,6 +2111,7 @@
   function renderBattle() {
     const online = S.mode === 'online';
     const g = S.game;
+    const me = mySide();
     if (g.phase === 'battle') checkGuardExpiry();
     if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
     if (g.phase === 'battle' && g.turn === me) setTimeout(applyTurnHeals, 120);
@@ -2100,9 +2119,12 @@
       (S.mode === 'solo' || S.role === 'host')) {
       S.stunTimer = setTimeout(skipStunnedTurn, 900);
     }
-    const me = mySide();
     const myShots = g.shots.filter(function (s) { return s.by === me; });
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
+    const mySub = S.mode === 'solo' ? S.subs[me] : null;
+    const enemySub = S.mode === 'solo' ? S.subs[otherSide()] : null;
+    const subMoves = (S.subMoveMode && mySub && mySub.canMove)
+      ? subLegalMoves(subBoardFor(mySub.owner), mySub) : {};
     const myTrail = {};
     myShots.forEach(function (s) {
       (s.path || []).forEach(function (p, i) { myTrail[p[0] + ',' + p[1]] = i; });
@@ -2212,12 +2234,17 @@
         cls += ' sunk-ship';
       }
       if (S.lastShot && S.lastShot.by !== me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
+      if (enemySub && enemySub.exposed && enemySub.r === r && enemySub.c === c) cls += ' depth-target';
       cell.className = cls;
       if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
       cell.textContent = '';
     });
     renderShipSprites(ownGrid, S.board, foeSunk);
+    if (enemySub && enemySub.exposed) {
+      const el = makeShipSprite(Object.assign({}, enemySub, { model: '潜艇' }), false);
+      if (el) { el.classList.add('is-enemy-sub'); ownGrid.appendChild(el); }
+    }
 
     const myMap = {};
     myShots.forEach(function (s) { myMap[s.r + ',' + s.c] = s; });
@@ -2226,6 +2253,10 @@
       if (x && Number.isFinite(Number(x.r)) && Number.isFinite(Number(x.c))) {
         autoRadarMap[Number(x.r) + ',' + Number(x.c)] = x;
       }
+    });
+    const subSonarMap = {};
+    (mySub && mySub.sonar || []).forEach(function (x) {
+      subSonarMap[x.r + ',' + x.c] = x;
     });
     const enemySunkCells = {};
     const enemySunkKeys = new Set();
@@ -2271,6 +2302,13 @@
         const radar = autoRadarMap[key];
         if (radar.contact) { cls += ' contact'; mark = '?'; }
         else { cls += ' radar-scouted'; mark = '·'; }
+      } else if (subMoves[key]) {
+        cls += ' sub-move';
+        mark = '◎';
+      } else if (subSonarMap[key]) {
+        const sonar = subSonarMap[key];
+        if (sonar.contact) { cls += ' contact'; mark = '?'; }
+        else { cls += ' radar-scouted'; mark = '·'; }
       } else if (S.pending && S.pending.r === r && S.pending.c === c) {
         cls += ' pending';
       } else if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) {
@@ -2298,6 +2336,10 @@
     });
     enemyGrid.classList.toggle('firing', !!S.pending);
     renderShipSprites(enemyGrid, revealedEnemyShips(), enemySunkKeys);
+    if (mySub) {
+      const el = makeShipSprite(Object.assign({}, mySub, { model: '潜艇' }), false);
+      if (el) { el.classList.add('is-own-sub'); enemyGrid.appendChild(el); }
+    }
 
     const activeShip = ensureActiveShip();
     const canPickShip = g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline();
@@ -2387,9 +2429,9 @@
       name: def.name,
       className: def.className,
       art: def.art,
-      len: def.len,
-      width: def.width || 1,
-      hp: def.hp,
+      len: 1,
+      width: 1,
+      hp: 1,
       owner: owner,
       boardSide: boardSide,
       r: 0, c: 0, dir: 'h',
@@ -2418,14 +2460,156 @@
     }
   }
 
+  function subBoardFor(owner) {
+    return owner === 'host' ? S.aiBoard : S.board;
+  }
+
+  function subAdjacentToShip(board, sub) {
+    if (!sub) return false;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const r = sub.r + dr;
+        const c = sub.c + dc;
+        if (B.inBounds(r, c) && B.shipAt(board || [], r, c) >= 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function subSonarResults(board, sub) {
+    const out = [];
+    const seen = {};
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        const r = sub.r + dr;
+        const c = sub.c + dc;
+        if (!B.inBounds(r, c) || seen[r + ',' + c]) continue;
+        seen[r + ',' + c] = true;
+        const res = B.resolveRecon(board || [], r, c);
+        out.push({
+          r: r, c: c, contact: !!res.contact,
+          ship: res.ship || '', shipName: res.shipName || '',
+        });
+      }
+    }
+    return out;
+  }
+
+  function subLegalMoves(board, sub) {
+    if (!sub) return {};
+    const start = sub.r + ',' + sub.c;
+    const dist = {};
+    dist[start] = 0;
+    const queue = [[sub.r, sub.c]];
+    const out = {};
+    for (let qi = 0; qi < queue.length; qi++) {
+      const cur = queue[qi];
+      const d = dist[cur[0] + ',' + cur[1]];
+      if (d >= 4) continue;
+      for (const step of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const r = cur[0] + step[0];
+        const c = cur[1] + step[1];
+        const key = r + ',' + c;
+        if (!B.inBounds(r, c) || dist[key] !== undefined) continue;
+        if (B.shipAt(board || [], r, c) >= 0) continue;
+        dist[key] = d + 1;
+        out[key] = true;
+        queue.push([r, c]);
+      }
+    }
+    return out;
+  }
+
+  function switchAfterSkill(side) {
+    S.game.turn = side === 'host' ? 'guest' : 'host';
+    S.game.turnCount = (S.game.turnCount || 0) + 1;
+    resetActions();
+    if (S.mode === 'solo') {
+      renderAll();
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+    } else if (S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderAll();
+    } else {
+      renderAll();
+    }
+  }
+
+  function enterSubMove() {
+    if (S.mode !== 'solo') return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (actionUsed(mySide(), 'skill')) {
+      toast('本回合已经使用过技能', true);
+      return;
+    }
+    const sub = S.subs[mySide()];
+    if (!sub) return;
+    if (!sub.canMove) {
+      toast('潜艇已暴露或已失去移动能力', true);
+      return;
+    }
+    S.subMoveMode = true;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    toast('点击敌方海域选择移动终点（最远 4 格，指令下达后不可更改）');
+    renderBattle();
+  }
+
+  function moveSubTo(r, c) {
+    if (!S.subMoveMode) return;
+    const side = mySide();
+    const sub = S.subs[side];
+    if (!sub || !sub.canMove) { S.subMoveMode = false; renderBattle(); return; }
+    const board = subBoardFor(sub.owner);
+    const legal = subLegalMoves(board, sub);
+    if (!legal[r + ',' + c]) {
+      toast('只能移动到 4 格内、没有被舰船占据的空白格', true);
+      return;
+    }
+    S.subMoveMode = false;
+    sub.r = r;
+    sub.c = c;
+    sub.moved = true;
+    sub.sonar = subSonarResults(board, sub);
+    if (subAdjacentToShip(board, sub)) {
+      sub.exposed = true;
+      sub.canMove = false;
+      addLog('潜艇停靠位置与敌舰相邻，位置暴露且失去移动能力', 'is-alert');
+    } else {
+      addLog('潜艇已移动至 ' + B.LETTERS[c] + (r + 1) + '，声呐点亮半径 2 格', 'is-system');
+    }
+    markAction(side, 'skill');
+    switchAfterSkill(side);
+  }
+
+  function tryDepthCharge(r, c) {
+    if (S.mode !== 'solo') return false;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return false;
+    const enemySub = S.subs[otherSide()];
+    if (!enemySub || !enemySub.exposed || enemySub.r !== r || enemySub.c !== c) return false;
+    if (actionUsed(mySide(), 'skill')) {
+      toast('本回合已经使用过技能', true);
+      return true;
+    }
+    S.subs[otherSide()] = null;
+    markAction(mySide(), 'skill');
+    addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
+    switchAfterSkill(mySide());
+    return true;
+  }
+
   function startSoloBattle() {
     ensureFleet();
     if (!fleetReady()) {
-      toast('先把 ' + S.fleet.length + ' 艘舰艇放好', true);
+      toast('先把 ' + surfaceFleet(S.fleet).length + ' 艘水面舰放好', true);
       return;
     }
     if (!S.enemyFleet || !S.enemyFleet.length) S.enemyFleet = drawNewFleet();
-    S.aiBoard = B.randomFleet(S.enemyFleet);
+    S.aiBoard = B.randomFleet(surfaceFleet(S.enemyFleet));
+    deploySoloSubs();
+    S.subMoveMode = false;
     S.aiQueue = [];
     S.ready = true;
     S.game = {
@@ -5016,6 +5200,7 @@
       if (!cell || !S.board) return;
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
+      if (tryDepthCharge(r, c)) return;
       const idx = B.shipAt(S.board, r, c);
       if (idx < 0) return;
       const def = B.fleetDef(S.board[idx].key);
@@ -5023,6 +5208,7 @@
     });
 
     $('#btnCooldown').addEventListener('click', function () { doCooldown(); });
+    $('#btnSubMove').addEventListener('click', enterSubMove);
     $('#btnEndTurn').addEventListener('click', doEndTurn);
 
     $('#enemyGrid').addEventListener('click', function (e) {
@@ -5035,6 +5221,13 @@
         return;
       }
       if (S.pending || S.actionPending) return;
+
+      const targetR = Number(cell.dataset.r);
+      const targetC = Number(cell.dataset.c);
+      if (S.subMoveMode) {
+        moveSubTo(targetR, targetC);
+        return;
+      }
 
       const me = mySide();
       if (!S.armedSkill) {

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261208215822";</script>
+<script>window.__BUILD__="20261208220339";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261208215822" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261208215822">
+<link rel="icon" href="favicon.svg?v=20261208220339" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261208220339">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -110,6 +110,7 @@
       <p id="skillHint" class="skill-hint"></p>
       <div class="action-bar">
         <button id="btnCooldown" class="btn btn-mini" type="button">主动冷却</button>
+        <button id="btnSubMove" class="btn btn-mini" type="button">移动潜艇</button>
         <button id="btnEndTurn" class="btn btn-mini" type="button">结束回合</button>
         <span id="actionStatus" class="action-status"></span>
       </div>
@@ -220,7 +221,9 @@
     <section>
       <h3>怎么下</h3>
       <ol>
-        <li>每局固定 7 艘舰艇：1 艘航母（约克城/埃塞克斯随机）、1 艘战列舰（科罗拉多/衣阿华随机）、1 艘潜艇、2 艘巡洋舰、2 艘驱逐舰，在 20×20 海域布阵。</li>
+        <li>每局固定 7 艘舰艇：6 艘水面舰（航母、战列舰、2 巡洋舰、2 驱逐舰）由玩家放在自家海域；潜艇由系统随机部署在敌方海域，且不会出现在距敌舰 2 格以内的位置。</li>
+      <li>潜艇每回合可以消耗一次技能行动移动，最远 4 格，只能走空白格；指令下达后目的地锁定。到达后声呐点亮半径 2 格，持续到下次移动。</li>
+      <li>潜艇停靠位置与敌舰相邻会暴露并永久失去移动能力；鱼雷齐射自曝后同样不能再移动。暴露的潜艇可被海域主人点击自己棋盘反潜。潜艇不计入胜负，胜负只看 6 艘水面舰。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
         <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 7、衣阿华 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>每回合选择 1 艘己方舰船释放技能；点击敌方格只在该技能已选中时开火。</li>
@@ -336,9 +339,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261208215822"></script>
-<script src="net.js?v=20261208215822"></script>
-<script src="board.js?v=20261208215822"></script>
-<script src="app.js?v=20261208215822"></script>
+<script src="lib/mqtt.min.js?v=20261208220339"></script>
+<script src="net.js?v=20261208220339"></script>
+<script src="board.js?v=20261208220339"></script>
+<script src="app.js?v=20261208220339"></script>
 </body>
 </html>

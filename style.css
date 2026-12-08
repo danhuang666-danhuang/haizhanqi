@@ -908,6 +908,23 @@ main {
   font-weight: 700;
 }
 
+.cell.sub-move {
+  color: #aee8d0;
+  background: rgba(49, 128, 103, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(110, 208, 166, 0.65);
+  font-size: 13px;
+  font-weight: 700;
+}
+.cell.sub-move:hover { background: rgba(70, 170, 134, 0.38); }
+
+.cell.depth-target {
+  color: #ffb3a8;
+  background: rgba(155, 55, 44, 0.32);
+  box-shadow: inset 0 0 0 2px rgba(235, 108, 92, 0.8);
+}
+.ship-sprite.is-own-sub { opacity: 0.88; }
+.ship-sprite.is-enemy-sub { filter: drop-shadow(0 0 4px rgba(235, 108, 92, 0.75)); }
+
 .cell.has-ship { background: transparent; }
 
 .cell.preview-ok {
