@@ -364,7 +364,7 @@
       ? ' · HP ' + shot.hp + '/' + shot.maxHp
       : '';
     const dmgText = (!mine && dealt > 1) ? ' · -' + dealt + ' HP' : '';
-    const who = (mine && shot.attackerName) ? shot.attackerName + ' · ' : '';
+    const who = mine ? (battleShipNameByKey(shot.attacker, shot.attackerName) ? battleShipNameByKey(shot.attacker, shot.attackerName) + ' · ' : '') : '';
     const contactDef = shot.ship ? B.fleetDef(shot.ship) : null;
     const contactText = shot.contact
       ? ('发现 ' + (contactDef && (contactDef.className || contactDef.name) ? (contactDef.className || contactDef.name) : '敌舰'))
@@ -808,6 +808,17 @@
     enemy.style.minHeight = h > 0 ? h + 'px' : '';
   }
 
+  function battleShipName(def) {
+    if (!def) return '';
+    const cat = (B.SHIP_CATEGORIES || []).find(function (c) { return c.key === def.category; });
+    return def.name + (cat ? '·' + cat.name : '');
+  }
+
+  function battleShipNameByKey(key, fallback) {
+    const def = key ? B.fleetDef(key) : null;
+    return def ? battleShipName(def) : (fallback || '');
+  }
+
   function renderFleetBars(el, fleet, damage, activeKey, selectable, coolSet) {
     if (!el) return;
     const dmg = damage || {};
@@ -828,7 +839,7 @@
         (isCooling ? ' is-cooling' : '') +
         (selectable && remain > 0 ? ' is-selectable' : '');
       bar.dataset.ship = def.key;
-      bar.title = def.name + '（' + def.className + '） HP ' + remain + '/' + maxHp +
+      bar.title = battleShipName(def) + '（' + def.className + '） HP ' + remain + '/' + maxHp +
         (isCooling ? ' · 冷却中' : '') +
         (selectable && remain > 0 ? ' · 点击查看技能' : '');
 
@@ -841,7 +852,7 @@
       top.className = 'fleet-bar-top';
       const name = document.createElement('span');
       name.className = 'fleet-bar-name';
-      name.textContent = def.name;
+      name.textContent = battleShipName(def);
       const hp = document.createElement('span');
       hp.className = 'fleet-bar-hp';
       hp.textContent = remain + '/' + maxHp;
@@ -866,7 +877,7 @@
     const list = $('#skillDialogList');
     const title = $('#skillDialogTitle');
     if (!list || !title) return;
-    title.textContent = def.name + ' · 鱼雷齐射';
+    title.textContent = battleShipName(def) + ' · 鱼雷齐射';
     list.innerHTML = '';
     const info = document.createElement('div');
     info.className = 'skill-dialog-ship';
@@ -933,7 +944,7 @@
     const canAct = S.game.phase === 'battle' && S.game.turn === me &&
       !S.pending && !S.actionPending && !opponentOffline();
 
-    title.textContent = def.name + ' · ' + def.className;
+    title.textContent = battleShipName(def);
     list.innerHTML = '';
 
     const info = document.createElement('div');
