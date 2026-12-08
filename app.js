@@ -1102,7 +1102,7 @@
     const subBtn = $('#btnSubMove');
     if (subBtn) {
       const mySub = S.subs[mySide()];
-      subBtn.hidden = !mySub;
+      subBtn.hidden = true;
       subBtn.disabled = !canUse || skillDone || !mySub || !mySub.canMove || S.subMoveMode;
       subBtn.textContent = S.subMoveMode ? '选择终点…' : '移动潜艇';
     }
@@ -1126,7 +1126,9 @@
       } else if (skillDone) {
         hint.textContent = '本回合技能已用，等待换手。';
       } else if (active) {
-        hint.textContent = '点己方舰船选择技能，再点敌方海域释放。开火舰：' + active.name;
+        const canSub = S.subs[mySide()] && S.subs[mySide()].canMove;
+        hint.textContent = '点己方舰船选择技能，再点敌方海域释放。开火舰：' + active.name +
+          (canSub ? '；点击你的潜艇可移动。' : '');
       } else {
         hint.textContent = '舰队已全部沉没。';
       }
@@ -4173,6 +4175,7 @@
     S.aiTimer = 0;
     if (S.screen !== 'battle' || S.mode !== 'solo') return;
     if (S.game.phase !== 'battle' || S.game.turn !== 'guest' || !S.board) return;
+    const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
     if (S.game.stun && S.game.stun.guest) {
       skipStunnedTurn();
       return;
@@ -4245,7 +4248,6 @@
 
     // 电脑只使用舰船技能；没有可用技能就主动冷却一艘
     const cool = cooldownSet('guest');
-    const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
     const discovered = [];
     prior.forEach(function (s) {
       if (s.contact || s.hit) discovered.push([s.r, s.c]);
@@ -6122,6 +6124,19 @@
     $('#btnEndTurn').addEventListener('click', doEndTurn);
 
     $('#enemyGrid').addEventListener('click', function (e) {
+      const subSprite = e.target.closest('.ship-sprite.is-own-sub');
+      if (subSprite) {
+        if (S.game && S.game.phase === 'battle' && S.game.turn === mySide()) {
+          if (S.subMoveMode) {
+            S.subMoveMode = false;
+            renderBattle();
+            toast('已取消潜艇移动');
+          } else {
+            enterSubMove();
+          }
+        }
+        return;
+      }
       const cell = e.target.closest('.cell[data-r]');
       if (!cell) return;
       if (S.mode !== 'online' && S.mode !== 'solo') return;
