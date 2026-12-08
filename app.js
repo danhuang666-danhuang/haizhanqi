@@ -1483,13 +1483,27 @@
     const categories = codexGroups();
     if (!categories.length) return;
     let catGroup = categories.find(function (c) { return c.cat.key === S.codexCategory; });
-    if (!catGroup) catGroup = categories[0];
+    if (!catGroup) {
+      catGroup = categories.find(function (c) {
+        return c.models.some(function (m) { return m.cls.key === S.codexClass; });
+      }) || categories[0];
+    }
     S.codexCategory = catGroup.cat.key;
-    const ships = catGroup.ships || [];
-    let shipDef = ships.find(function (d) { return d.key === S.codexShip; }) || ships[0] || null;
-    if (!shipDef) return;
-    S.codexShip = shipDef.key;
-    S.codexClass = shipDef.classKey;
+    if (!catGroup.models.some(function (m) { return m.cls.key === S.codexClass; })) {
+      S.codexClass = catGroup.models[0] ? catGroup.models[0].cls.key : '';
+      S.codexShip = '';
+    }
+    const group = catGroup.models.find(function (m) { return m.cls.key === S.codexClass; }) || catGroup.models[0];
+    if (!group) return;
+    const selected = group.cls.key;
+    S.codexClass = selected;
+    // 只把具体功勋号列在型号下面；与型号同名的 1 号舰不当作功勋号。
+    const visibleShips = group.ships.filter(function (d) { return d.key !== group.cls.key; });
+    let shipDef = null;
+    if (S.codexShip) {
+      shipDef = visibleShips.find(function (d) { return d.key === S.codexShip; }) || null;
+      if (!shipDef) S.codexShip = '';
+    }
 
     classesEl.innerHTML = '';
     categories.forEach(function (cg) {
@@ -1504,29 +1518,63 @@
       catName.textContent = cg.cat.name;
       const catMeta = document.createElement('span');
       catMeta.className = 'codex-class-meta';
-      catMeta.textContent = (cg.cat.key === S.codexCategory ? '▾ ' : '▸ ') + cg.ships.length + ' 艘';
+      catMeta.textContent = (cg.cat.key === S.codexCategory ? '▾ ' : '▸ ') + cg.models.length + ' 型';
       catBtn.appendChild(catName);
       catBtn.appendChild(catMeta);
       catWrap.appendChild(catBtn);
 
       if (cg.cat.key === S.codexCategory) {
-        const list = document.createElement('div');
-        list.className = 'codex-ship-list';
-        cg.ships.forEach(function (def) {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'codex-ship-item' + (shipDef.key === def.key ? ' is-active' : '');
-          item.dataset.ship = def.key;
-          item.textContent = def.name;
-          list.appendChild(item);
+        cg.models.forEach(function (g) {
+          const cls = g.cls;
+          const ships = g.ships.filter(function (d) { return d.key !== cls.key; });
+          const wrap = document.createElement('div');
+          wrap.className = 'codex-class-group';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'codex-class-item' + (cls.key === selected ? ' is-active' : '');
+          btn.dataset.class = cls.key;
+          const name = document.createElement('span');
+          name.className = 'codex-class-name';
+          name.textContent = cls.name;
+          const meta = document.createElement('span');
+          meta.className = 'codex-class-meta';
+          meta.textContent = (cls.key === selected ? '▾ ' : '▸ ') +
+            (ships.length ? ships.length + ' 艘' : '空');
+          btn.appendChild(name);
+          btn.appendChild(meta);
+          wrap.appendChild(btn);
+
+          if (cls.key === selected) {
+            const list = document.createElement('div');
+            list.className = 'codex-ship-list';
+            if (!ships.length) {
+              const empty = document.createElement('div');
+              empty.className = 'codex-ship-empty';
+              empty.textContent = '暂无具体功勋舰';
+              list.appendChild(empty);
+            }
+            ships.forEach(function (def) {
+              const item = document.createElement('button');
+              item.type = 'button';
+              item.className = 'codex-ship-item' + (shipDef && shipDef.key === def.key ? ' is-active' : '');
+              item.dataset.ship = def.key;
+              item.textContent = def.name;
+              list.appendChild(item);
+            });
+            wrap.appendChild(list);
+          }
+          catWrap.appendChild(wrap);
         });
-        catWrap.appendChild(list);
       }
       classesEl.appendChild(catWrap);
     });
 
-    const model = shipDef;
-    const cls = B.SHIP_CLASSES[shipDef.classKey] || {};
+    const cls = group.cls;
+    const model = shipDef || {
+      key: cls.key, name: cls.name, className: cls.name,
+      len: cls.len, width: cls.width || 1, hp: cls.hp, art: cls.art, skills: cls.skills || [],
+    };
+    const implemented = !!shipDef || group.ships.length > 0;
     const artKey = model.art || cls.art;
     const hpKnown = model.hp != null && model.hp !== '' && Number.isFinite(Number(model.hp));
 
@@ -1548,11 +1596,17 @@
     title.className = 'codex-class-title';
     const h3 = document.createElement('h3');
     h3.textContent = model.name;
+    if (!shipDef) {
+      const badge = document.createElement('span');
+      badge.className = 'codex-badge' + (implemented ? '' : ' is-muted');
+      badge.textContent = implemented ? '型号' : '未实装';
+      h3.appendChild(badge);
+    }
     title.appendChild(h3);
 
     const sub = document.createElement('div');
     sub.className = 'codex-model-sub';
-    sub.textContent = shipDef.className;
+    sub.textContent = shipDef ? shipDef.className : '型号总览';
     title.appendChild(sub);
 
     const stats = document.createElement('div');
@@ -1569,7 +1623,9 @@
 
     const desc = document.createElement('p');
     desc.className = 'codex-class-desc';
-    desc.textContent = '功勋舰具体数据；技能次数与效果见下方。';
+    desc.textContent = shipDef
+      ? '功勋舰具体数据；技能次数与效果见下方。'
+      : '该型号目前没有具体功勋舰，显示型号总览；点左侧型号可查看。';
     title.appendChild(desc);
 
     head.appendChild(art);
@@ -4117,8 +4173,8 @@
       if (catBtn && catBtn.dataset.category) {
         S.codexCategory = catBtn.dataset.category;
         const cat = codexGroups().find(function (c) { return c.cat.key === S.codexCategory; });
-        S.codexShip = cat && cat.ships[0] ? cat.ships[0].key : '';
-        S.codexClass = cat && cat.ships[0] ? cat.ships[0].classKey : '';
+        S.codexClass = cat && cat.models[0] ? cat.models[0].cls.key : '';
+        S.codexShip = '';
         renderCodex();
         return;
       }
@@ -4130,6 +4186,15 @@
           S.codexClass = def.classKey;
           S.codexCategory = (B.SHIP_CLASSES[def.classKey] || {}).category || S.codexCategory;
         }
+        renderCodex();
+        return;
+      }
+      const classBtn = e.target.closest('.codex-class-item');
+      if (classBtn && classBtn.dataset.class) {
+        S.codexClass = classBtn.dataset.class;
+        const cls = B.SHIP_CLASSES[S.codexClass];
+        if (cls && cls.category) S.codexCategory = cls.category;
+        S.codexShip = '';
         renderCodex();
         return;
       }
