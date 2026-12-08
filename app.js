@@ -3180,7 +3180,8 @@
   }
 
   function buildSubTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
-    const sub = S.subs[attackerSide];
+    const sub = S.subs[attackerSide] || (S.game.subs && S.game.subs[attackerSide]) || null;
+    if (sub) S.subs[attackerSide] = sub;
     if (!sub || sub.key !== attacker) return { invalid: true, tbd: true, shots: [] };
     if (!S.game.subs) S.game.subs = { host: null, guest: null };
     const tr = Number(target[0]);
@@ -5599,6 +5600,9 @@
       });
     }
     next.seq = next.shots.length;
+    if (!next.subs) next.subs = { host: null, guest: null };
+    if (!next.subs.host && S.subs.host) next.subs.host = S.subs.host;
+    if (!next.subs.guest && S.subs.guest) next.subs.guest = S.subs.guest;
     if (res.allSunk || shots.some(function (s) { return s.allSunk; })) {
       next.phase = 'over';
       next.winner = res.by;
@@ -6083,6 +6087,13 @@
     fire: fireOnline,
     shotMessage: onShotMessage,
     resultMessage: onResultMessage,
+    debug: {
+      battleShipName: battleShipName,
+      applyGrayGhost: applyGrayGhost,
+      buildSubTorpedoShots: buildSubTorpedoShots,
+      checkGhostReady: checkGhostReady,
+      redeployGhost: redeployGhost,
+    },
   };
 
   function init() {
