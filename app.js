@@ -43,6 +43,9 @@
       guard: { host: null, guest: null },
       guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
+      stun: { host: false, guest: false },
+      refused: { host: false, guest: false },
+      refusedHealed: { host: false, guest: false },
       turnCount: 0,
     };
   }
@@ -90,6 +93,8 @@
     results: {},
     overShown: false,
     toastTimer: 0,
+    stunTimer: 0,
+    lastHealTurn: -1,
     autoRadar: { host: [], guest: [] },
     autoRadarSent: { host: false, guest: false },
     autoRadarEpoch: -1,
@@ -378,6 +383,9 @@
       } else {
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
+    } else if (shot.refused) {
+      addLog(tag + who + (mine ? '你 命中 敌方大黄蜂号，触发拒绝沉没' : '对方 命中 你的 大黄蜂号，触发拒绝沉没') +
+        '（' + place + '）', 'is-hit');
     } else if (shot.sunk) {
       const sunkModel = mine && shot.ship && B.fleetDef(shot.ship)
         ? '（' + (B.fleetDef(shot.ship).className || B.fleetDef(shot.ship).name) + '）'
@@ -775,6 +783,11 @@
           useDive(def.key);
           return;
         }
+        if (skillKey === 'rapidRepair') {
+          closeDialog('skillDialog');
+          useRapidRepair(def.key);
+          return;
+        }
         if (skillKey === 'johnston') {
           closeDialog('skillDialog');
           useGuard(def.key);
@@ -981,7 +994,7 @@
     });
     Object.keys(B.SHIPS).forEach(function (shipKey) {
       const def = B.fleetDef(shipKey);
-      if (def && def.category === category && shipKey !== def.classKey) named.push(shipKey);
+      if (def && def.category === category && (shipKey !== def.classKey || def.honored)) named.push(shipKey);
     });
     return { bases: bases, named: named };
   }
@@ -1192,11 +1205,11 @@
     });
   }
 
-  function addCooldown(side, shipKey, skillKey) {
+  function addCooldown(side, shipKey, skillKey, forceTurns) {
     if (!shipKey || !skillKey) return;
     const all = ensureSkillCooldowns();
     const sk = B.SKILLS[skillKey] || {};
-    const turns = Math.max(1, Number(sk.cooldown) || 1);
+    const turns = Math.max(1, Number(forceTurns) || Number(sk.cooldown) || 1);
     // turnCount 每行动一次 +1，双方交替行动；一个自己的回合间隔 2。
     // 冷却 2 应在下一个自己的回合仍不可用，歇一回合后再用。
     all[side][skillCooldownKey(shipKey, skillKey)] =
@@ -1204,6 +1217,110 @@
     // 兼容旧字段：不再使用整船冷却列表，保留空数组避免旧客户端报错。
     if (!S.game.cooldowns) S.game.cooldowns = { host: [], guest: [] };
     refreshCooldowns(side);
+  }
+
+  function damageShotsAgainst(side, shipKey) {
+    return (S.game.shots || []).filter(function (s) {
+      return s && s.by !== side && s.hit && s.ship === shipKey && Number(s.dmg) > 0;
+    });
+  }
+
+  function repairShipDamage(side, shipKey, amount) {
+    let left = Math.max(0, Number(amount) || 0);
+    const list = damageShotsAgainst(side, shipKey).reverse();
+    for (let i = 0; i < list.length && left > 0; i++) {
+      const s = list[i];
+      const d = Number(s.dmg) || 1;
+      const cut = Math.min(d, left);
+      s.dmg = Math.max(0, d - cut);
+      left -= cut;
+    }
+    return left;
+  }
+
+  function useRapidRepair(shipKey) {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    const def = B.fleetDef(shipKey);
+    if (!def || def.key !== 'yorktown') return;
+    if (actionUsed(mySide(), 'skill') || isSkillCooling(mySide(), shipKey, 'rapidRepair') ||
+      skillLeft(mySide(), def, 'rapidRepair') <= 0) return;
+    const dmg = B.damageByShip(S.board || [], S.game.shots.filter(function (s) { return s.by !== mySide(); }))[shipKey] || 0;
+    if (dmg <= 0) {
+      toast('约克城号没有受损，不需要抢修', true);
+      return;
+    }
+    repairShipDamage(mySide(), shipKey, dmg);
+    markAction(mySide(), 'skill');
+    (def.skills || []).forEach(function (k) {
+      if (k === 'rapidRepair') return;
+      const sk = B.SKILLS[k] || {};
+      if (sk.passive || sk.auto) return;
+      addCooldown(mySide(), shipKey, k, 1);
+    });
+    addLog('约克城号发动快速抢修：补满血量，其他技能冷却 1 回合', 'is-system');
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.activeShip = null;
+    S.game.turn = mySide() === 'host' ? 'guest' : 'host';
+    S.game.turnCount = (S.game.turnCount || 0) + 1;
+    resetActions();
+    if (S.mode === 'solo') {
+      saveFleet();
+      renderAll();
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+    } else if (S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderAll();
+    } else {
+      renderAll();
+    }
+  }
+
+  function skipStunnedTurn() {
+    S.stunTimer = 0;
+    if (!S.game || S.game.phase !== 'battle') return;
+    const side = S.game.turn;
+    if (!S.game.stun || !S.game.stun[side]) return;
+    S.game.stun[side] = false;
+    addLog((side === mySide() ? '你' : '对方') + ' 被杜立特空袭压制，本回合无法使用技能，空过', 'is-system');
+    S.game.turn = side === 'host' ? 'guest' : 'host';
+    S.game.turnCount = (S.game.turnCount || 0) + 1;
+    resetActions();
+    if (S.mode === 'solo') {
+      renderAll();
+      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+    } else if (S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderAll();
+    } else {
+      renderAll();
+    }
+  }
+
+  function applyTurnHeals() {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.lastHealTurn === S.game.turnCount) return;
+    S.lastHealTurn = S.game.turnCount;
+    const enterprise = (S.fleet || []).find(function (d) { return d.key === 'enterprise'; });
+    if (enterprise) {
+      const dmg = B.damageByShip(S.board || [], S.game.shots.filter(function (s) { return s.by !== mySide(); }))[enterprise.key] || 0;
+      if (dmg > 0) {
+        repairShipDamage(mySide(), enterprise.key, 1);
+        addLog('企业号·老兵损管：恢复 1 点血量', 'is-system');
+        renderBattle();
+      }
+    }
+    if (S.game.refused[mySide()] && !S.game.refusedHealed[mySide()]) {
+      const hornet = (S.fleet || []).find(function (d) { return d.key === 'hornet'; });
+      if (hornet) {
+        S.game.refusedHealed[mySide()] = true;
+        repairShipDamage(mySide(), hornet.key, 1);
+        addLog('大黄蜂号·拒绝沉没：恢复 1 点血量', 'is-system');
+        renderBattle();
+      }
+    }
   }
 
   function actionUsed(side, type) {
@@ -1731,7 +1848,7 @@
     const selected = group.cls.key;
     S.codexClass = selected;
     // 只把具体功勋号列在型号下面；与型号同名的 1 号舰不当作功勋号。
-    const visibleShips = group.ships.filter(function (d) { return d.key !== group.cls.key; });
+    const visibleShips = group.ships.filter(function (d) { return d.key !== group.cls.key || d.honored; });
     let shipDef = null;
     if (S.codexShip) {
       shipDef = visibleShips.find(function (d) { return d.key === S.codexShip; }) || null;
@@ -1759,7 +1876,7 @@
       if (cg.cat.key === S.codexCategory) {
         cg.models.forEach(function (g) {
           const cls = g.cls;
-          const ships = g.ships.filter(function (d) { return d.key !== cls.key; });
+          const ships = g.ships.filter(function (d) { return d.key !== cls.key || d.honored; });
           const wrap = document.createElement('div');
           wrap.className = 'codex-class-group';
           const btn = document.createElement('button');
@@ -1964,6 +2081,11 @@
     const g = S.game;
     if (g.phase === 'battle') checkGuardExpiry();
     if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
+    if (g.phase === 'battle' && g.turn === me) setTimeout(applyTurnHeals, 120);
+    if (g.phase === 'battle' && g.stun && g.stun[g.turn] && !S.stunTimer &&
+      (S.mode === 'solo' || S.role === 'host')) {
+      S.stunTimer = setTimeout(skipStunnedTurn, 900);
+    }
     const me = mySide();
     const myShots = g.shots.filter(function (s) { return s.by === me; });
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
@@ -2015,6 +2137,9 @@
       bcls += ' is-over';
     } else if (opponentOffline()) {
       btext = '对手已离线 · 等待重连';
+      bcls += ' is-alert';
+    } else if (g.phase === 'battle' && g.stun && g.stun[g.turn]) {
+      btext = g.turn === me ? '被杜立特空袭压制 · 本回合空过' : '对方被压制 · 本回合空过';
       bcls += ' is-alert';
     } else if (g.phase === 'battle' && g.turn === me) {
       btext = '你的回合 · 选择技能';
@@ -2268,6 +2393,7 @@
     S.autoRadarEpoch = epoch;
     S.autoRadar = { host: [], guest: [] };
     S.autoRadarSent = { host: false, guest: false };
+    S.lastHealTurn = -1;
   }
 
   function radarTargetId() {
@@ -2578,10 +2704,12 @@
     const calibrated = !!sk.gun && hasCalibratedRadar &&
       isDiscoveredTargetCell(prior, center[0], center[1],
         defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()));
-    const isBomb = key === 'yorktownBomb' || key === 'essexBomb';
+    const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'doolittleRaid';
     const defFleet = defSide === mySide() ? S.fleet : S.enemyFleet;
     const targetIdx = B.shipAt(board, center[0], center[1]);
     const targetKey = targetIdx >= 0 ? board[targetIdx].key : '';
+    const targetDef = targetKey ? B.fleetDef(targetKey) : null;
+    const luckyE = !!(targetDef && targetDef.key === 'enterprise');
     const priorDamage = B.damageByShip(board, prior || []);
     const vtCover = isBomb && (defFleet || []).some(function (d) {
       return d.classKey === 'cleveland' && d.key !== targetKey &&
@@ -2589,6 +2717,7 @@
     });
     let spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
     if (vtCover) spread += 1;
+    if (luckyE) spread += 1;
     const shots = [];
     for (let i = 0; i < shells; i++) {
       const point = spreadPoint(center[0], center[1], spread);
@@ -2606,9 +2735,21 @@
         continue;
       }
       const res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
+      if (res.sunk && targetDef && (targetDef.skills || []).indexOf('refuseToSink') >= 0 &&
+        !S.game.refused[defSide]) {
+        const maxHp = Number(targetDef.hp) || 1;
+        const priorDmg = priorDamage[res.ship] || 0;
+        res.damage = Math.max(0, maxHp - 1);
+        res.dmg = Math.max(0, res.damage - priorDmg);
+        res.hp = 1;
+        res.sunk = false;
+        res.allSunk = false;
+        res.refused = true;
+        S.game.refused[defSide] = true;
+      }
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
-        sunk: res.sunk, ship: res.ship, shipName: res.shipName, cells: res.cells,
+        sunk: res.sunk, refused: !!res.refused, ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
@@ -2704,7 +2845,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'doolittleRaid')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest');
@@ -2714,6 +2855,7 @@
       S.skillBranch = '';
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
+      if (skillKey === 'doolittleRaid') S.game.stun.guest = true;
       shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -3128,6 +3270,10 @@
     S.aiTimer = 0;
     if (S.screen !== 'battle' || S.mode !== 'solo') return;
     if (S.game.phase !== 'battle' || S.game.turn !== 'guest' || !S.board) return;
+    if (S.game.stun && S.game.stun.guest) {
+      skipStunnedTurn();
+      return;
+    }
 
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
@@ -3237,6 +3383,7 @@
       by: s.by === 'guest' ? 'guest' : 'host',
       r: Number(s.r), c: Number(s.c),
       hit: !!s.hit, sunk: !!s.sunk,
+      refused: !!s.refused,
       ship: typeof s.ship === 'string' ? s.ship : '',
       shipName: typeof s.shipName === 'string' ? s.shipName : '',
       cells: cells.length ? cells : null,
@@ -3403,7 +3550,7 @@
           attacker: s.attacker, attackerName: s.attackerName, base: s.base,
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
-          intercepted: s.intercepted,
+          intercepted: s.intercepted, refused: s.refused,
           guardBlocked: s.guardBlocked,
           scout: s.scout,
           actionId: s.actionId,
@@ -3437,6 +3584,9 @@
     const wasBattle = prev.phase === 'battle' && !epochChanged;
     const prevLen = prev.shots.length;
     S.game = next;
+    if (!S.game.stun) S.game.stun = { host: false, guest: false };
+    if (!S.game.refused) S.game.refused = { host: false, guest: false };
+    if (!S.game.refusedHealed) S.game.refusedHealed = { host: false, guest: false };
     if (S.actionPending) S.actionPending = false;
     if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
       S.armedSkill = null;
@@ -4156,6 +4306,7 @@
       renderBattle();
       return;
     }
+    if (msg.stun) S.game.stun[otherSide()] = true;
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -4282,7 +4433,7 @@
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb') {
+    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'doolittleRaid') {
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide());
       shots.forEach(function (s) {
@@ -4297,7 +4448,9 @@
         shots: shots, allSunk: shots.some(function (s) { return s.allSunk; }),
         guardDamage: shots.reduce(function (a, s) { return a + (Number(s.guardDamage) || 0); }, 0),
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
+        stun: skill === 'doolittleRaid',
       };
+      if (result.stun) S.game.stun[mySide()] = true;
       S.results[msg.seq] = result;
       if (S.net) S.net.publishResult(msg.from, result);
       if (S.role === 'host') hostCommitResult(result);

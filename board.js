@@ -58,7 +58,9 @@
     archerfish: { key: 'archerfish', name: '射水鱼号', classKey: 'balao', skills: ['singleTorpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: '弗莱彻号', classKey: 'fletcher' },
     johnston: { key: 'johnston', name: '约翰斯顿号', classKey: 'fletcher', skills: ['johnston'] },
-    yorktown: { key: 'yorktown', name: '约克城号', classKey: 'yorktown' },
+    yorktown: { key: 'yorktown', name: '约克城号', classKey: 'yorktown', honored: true, skills: ['rapidRepair'] },
+    enterprise: { key: 'enterprise', name: '企业号', classKey: 'yorktown', honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
+    hornet: { key: 'hornet', name: '大黄蜂号', classKey: 'yorktown', honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
     essex: { key: 'essex', name: '埃塞克斯号', classKey: 'essex' },
     baltimore: { key: 'baltimore', name: '巴尔的摩号', classKey: 'baltimore' },
     cleveland: { key: 'cleveland', name: '克利夫兰号', classKey: 'cleveland' },
@@ -124,6 +126,7 @@
       art: meta.art || cls.art,
       skill: skills[0],
       skills: skills,
+      honored: !!meta.honored,
       branches: meta.branches || null,
     };
   }
@@ -227,6 +230,42 @@
       name: '对海搜索雷达',
       desc: '开局自动使用，不占用技能机会，随机点亮对方海域的 15 个格子',
       auto: true,
+      resolve: function () { return {}; },
+    },
+    rapidRepair: {
+      name: '快速抢修',
+      desc: '一次性：立刻补满自身血量，并让自身其他技能冷却 1 回合',
+      uses: 1, cooldown: 0,
+      resolve: function () { return {}; },
+    },
+    doolittleRaid: {
+      name: '杜立特空袭',
+      desc: '一次性：朝一个海域释放 3 架轰炸机，散布 0–2，每架 1 伤；无论是否命中，对方下回合无法使用技能，只能空过',
+      uses: 1, cooldown: 0, shells: 3, spread: 2, damageMin: 1, damageMax: 1, air: true,
+      resolve: function () { return { damage: 1 }; },
+    },
+    refuseToSink: {
+      name: '拒绝沉没',
+      desc: '被动：首次血量降到 0 或以下时不会立刻沉没，下回合恢复 1 点血量',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    veteranDamageControl: {
+      name: '老兵损管',
+      desc: '被动：每个自己的回合恢复 1 点血量，不超过最大血量',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    luckyE: {
+      name: '幸运E',
+      desc: '被动：所有向企业号发动的攻击散布 +1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    grayGhost: {
+      name: '灰色幽灵',
+      desc: '被动：首次死亡后收回；冷却 3 回合后由玩家重新放置到地图内任意位置',
+      passive: true,
       resolve: function () { return {}; },
     },
     yorktownBomb: {
