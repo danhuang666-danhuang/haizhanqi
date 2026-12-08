@@ -51,6 +51,7 @@
     screen: 'home',
     mode: null,          // null | solo | online
     role: null,          // host | guest
+    gachaPending: false,
     code: '',
     brokerId: 'emqx',
     selfId: '',
@@ -90,6 +91,9 @@
     overShown: false,
     toastTimer: 0,
   };
+
+  let gachaTimers = [];
+  let gachaActive = false;
 
   /* ---------------- 小工具 ---------------- */
 
@@ -935,8 +939,52 @@
     return out.length ? out : null;
   }
 
+  const GACHA_SLOTS = ['carrier', 'battleship', 'cruiser', 'cruiser', 'destroyer', 'destroyer', 'submarine'];
+  let baseUnitSeq = 0;
+
+  function gachaCandidates(category) {
+    const bases = [];
+    const named = [];
+    Object.keys(B.SHIP_CLASSES).forEach(function (classKey) {
+      const cls = B.SHIP_CLASSES[classKey];
+      if (cls.category === category) bases.push(classKey);
+    });
+    Object.keys(B.SHIPS).forEach(function (shipKey) {
+      const def = B.fleetDef(shipKey);
+      if (def && def.category === category && shipKey !== def.classKey) named.push(shipKey);
+    });
+    return { bases: bases, named: named };
+  }
+
+  function gachaFleet() {
+    const usedNamed = {};
+    const out = [];
+    GACHA_SLOTS.forEach(function (category) {
+      const pool = gachaCandidates(category);
+      const availableNamed = pool.named.filter(function (k) { return !usedNamed[k]; });
+      // 基础舰更容易出，功勋号是低概率稀有结果。
+      const wantNamed = availableNamed.length > 0 && Math.random() < 0.2;
+      if (wantNamed) {
+        const key = availableNamed[Math.floor(Math.random() * availableNamed.length)];
+        usedNamed[key] = true;
+        out.push(B.fleetDef(key));
+        return;
+      }
+      const classKey = pool.bases[Math.floor(Math.random() * pool.bases.length)];
+      baseUnitSeq++;
+      out.push(B.baseFleetDef(classKey, baseUnitSeq));
+    });
+    return out;
+  }
+
   function drawNewFleet() {
-    return B.fixedFleet();
+    return gachaFleet();
+  }
+
+  function newPlayerFleet() {
+    stopGacha();
+    S.gachaPending = true;
+    return drawNewFleet();
   }
 
   function defaultFleet() {
@@ -944,7 +992,7 @@
   }
 
   function ensureFleet() {
-    if (!S.fleet || !S.fleet.length) S.fleet = drawNewFleet();
+    if (!S.fleet || !S.fleet.length) S.fleet = newPlayerFleet();
     return S.fleet;
   }
 
@@ -1209,6 +1257,128 @@
     return { cells: B.cellsOfShip(cand), valid: valid, existing: existing, cand: cand };
   }
 
+  function clearGachaTimers() {
+    gachaTimers.forEach(function (t) { clearTimeout(t); });
+    gachaTimers = [];
+  }
+
+  function stopGacha() {
+    clearGachaTimers();
+    gachaActive = false;
+    const overlay = $('#gachaOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  function gachaCardDefs(category) {
+    const pool = gachaCandidates(category);
+    const defs = [];
+    pool.bases.forEach(function (classKey) {
+      const def = B.baseFleetDef(classKey, 0);
+      if (def) {
+        def.gachaLabel = '基础';
+        defs.push(def);
+      }
+    });
+    pool.named.forEach(function (key) {
+      const def = B.fleetDef(key);
+      if (def) {
+        def.gachaLabel = '功勋号';
+        defs.push(def);
+      }
+    });
+    return defs;
+  }
+
+  function startGacha(fleet) {
+    if (gachaActive || !fleet || !fleet.length) return;
+    const overlay = $('#gachaOverlay');
+    const track = $('#gachaTrack');
+    const picked = $('#gachaPicked');
+    const roundEl = $('#gachaRound');
+    if (!overlay || !track || !picked || !roundEl) return;
+    stopGacha();
+    gachaActive = true;
+    overlay.hidden = false;
+    picked.innerHTML = '';
+    const slots = GACHA_SLOTS.slice(0, fleet.length);
+    let index = 0;
+    const pickedDefs = [];
+
+    function showRound() {
+      if (!gachaActive) return;
+      if (index >= slots.length) {
+        roundEl.textContent = '舰队已确定';
+        gachaTimers.push(setTimeout(stopGacha, 620));
+        return;
+      }
+      const category = slots[index];
+      const finalDef = fleet[index];
+      const defs = gachaCardDefs(category);
+      if (!defs.some(function (d) {
+        return finalDef.base ? (d.base && d.classKey === finalDef.classKey) : d.key === finalDef.key;
+      })) {
+        defs.push(finalDef);
+      }
+      let selectedIndex = defs.findIndex(function (d) {
+        return finalDef.base ? (d.base && d.classKey === finalDef.classKey) : d.key === finalDef.key;
+      });
+      if (selectedIndex < 0) selectedIndex = 0;
+      const cycles = 5;
+      const cards = [];
+      for (let c = 0; c < cycles; c++) {
+        defs.forEach(function (def, i) {
+          const card = document.createElement('div');
+          card.className = 'gacha-card';
+          card.dataset.index = String(c * defs.length + i);
+          const img = document.createElement('img');
+          img.src = shipArtPath(def.art);
+          img.alt = def.name;
+          img.decoding = 'async';
+          img.onerror = function () { this.style.display = 'none'; };
+          const name = document.createElement('b');
+          name.textContent = def.name;
+          const meta = document.createElement('small');
+          meta.textContent = (def.className || '') + ' · ' + (def.gachaLabel || '基础');
+          card.appendChild(img);
+          card.appendChild(name);
+          card.appendChild(meta);
+          cards.push(card);
+        });
+      }
+      track.style.transition = 'none';
+      track.style.transform = 'translateX(0)';
+      track.innerHTML = '';
+      cards.forEach(function (card) { track.appendChild(card); });
+      const targetIndex = 3 * defs.length + selectedIndex;
+      const target = track.children[targetIndex];
+      const viewport = $('.gacha-viewport');
+      const targetOffset = target
+        ? target.offsetLeft + target.offsetWidth / 2 - (viewport ? viewport.clientWidth / 2 : 0)
+        : 0;
+      // 先强制一次布局，再启动传送带停止动画。
+      void track.offsetWidth;
+      track.style.transition = 'transform 1.15s cubic-bezier(0.12, 0.78, 0.2, 1)';
+      track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+      roundEl.textContent = (index + 1) + ' / ' + slots.length +
+        ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
+      gachaTimers.push(setTimeout(function () {
+        if (!gachaActive) return;
+        pickedDefs.push(finalDef);
+        const chip = document.createElement('span');
+        chip.textContent = finalDef.name;
+        picked.appendChild(chip);
+        index++;
+        gachaTimers.push(setTimeout(showRound, 260));
+      }, 1260));
+    }
+
+    const skip = $('#btnSkipGacha');
+    if (skip) {
+      skip.onclick = function () { stopGacha(); };
+    }
+    showRound();
+  }
+
   function renderPlace() {
     const online = S.mode === 'online';
     const codeText = online ? N.formatCode(S.code) : 'SOLO';
@@ -1261,6 +1431,10 @@
       stateEl.textContent = '对手已准备，等你准备';
     } else {
       stateEl.textContent = '';
+    }
+    if (S.gachaPending) {
+      S.gachaPending = false;
+      startGacha(S.fleet);
     }
   }
 
@@ -1912,7 +2086,7 @@
     S.role = 'host';
     S.code = '';
     S.board = null;
-    S.fleet = drawNewFleet();
+    S.fleet = newPlayerFleet();
     S.enemyFleet = drawNewFleet();
     S.fleetEpoch = 1;
     S.aiBoard = null;
@@ -3118,7 +3292,7 @@
     if (S.mode === 'solo') {
       closeDialog('overDialog');
       S.game = blankGame(S.game.epoch + 1);
-      S.fleet = drawNewFleet();
+      S.fleet = newPlayerFleet();
       S.enemyFleet = drawNewFleet();
       S.fleetEpoch = S.game.epoch;
       S.board = null;
@@ -3157,7 +3331,7 @@
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
       cooldowns: { host: [], guest: [] },
     };
-    S.fleet = drawNewFleet();
+    S.fleet = newPlayerFleet();
     S.fleetEpoch = next.epoch;
     S.board = null;
     S.selKey = firstUnplaced();
@@ -3233,7 +3407,7 @@
     S.pending = null;
     S.armedSkill = null;
     S.activeShip = null;
-    S.fleet = loadFleet(S.code, 'host') || drawNewFleet();
+    S.fleet = loadFleet(S.code, 'host') || newPlayerFleet();
     S.fleetEpoch = 1;
     S.enemyFleet = defaultFleet();
     saveFleet();
@@ -3286,7 +3460,7 @@
     S.pending = null;
     S.armedSkill = null;
     S.activeShip = null;
-    S.fleet = loadFleet(S.code, 'guest') || drawNewFleet();
+    S.fleet = loadFleet(S.code, 'guest') || newPlayerFleet();
     S.fleetEpoch = 1;
     S.enemyFleet = defaultFleet();
     saveFleet();
@@ -3341,7 +3515,7 @@
     S.pending = null;
     S.armedSkill = null;
     S.activeShip = null;
-    S.fleet = loadFleet(S.code, 'host') || drawNewFleet();
+    S.fleet = loadFleet(S.code, 'host') || newPlayerFleet();
     S.fleetEpoch = S.game.epoch;
     S.enemyFleet = defaultFleet();
     saveFleet();
@@ -4039,7 +4213,7 @@
     if (next.phase === 'lobby') {
       // 房主重开一局 → 客人也重新抽一支舰队
       if (next.epoch > S.fleetEpoch || !S.fleet || !S.fleet.length) {
-        S.fleet = drawNewFleet();
+        S.fleet = newPlayerFleet();
         S.fleetEpoch = next.epoch;
         S.board = null;
         S.activeShip = null;
@@ -4071,6 +4245,7 @@
       if (!window.confirm('对局还没结束，确定离开吗？')) return;
     }
     clearTimers();
+    stopGacha();
     if (S.role === 'host' && S.code) clearHostGame(S.code);
     if (S.net) {
       const net = S.net;

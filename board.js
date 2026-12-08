@@ -70,7 +70,33 @@
   const DRAFT_SIZE = 7;
   const SUBMARINE_CLASS_KEYS = { submarine: true, gato: true, balao: true };
 
+  function baseFleetDef(classKey, index) {
+    const cls = SHIP_CLASSES[classKey];
+    if (!cls) return null;
+    const key = 'base:' + classKey + ':' + Math.max(0, Number(index) || 0);
+    return {
+      key: key,
+      name: cls.name,
+      classKey: cls.key,
+      className: cls.name,
+      category: cls.category,
+      len: cls.len,
+      width: Math.max(1, Number(cls.width) || 1),
+      hp: cls.hp,
+      damage: cls.damage,
+      art: cls.art,
+      skill: (cls.skills && cls.skills[0]) || cls.key,
+      skills: (cls.skills || []).slice(),
+      branches: null,
+      base: true,
+    };
+  }
+
   function fleetDef(key) {
+    if (typeof key === 'string' && key.indexOf('base:') === 0) {
+      const parts = key.split(':');
+      return baseFleetDef(parts[1], parts[2]);
+    }
     const meta = SHIPS[key];
     if (!meta) return null;
     const cls = SHIP_CLASSES[meta.classKey];
@@ -665,6 +691,7 @@
     LETTERS: LETTERS,
     SKILLS: SKILLS,
     fleetDef: fleetDef,
+    baseFleetDef: baseFleetDef,
     skillDef: skillDef,
     skillUses: skillUses,
     inBounds: inBounds,
