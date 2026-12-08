@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -98,7 +98,17 @@
     autoRadar: { host: [], guest: [] },
     autoRadarSent: { host: false, guest: false },
     autoRadarEpoch: -1,
+    subs: { host: null, guest: null },
+    subMoveMode: false,
   };
+
+  function surfaceFleet(fleet) {
+    return (fleet || S.fleet || []).filter(function (d) { return d.category !== 'submarine'; });
+  }
+
+  function subShip(fleet) {
+    return (fleet || S.fleet || []).find(function (d) { return d.category === 'submarine'; }) || null;
+  }
 
   let gachaTimers = [];
   let gachaActive = false;
@@ -766,9 +776,10 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
-      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || skillDone || left <= 0;
+      const tbd = isSubTorpedoSkill(skillKey);
+      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || skillDone || left <= 0 || tbd;
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
-        '<small>' + (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left)) + '</small>';
+        '<small>' + (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))) + '</small>';
       btn.addEventListener('click', function () {
         S.activeShip = def.key;
         S.armedSkill = def.key;
@@ -2345,6 +2356,68 @@
     renderAll();
   }
 
+  function subCellDistanceOk(board, r, c) {
+    for (let i = 0; i < (board || []).length; i++) {
+      const cells = B.cellsOfShip(board[i]);
+      for (let j = 0; j < cells.length; j++) {
+        if (Math.max(Math.abs(cells[j][0] - r), Math.abs(cells[j][1] - c)) <= 2) return false;
+      }
+    }
+    return true;
+  }
+
+  function randomSubCell(board) {
+    const free = [];
+    const fallback = [];
+    for (let r = 0; r < B.SIZE; r++) {
+      for (let c = 0; c < B.SIZE; c++) {
+        if (B.shipAt(board || [], r, c) >= 0) continue;
+        fallback.push([r, c]);
+        if (subCellDistanceOk(board, r, c)) free.push([r, c]);
+      }
+    }
+    const pool = free.length ? free : fallback;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : [0, 0];
+  }
+
+  function makeSubState(def, owner, boardSide) {
+    if (!def) return null;
+    return {
+      key: def.key,
+      name: def.name,
+      className: def.className,
+      art: def.art,
+      len: def.len,
+      width: def.width || 1,
+      hp: def.hp,
+      owner: owner,
+      boardSide: boardSide,
+      r: 0, c: 0, dir: 'h',
+      exposed: false,
+      canMove: true,
+      moved: false,
+      sonar: [],
+    };
+  }
+
+  function deploySoloSubs() {
+    const hostDef = subShip(S.fleet);
+    const guestDef = subShip(S.enemyFleet);
+    S.subs = { host: null, guest: null };
+    if (hostDef) {
+      const p = randomSubCell(S.aiBoard);
+      S.subs.host = makeSubState(hostDef, 'host', 'guest');
+      S.subs.host.r = p[0];
+      S.subs.host.c = p[1];
+    }
+    if (guestDef) {
+      const p = randomSubCell(S.board);
+      S.subs.guest = makeSubState(guestDef, 'guest', 'host');
+      S.subs.guest.r = p[0];
+      S.subs.guest.c = p[1];
+    }
+  }
+
   function startSoloBattle() {
     ensureFleet();
     if (!fleetReady()) {
@@ -2569,7 +2642,13 @@
     return [r, c];
   }
 
+  function isSubTorpedoSkill(key) {
+    return key === 'torpedo' || key === 'singleTorpedo' || key === 'precise';
+  }
+
   function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
+    // 潜艇鱼雷机制待定；目前只保留水面舰（弗莱彻号）的侧边入水鱼雷。
+    if (skillKey !== 'fletcherTorpedo') return { invalid: true, tbd: true, shots: [] };
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const targets = [];
@@ -2810,7 +2889,7 @@
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, 'host');
       if (built.invalid) {
-        toast('精准射击只能打已经侦察过的格子', true);
+        toast(built.tbd ? '潜艇鱼雷机制待定' : '精准射击只能打已经侦察过的格子', true);
         return;
       }
       if (!built.shots.length) return;
@@ -3294,6 +3373,7 @@
     const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb'; };
     const usable = aiAlive.filter(function (d) {
       return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
+        !isSubTorpedoSkill(d.skill) &&
         (!isBombSkill(d.skill) || discovered.length > 0);
     });
     let acted = false;
