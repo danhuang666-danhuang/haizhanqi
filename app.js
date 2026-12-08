@@ -1851,10 +1851,46 @@
     addStat(hpKnown ? 'HP ' + model.hp : 'HP 待定');
     title.appendChild(stats);
 
+    const skillKeys = shipDef
+      ? ((shipDef.skills && shipDef.skills.length) ? shipDef.skills : [shipDef.skill])
+      : (cls.skills || []);
+    const skillDefs = skillKeys.map(function (k) {
+      return { key: k, def: B.SKILLS[k] };
+    }).filter(function (x) { return !!x.def; });
+    const passiveDefs = skillDefs.filter(function (x) {
+      return x.def.passive || x.def.auto;
+    });
+    const activeDefs = skillDefs.filter(function (x) {
+      return !(x.def.passive || x.def.auto);
+    });
+
+    if (passiveDefs.length) {
+      const passiveBox = document.createElement('div');
+      passiveBox.className = 'codex-passive-box';
+      const passiveTitle = document.createElement('div');
+      passiveTitle.className = 'codex-passive-title';
+      passiveTitle.textContent = '被动 / 自动触发';
+      passiveBox.appendChild(passiveTitle);
+      passiveDefs.forEach(function (item) {
+        const row = document.createElement('div');
+        row.className = 'codex-passive-row';
+        const name = document.createElement('div');
+        name.className = 'codex-passive-name';
+        name.textContent = item.def.name;
+        const text = document.createElement('div');
+        text.className = 'codex-passive-desc';
+        text.textContent = item.def.desc;
+        row.appendChild(name);
+        row.appendChild(text);
+        passiveBox.appendChild(row);
+      });
+      title.appendChild(passiveBox);
+    }
+
     const desc = document.createElement('p');
     desc.className = 'codex-class-desc';
     desc.textContent = shipDef
-      ? '功勋舰具体数据；技能次数与效果见下方。'
+      ? '功勋舰具体数据；主动技能次数与效果见下方。'
       : '该型号目前没有具体功勋舰，显示型号总览；点左侧型号可查看。';
     title.appendChild(desc);
 
@@ -1862,24 +1898,18 @@
     head.appendChild(title);
     detail.appendChild(head);
 
-    const skillKeys = shipDef
-      ? ((shipDef.skills && shipDef.skills.length) ? shipDef.skills : [shipDef.skill])
-      : (cls.skills || []);
-    const skillDefs = skillKeys.map(function (k) {
-      return { key: k, def: B.SKILLS[k] };
-    }).filter(function (x) { return !!x.def; });
     const box = document.createElement('div');
     box.className = 'codex-skill-box';
     const h4 = document.createElement('h4');
-    h4.textContent = shipDef ? '技能' : '型号通用技能';
+    h4.textContent = shipDef ? '主动技能' : '型号主动技能';
     box.appendChild(h4);
-    if (!skillDefs.length) {
+    if (!activeDefs.length) {
       const p = document.createElement('p');
       p.className = 'codex-empty';
-      p.textContent = shipDef ? '技能待定。' : '该型号暂无通用技能。';
+      p.textContent = shipDef ? '暂无主动技能。' : '该型号暂无主动技能。';
       box.appendChild(p);
     } else {
-      skillDefs.forEach(function (item, i) {
+      activeDefs.forEach(function (item, i) {
         const sk = item.def;
         const row = document.createElement('div');
         row.className = 'codex-skill-row';
