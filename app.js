@@ -574,6 +574,171 @@
     return n ? { x: x / n, y: y / n } : null;
   }
 
+  function airLayer() {
+    let layer = $('#airLayer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'airLayer';
+      layer.className = 'air-layer';
+      document.body.appendChild(layer);
+    }
+    return layer;
+  }
+
+  function removeLater(el, ms) {
+    if (!el) return;
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, ms);
+  }
+
+  function airPlane(layer, start, scale) {
+    const plane = document.createElement('div');
+    plane.className = 'air-plane';
+    plane.style.left = start.x + 'px';
+    plane.style.top = start.y + 'px';
+    plane.style.transform = 'translate(-50%, -50%) scale(' + (scale || 1) + ')';
+    const img = document.createElement('img');
+    img.src = shipArtPath('aircraft');
+    img.alt = '';
+    plane.appendChild(img);
+    layer.appendChild(plane);
+    return plane;
+  }
+
+  function airBomb(layer, point) {
+    const b = document.createElement('span');
+    b.className = 'air-bomb';
+    b.style.left = point.x + 'px';
+    b.style.top = point.y + 'px';
+    layer.appendChild(b);
+    b.animate([
+      { transform: 'translate(-50%, -50%) scale(0.7)', opacity: 1 },
+      { transform: 'translate(-50%, 8px) scale(1)', opacity: 0.2 },
+    ], { duration: 420, fill: 'forwards' });
+    removeLater(b, 500);
+  }
+
+  function airBurst(layer, point) {
+    const b = document.createElement('span');
+    b.className = 'air-burst';
+    b.style.left = point.x + 'px';
+    b.style.top = point.y + 'px';
+    layer.appendChild(b);
+    b.animate([
+      { transform: 'translate(-50%, -50%) scale(0.25)', opacity: 1 },
+      { transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0 },
+    ], { duration: 420, fill: 'forwards' });
+    removeLater(b, 500);
+  }
+
+  function airBullet(layer, from, to, delay, kind) {
+    const b = document.createElement('span');
+    b.className = 'air-bullet' + (kind === 'vt' ? ' is-vt' : '');
+    b.style.left = from.x + 'px';
+    b.style.top = from.y + 'px';
+    layer.appendChild(b);
+    const angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+    b.animate([
+      { transform: 'translate(-50%, -50%) rotate(' + angle + 'deg) translateX(0)', opacity: 1 },
+      { transform: 'translate(-50%, -50%) rotate(' + angle + 'deg) translateX(' +
+        Math.hypot(to.x - from.x, to.y - from.y) + 'px)', opacity: 0.9 },
+    ], { duration: 360, delay: delay || 0, fill: 'forwards' });
+    removeLater(b, 500 + (delay || 0));
+  }
+
+  function airInterceptorOrigin(grid, key, fallback) {
+    const ship = (S.board || []).find(function (s) { return s.key === key; });
+    return shipCenter(grid, ship) || fallback;
+  }
+
+  function animateAirStrike(shots, role) {
+    if (!shots || !shots.length) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const bombSkills = { yorktownBomb: 1, essexBomb: 1, doolittleRaid: 1 };
+    const bombs = shots.filter(function (s) {
+      return s && bombSkills[s.skill] && s.by === mySide();
+    });
+    const incoming = shots.filter(function (s) {
+      return s && bombSkills[s.skill] && s.by !== mySide();
+    });
+    const own = role === 'attacker' ? bombs : incoming;
+    if (!own.length) return;
+    if (!S.animatedAirActions) S.animatedAirActions = {};
+    const last = own[own.length - 1];
+    const aid = last.actionId || ('air-' + own.length + '-' + last.r + '-' + last.c);
+    if (S.animatedAirActions[aid]) return;
+    S.animatedAirActions[aid] = true;
+    const group = last.actionId ? own.filter(function (s) { return s.actionId === last.actionId; }) : [last];
+    const ownGrid = $('#ownGrid');
+    const enemyGrid = $('#enemyGrid');
+    if (!ownGrid || !enemyGrid) return;
+    const ownRect = ownGrid.getBoundingClientRect();
+    const enemyRect = enemyGrid.getBoundingClientRect();
+    const boundary = {
+      x: (ownRect.right + enemyRect.left) / 2,
+      y: (Math.max(ownRect.top, enemyRect.top) + Math.min(ownRect.bottom, enemyRect.bottom)) / 2,
+    };
+    let start = boundary;
+    let targetGrid = role === 'attacker' ? enemyGrid : ownGrid;
+    if (role === 'attacker') {
+      const carrier = (S.board || []).find(function (s) { return s.key === last.attacker; });
+      start = shipCenter(ownGrid, carrier) || boundary;
+    }
+    const layer = airLayer();
+    group.forEach(function (shot, i) {
+      const target = cellCenter(targetGrid, shot.r, shot.c);
+      if (!target) return;
+      const intercepted = !!shot.intercepted;
+      const end = intercepted
+        ? { x: start.x + (target.x - start.x) * 0.58, y: start.y + (target.y - start.y) * 0.58 }
+        : target;
+      const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+      const rot = angle + 90;
+      const plane = airPlane(layer, start, 1);
+      const flight = plane.animate([
+        { left: start.x + 'px', top: start.y + 'px', opacity: 0.2 },
+        { left: ((start.x + end.x) / 2) + 'px', top: ((start.y + end.y) / 2) + 'px', opacity: 1, offset: 0.65 },
+        { left: end.x + 'px', top: end.y + 'px', opacity: 1 },
+      ], { duration: 1100 + i * 90, delay: i * 120, easing: 'ease-in-out', fill: 'forwards' });
+      plane.style.transform = 'translate(-50%, -50%) rotate(' + rot + 'deg)';
+      const arrive = 1100 + i * 90 + i * 120;
+      if (intercepted) {
+        setTimeout(function () {
+          const origin = role === 'defender'
+            ? (shot.interceptBy === 'airPatrol'
+              ? airInterceptorOrigin(ownGrid, 'hornet12', boundary)
+              : airInterceptorOrigin(ownGrid, 'cleveland', boundary))
+            : boundary;
+          if (shot.interceptBy === 'airPatrol') {
+            const fighter = airPlane(layer, origin, 0.75);
+            fighter.animate([
+              { left: origin.x + 'px', top: origin.y + 'px', opacity: 0.4 },
+              { left: end.x + 'px', top: end.y + 'px', opacity: 1 },
+            ], { duration: 420, fill: 'forwards' });
+            removeLater(fighter, 600);
+          }
+          for (let b = 0; b < 3; b++) {
+            airBullet(layer, origin, end, 100 + b * 55, shot.interceptBy === 'vt' ? 'vt' : '');
+          }
+          airBurst(layer, end);
+          plane.animate([
+            { transform: 'translate(-50%, -50%) rotate(' + rot + 'deg) scale(1)', opacity: 1 },
+            { transform: 'translate(-50%, -50%) rotate(' + (rot + 70) + 'deg) translateY(24px) scale(0.15)', opacity: 0.1 },
+          ], { duration: 620, fill: 'forwards' });
+          removeLater(plane, 700);
+        }, arrive);
+      } else {
+        setTimeout(function () { airBomb(layer, target); }, arrive);
+        setTimeout(function () {
+          plane.animate([
+            { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + rot + 'deg)', opacity: 1 },
+            { left: start.x + 'px', top: start.y + 'px', transform: 'translate(-50%, -50%) rotate(' + (rot + 180) + 'deg)', opacity: 0.25 },
+          ], { duration: 700, fill: 'forwards' });
+          removeLater(plane, 750);
+        }, arrive + 180);
+      }
+    });
+  }
+
   function animateGunVolley(shots) {
     if (!shots || !shots.length) return;
     const own = shots.filter(function (s) { return s && s.by === mySide(); });
@@ -2369,6 +2534,8 @@
 
     renderLog();
     animateGunVolley(myShots);
+    animateAirStrike(myShots, 'attacker');
+    animateAirStrike(foeShots, 'defender');
   }
 
   /* ---------------- 单人演习 ---------------- */
