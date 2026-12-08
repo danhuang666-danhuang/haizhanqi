@@ -79,7 +79,7 @@
     const key = 'base:' + classKey + ':' + Math.max(0, Number(index) || 0);
     return {
       key: key,
-      name: (cls.hull ? cls.hull + ' ' : '') + cls.name,
+      name: cls.name,
       classKey: cls.key,
       className: cls.name,
       category: cls.category,
