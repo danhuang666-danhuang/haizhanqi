@@ -27,46 +27,46 @@
   ];
 
   const SHIP_CLASSES = {
-    yorktown: { key: 'yorktown', name: '约克城级', hull: 'CV-5', category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
-    essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
-    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
-    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
-    balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
+    yorktown: { key: 'yorktown', name: '约克城级', hull: 'CV-5', rarity: 1, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
+    essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
+    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
+    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 1, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
+    balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', rarity: 2, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', rarity: 1, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', rarity: 2, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', rarity: 3, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
   // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
   const SHIPS = {
     cavalla: {
-      key: 'cavalla', name: 'SS-244 卡瓦拉号', classKey: 'gato', skills: ['torpedo'],
+      key: 'cavalla', name: 'SS-244 卡瓦拉号', classKey: 'gato', rarity: 1, skills: ['torpedo'],
       branches: {
         normal: '普通齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
         advanced: '进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
     harder: {
-      key: 'harder', name: 'SS-257 哈德号', classKey: 'gato', skills: ['torpedo'],
+      key: 'harder', name: 'SS-257 哈德号', classKey: 'gato', rarity: 2, skills: ['torpedo'],
       branches: {
         normal: '普通齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
         advanced: '哈德号进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
-    archerfish: { key: 'archerfish', name: 'SS-311 射水鱼号', classKey: 'balao', skills: ['singleTorpedo', 'dive', 'precise'] },
-    fletcher: { key: 'fletcher', name: 'DD-445 弗莱彻号', classKey: 'fletcher' },
-    johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', skills: ['johnston'] },
-    yorktown: { key: 'yorktown', name: 'CV-5 约克城号', classKey: 'yorktown', honored: true, skills: ['rapidRepair'] },
-    enterprise: { key: 'enterprise', name: 'CV-6 企业号', classKey: 'yorktown', honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
-    hornet: { key: 'hornet', name: 'CV-8 大黄蜂号', classKey: 'yorktown', honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
-    essex: { key: 'essex', name: 'CV-9 埃塞克斯号', classKey: 'essex', honored: true, skills: ['battleStar'] },
-    hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', honored: true, art: 'essex', skills: ['airPatrol'] },
-    baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore' },
-    cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland' },
-    colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado' },
-    iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa' },
+    archerfish: { key: 'archerfish', name: 'SS-311 射水鱼号', classKey: 'balao', rarity: 4, skills: ['singleTorpedo', 'dive', 'precise'] },
+    fletcher: { key: 'fletcher', name: 'DD-445 弗莱彻号', classKey: 'fletcher', rarity: 1, honored: true },
+    johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', rarity: 2, skills: ['johnston'] },
+    yorktown: { key: 'yorktown', name: 'CV-5 约克城号', classKey: 'yorktown', rarity: 4, honored: true, skills: ['rapidRepair'] },
+    enterprise: { key: 'enterprise', name: 'CV-6 企业号', classKey: 'yorktown', rarity: 5, honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
+    hornet: { key: 'hornet', name: 'CV-8 大黄蜂号', classKey: 'yorktown', rarity: 4, honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
+    essex: { key: 'essex', name: 'CV-9 埃塞克斯号', classKey: 'essex', rarity: 5, honored: true, skills: ['battleStar'] },
+    hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', rarity: 5, honored: true, art: 'essex', skills: ['airPatrol'] },
+    baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true },
+    cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 3, honored: true },
+    colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 4, honored: true },
+    iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 5, honored: true },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -88,6 +88,7 @@
       hp: cls.hp,
       damage: cls.damage,
       art: cls.art,
+      rarity: Math.max(1, Math.min(5, Number(cls.rarity) || 1)),
       skill: (cls.skills && cls.skills[0]) || cls.key,
       skills: (cls.skills || []).slice(),
       branches: null,
@@ -127,6 +128,7 @@
       art: meta.art || cls.art,
       skill: skills[0],
       skills: skills,
+      rarity: Math.max(1, Math.min(5, Number(meta.rarity || cls.rarity) || 1)),
       honored: !!meta.honored,
       branches: meta.branches || null,
     };

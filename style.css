@@ -1913,6 +1913,32 @@ main {
   white-space: nowrap;
 }
 
+.rarity-stars {
+  display: inline-block;
+  margin-left: 5px;
+  color: #e8eef2;
+  font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rarity-stars.rarity-1 { color: #f2f7f8; }
+.rarity-stars.rarity-2 { color: #63d98a; }
+.rarity-stars.rarity-3 { color: #5fa8ff; }
+.rarity-stars.rarity-4 { color: #ffa64d; }
+.rarity-stars.rarity-5 { color: #ff5d5d; }
+.codex-class-stars { margin-left: 6px; font-size: 10px; }
+.codex-model-stars { margin-left: 7px; font-size: 12px; }
+.codex-ship-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.codex-ship-stars { flex: 0 0 auto; margin-left: 0; font-size: 10px; }
+.gacha-rarity { display: block; margin-top: 1px; font-size: 10px; }
+
 .footer {
   display: flex;
   flex-wrap: wrap;

@@ -1190,8 +1190,37 @@
     return out.length ? out : null;
   }
 
+  function rarityStars(rarity, extraClass) {
+    const n = Math.max(1, Math.min(5, Number(rarity) || 1));
+    const el = document.createElement('span');
+    el.className = 'rarity-stars rarity-' + n + (extraClass ? ' ' + extraClass : '');
+    el.textContent = '★'.repeat(n);
+    el.title = ['', '白星 1 星', '绿星 2 星', '蓝星 3 星', '橙星 4 星', '红星 5 星'][n];
+    return el;
+  }
+
   const GACHA_SLOTS = ['carrier', 'battleship', 'cruiser', 'cruiser', 'destroyer', 'destroyer', 'submarine'];
   let baseUnitSeq = 0;
+
+  function rollRarity() {
+    const roll = Math.random() * 100;
+    if (roll < 30) return 1;
+    if (roll < 55) return 2;
+    if (roll < 75) return 3;
+    if (roll < 90) return 4;
+    return 5;
+  }
+
+  function pickRarity(items, tier) {
+    const exact = (items || []).filter(function (d) { return d.rarity === tier; });
+    if (exact.length) return exact[Math.floor(Math.random() * exact.length)];
+    const sorted = (items || []).slice().sort(function (a, b) {
+      return Math.abs(a.rarity - tier) - Math.abs(b.rarity - tier);
+    });
+    const nearest = sorted.length ? Math.abs(sorted[0].rarity - tier) : 99;
+    const pool = sorted.filter(function (d) { return Math.abs(d.rarity - tier) === nearest; });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
 
   function gachaCandidates(category) {
     const bases = [];
@@ -1213,17 +1242,24 @@
     GACHA_SLOTS.forEach(function (category) {
       const pool = gachaCandidates(category);
       const availableNamed = pool.named.filter(function (k) { return !usedNamed[k]; });
-      // 基础舰更容易出，功勋号是低概率稀有结果。
-      const wantNamed = availableNamed.length > 0 && Math.random() < 0.2;
+      const wantNamed = availableNamed.length > 0 && Math.random() < 0.4;
+      const tier = rollRarity();
       if (wantNamed) {
-        const key = availableNamed[Math.floor(Math.random() * availableNamed.length)];
-        usedNamed[key] = true;
-        out.push(B.fleetDef(key));
-        return;
+        const namedDefs = availableNamed.map(function (k) { return B.fleetDef(k); }).filter(Boolean);
+        const picked = pickRarity(namedDefs, tier);
+        if (picked) {
+          usedNamed[picked.key] = true;
+          out.push(picked);
+          return;
+        }
       }
-      const classKey = pool.bases[Math.floor(Math.random() * pool.bases.length)];
-      baseUnitSeq++;
-      out.push(B.baseFleetDef(classKey, baseUnitSeq));
+      const baseDefs = pool.bases.map(function (k) { return B.baseFleetDef(k, 0); }).filter(Boolean);
+      const pickedBase = pickRarity(baseDefs, tier) ||
+        (baseDefs.length ? baseDefs[Math.floor(Math.random() * baseDefs.length)] : null);
+      if (pickedBase) {
+        baseUnitSeq++;
+        out.push(B.baseFleetDef(pickedBase.classKey, baseUnitSeq));
+      }
     });
     return out;
   }
@@ -1778,6 +1814,7 @@
           meta.textContent = (def.className || '') + ' · ' + (def.gachaLabel || '基础');
           card.appendChild(img);
           card.appendChild(name);
+          card.appendChild(rarityStars(def.rarity, 'gacha-rarity'));
           card.appendChild(meta);
           cards.push(card);
         });
@@ -2171,6 +2208,7 @@
           const name = document.createElement('span');
           name.className = 'codex-class-name';
           name.textContent = cls.name;
+          name.appendChild(rarityStars(cls.rarity, 'codex-class-stars'));
           const meta = document.createElement('span');
           meta.className = 'codex-class-meta';
           meta.textContent = (cls.key === selected ? '▾ ' : '▸ ') +
@@ -2193,7 +2231,10 @@
               item.type = 'button';
               item.className = 'codex-ship-item' + (shipDef && shipDef.key === def.key ? ' is-active' : '');
               item.dataset.ship = def.key;
-              item.textContent = def.name;
+              const itemName = document.createElement('span');
+              itemName.textContent = def.name;
+              item.appendChild(itemName);
+              item.appendChild(rarityStars(def.rarity, 'codex-ship-stars'));
               list.appendChild(item);
             });
             wrap.appendChild(list);
@@ -2231,6 +2272,7 @@
     title.className = 'codex-class-title';
     const h3 = document.createElement('h3');
     h3.textContent = model.name;
+    h3.appendChild(rarityStars(model.rarity, 'codex-model-stars'));
     if (!shipDef) {
       const badge = document.createElement('span');
       badge.className = 'codex-badge' + (implemented ? '' : ' is-muted');
