@@ -917,6 +917,11 @@ main {
 }
 .cell.sub-move:hover { background: rgba(70, 170, 134, 0.38); }
 
+.cell.sub-range {
+  box-shadow: inset 0 0 0 1px rgba(255, 205, 100, 0.48);
+  background: rgba(160, 126, 54, 0.12);
+}
+
 .cell.depth-target {
   color: #ffb3a8;
   background: rgba(155, 55, 44, 0.32);

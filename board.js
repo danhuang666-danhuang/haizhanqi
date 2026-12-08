@@ -424,6 +424,7 @@
 
   function shipAt(ships, r, c) {
     for (let i = 0; i < ships.length; i++) {
+      if (ships[i].ghost) continue;
       const cells = cellsOfShip(ships[i]);
       for (let j = 0; j < cells.length; j++) {
         if (cells[j][0] === r && cells[j][1] === c) return i;
@@ -650,6 +651,10 @@
     let allSunk = true;
     for (let i = 0; i < ships.length; i++) {
       const s = ships[i];
+      if (s.ghost) {
+        allSunk = false;
+        break;
+      }
       if ((dmg[s.key] || 0) < hpOf(s)) {
         allSunk = false;
         break;

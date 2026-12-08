@@ -48,6 +48,7 @@
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
+      ghost: { host: null, guest: null },
       turnCount: 0,
     };
   }
@@ -103,6 +104,7 @@
     subs: { host: null, guest: null },
     subMoveMode: false,
     subsPlaced: false,
+    redeployShip: '',
   };
 
   function surfaceFleet(fleet) {
@@ -397,6 +399,9 @@
       } else {
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
+    } else if (shot.ghost) {
+      addLog((mine ? '你 命中 敌方企业号，触发灰色幽灵撤回' : '对方 命中 你的 企业号，触发灰色幽灵撤回') +
+        '（' + place + '）', 'is-hit');
     } else if (shot.refused) {
       addLog(tag + who + (mine ? '你 命中 敌方大黄蜂号，触发拒绝沉没' : '对方 命中 你的 大黄蜂号，触发拒绝沉没') +
         '（' + place + '）', 'is-hit');
@@ -514,6 +519,7 @@
     if (!grid) return;
     Array.prototype.forEach.call(grid.querySelectorAll('.ship-sprite'), function (n) { n.remove(); });
     (ships || []).forEach(function (ship) {
+      if (!ship || ship.ghost) return;
       const el = makeShipSprite(ship, !!(sunkSet && sunkSet.has(ship.key)));
       if (el) grid.appendChild(el);
     });
@@ -806,7 +812,9 @@
     if (!el) return;
     const dmg = damage || {};
     el.innerHTML = '';
+    const ghost = S.game && S.game.ghost && S.game.ghost[mySide()];
     (fleet || []).forEach(function (def) {
+      if (ghost && ghost.ship === def.key) return;
       const maxHp = def.hp || def.len;
       const taken = Math.min(maxHp, Math.max(0, Number(dmg[def.key]) || 0));
       const remain = maxHp - taken;
@@ -1089,7 +1097,9 @@
     }
 
     if (hint) {
-      if (S.game.phase === 'over') {
+      if (S.redeployShip) {
+        hint.textContent = '企业号·灰色幽灵已就绪：点击己方海域重新放置';
+      } else if (S.game.phase === 'over') {
         hint.textContent = '';
       } else if (S.armedSkill && B.SKILLS[S.armedSkillId || (B.fleetDef(S.armedSkill) || {}).skill]) {
         const def = B.fleetDef(S.armedSkill);
@@ -1215,6 +1225,7 @@
     stopGacha();
     S.subs = { host: null, guest: null };
     S.subsPlaced = false;
+    S.redeployShip = '';
     S.gachaPending = true;
     return drawNewFleet();
   }
@@ -1265,7 +1276,9 @@
       return s.by !== mySide();
     });
     const sunk = B.sunkKeys(S.board || [], foeShots);
-    return (S.fleet || []).filter(function (d) { return !sunk.has(d.key); });
+    const ghost = {};
+    (S.board || []).forEach(function (s) { if (s.ghost) ghost[s.key] = true; });
+    return (S.fleet || []).filter(function (d) { return !sunk.has(d.key) && !ghost[d.key]; });
   }
 
   function ensureActiveShip() {
@@ -1466,6 +1479,12 @@
       if (S.net) S.net.publishState(S.game);
       renderAll();
     } else {
+      const target = radarTargetId();
+      if (target && S.net) {
+        S.net.publishShot(target, {
+          action: 'repair', by: 'guest', ship: shipKey, amount: dmg,
+        });
+      }
       renderAll();
     }
   }
@@ -1502,6 +1521,12 @@
       if (dmg > 0) {
         repairShipDamage(mySide(), enterprise.key, 1);
         addLog('企业号·老兵损管：恢复 1 点血量', 'is-system');
+        if (S.mode === 'online' && S.role === 'guest') {
+          const target = radarTargetId();
+          if (target && S.net) {
+            S.net.publishShot(target, { action: 'heal', by: 'guest', ship: enterprise.key, amount: 1 });
+          }
+        }
         renderBattle();
       }
     }
@@ -1511,9 +1536,58 @@
         S.game.refusedHealed[mySide()] = true;
         repairShipDamage(mySide(), hornet.key, 1);
         addLog('大黄蜂号·拒绝沉没：恢复 1 点血量', 'is-system');
+        if (S.mode === 'online' && S.role === 'guest') {
+          const target = radarTargetId();
+          if (target && S.net) {
+            S.net.publishShot(target, {
+              action: 'heal', by: 'guest', ship: hornet.key, amount: 1, refusedHealed: true,
+            });
+          }
+        }
         renderBattle();
       }
     }
+  }
+
+  function checkGhostReady() {
+    if (!S.game || S.game.phase !== 'battle' || !S.game.ghost) return;
+    const side = mySide();
+    const ghost = S.game.ghost[side];
+    if (!ghost || ghost.ship !== 'enterprise' || S.redeployShip) return;
+    if (S.game.turn !== side) return;
+    if (Number(S.game.turnCount) < Number(ghost.readyAt)) return;
+    S.redeployShip = 'enterprise';
+    addLog('企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
+  }
+
+  function redeployGhost(r, c) {
+    if (!S.redeployShip || S.game.turn !== mySide()) return;
+    const ship = (S.board || []).find(function (s) { return s.key === 'enterprise'; });
+    if (!ship) { S.redeployShip = ''; return; }
+    const dir = S.dir === 'v' ? 'v' : 'h';
+    const test = Object.assign({}, ship, { r: r, c: c, dir: dir, ghost: false });
+    const idx = S.board.indexOf(ship);
+    if (!B.canPlace(S.board, test, idx)) {
+      toast('这里放不下企业号，换一个位置', true);
+      return;
+    }
+    ship.r = r;
+    ship.c = c;
+    ship.dir = dir;
+    ship.ghost = false;
+    repairShipDamage(mySide(), 'enterprise', 9999);
+    S.game.ghost[mySide()] = null;
+    S.redeployShip = '';
+    addLog('企业号重新出现在 ' + B.LETTERS[c] + (r + 1), 'is-system');
+    if (S.mode === 'online' && S.role === 'host') {
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+    } else if (S.mode === 'online' && S.role === 'guest') {
+      const target = radarTargetId();
+      if (target && S.net) S.net.publishShot(target, { action: 'ghostRedeploy', by: 'guest' });
+    }
+    renderBattle();
   }
 
   function actionUsed(side, type) {
@@ -1549,7 +1623,7 @@
       const raw = localStorage.getItem(LS.board + code + '.' + role);
       if (!raw) return null;
       const ships = B.deserialize(JSON.parse(raw));
-      if (!ships || B.validateFleet(ships, S.fleet) !== null) return null;
+      if (!ships || B.validateFleet(ships, surfaceFleet(S.fleet)) !== null) return null;
       return ships;
     } catch (e) {
       return null;
@@ -2280,6 +2354,7 @@
     const online = S.mode === 'online';
     const g = S.game;
     const me = mySide();
+    checkGhostReady();
     if (g.phase === 'battle') checkGuardExpiry();
     if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
     if (g.phase === 'battle' && S.mode === 'online') setTimeout(ensureOnlineSubPlacement, 220);
@@ -2487,6 +2562,12 @@
         cls += ' playable';
       }
       if (S.lastShot && S.lastShot.by === me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
+      const subArmed = mySub && (S.armedSkillId === 'torpedo' ||
+        S.armedSkillId === 'singleTorpedo' || S.armedSkillId === 'precise');
+      if (subArmed && !shot) {
+        const dist = Math.abs(mySub.r - r) + Math.abs(mySub.c - c);
+        if (dist >= 7 && dist <= 10) cls += ' sub-range';
+      }
       if (revealedEnemyCells[key] && !(shot && (shot.sunk || shot.hit))) {
         if (cls.indexOf(' scouted') >= 0) cls = cls.replace(' scouted', '');
         cls += ' contact';
@@ -2878,6 +2959,7 @@
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
+      ghost: { host: null, guest: null },
       turnCount: 0,
     };
     S.log = [];
@@ -3362,6 +3444,23 @@
         continue;
       }
       const res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
+      if (res.sunk && targetDef && targetDef.key === 'enterprise' &&
+        !(S.game.ghost && S.game.ghost[defSide])) {
+        const ship = board[targetIdx];
+        if (ship) ship.ghost = true;
+        res.sunk = false;
+        res.allSunk = false;
+        res.ghost = true;
+        res.damage = 0;
+        res.dmg = 0;
+        res.hp = 0;
+        if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
+        S.game.ghost[defSide] = {
+          ship: 'enterprise',
+          readyAt: (Number(S.game.turnCount) || 0) + 6,
+          used: true,
+        };
+      }
       if (res.sunk && targetDef && (targetDef.skills || []).indexOf('refuseToSink') >= 0 &&
         !S.game.refused[defSide]) {
         const maxHp = Number(targetDef.hp) || 1;
@@ -3376,7 +3475,7 @@
       }
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
-        sunk: res.sunk, refused: !!res.refused, ship: res.ship, shipName: res.shipName, cells: res.cells,
+        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost, ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
@@ -3910,6 +4009,37 @@
       return;
     }
     const aiSub = S.subs.guest;
+    if (aiSub && aiSub.canMove && Math.random() < 0.30) {
+      const subDef = B.fleetDef(aiSub.key);
+      const subSkill = subDef && (subDef.skills || [])[0];
+      if (subSkill && !isSkillCooling('guest', aiSub.key, subSkill) &&
+        skillLeft('guest', subDef, subSkill) > 0) {
+        const candidates = [];
+        for (let r = 0; r < B.SIZE; r++) {
+          for (let c = 0; c < B.SIZE; c++) {
+            const d = Math.abs(r - aiSub.r) + Math.abs(c - aiSub.c);
+            if (d < 7 || d > 10) continue;
+            if (subSkill === 'precise' && !isScoutedCell(prior, r, c, 'guest')) continue;
+            candidates.push([r, c]);
+          }
+        }
+        if (candidates.length) {
+          const target = candidates[Math.floor(Math.random() * candidates.length)];
+          const built = buildSubTorpedoShots(S.board, subSkill, '', target, prior,
+            aiSub.key, subDef.name, 'guest');
+          if (!built.invalid && built.shots.length) {
+            built.shots.forEach(function (s) { s.by = 'guest'; S.game.shots.push(s); });
+            S.game.seq = S.game.shots.length;
+            markAction('guest', 'skill');
+            addCooldown('guest', aiSub.key, subSkill);
+            built.shots.forEach(logShot);
+            S.game.ts = Date.now();
+            switchAfterSkill('guest');
+            return;
+          }
+        }
+      }
+    }
     if (aiSub && aiSub.canMove && Math.random() < 0.35) {
       const legal = Object.keys(subLegalMoves(S.board, aiSub));
       if (legal.length) {
@@ -4043,7 +4173,7 @@
       by: s.by === 'guest' ? 'guest' : 'host',
       r: Number(s.r), c: Number(s.c),
       hit: !!s.hit, sunk: !!s.sunk,
-      refused: !!s.refused,
+      refused: !!s.refused, ghost: !!s.ghost,
       ship: typeof s.ship === 'string' ? s.ship : '',
       shipName: typeof s.shipName === 'string' ? s.shipName : '',
       cells: cells.length ? cells : null,
@@ -4072,6 +4202,15 @@
       path: Array.isArray(s.path) ? s.path.filter(function (p) {
         return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
       }).map(function (p) { return [Number(p[0]), Number(p[1])]; }) : null,
+    };
+  }
+
+  function cleanGhost(g) {
+    if (!g || typeof g.ship !== 'string' || !g.ship) return null;
+    return {
+      ship: g.ship,
+      readyAt: Math.max(0, Number(g.readyAt) || 0),
+      used: !!g.used,
     };
   }
 
@@ -4140,6 +4279,10 @@
       airPatrolUses: {
         host: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.host) || 0),
         guest: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.guest) || 0),
+      },
+      ghost: {
+        host: cleanGhost(g && g.ghost && g.ghost.host),
+        guest: cleanGhost(g && g.ghost && g.ghost.guest),
       },
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
     };
@@ -4249,7 +4392,7 @@
           attacker: s.attacker, attackerName: s.attackerName, base: s.base,
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
-          intercepted: s.intercepted, refused: s.refused,
+          intercepted: s.intercepted, refused: s.refused, ghost: s.ghost,
           interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
@@ -4289,6 +4432,7 @@
     if (!S.game.refusedHealed) S.game.refusedHealed = { host: false, guest: false };
     if (!S.game.subs) S.game.subs = { host: null, guest: null };
     if (!S.game.airPatrolUses) S.game.airPatrolUses = { host: 0, guest: 0 };
+    if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
     S.subs.host = S.game.subs.host || null;
     S.subs.guest = S.game.subs.guest || null;
     if (S.actionPending) S.actionPending = false;
@@ -5032,6 +5176,12 @@
       const sub = S.game.subs[msg.by];
       if (sub) sub.approx = true;
     }
+    if (msg.refused) {
+      S.game.refused[otherSide()] = true;
+    }
+    if (msg.ghost && msg.ghostState) {
+      S.game.ghost[otherSide()] = msg.ghostState;
+    }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -5041,6 +5191,41 @@
     if (S.mode !== 'online') return;
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
+    if (msg.action === 'heal') {
+      if (S.role !== 'host' || msg.by !== 'guest') return;
+      repairShipDamage(msg.by, msg.ship, Math.max(0, Number(msg.amount) || 0));
+      if (msg.refusedHealed) S.game.refusedHealed[msg.by] = true;
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderBattle();
+      return;
+    }
+    if (msg.action === 'repair') {
+      if (S.role !== 'host' || S.game.turn !== msg.by) return;
+      const def = B.fleetDef(msg.ship);
+      if (!def) return;
+      repairShipDamage(msg.by, msg.ship, Math.max(0, Number(msg.amount) || 0));
+      markAction(msg.by, 'skill');
+      (def.skills || []).forEach(function (k) {
+        if (k === 'rapidRepair') return;
+        const sk = B.SKILLS[k] || {};
+        if (sk.passive || sk.auto) return;
+        addCooldown(msg.by, msg.ship, k, 1);
+      });
+      addLog('约克城号发动快速抢修：补满血量，其他技能冷却 1 回合', 'is-system');
+      switchAfterSkill(msg.by);
+      return;
+    }
+    if (msg.action === 'ghostRedeploy') {
+      if (S.role !== 'host') return;
+      S.game.ghost[msg.by] = null;
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderBattle();
+      return;
+    }
     if (msg.action === 'subPlace') {
       if (S.role !== 'host' || !msg.sub) return;
       S.subs.host = msg.sub;
@@ -5233,6 +5418,9 @@
         stun: skill === 'doolittleRaid',
         airPatrolUsed: patrol,
         subApprox: skill === 'torpedo' || skill === 'singleTorpedo' || skill === 'precise',
+        refused: shots.some(function (s) { return s.refused; }),
+        ghost: shots.some(function (s) { return s.ghost; }),
+        ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
       };
       if (result.stun) S.game.stun[mySide()] = true;
       S.results[msg.seq] = result;
@@ -5717,6 +5905,10 @@
       if (!cell || !S.board) return;
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
+      if (S.redeployShip) {
+        redeployGhost(r, c);
+        return;
+      }
       if (tryDepthCharge(r, c)) return;
       const idx = B.shipAt(S.board, r, c);
       if (idx < 0) return;
