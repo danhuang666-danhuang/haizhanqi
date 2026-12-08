@@ -77,7 +77,6 @@
     armedSkill: null,
     armedSkillId: '',
     skillBranch: '',
-    torpedoSide: 0,
     activeShip: null,
     codexCategory: 'submarine',
     codexClass: 'gato',
@@ -636,33 +635,6 @@
     });
   }
 
-  function appendTorpedoSidePicker(list) {
-    const wrap = document.createElement('div');
-    wrap.className = 'torpedo-side';
-    const label = document.createElement('div');
-    label.className = 'torpedo-side-label';
-    label.textContent = '鱼雷发射边';
-    wrap.appendChild(label);
-    const row = document.createElement('div');
-    row.className = 'torpedo-side-row';
-    const options = [['上', 0], ['下', 1], ['左', 2], ['右', 3]];
-    options.forEach(function (opt) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'torpedo-side-btn';
-      btn.textContent = opt[0];
-      if (String(S.torpedoSide) === String(opt[1])) btn.classList.add('is-active');
-      btn.addEventListener('click', function () {
-        S.torpedoSide = opt[1];
-        Array.from(row.children).forEach(function (x) { x.classList.remove('is-active'); });
-        btn.classList.add('is-active');
-      });
-      row.appendChild(btn);
-    });
-    wrap.appendChild(row);
-    list.appendChild(wrap);
-  }
-
   function openTorpedoBranch(def, skillKey) {
     const list = $('#skillDialogList');
     const title = $('#skillDialogTitle');
@@ -673,12 +645,11 @@
     info.className = 'skill-dialog-ship';
     info.textContent = '选择普通版或进阶版；两者共用 1 次使用次数，齐射后暴露自身位置。';
     list.appendChild(info);
-    appendTorpedoSidePicker(list);
 
     const normal = document.createElement('button');
     normal.type = 'button';
     normal.className = 'skill-dialog-btn';
-    normal.innerHTML = '<span><b>普通齐射</b><small>4 枚随机位置、随机角度从选定边进入；齐射后暴露自身</small></span><small>普通</small>';
+    normal.innerHTML = '<span><b>普通齐射</b><small>4 枚随机位置、随机角度从两图相接的内侧边进入；齐射后暴露自身</small></span><small>普通</small>';
     normal.addEventListener('click', function () {
       S.skillBranch = 'normal';
       closeDialog('skillDialog');
@@ -747,11 +718,6 @@
     list.appendChild(info);
 
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
-    if (skills.some(function (k) {
-      return k === 'torpedo' || k === 'precise' || k === 'fletcherTorpedo' || k === 'singleTorpedo';
-    })) {
-      appendTorpedoSidePicker(list);
-    }
     skills.forEach(function (skillKey) {
       const sk = B.SKILLS[skillKey];
       if (!sk) return;
@@ -2056,7 +2022,7 @@
     return [r, c];
   }
 
-  function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, launchSide) {
+  function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const targets = [];
@@ -2112,9 +2078,9 @@
       }
     }
 
-    const side = (Number.isInteger(launchSide) && launchSide >= 0 && launchSide <= 3)
-      ? launchSide
-      : 0;
+    // 只从两张地图相接的内侧边进入：主机打客机用客机棋盘左边缘，
+    // 客机打主机用主机棋盘右边缘。
+    const side = attackerSide === 'guest' ? 3 : 2;
     for (let i = 0; i < targets.length; i++) {
       const entry = randomEdgePoint(side);
       const impact = isPrecise && i === 0
@@ -2242,7 +2208,7 @@
     if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise' || skillKey === 'fletcherTorpedo' || skillKey === 'singleTorpedo')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, S.torpedoSide);
+      const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, 'host');
       if (built.invalid) {
         toast('精准射击只能打已经侦察过的格子', true);
         return;
@@ -2376,7 +2342,6 @@
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
-    S.torpedoSide = 0;
     S.game.shots.push(shot);
     S.game.seq = S.game.shots.length;
     S.game.ts = Date.now();
@@ -3627,12 +3592,11 @@
     S.pending = {
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
-      base: active.damage || 1, side: S.torpedoSide, attempts: 0, timer: 0,
+      base: active.damage || 1, attempts: 0, timer: 0,
     };
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
-    S.torpedoSide = 0;
     S.lastShot = null;
     resendShot();
     armPendingTimer();
@@ -3652,7 +3616,6 @@
       action: S.pending.action || 'skill',
       skill: S.pending.skill || '',
       branch: S.pending.branch || '',
-      side: S.pending.side,
       expose: S.pending.expose || [],
       attacker: S.pending.attacker || '',
       attackerName: S.pending.attackerName || '',
@@ -3855,7 +3818,7 @@
 
     if (skill === 'torpedo' || skill === 'precise' || skill === 'fletcherTorpedo' || skill === 'singleTorpedo') {
       const built = buildTorpedoShots(S.board, skill, msg.branch || '', [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', msg.side);
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', msg.by);
       if (built.invalid) {
         const invalid = {
           seq: msg.seq, by: msg.by, r: r, c: c, action: 'skill', skill: skill,
