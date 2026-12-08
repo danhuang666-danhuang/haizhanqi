@@ -1045,6 +1045,7 @@
 
   function newPlayerFleet() {
     stopGacha();
+    S.subs = { host: null, guest: null };
     S.gachaPending = true;
     return drawNewFleet();
   }
@@ -2625,7 +2626,7 @@
       } else {
         const target = radarTargetId();
         if (target && S.net) {
-          S.net.publishShot(target, { action: 'subDepth', by: 'guest' });
+          S.net.publishShot(target, { action: 'subDepth', by: 'guest', target: 'host' });
           toast('反潜指令已下达');
         }
       }
@@ -4776,10 +4777,11 @@
     }
     if (msg.action === 'subDepth') {
       if (S.role !== 'host' || S.game.turn !== msg.by) return;
-      const sub = S.subs[msg.by];
+      const targetSide = msg.target === 'guest' ? 'guest' : 'host';
+      const sub = S.subs[targetSide];
       if (!sub || !sub.exposed) return;
-      S.subs[msg.by] = null;
-      S.game.subs[msg.by] = null;
+      S.subs[targetSide] = null;
+      S.game.subs[targetSide] = null;
       markAction(msg.by, 'skill');
       addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
       switchAfterSkill(msg.by);
