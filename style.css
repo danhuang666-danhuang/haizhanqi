@@ -900,6 +900,14 @@ main {
   font-weight: 700;
 }
 
+.cell.radar-scouted {
+  color: #8fd0e8;
+  background: rgba(53, 120, 150, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(112, 184, 214, 0.48);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .cell.has-ship { background: transparent; }
 
 .cell.preview-ok {

@@ -30,7 +30,7 @@
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
     essex: { key: 'essex', name: '埃塞克斯级', category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
     colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
-    iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor'] },
+    iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -221,6 +221,12 @@
       name: 'VT防空',
       desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1；每架飞机有 10% 概率被独立拦截',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    surfaceRadar: {
+      name: '对海搜索雷达',
+      desc: '开局自动使用，不占用技能机会，随机点亮对方海域的 15 个格子',
+      auto: true,
       resolve: function () { return {}; },
     },
     yorktownBomb: {

@@ -90,6 +90,9 @@
     results: {},
     overShown: false,
     toastTimer: 0,
+    autoRadar: { host: [], guest: [] },
+    autoRadarSent: { host: false, guest: false },
+    autoRadarEpoch: -1,
   };
 
   let gachaTimers = [];
@@ -749,7 +752,7 @@
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
     skills.forEach(function (skillKey) {
       const sk = B.SKILLS[skillKey];
-      if (!sk || sk.passive) return;
+      if (!sk || sk.passive || sk.auto) return;
       const left = skillLeft(me, def, skillKey);
       const cdLeft = skillCooldownLeft(me, def.key, skillKey);
       const btn = document.createElement('button');
@@ -1960,6 +1963,7 @@
     const online = S.mode === 'online';
     const g = S.game;
     if (g.phase === 'battle') checkGuardExpiry();
+    if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
     const me = mySide();
     const myShots = g.shots.filter(function (s) { return s.by === me; });
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
@@ -2078,6 +2082,12 @@
 
     const myMap = {};
     myShots.forEach(function (s) { myMap[s.r + ',' + s.c] = s; });
+    const autoRadarMap = {};
+    autoRadarList(me).forEach(function (x) {
+      if (x && Number.isFinite(Number(x.r)) && Number.isFinite(Number(x.c))) {
+        autoRadarMap[Number(x.r) + ',' + Number(x.c)] = x;
+      }
+    });
     const enemySunkCells = {};
     const enemySunkKeys = new Set();
     myShots.forEach(function (s) {
@@ -2118,6 +2128,10 @@
           cls += ' hit';
           if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) cls += ' playable';
         }
+      } else if (autoRadarMap[key]) {
+        const radar = autoRadarMap[key];
+        if (radar.contact) { cls += ' contact'; mark = '?'; }
+        else { cls += ' radar-scouted'; mark = '·'; }
       } else if (S.pending && S.pending.r === r && S.pending.c === c) {
         cls += ' pending';
       } else if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) {
@@ -2238,14 +2252,120 @@
     renderAll();
   }
 
-  function isScoutedCell(prior, r, c) {
+  function autoRadarList(side) {
+    return (S.autoRadar && S.autoRadar[side]) || [];
+  }
+
+  function autoRadarCell(side, r, c) {
+    return autoRadarList(side).find(function (x) {
+      return Number(x.r) === Number(r) && Number(x.c) === Number(c);
+    }) || null;
+  }
+
+  function resetAutoRadarForEpoch() {
+    const epoch = Number(S.game && S.game.epoch) || 0;
+    if (S.autoRadarEpoch === epoch) return;
+    S.autoRadarEpoch = epoch;
+    S.autoRadar = { host: [], guest: [] };
+    S.autoRadarSent = { host: false, guest: false };
+  }
+
+  function radarTargetId() {
+    if (S.role === 'host') {
+      return (S.game && S.game.guestId) ||
+        (S.guestPresence && S.guestPresence.id) || '';
+    }
+    return (S.hostPresence && S.hostPresence.id) || '';
+  }
+
+  function pickRadarCells(count) {
+    const all = [];
+    for (let r = 0; r < B.SIZE; r++) {
+      for (let c = 0; c < B.SIZE; c++) all.push([r, c]);
+    }
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = all[i]; all[i] = all[j]; all[j] = t;
+    }
+    return all.slice(0, count);
+  }
+
+  function resolveRadarCells(board, cells) {
+    return (cells || []).map(function (p) {
+      const r = Number(p[0]);
+      const c = Number(p[1]);
+      if (!B.inBounds(r, c)) return null;
+      const res = B.resolveRecon(board, r, c);
+      return {
+        r: r, c: c,
+        contact: !!res.contact,
+        ship: res.ship || '',
+        shipName: res.shipName || '',
+      };
+    }).filter(Boolean);
+  }
+
+  function triggerAutoRadar(side) {
+    if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
+    resetAutoRadarForEpoch();
+    if (S.autoRadarSent[side]) return;
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    const hasIowa = (fleet || []).some(function (d) { return d.classKey === 'iowa'; });
+    if (!hasIowa) {
+      S.autoRadarSent[side] = true;
+      return;
+    }
+    const cells = pickRadarCells(15);
+    S.autoRadarSent[side] = true;
+
+    if (S.mode === 'solo') {
+      const board = side === 'guest' ? S.board : S.aiBoard;
+      if (board) S.autoRadar[side] = resolveRadarCells(board, cells);
+      if (side === mySide()) {
+        addLog('对海搜索雷达启动：随机点亮敌方 15 个格子', 'is-system');
+        renderBattle();
+      }
+      return;
+    }
+
+    if (S.mode === 'online' && side === mySide() && S.net) {
+      const target = radarTargetId();
+      if (!target) {
+        S.autoRadarSent[side] = false;
+        gachaTimers.push(setTimeout(function () { triggerAutoRadar(side); }, 700));
+        return;
+      }
+      const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now() };
+      S.net.publishShot(target, msg).then(function (ok) {
+        if (!ok) {
+          S.autoRadarSent[side] = false;
+          gachaTimers.push(setTimeout(function () { triggerAutoRadar(side); }, 900));
+        }
+      }).catch(function () {
+        S.autoRadarSent[side] = false;
+      });
+    }
+  }
+
+  function maybeTriggerAutoRadar() {
+    if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
+    resetAutoRadarForEpoch();
+    const side = mySide();
+    if (S.autoRadarSent[side]) return;
+    triggerAutoRadar(side);
+  }
+
+  function isScoutedCell(prior, r, c, side) {
+    if (autoRadarCell(side === undefined ? mySide() : side, r, c)) return true;
     return (prior || []).some(function (s) {
       if (s.path && s.path.some(function (p) { return p[0] === r && p[1] === c; })) return true;
       return s.r === r && s.c === c && (s.action === 'recon' || s.scout || s.hit || s.contact);
     });
   }
 
-  function isDiscoveredTargetCell(prior, r, c) {
+  function isDiscoveredTargetCell(prior, r, c, side) {
+    const radar = autoRadarCell(side === undefined ? mySide() : side, r, c);
+    if (radar && radar.contact) return true;
     return (prior || []).some(function (s) {
       if (!s) return false;
       if (Array.isArray(s.cells) && s.cells.some(function (p) {
@@ -2335,7 +2455,7 @@
     if (branch === 'advanced' && attacker === 'cavalla' && taunt) target = [taunt[0], taunt[1]];
 
     if (isPrecise) {
-      if (!target || !isScoutedCell(prior, target[0], target[1])) {
+      if (!target || !isScoutedCell(prior, target[0], target[1], attackerSide)) {
         return { invalid: true, shots: [] };
       }
       targets.push([target[0], target[1], 2]);
@@ -2454,9 +2574,10 @@
     const shells = Math.max(1, Number(sk.shells) || 5);
     const atkDef = B.fleetDef(attacker);
     const hasCalibratedRadar = !!(atkDef && (atkDef.skills || []).indexOf('calibratedRadar') >= 0);
-    const calibrated = !!sk.gun && hasCalibratedRadar &&
-      isDiscoveredTargetCell(prior, center[0], center[1]);
     const defSide = defenderSide || (board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : ''));
+    const calibrated = !!sk.gun && hasCalibratedRadar &&
+      isDiscoveredTargetCell(prior, center[0], center[1],
+        defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()));
     const isBomb = key === 'yorktownBomb' || key === 'essexBomb';
     const defFleet = defSide === mySide() ? S.fleet : S.enemyFleet;
     const targetIdx = B.shipAt(board, center[0], center[1]);
@@ -4026,6 +4147,15 @@
   function onResultMessage(msg) {
     if (S.mode !== 'online') return;
     if (msg.by !== mySide()) return;
+    if (msg.action === 'autoRadar') {
+      if (!Array.isArray(msg.radarResults)) return;
+      S.autoRadar[mySide()] = msg.radarResults.filter(function (x) {
+        return x && B.inBounds(Number(x.r), Number(x.c));
+      }).slice(0, 15);
+      addLog('对海搜索雷达：随机点亮敌方 15 个格子', 'is-system');
+      renderBattle();
+      return;
+    }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -4035,6 +4165,20 @@
     if (S.mode !== 'online') return;
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
+    if (msg.action === 'autoRadar') {
+      if (!S.board || !Array.isArray(msg.cells)) return;
+      const cells = msg.cells.filter(function (p) {
+        return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
+      }).slice(0, 15);
+      const result = {
+        seq: Number(msg.seq) || 0,
+        by: msg.by,
+        action: 'autoRadar',
+        radarResults: resolveRadarCells(S.board, cells),
+      };
+      if (S.net) S.net.publishResult(msg.from, result);
+      return;
+    }
     if (S.game.turn !== msg.by) return;
 
     if (msg.action === 'end' || msg.action === 'cooldown' || msg.action === 'dive' || msg.action === 'guard') {
