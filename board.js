@@ -29,7 +29,7 @@
   const SHIP_CLASSES = {
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
     essex: { key: 'essex', name: '埃塞克斯级', category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
     iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
@@ -172,8 +172,8 @@
       resolve: function () { return { damage: 1 }; },
     },
     coloradoGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 回合',
-      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true,
+      name: '火炮齐射', desc: '4 发炮弹，散布 0–4 格；命中后每发造成 2–3 伤；冷却 2 回合',
+      uses: Infinity, cooldown: 2, shells: 4, spread: 4, damageMin: 2, damageMax: 3, gun: true,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     iowaGun: {
@@ -183,6 +183,11 @@
     },
     heavyArmor: {
       name: '重甲', desc: '被动：受到的炮击伤害 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    calibratedRadar: {
+      name: '校准雷达', desc: '被动：攻击已发现目标所在的海域时，火炮散布 -1',
       passive: true,
       resolve: function () { return {}; },
     },

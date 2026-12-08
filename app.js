@@ -1925,6 +1925,16 @@
     });
   }
 
+  function isDiscoveredTargetCell(prior, r, c) {
+    return (prior || []).some(function (s) {
+      if (!s) return false;
+      if (Array.isArray(s.cells) && s.cells.some(function (p) {
+        return Array.isArray(p) && p[0] === r && p[1] === c;
+      })) return true;
+      return s.r === r && s.c === c && !!(s.contact || s.hit || s.sunk);
+    });
+  }
+
   function randomEdgePoint(side) {
     if (side === 0) return [0, Math.floor(Math.random() * B.SIZE)];
     if (side === 1) return [B.SIZE - 1, Math.floor(Math.random() * B.SIZE)];
@@ -2122,7 +2132,11 @@
     const key = skillKey || 'fletcherGun';
     const sk = B.SKILLS[key] || {};
     const shells = Math.max(1, Number(sk.shells) || 5);
-    const spread = Math.max(0, Number(sk.spread) || 1);
+    const atkDef = B.fleetDef(attacker);
+    const hasCalibratedRadar = !!(atkDef && (atkDef.skills || []).indexOf('calibratedRadar') >= 0);
+    const calibrated = !!sk.gun && hasCalibratedRadar &&
+      isDiscoveredTargetCell(prior, center[0], center[1]);
+    const spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
     const shots = [];
     for (let i = 0; i < shells; i++) {
       const point = spreadPoint(center[0], center[1], spread);
