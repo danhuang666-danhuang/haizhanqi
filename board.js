@@ -34,8 +34,8 @@
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun'] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun'] },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -213,7 +213,13 @@
       resolve: function () { return {}; },
     },
     calibratedRadar: {
-      name: '校准雷达', desc: '被动：攻击已发现目标所在的海域时，火炮散布 -1',
+      name: '火控雷达', desc: '被动：攻击已发现目标所在的海域时，火炮散布 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    vtAntiAir: {
+      name: 'VT防空',
+      desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1；每架飞机有 10% 概率被独立拦截',
       passive: true,
       resolve: function () { return {}; },
     },

@@ -362,6 +362,11 @@
       return;
     }
 
+    if (shot.intercepted) {
+      addLog(tag + who + (mine ? '你' : '对方') + ' 的舰载机在 ' + place + ' 被 VT 防空拦截', 'is-system');
+      return;
+    }
+
     if (!shot.hit) {
       if (shot.contact) {
         addLog(tag + who + (mine ? '你' : '对方') +
@@ -2027,7 +2032,7 @@
       if (foeTrail[key] !== undefined) cls += ' torpedo-trail';
       if (foeLatestImpact[key]) cls += ' impact-latest';
       if (shot) {
-        if (!shot.hit) cls += ' miss';
+        if (!shot.hit) cls += shot.intercepted ? ' intercepted' : ' miss';
         else if (shot.sunk || ownSunkCells[key]) cls += ' sunk';
         else cls += ' hit';
       } else if (ownSunkCells[key]) {
@@ -2068,7 +2073,10 @@
       if (enemySunkCells[key] || (shot && shot.sunk)) {
         cls += (shot && shot.hit) ? ' sunk' : ' sunk-ship';
       } else if (shot) {
-        if (shot.scout) {
+        if (shot.intercepted) {
+          cls += ' intercepted';
+          mark = '×';
+        } else if (shot.scout) {
           if (shot.contact) { cls += ' contact'; mark = '?'; }
           else { cls += ' scouted'; mark = '·'; }
         } else if (shot.action === 'recon') {
@@ -2409,7 +2417,7 @@
     return { invalid: false, shots: shots };
   }
 
-  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey) {
+  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
     const sk = B.SKILLS[key] || {};
@@ -2418,12 +2426,34 @@
     const hasCalibratedRadar = !!(atkDef && (atkDef.skills || []).indexOf('calibratedRadar') >= 0);
     const calibrated = !!sk.gun && hasCalibratedRadar &&
       isDiscoveredTargetCell(prior, center[0], center[1]);
-    const spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
+    const defSide = defenderSide || (board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : ''));
+    const isBomb = key === 'yorktownBomb' || key === 'essexBomb';
+    const defFleet = defSide === mySide() ? S.fleet : S.enemyFleet;
+    const targetIdx = B.shipAt(board, center[0], center[1]);
+    const targetKey = targetIdx >= 0 ? board[targetIdx].key : '';
+    const priorDamage = B.damageByShip(board, prior || []);
+    const vtCover = isBomb && (defFleet || []).some(function (d) {
+      return d.classKey === 'cleveland' && d.key !== targetKey &&
+        (priorDamage[d.key] || 0) < d.hp;
+    });
+    let spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
+    if (vtCover) spread += 1;
     const shots = [];
     for (let i = 0; i < shells; i++) {
       const point = spreadPoint(center[0], center[1], spread);
       const r = point[0];
       const c = point[1];
+      if (vtCover && Math.random() < 0.10) {
+        shots.push({
+          by: '', r: r, c: c, hit: false, contact: false,
+          intercepted: true, sunk: false, ship: '', shipName: '', cells: null,
+          allSunk: false, damage: 0, hp: 0, maxHp: 0,
+          skill: key, dmg: 0, scan: null, radar: null,
+          action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
+          primary: i === 0, actionId: actionId,
+        });
+        continue;
+      }
       const res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
@@ -2526,7 +2556,7 @@
     if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
+      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest');
       if (!shots.length) return;
       S.armedSkill = null;
       S.armedSkillId = '';
@@ -2973,11 +3003,28 @@
       const pick = isBombSkill(ship.skill)
         ? discovered[Math.floor(Math.random() * discovered.length)]
         : (guardTauntPoint('host') || aiPick());
-      skillResult = B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1);
-      skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
-      skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
+      const targetIdx = B.shipAt(S.board, pick[0], pick[1]);
+      const targetKey = targetIdx >= 0 ? S.board[targetIdx].key : '';
+      const aiPriorDamage = B.damageByShip(S.board, prior);
+      const vtCover = isBombSkill(ship.skill) && (S.fleet || []).some(function (d) {
+        return d.classKey === 'cleveland' && d.key !== targetKey &&
+          (aiPriorDamage[d.key] || 0) < d.hp;
+      });
+      if (vtCover && Math.random() < 0.10) {
+        skillResult = {
+          hit: false, contact: false, intercepted: true, sunk: false,
+          ship: '', shipName: '', cells: null, allSunk: false,
+          damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
+          skill: ship.skill,
+        };
+      } else {
+        skillResult = B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1);
+        skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
+        skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
+      }
       const shot = {
         by: 'guest', r: pick[0], c: pick[1], hit: skillResult.hit, contact: !!skillResult.contact,
+        intercepted: !!skillResult.intercepted,
         guardBlocked: !!skillResult.guardBlocked,
         sunk: skillResult.sunk, ship: skillResult.ship, shipName: skillResult.shipName,
         cells: skillResult.cells, allSunk: skillResult.allSunk,
@@ -3058,6 +3105,7 @@
       primary: s.primary !== false,
       torpedo: !!s.torpedo,
       exploded: !!s.exploded,
+      intercepted: !!s.intercepted,
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
       scout: !!s.scout,
@@ -3204,6 +3252,7 @@
           attacker: s.attacker, attackerName: s.attackerName, base: s.base,
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
+          intercepted: s.intercepted,
           guardBlocked: s.guardBlocked,
           scout: s.scout,
           actionId: s.actionId,
@@ -4061,7 +4110,7 @@
 
     if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb') {
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide());
       shots.forEach(function (s) {
         s.by = msg.by;
         const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);

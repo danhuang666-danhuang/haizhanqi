@@ -892,6 +892,14 @@ main {
   font-weight: 700;
 }
 
+.cell.intercepted {
+  color: #9fc4d2;
+  background: rgba(70, 118, 138, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(126, 176, 194, 0.55);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .cell.has-ship { background: transparent; }
 
 .cell.preview-ok {
