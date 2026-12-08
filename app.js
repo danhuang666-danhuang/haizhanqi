@@ -3501,9 +3501,9 @@
       };
       if (hitIdx >= 0) {
         path = path.slice(0, hitIdx + 1);
-        res = applyGrayGhost(
-          B.resolveShot(board, hr, hc, allPrior, skillKey, 3),
-          board, attackerSide === 'host' ? 'guest' : 'host');
+        res = B.resolveShot(board, hr, hc, allPrior, skillKey, 3);
+        res = applyIowaPassives(res, attacker);
+        res = applyGrayGhost(res, board, attackerSide === 'host' ? 'guest' : 'host');
       } else {
         path = path.slice(0, stopAt + 1);
         if (exploded && path.length) {
@@ -3523,6 +3523,38 @@
         selfExpose: i === 0 && !!((B.SKILLS[skillKey] || {}).selfExpose), path: path,
         actionId: actionId,
       });
+    }
+    if (attacker === 'iowa') {
+      const sunkSet = B.sunkKeys(board, (prior || []).concat(shots));
+      const allSunk = (board || []).length > 0 &&
+        (board || []).every(function (s) { return sunkSet.has(s.key); });
+      shots.forEach(function (s) { s.allSunk = allSunk; });
+    }
+    if (skillKey === 'iowaGun' && attacker === 'iowa') {
+      const firstAttack = !(prior || []).some(function (s) {
+        return s && s.attacker === 'iowa' && s.skill === 'iowaGun' && s.primary !== false;
+      });
+      if (firstAttack) {
+        const hitShips = [];
+        shots.forEach(function (s) {
+          if (s.hit && s.ship && !s.ghost && hitShips.indexOf(s.ship) < 0) hitShips.push(s.ship);
+        });
+        hitShips.forEach(function (shipKey) {
+          const def = B.fleetDef(shipKey);
+          const fullHp = Math.max(1, Number(def && def.hp) || 1);
+          const shot = shots.find(function (s) { return s.ship === shipKey; });
+          if (shot) {
+            shot.damage = (Number(shot.damage) || 0) + fullHp;
+            shot.dmg = (Number(shot.dmg) || 0) + fullHp;
+            shot.hp = 0;
+            shot.sunk = true;
+            shot.debutSink = true;
+          }
+        });
+        const sunkSet = B.sunkKeys(board, (prior || []).concat(shots));
+        const allSunk = (board || []).every(function (s) { return sunkSet.has(s.key); });
+        shots.forEach(function (s) { s.allSunk = allSunk; });
+      }
     }
     return { invalid: false, shots: shots };
   }
@@ -3572,6 +3604,21 @@
       dlg.oncancel = function (e) { if (e) e.preventDefault(); finish(false); };
       openDialog('airPatrolDialog');
     });
+  }
+
+  function applyIowaPassives(res, attacker) {
+    if (!res || !res.hit || attacker !== 'iowa' || !res.maxHp) return res;
+    const hpBefore = Math.max(0, Number(res.hp) || 0) + Math.max(0, Number(res.damage) || 0);
+    const ratio = hpBefore / Number(res.maxHp || 1);
+    const bonus = ratio <= 0.25 ? 2 : (ratio <= 0.5 ? 1 : 0);
+    if (bonus > 0) {
+      res.damage = (Number(res.damage) || 0) + bonus;
+      res.dmg = (Number(res.dmg) || 0) + bonus;
+      res.hp = Math.max(0, (Number(res.hp) || 0) - bonus);
+      res.cooperativeBonus = bonus;
+      if (res.hp <= 0) res.sunk = true;
+    }
+    return res;
   }
 
   function applyFixedBattery(res, board, defSide) {
@@ -3670,9 +3717,9 @@
         });
         continue;
       }
-      const res = applyGrayGhost(
-        B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1),
-        board, defSide);
+      let res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
+      res = applyIowaPassives(res, attacker);
+      res = applyGrayGhost(res, board, defSide);
       if (res.sunk && targetDef && (targetDef.skills || []).indexOf('refuseToSink') >= 0 &&
         !S.game.refused[defSide]) {
         const maxHp = Number(targetDef.hp) || 1;

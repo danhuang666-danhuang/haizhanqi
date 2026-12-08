@@ -67,7 +67,7 @@
     cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 3, honored: true },
     colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 3, honored: true, skills: ['fixedBattery'] },
     maryland: { key: 'maryland', name: 'BB-46 马里兰号', classKey: 'colorado', rarity: 4, honored: true, art: 'colorado', skills: ['fightMary'] },
-    iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 5, honored: true },
+    iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 4, honored: true, skills: ['cooperative', 'debut'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -293,6 +293,18 @@
     fightMary: {
       name: '好斗玛丽',
       desc: '被动：受到伤害后，本回合炮击不消耗技能机会；仍需冷却',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    cooperative: {
+      name: '协同作战',
+      desc: '被动：攻击残血目标时伤害 +1；目标血量不高于 25% 时改为 +2',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    debut: {
+      name: '首秀',
+      desc: '被动：本舰全局第一次炮击，任意一发命中就直接击沉目标；全部落空则本技能浪费',
       passive: true,
       resolve: function () { return {}; },
     },
