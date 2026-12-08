@@ -914,7 +914,7 @@
     }
     const subBtn = $('#btnSubMove');
     if (subBtn) {
-      const mySub = S.mode === 'solo' ? S.subs[mySide()] : null;
+      const mySub = S.subs[mySide()];
       subBtn.hidden = !mySub;
       subBtn.disabled = !canUse || skillDone || !mySub || !mySub.canMove || S.subMoveMode;
       subBtn.textContent = S.subMoveMode ? '选择终点…' : '移动潜艇';
@@ -2120,10 +2120,11 @@
     }
     const myShots = g.shots.filter(function (s) { return s.by === me; });
     const foeShots = g.shots.filter(function (s) { return s.by !== me; });
-    const mySub = S.mode === 'solo' ? S.subs[me] : null;
-    const enemySub = S.mode === 'solo' ? S.subs[otherSide()] : null;
+    const mySub = S.subs[me];
+    const enemySub = S.subs[otherSide()];
     const subMoves = (S.subMoveMode && mySub && mySub.canMove)
-      ? subLegalMoves(subBoardFor(mySub.owner), mySub) : {};
+      ? (S.mode === 'solo' ? subLegalMoves(subBoardFor(mySub.owner), mySub) : subMoveCandidates(mySub))
+      : {};
     const myTrail = {};
     myShots.forEach(function (s) {
       (s.path || []).forEach(function (p, i) { myTrail[p[0] + ',' + p[1]] = i; });
@@ -2520,9 +2521,24 @@
     return out;
   }
 
+  function subMoveCandidates(sub) {
+    const out = {};
+    if (!sub) return out;
+    for (let r = sub.r - 4; r <= sub.r + 4; r++) {
+      for (let c = sub.c - 4; c <= sub.c + 4; c++) {
+        if (!B.inBounds(r, c)) continue;
+        if (Math.abs(r - sub.r) + Math.abs(c - sub.c) > 4) continue;
+        if (r === sub.r && c === sub.c) continue;
+        out[r + ',' + c] = true;
+      }
+    }
+    return out;
+  }
+
   function switchAfterSkill(side) {
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
+    S.game.ts = Date.now();
     resetActions();
     if (S.mode === 'solo') {
       renderAll();
@@ -2537,7 +2553,6 @@
   }
 
   function enterSubMove() {
-    if (S.mode !== 'solo') return;
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (actionUsed(mySide(), 'skill')) {
       toast('本回合已经使用过技能', true);
@@ -2558,6 +2573,15 @@
 
   function moveSubTo(r, c) {
     if (!S.subMoveMode) return;
+    if (S.mode === 'online') {
+      const target = radarTargetId();
+      if (!target || !S.net) { toast('对手尚未连接', true); return; }
+      S.subMoveMode = false;
+      S.net.publishShot(target, { action: 'subMove', by: mySide(), r: r, c: c });
+      toast('潜艇移动指令已下达，等待对方确认');
+      renderBattle();
+      return;
+    }
     const side = mySide();
     const sub = S.subs[side];
     if (!sub || !sub.canMove) { S.subMoveMode = false; renderBattle(); return; }
@@ -2584,12 +2608,27 @@
   }
 
   function tryDepthCharge(r, c) {
-    if (S.mode !== 'solo') return false;
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return false;
     const enemySub = S.subs[otherSide()];
     if (!enemySub || !enemySub.exposed || enemySub.r !== r || enemySub.c !== c) return false;
     if (actionUsed(mySide(), 'skill')) {
       toast('本回合已经使用过技能', true);
+      return true;
+    }
+    if (S.mode === 'online') {
+      if (S.role === 'host') {
+        S.subs[otherSide()] = null;
+        S.game.subs[otherSide()] = null;
+        markAction('host', 'skill');
+        addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
+        switchAfterSkill('host');
+      } else {
+        const target = radarTargetId();
+        if (target && S.net) {
+          S.net.publishShot(target, { action: 'subDepth', by: 'guest' });
+          toast('反潜指令已下达');
+        }
+      }
       return true;
     }
     S.subs[otherSide()] = null;
@@ -2609,6 +2648,7 @@
         S.subs.guest.r = p[0];
         S.subs.guest.c = p[1];
         S.game.subs.guest = S.subs.guest;
+        S.game.ts = Date.now();
         saveHostGame();
         if (S.net) S.net.publishState(S.game);
         renderBattle();
@@ -3740,6 +3780,35 @@
     };
   }
 
+  function cleanSubs(subs) {
+    const out = { host: null, guest: null };
+    ['host', 'guest'].forEach(function (side) {
+      const s = subs && subs[side];
+      if (!s || typeof s.key !== 'string' || !B.inBounds(Number(s.r), Number(s.c))) return;
+      out[side] = {
+        key: s.key,
+        name: typeof s.name === 'string' ? s.name : '',
+        className: typeof s.className === 'string' ? s.className : '',
+        art: typeof s.art === 'string' ? s.art : 'submarine',
+        len: 1,
+        width: 1,
+        hp: 1,
+        owner: s.owner === 'guest' ? 'guest' : 'host',
+        boardSide: s.boardSide === 'guest' ? 'guest' : 'host',
+        r: Number(s.r), c: Number(s.c), dir: 'h',
+        exposed: !!s.exposed,
+        canMove: !!s.canMove,
+        moved: !!s.moved,
+        sonar: Array.isArray(s.sonar) ? s.sonar.filter(function (x) {
+          return x && B.inBounds(Number(x.r), Number(x.c));
+        }).map(function (x) {
+          return { r: Number(x.r), c: Number(x.c), contact: !!x.contact, ship: x.ship || '', shipName: x.shipName || '' };
+        }) : [],
+      };
+    });
+    return out;
+  }
+
   function normalizeGame(g) {
     const shots = [];
     if (g && Array.isArray(g.shots)) {
@@ -3768,6 +3837,10 @@
       guard: cleanGuard(g && g.guard),
       guardUses: cleanDiveUses(g && g.guardUses),
       exposed: cleanExposed(g && g.exposed),
+      stun: { host: !!(g && g.stun && g.stun.host), guest: !!(g && g.stun && g.stun.guest) },
+      refused: { host: !!(g && g.refused && g.refused.host), guest: !!(g && g.refused && g.refused.guest) },
+      refusedHealed: { host: !!(g && g.refusedHealed && g.refusedHealed.host), guest: !!(g && g.refusedHealed && g.refusedHealed.guest) },
+      subs: cleanSubs(g && g.subs),
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
     };
   }
@@ -3914,8 +3987,8 @@
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
     if (!S.game.refusedHealed) S.game.refusedHealed = { host: false, guest: false };
     if (!S.game.subs) S.game.subs = { host: null, guest: null };
-    if (S.game.subs.guest) S.subs.guest = S.game.subs.guest;
-    if (S.game.subs.host) S.subs.host = S.game.subs.host;
+    S.subs.host = S.game.subs.host || null;
+    S.subs.guest = S.game.subs.guest || null;
     if (S.actionPending) S.actionPending = false;
     if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
       S.armedSkill = null;
@@ -4626,6 +4699,19 @@
   function onResultMessage(msg) {
     if (S.mode !== 'online') return;
     if (msg.by !== mySide()) return;
+    if (msg.action === 'subResult') {
+      if (msg.invalid) {
+        toast('潜艇移动目标不合法，指令已取消', true);
+        renderBattle();
+        return;
+      }
+      if (S.role !== 'host' || !msg.sub) return;
+      S.subs.host = msg.sub;
+      S.game.subs.host = msg.sub;
+      markAction('host', 'skill');
+      switchAfterSkill('host');
+      return;
+    }
     if (msg.action === 'autoRadar') {
       if (!Array.isArray(msg.radarResults)) return;
       S.autoRadar[mySide()] = msg.radarResults.filter(function (x) {
@@ -4649,9 +4735,54 @@
       if (S.role !== 'host' || !msg.sub) return;
       S.subs.host = msg.sub;
       S.game.subs.host = msg.sub;
+      S.game.ts = Date.now();
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
       renderBattle();
+      return;
+    }
+    if (msg.action === 'subMove') {
+      if (S.game.turn !== msg.by) return;
+      const sub = S.subs[msg.by];
+      if (!sub || !sub.canMove) return;
+      const r = Number(msg.r);
+      const c = Number(msg.c);
+      const legal = subLegalMoves(S.board, sub);
+      if (!legal[r + ',' + c]) {
+        if (S.net) {
+          S.net.publishResult(msg.from, { action: 'subResult', by: msg.by, invalid: true, sub: sub });
+        }
+        return;
+      }
+      sub.r = r;
+      sub.c = c;
+      sub.moved = true;
+      sub.sonar = subSonarResults(S.board, sub);
+      if (subAdjacentToShip(S.board, sub)) {
+        sub.exposed = true;
+        sub.canMove = false;
+        addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
+      }
+      if (S.role === 'host') {
+        S.game.subs[msg.by] = sub;
+        markAction(msg.by, 'skill');
+        switchAfterSkill(msg.by);
+      } else {
+        S.subs[msg.by] = sub;
+        S.net.publishResult(msg.from, { action: 'subResult', by: msg.by, sub: sub });
+        renderBattle();
+      }
+      return;
+    }
+    if (msg.action === 'subDepth') {
+      if (S.role !== 'host' || S.game.turn !== msg.by) return;
+      const sub = S.subs[msg.by];
+      if (!sub || !sub.exposed) return;
+      S.subs[msg.by] = null;
+      S.game.subs[msg.by] = null;
+      markAction(msg.by, 'skill');
+      addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
+      switchAfterSkill(msg.by);
       return;
     }
     if (msg.action === 'autoRadar') {
