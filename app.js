@@ -1323,7 +1323,10 @@
         return finalDef.base ? (d.base && d.classKey === finalDef.classKey) : d.key === finalDef.key;
       });
       if (selectedIndex < 0) selectedIndex = 0;
-      const cycles = 5;
+      const cycles = 7;
+      const reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const spinMs = reduceMotion ? 0 : 7000;
       const cards = [];
       for (let c = 0; c < cycles; c++) {
         defs.forEach(function (def, i) {
@@ -1349,7 +1352,7 @@
       track.style.transform = 'translateX(0)';
       track.innerHTML = '';
       cards.forEach(function (card) { track.appendChild(card); });
-      const targetIndex = 3 * defs.length + selectedIndex;
+      const targetIndex = 5 * defs.length + selectedIndex;
       const target = track.children[targetIndex];
       const viewport = $('.gacha-viewport');
       const targetOffset = target
@@ -1357,7 +1360,8 @@
         : 0;
       // 先强制一次布局，再启动传送带停止动画。
       void track.offsetWidth;
-      track.style.transition = 'transform 1.15s cubic-bezier(0.12, 0.78, 0.2, 1)';
+      track.style.transition = 'transform ' + spinMs +
+        'ms cubic-bezier(0.08, 0.62, 0.1, 1)';
       track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
@@ -1369,7 +1373,7 @@
         picked.appendChild(chip);
         index++;
         gachaTimers.push(setTimeout(showRound, 260));
-      }, 1260));
+      }, spinMs + 60));
     }
 
     const skip = $('#btnSkipGacha');
