@@ -51,7 +51,7 @@
     harder: {
       key: 'harder', name: '哈德号', classKey: 'gato', skills: ['torpedo'],
       branches: {
-        normal: '潜艇鱼雷机制待定；不再使用舰船的内侧边入水规则。',
+        normal: '普通齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
         advanced: '哈德号进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
