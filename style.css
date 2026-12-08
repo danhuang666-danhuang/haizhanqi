@@ -1065,8 +1065,8 @@ main {
 .ship-sprite[data-ship="fletcher"] .ship-art { background-image: url("assets/ships/fletcher.png"); }
 .ship-sprite[data-ship="cleveland"] .ship-art { background-image: url("assets/ships/cleveland.png"); }
 .ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png"); }
-.ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png?v=20261208f"); }
-.ship-sprite[data-ship="essex"] .ship-art { background-image: url("assets/ships/essex.png?v=20261208f"); }
+.ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png?v=20261208g"); }
+.ship-sprite[data-ship="essex"] .ship-art { background-image: url("assets/ships/essex.png?v=20261208g"); }
 .ship-sprite[data-ship="colorado"] .ship-art { background-image: url("assets/ships/colorado.png"); }
 .ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png"); }
 
