@@ -1824,6 +1824,14 @@
         if (s.cells) s.cells.forEach(function (p) { enemySunkCells[p[0] + ',' + p[1]] = true; });
       }
     });
+    const revealedEnemyCells = {};
+    myShots.forEach(function (s) {
+      if (s.scout && Array.isArray(s.cells)) {
+        s.cells.forEach(function (p) {
+          if (Array.isArray(p)) revealedEnemyCells[p[0] + ',' + p[1]] = true;
+        });
+      }
+    });
 
     eachCell(enemyGrid, function (cell, r, c) {
       const key = r + ',' + c;
@@ -1851,6 +1859,11 @@
         cls += ' playable';
       }
       if (S.lastShot && S.lastShot.by === me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
+      if (revealedEnemyCells[key] && !(shot && (shot.sunk || shot.hit))) {
+        if (cls.indexOf(' scouted') >= 0) cls = cls.replace(' scouted', '');
+        cls += ' contact';
+        if (!mark) mark = '?';
+      }
       if (exposedEnemyCells[key]) {
         cls += ' exposed';
         if (!mark) mark = '!';
@@ -2192,18 +2205,18 @@
         if (!B.inBounds(r, c)) continue;
         const res = B.resolveRecon(board, r, c);
         let contact = !!res.contact;
-        // 侦察机只点亮实际接触到的格子；同一条船在一次 3×3 侦察里
-        // 只标记第一个接触格，不能因为一个格子就点亮整艘船。
-        if (contact) {
-          if (seenShips[res.ship]) contact = false;
-          else seenShips[res.ship] = true;
+        let revealCells = null;
+        if (contact && !seenShips[res.ship]) {
+          seenShips[res.ship] = true;
+          const ship = board.find(function (s) { return s.key === res.ship; });
+          revealCells = ship ? B.cellsOfShip(ship) : null;
         }
         shots.push({
           by: '', r: r, c: c, hit: false, contact: contact,
           scout: true, sunk: false,
           ship: contact ? (res.ship || '') : '',
           shipName: contact ? (res.shipName || '') : '',
-          cells: null,
+          cells: revealCells,
           allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0,
           skill: skillKey, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
@@ -2761,7 +2774,7 @@
   function cleanShot(s) {
     if (!s || !B.inBounds(Number(s.r), Number(s.c))) return null;
     const cells = [];
-    if (s.sunk && Array.isArray(s.cells)) {
+    if ((s.sunk || s.scout) && Array.isArray(s.cells)) {
       s.cells.forEach(function (p) {
         const r = Number(p && p[0]);
         const c = Number(p && p[1]);
@@ -3823,7 +3836,7 @@
       shots.forEach(function (s) {
         s.by = msg.by;
         s.contact = reconContactFor(mySide(), S.board, s.r, s.c, s.contact);
-        if (!s.contact) { s.ship = ''; s.shipName = ''; }
+        if (!s.contact) { s.ship = ''; s.shipName = ''; s.cells = null; }
       });
       const result = {
         seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
