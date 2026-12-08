@@ -657,7 +657,7 @@
     const normal = document.createElement('button');
     normal.type = 'button';
     normal.className = 'skill-dialog-btn';
-    normal.innerHTML = '<span><b>普通齐射</b><small>4 枚随机位置、随机角度从两图相接的内侧边进入；齐射后暴露自身</small></span><small>普通</small>';
+    normal.innerHTML = '<span><b>普通齐射</b><small>3 枚随机位置、随机角度从两图相接的内侧边进入；齐射后暴露自身</small></span><small>普通</small>';
     normal.addEventListener('click', function () {
       S.skillBranch = 'normal';
       closeDialog('skillDialog');
@@ -669,14 +669,14 @@
     advanced.type = 'button';
     advanced.className = 'skill-dialog-btn';
     if (def.key === 'harder') {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>每个已发现目标 2 枚，总计 4 枚；散布 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>优先给已发现目标 2 枚，总计 3 枚；散布 0–4；剩余随机；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
         fireHarderAdvanced(def.key);
       });
     } else {
-      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，4 枚全打，散布 0–3；齐射后暴露自身</small></span><small>进阶</small>';
+      advanced.innerHTML = '<span><b>进阶齐射</b><small>选 1 个目标，3 枚全打，散布 0–3；齐射后暴露自身</small></span><small>进阶</small>';
       advanced.addEventListener('click', function () {
         S.skillBranch = 'advanced';
         closeDialog('skillDialog');
@@ -2072,30 +2072,30 @@
     } else if (branch === 'advanced' && attacker === 'harder') {
       const guard = guardState(mySide());
       if (guard && guard.cells && guard.cells.length) {
-        for (let i = 0; i < 2 && targets.length < 4; i++) {
+        for (let i = 0; i < 2 && targets.length < 3; i++) {
           const p = guard.cells[Math.floor(Math.random() * guard.cells.length)];
           targets.push([p[0], p[1], 4]);
         }
       }
       const exposed = exposedEnemyShipKeys(board, prior);
       exposed.forEach(function (key) {
-        if (targets.length >= 4) return;
+        if (targets.length >= 3) return;
         if (guard && key === guard.ship) return;
         const ship = board.find(function (s) { return s.key === key; });
         if (!ship) return;
         const cells = B.cellsOfShip(ship);
-        for (let i = 0; i < 2 && targets.length < 4; i++) {
+        for (let i = 0; i < 2 && targets.length < 3; i++) {
           const p = cells[Math.floor(Math.random() * cells.length)];
           targets.push([p[0], p[1], 4]);
         }
       });
-      while (targets.length < 4) {
+      while (targets.length < 3) {
         targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 4, true]);
       }
     } else if (branch === 'advanced' && attacker === 'cavalla' && target) {
-      for (let i = 0; i < 4; i++) targets.push([target[0], target[1], 3]);
+      for (let i = 0; i < 3; i++) targets.push([target[0], target[1], 3]);
     } else {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 3; i++) {
         targets.push([Math.floor(Math.random() * B.SIZE), Math.floor(Math.random() * B.SIZE), 0, true]);
       }
     }
