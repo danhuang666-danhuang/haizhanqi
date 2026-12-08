@@ -319,8 +319,8 @@
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
-      name: '鱼雷齐射', desc: '潜艇从自身位置向指定目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤；暴露大致位置，但可再次移动隐藏；冷却 1 回合',
-      uses: 1, cooldown: 1, torpedo: true, selfExpose: true,
+      name: '鱼雷齐射', desc: '潜艇从自身位置向指定目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
+      uses: 1, cooldown: 0, torpedo: true, selfExpose: true,
       resolve: function () { return { damage: 3 }; },
     },
     precise: {
@@ -334,8 +334,8 @@
       resolve: function () { return {}; },
     },
     johnston: {
-      name: '死战', desc: '主动暴露自身；持续 2 个自己的回合内不会沉没；敌方单体技能优先打向本舰，分配类技能也优先分配本舰；冷却 1 回合',
-      uses: 1, cooldown: 1, guard: true,
+      name: '死战', desc: '主动暴露自身；持续 2 个自己的回合内不会沉没；敌方单体技能优先打向本舰，分配类技能也优先分配本舰',
+      uses: 1, cooldown: 0, guard: true,
       resolve: function () { return {}; },
     },
   };
