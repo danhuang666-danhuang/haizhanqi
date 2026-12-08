@@ -1795,14 +1795,16 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const fastMs = reduceMotion ? 0 : 6500;
-      const snapMs = reduceMotion ? 0 : 420;
+      const fastMs = reduceMotion ? 0 : 3600;
+      const holdMs = reduceMotion ? 0 : 900;
+      const snapMs = reduceMotion ? 0 : 1750;
       const cards = [];
       for (let c = 0; c < cycles; c++) {
         defs.forEach(function (def, i) {
           const card = document.createElement('div');
-          card.className = 'gacha-card';
+          card.className = 'gacha-card rarity-frame-' + (def.rarity || 1);
           card.dataset.index = String(c * defs.length + i);
+          card.dataset.rarity = String(def.rarity || 1);
           const img = document.createElement('img');
           img.src = shipArtPath(def.art);
           img.alt = def.name;
@@ -1826,17 +1828,27 @@
       const targetIndex = 5 * defs.length + selectedIndex;
       const target = track.children[targetIndex];
       const viewport = $('.gacha-viewport');
-      const targetOffset = target
-        ? target.offsetLeft + target.offsetWidth / 2 - (viewport ? viewport.clientWidth / 2 : 0)
-        : 0;
-      // 先快速滚过去，故意停在卡片边缘附近，再短促地吸附到正中。
-      const edgeShift = (Math.random() < 0.5 ? -1 : 1) *
-        (target ? target.offsetWidth * (0.28 + Math.random() * 0.14) : 0);
-      const edgeOffset = targetOffset + edgeShift;
+      const viewWidth = viewport ? viewport.clientWidth : 0;
+      function cardOffset(card) {
+        if (!card) return 0;
+        return card.offsetLeft + card.offsetWidth / 2 - viewWidth / 2;
+      }
+      const targetOffset = cardOffset(target);
+      // 先停在高星卡附近吊胃口，再慢慢滑向最终结果。
+      let teaseIndex = -1;
+      for (let i = targetIndex - 1; i >= Math.max(0, targetIndex - 8); i--) {
+        const node = track.children[i];
+        if (node && Number(node.dataset.rarity) >= 4) { teaseIndex = i; break; }
+      }
+      if (teaseIndex < 0) teaseIndex = Math.max(0, targetIndex - 1);
+      const tease = track.children[teaseIndex];
+      const teaseEdge = (Math.random() < 0.5 ? -1 : 1) *
+        (tease ? tease.offsetWidth * (0.26 + Math.random() * 0.12) : 0);
+      const teaseOffset = cardOffset(tease) + teaseEdge;
       void track.offsetWidth;
       track.style.transition = 'transform ' + fastMs +
         'ms cubic-bezier(0.08, 0.58, 0.1, 1)';
-      track.style.transform = 'translateX(' + (-edgeOffset) + 'px)';
+      track.style.transform = 'translateX(' + (-teaseOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
 
@@ -1848,6 +1860,7 @@
         pickedDefs.push(finalDef);
         const chip = document.createElement('span');
         chip.textContent = finalDef.name;
+        chip.appendChild(rarityStars(finalDef.rarity, 'gacha-picked-rarity'));
         picked.appendChild(chip);
         index++;
         gachaTimers.push(setTimeout(showRound, 260));
@@ -1855,10 +1868,10 @@
       skipCurrent = finishRound;
       gachaTimers.push(setTimeout(function () {
         if (!gachaActive) return;
-        track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.2, 0.9, 0.2, 1)';
+        track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.16, 0.82, 0.22, 1)';
         track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
-        gachaTimers.push(setTimeout(finishRound, snapMs + 60));
-      }, fastMs));
+        gachaTimers.push(setTimeout(finishRound, snapMs + 50));
+      }, fastMs + holdMs));
     }
 
     const skip = $('#btnSkipGacha');

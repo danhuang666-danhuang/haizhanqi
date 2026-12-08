@@ -1938,6 +1938,7 @@ main {
 }
 .codex-ship-stars { flex: 0 0 auto; margin-left: 0; font-size: 10px; }
 .gacha-rarity { display: block; margin-top: 1px; font-size: 10px; }
+.gacha-picked-rarity { margin-left: 3px; font-size: 9px; }
 
 .footer {
   display: flex;
@@ -2107,13 +2108,33 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 106px;
+  height: 112px;
   padding: 6px;
   border: 1px solid var(--line);
   background: rgba(9, 31, 46, 0.9);
   color: var(--muted);
   font-size: 11px;
   text-align: center;
+}
+.gacha-card.rarity-frame-1 {
+  border-color: rgba(235, 246, 250, 0.72);
+  box-shadow: inset 0 0 12px rgba(235, 246, 250, 0.10), 0 0 8px rgba(235, 246, 250, 0.10);
+}
+.gacha-card.rarity-frame-2 {
+  border-color: rgba(99, 217, 138, 0.8);
+  box-shadow: inset 0 0 12px rgba(99, 217, 138, 0.12), 0 0 9px rgba(99, 217, 138, 0.12);
+}
+.gacha-card.rarity-frame-3 {
+  border-color: rgba(95, 168, 255, 0.85);
+  box-shadow: inset 0 0 12px rgba(95, 168, 255, 0.14), 0 0 9px rgba(95, 168, 255, 0.14);
+}
+.gacha-card.rarity-frame-4 {
+  border-color: rgba(255, 166, 77, 0.9);
+  box-shadow: inset 0 0 13px rgba(255, 166, 77, 0.16), 0 0 10px rgba(255, 166, 77, 0.18);
+}
+.gacha-card.rarity-frame-5 {
+  border-color: rgba(255, 93, 93, 0.95);
+  box-shadow: inset 0 0 14px rgba(255, 93, 93, 0.18), 0 0 11px rgba(255, 93, 93, 0.22);
 }
 .gacha-card img {
   width: 140px;
