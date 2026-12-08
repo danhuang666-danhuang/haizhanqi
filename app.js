@@ -3381,16 +3381,34 @@
     return true;
   }
 
-  function askAirPatrol(side, skill) {
-    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'doolittleRaid') return false;
-    if (!airPatrolAvailable(side)) return false;
-    if (S.mode === 'solo' && side !== mySide()) return false;
-    if (!window.confirm) return false;
-    const yes = window.confirm('敌方舰载机来袭。是否起飞战斗机拦截？');
-    if (!yes) return false;
-    S.game.airPatrolUses[side] = (Number(S.game.airPatrolUses[side]) || 0) + 1;
-    addLog((side === mySide() ? '你' : '对方') + ' 起飞战斗机执行制空权拦截', 'is-system');
-    return true;
+  function askAirPatrolAsync(side, skill) {
+    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'doolittleRaid') {
+      return Promise.resolve(false);
+    }
+    if (!airPatrolAvailable(side)) return Promise.resolve(false);
+    if (S.mode === 'solo' && side !== mySide()) return Promise.resolve(false);
+    const dlg = $('#airPatrolDialog');
+    const yes = $('#airPatrolYes');
+    const no = $('#airPatrolNo');
+    if (!dlg || !yes || !no) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      let done = false;
+      function finish(use) {
+        if (done) return;
+        done = true;
+        dlg.oncancel = null;
+        closeDialog('airPatrolDialog');
+        if (use) {
+          S.game.airPatrolUses[side] = (Number(S.game.airPatrolUses[side]) || 0) + 1;
+          addLog((side === mySide() ? '你' : '对方') + ' 起飞战斗机执行制空权拦截', 'is-system');
+        }
+        resolve(!!use);
+      }
+      yes.onclick = function () { finish(true); };
+      no.onclick = function () { finish(false); };
+      dlg.oncancel = function (e) { if (e) e.preventDefault(); finish(false); };
+      openDialog('airPatrolDialog');
+    });
   }
 
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol) {
@@ -4000,7 +4018,7 @@
     return free[Math.floor(Math.random() * free.length)];
   }
 
-  function soloAiTurn() {
+  async function soloAiTurn() {
     S.aiTimer = 0;
     if (S.screen !== 'battle' || S.mode !== 'solo') return;
     if (S.game.phase !== 'battle' || S.game.turn !== 'guest' || !S.board) return;
@@ -4101,7 +4119,7 @@
         return d.classKey === 'cleveland' && d.key !== targetKey &&
           (aiPriorDamage[d.key] || 0) < d.hp;
       });
-      const patrol = askAirPatrol('host', ship.skill);
+      const patrol = await askAirPatrolAsync('host', ship.skill);
       const airHit = patrol && Math.random() < 0.5;
       if (airHit || (vtCover && Math.random() < 0.10)) {
         skillResult = {
@@ -5194,7 +5212,7 @@
     else renderBattle();
   }
 
-  function onShotMessage(msg) {
+  async function onShotMessage(msg) {
     if (S.mode !== 'online') return;
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
@@ -5407,7 +5425,7 @@
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
     if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'doolittleRaid') {
-      const patrol = askAirPatrol(mySide(), skill);
+      const patrol = await askAirPatrolAsync(mySide(), skill);
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol);
       shots.forEach(function (s) {
