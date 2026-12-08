@@ -1494,12 +1494,18 @@
     if (!shipKey || !skillKey) return;
     const all = ensureSkillCooldowns();
     const sk = B.SKILLS[skillKey] || {};
-    const turns = Math.max(1, Number(forceTurns) || Number(sk.cooldown) || 1);
+    let turns = forceTurns === undefined || forceTurns === null
+      ? Number(sk.cooldown)
+      : Number(forceTurns);
+    if (!Number.isFinite(turns)) turns = 1;
+    const mapKey = skillCooldownKey(shipKey, skillKey);
+    if (turns <= 0) {
+      delete all[side][mapKey];
+      refreshCooldowns(side);
+      return;
+    }
     // turnCount 每行动一次 +1，双方交替行动；自己的回合间隔 2。
-    // 冷却 1 = 发动后完整歇一个自己的回合，再下一个自己的回合恢复。
-    all[side][skillCooldownKey(shipKey, skillKey)] =
-      Number(S.game.turnCount || 0) + (turns * 2 + 1);
-    // 兼容旧字段：不再使用整船冷却列表，保留空数组避免旧客户端报错。
+    all[side][mapKey] = Number(S.game.turnCount || 0) + (turns * 2 + 1);
     if (!S.game.cooldowns) S.game.cooldowns = { host: [], guest: [] };
     refreshCooldowns(side);
   }
