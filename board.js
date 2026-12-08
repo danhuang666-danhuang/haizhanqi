@@ -68,6 +68,7 @@
     colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 3, honored: true, skills: ['fixedBattery'] },
     maryland: { key: 'maryland', name: 'BB-46 马里兰号', classKey: 'colorado', rarity: 4, honored: true, art: 'colorado', skills: ['fightMary'] },
     iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 4, honored: true, skills: ['cooperative', 'debut'] },
+    missouri: { key: 'missouri', name: 'BB-63 密苏里号', classKey: 'iowa', rarity: 5, honored: true, art: 'iowa', skills: ['surrender', 'finalDeclaration'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -306,6 +307,18 @@
       name: '首秀',
       desc: '被动：本舰全局第一次炮击，任意一发命中就直接击沉目标；全部落空则本技能浪费',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    surrender: {
+      name: '受降',
+      desc: '被动：敌方仅剩 1 艘舰船存活时立刻判负；即使本舰已被击沉也能触发',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    finalDeclaration: {
+      name: '终战宣告',
+      desc: '主动：随机永久禁用敌方一艘舰船的一个主动技能；1 次',
+      uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     yorktownBomb: {

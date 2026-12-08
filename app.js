@@ -50,6 +50,8 @@
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
       fightMary: { host: false, guest: false },
+      disabled: { host: {}, guest: {} },
+      finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
     };
   }
@@ -428,6 +430,7 @@
     if (shot.selfExpose) {
       addLog(who + (mine ? '你' : '对方') + ' 发射鱼雷，位置已暴露', 'is-system');
     }
+    checkMissouriSurrender();
   }
 
   // 房主刷新后从本机快照恢复：补一小段最近的战报
@@ -967,14 +970,19 @@
       const cdLeft = skillCooldownLeft(me, def.key, skillKey);
       const freeFight = def.key === 'maryland' && skillKey === 'coloradoGun' &&
         S.game.fightMary && S.game.fightMary[me];
+      const disabled = isSkillDisabled(me, def.key, skillKey);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
       const tbd = false;
-      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || (skillDone && !freeFight) || left <= 0;
+      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || (skillDone && !freeFight) || left <= 0 || disabled;
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
-        '<small>' + (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))) + '</small>';
+        '<small>' + (disabled ? '已禁用' : (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left)))) + '</small>';
       btn.addEventListener('click', function () {
+        if (skillKey === 'finalDeclaration') {
+          activateFinalDeclaration();
+          return;
+        }
         S.activeShip = def.key;
         S.armedSkill = def.key;
         S.armedSkillId = skillKey;
@@ -1423,6 +1431,9 @@
   }
 
   function skillLeft(side, def, skillKey) {
+    if (skillKey === 'finalDeclaration') {
+      return S.game && S.game.finalDeclarationUsed && S.game.finalDeclarationUsed[side] ? 0 : 1;
+    }
     if (skillKey === 'dive') {
       ensureDiveState();
       const used = (S.game.diveUses[side] || []).filter(function (k) { return k === def.key; }).length;
@@ -1640,6 +1651,55 @@
         renderBattle();
       }
     }
+  }
+
+  function activateFinalDeclaration() {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (actionUsed(mySide(), 'skill')) {
+      toast('本回合已经使用过技能', true);
+      return;
+    }
+    if (S.role !== 'host' && S.mode === 'online') {
+      if (!S.net) return;
+      S.net.publishShot(targetId(), { action: 'finalDeclare', by: 'guest' });
+      toast('终战宣告已发送');
+      return;
+    }
+    const side = mySide();
+    const foe = otherSide();
+    const enemySunk = {};
+    (S.game.shots || []).forEach(function (s) {
+      if (s.by === side && s.sunk && s.ship) enemySunk[s.ship] = true;
+    });
+    const pool = [];
+    (S.enemyFleet || []).forEach(function (def) {
+      if (enemySunk[def.key]) return;
+      const skills = (def.skills || []).filter(function (k) {
+        const sk = B.SKILLS[k];
+        return sk && !sk.passive && !sk.auto && !sk.reaction &&
+          !isSkillDisabled(foe, def.key, k);
+      });
+      skills.forEach(function (k) { pool.push({ ship: def.key, skill: k }); });
+    });
+    let picked = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
+    if (picked) {
+      const list = S.game.disabled[foe][picked.ship] || [];
+      if (list.indexOf(picked.skill) < 0) list.push(picked.skill);
+      S.game.disabled[foe][picked.ship] = list;
+      const shipDef = B.fleetDef(picked.ship);
+      const sk = B.SKILLS[picked.skill];
+      addLog('密苏里号·终战宣告：永久禁用敌方 ' + (shipDef ? shipDef.name : '') +
+        ' 的「' + (sk ? sk.name : picked.skill) + '」', 'is-system');
+    } else {
+      addLog('密苏里号·终战宣告：敌方没有可禁用的主动技能', 'is-system');
+    }
+    markAction(side, 'skill');
+    addCooldown(side, 'missouri', 'finalDeclaration');
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
+    S.game.finalDeclarationUsed[side] = true;
+    switchAfterSkill(side);
   }
 
   function checkGhostReady() {
@@ -2945,6 +3005,8 @@
     S.game.turnCount = (S.game.turnCount || 0) + 1;
     S.game.ts = Date.now();
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
     S.game.fightMary[side] = false;
     resetActions();
     if (S.mode === 'solo') {
@@ -3114,6 +3176,8 @@
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
       fightMary: { host: false, guest: false },
+      disabled: { host: {}, guest: {} },
+      finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
     };
     S.log = [];
@@ -3606,6 +3670,34 @@
     });
   }
 
+  function isSkillDisabled(side, shipKey, skillKey) {
+    const map = S.game && S.game.disabled && S.game.disabled[side];
+    return !!(map && (map[shipKey] || []).indexOf(skillKey) >= 0);
+  }
+
+  function checkMissouriSurrender() {
+    if (!S.game || S.game.phase !== 'battle') return false;
+    const sides = ['host', 'guest'];
+    for (let i = 0; i < sides.length; i++) {
+      const side = sides[i];
+      const fleet = side === 'host' ? S.fleet : S.enemyFleet;
+      if (!(fleet || []).some(function (d) { return d.key === 'missouri'; })) continue;
+      const sunk = {};
+      (S.game.shots || []).forEach(function (s) {
+        if (s.by === side && s.sunk && s.ship) sunk[s.ship] = true;
+      });
+      if (Object.keys(sunk).length >= 5) {
+        S.game.phase = 'over';
+        S.game.winner = side;
+        S.game.surrender = true;
+        addLog((side === mySide() ? '密苏里号·受降：敌方仅剩 1 艘，判定你获胜' :
+          '敌方密苏里号·受降：你方仅剩 1 艘，判定败北'), 'is-system');
+        return true;
+      }
+    }
+    return false;
+  }
+
   function applyIowaPassives(res, attacker) {
     if (!res || !res.hit || attacker !== 'iowa' || !res.maxHp) return res;
     const hpBefore = Math.max(0, Number(res.hp) || 0) + Math.max(0, Number(res.damage) || 0);
@@ -3634,6 +3726,8 @@
   function applyGrayGhost(res, board, defSide) {
     if (res && res.hit && res.ship === 'maryland') {
       if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
       S.game.fightMary[defSide] = true;
     }
     res = applyFixedBattery(res, board, defSide);
@@ -3642,6 +3736,8 @@
     if (!def || def.key !== 'enterprise') return res;
     if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
     if (S.game.ghost[defSide]) return res;
     const ship = (board || []).find(function (s) { return s.key === 'enterprise'; });
     if (!ship) return res;
@@ -4217,6 +4313,8 @@
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending) return;
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
     S.game.fightMary[mySide()] = false;
     if (S.mode === 'solo') {
       S.game.turn = 'guest';
@@ -4347,6 +4445,7 @@
     const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb'; };
     const usable = aiAlive.filter(function (d) {
       return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
+        !isSkillDisabled('guest', d.key, d.skill) &&
         (!isBombSkill(d.skill) || discovered.length > 0);
     });
     let acted = false;
@@ -4476,6 +4575,17 @@
     };
   }
 
+  function cleanDisabled(obj) {
+    const out = {};
+    if (!obj || typeof obj !== 'object') return out;
+    Object.keys(obj).forEach(function (shipKey) {
+      if (!Array.isArray(obj[shipKey])) return;
+      const list = obj[shipKey].filter(function (k) { return typeof k === 'string' && k; });
+      if (list.length) out[shipKey] = Array.from(new Set(list));
+    });
+    return out;
+  }
+
   function cleanGhost(g) {
     if (!g || typeof g.ship !== 'string' || !g.ship) return null;
     return {
@@ -4559,6 +4669,14 @@
       fightMary: {
         host: !!(g && g.fightMary && g.fightMary.host),
         guest: !!(g && g.fightMary && g.fightMary.guest),
+      },
+      disabled: {
+        host: cleanDisabled(g && g.disabled && g.disabled.host),
+        guest: cleanDisabled(g && g.disabled && g.disabled.guest),
+      },
+      finalDeclarationUsed: {
+        host: !!(g && g.finalDeclarationUsed && g.finalDeclarationUsed.host),
+        guest: !!(g && g.finalDeclarationUsed && g.finalDeclarationUsed.guest),
       },
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
     };
@@ -4710,6 +4828,8 @@
     if (!S.game.airPatrolUses) S.game.airPatrolUses = { host: 0, guest: 0 };
     if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
     S.subs.host = S.game.subs.host || null;
     S.subs.guest = S.game.subs.guest || null;
     if (S.actionPending) S.actionPending = false;
@@ -5475,6 +5595,43 @@
     if (S.mode !== 'online') return;
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
+    if (msg.action === 'finalDeclare') {
+      if (S.role !== 'host' || S.game.turn !== 'guest') return;
+      const side = 'guest';
+      const foe = 'host';
+      const enemySunk = {};
+      (S.game.shots || []).forEach(function (s) {
+        if (s.by === side && s.sunk && s.ship) enemySunk[s.ship] = true;
+      });
+      const pool = [];
+      (S.fleet || []).forEach(function (def) {
+        if (enemySunk[def.key]) return;
+        const skills = (def.skills || []).filter(function (k) {
+          const sk = B.SKILLS[k];
+          return sk && !sk.passive && !sk.auto && !sk.reaction &&
+            !isSkillDisabled(foe, def.key, k);
+        });
+        skills.forEach(function (k) { pool.push({ ship: def.key, skill: k }); });
+      });
+      if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
+      if (pool.length) {
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const list = S.game.disabled[foe][picked.ship] || [];
+        if (list.indexOf(picked.skill) < 0) list.push(picked.skill);
+        S.game.disabled[foe][picked.ship] = list;
+        const shipDef = B.fleetDef(picked.ship);
+        const sk = B.SKILLS[picked.skill];
+        addLog('密苏里号·终战宣告：永久禁用敌方 ' + (shipDef ? shipDef.name : '') +
+          ' 的「' + (sk ? sk.name : picked.skill) + '」', 'is-system');
+      }
+      markAction(side, 'skill');
+      addCooldown(side, 'missouri', 'finalDeclaration');
+      if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
+      S.game.finalDeclarationUsed[side] = true;
+      switchAfterSkill(side);
+      return;
+    }
     if (msg.action === 'heal') {
       if (S.role !== 'host' || msg.by !== 'guest') return;
       repairShipDamage(msg.by, msg.ship, Math.max(0, Number(msg.amount) || 0));
@@ -5848,6 +6005,7 @@
       markAction(res.by, shots[0].action);
     }
     if (shots[0].action === 'skill' && shots[0].attacker) addCooldown(res.by, shots[0].attacker, shots[0].skill);
+    const surrendered = checkMissouriSurrender();
     if (res.guardDamage) addGuardDamage(res.by === 'host' ? 'guest' : 'host', res.guardDamage);
     if (res.expose && res.expose.length) {
       res.expose.forEach(function (x) { exposeShip(res.by, x.ship, x.cells); });
@@ -5855,7 +6013,7 @@
     refreshCooldowns('host');
     refreshCooldowns('guest');
     if (!res.allSunk && !shots.some(function (s) { return s.allSunk; }) &&
-      !res.freeAction && actionsDone(res.by)) {
+      !res.freeAction && !surrendered && actionsDone(res.by)) {
       S.game.turn = res.by === 'host' ? 'guest' : 'host';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
       resetActions();
