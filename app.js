@@ -728,7 +728,7 @@
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
     skills.forEach(function (skillKey) {
       const sk = B.SKILLS[skillKey];
-      if (!sk) return;
+      if (!sk || sk.passive) return;
       const left = skillLeft(me, def, skillKey);
       const cdLeft = skillCooldownLeft(me, def.key, skillKey);
       const btn = document.createElement('button');

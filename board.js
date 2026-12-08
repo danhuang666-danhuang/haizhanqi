@@ -29,8 +29,8 @@
   const SHIP_CLASSES = {
     yorktown: { key: 'yorktown', name: '约克城级', category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
     essex: { key: 'essex', name: '埃塞克斯级', category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 8, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
-    iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 9, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3'] },
+    iowa: { key: 'iowa', name: '衣阿华级', category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor'] },
     gato: { key: 'gato', name: '小鲨级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -158,28 +158,33 @@
     },
     fletcherGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 0–1 伤；冷却 1 回合',
-      uses: Infinity, cooldown: 1, shells: 4, spread: 3, damageMin: 0, damageMax: 1,
+      uses: Infinity, cooldown: 1, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
     },
     baltimoreGun: {
       name: '火炮齐射', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 1–2 伤；冷却 1 回合',
-      uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 1, damageMax: 2,
+      uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 1, damageMax: 2, gun: true,
       resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
     },
     clevelandGun: {
       name: '火炮齐射', desc: '5 发炮弹，散布 0–3 格；命中后每发造成 1 伤；冷却 1 回合',
-      uses: Infinity, cooldown: 1, shells: 5, spread: 3, damageMin: 1, damageMax: 1,
+      uses: Infinity, cooldown: 1, shells: 5, spread: 3, damageMin: 1, damageMax: 1, gun: true,
       resolve: function () { return { damage: 1 }; },
     },
     coloradoGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 回合',
-      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3,
+      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     iowaGun: {
       name: '炮击', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 2 回合',
-      uses: Infinity, cooldown: 2, shells: 5, spread: 2, damageMin: 2, damageMax: 3,
+      uses: Infinity, cooldown: 2, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
+    },
+    heavyArmor: {
+      name: '重甲', desc: '被动：受到的炮击伤害 -1',
+      passive: true,
+      resolve: function () { return {}; },
     },
     yorktownBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；冷却 3 回合',
@@ -536,6 +541,12 @@
       : {};
     let dealt = effect.damage == null ? base : Number(effect.damage);
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
+    if (skillKey && SKILLS[skillKey].gun) {
+      const targetDef = fleetDef(ship.key);
+      if (targetDef && targetDef.skills.indexOf('heavyArmor') >= 0) {
+        dealt = Math.max(0, dealt - 1);
+      }
+    }
 
     dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];

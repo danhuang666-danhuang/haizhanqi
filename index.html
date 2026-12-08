@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261208171747";</script>
+<script>window.__BUILD__="20261208171931";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261208171747" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261208171747">
+<link rel="icon" href="favicon.svg?v=20261208171931" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261208171931">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -222,7 +222,7 @@
       <ol>
         <li>每局固定 7 艘舰艇：1 艘航母（约克城/埃塞克斯随机）、1 艘战列舰（科罗拉多/衣阿华随机）、1 艘潜艇、2 艘巡洋舰、2 艘驱逐舰，在 20×20 海域布阵。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
-        <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 8、衣阿华 9、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
+        <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 7、衣阿华 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>每回合选择 1 艘己方舰船释放技能；点击敌方格只在该技能已选中时开火。</li>
         <li>选中技能后点目标释放。技能次数用完后不恢复；使用后只让该技能进入独立冷却。</li>
         <li>每个技能单独计算冷却：约克城轰炸 3 回合、侦察机 2 回合、科罗拉多炮击 2 回合，其余多数技能 1 回合（下回合即可再用）。冷却中的技能不可用，不影响同船其他技能。</li>
@@ -245,7 +245,7 @@
         <li>卡瓦拉号 / 哈德号·鱼雷齐射：3 枚鱼雷，每枚 3 伤，1 次，使用后自曝；可选普通/进阶，从两图相接的内侧边进入。</li>
         <li>白鱼级·单发鱼雷 + 下潜：单发鱼雷 3 次机会，从两图相接的内侧边进入；下潜期间免伤、侦察不可见、不能行动。</li>
         <li>射水鱼号·精准射击：1 枚鱼雷，3 伤，散布 0–2，只能打已侦察格。</li>
-        <li>衣阿华号·炮击：5 发，每发 2–3 伤，散布 0–2，冷却 2 回合，不限次数；侦察机 6 次，3×3 侦察，冷却 2 回合。</li>
+        <li>衣阿华号·炮击：5 发，每发 2–3 伤，散布 0–2，冷却 2 回合，不限次数；侦察机 6 次，3×3 侦察，冷却 2 回合；被动「重甲」受到的炮击伤害 -1。</li>
         <li>埃塞克斯号·舰载机轰炸：3 枚炸弹，每枚 2 伤，散布 0–1，冷却 3 回合，不限次数；侦察机同约克城。</li>
         <li>弗莱彻级·火炮齐射：4 发，每发 0–1 伤，散布 0–3，不限次数。</li>
         <li>弗莱彻级·鱼雷：1 枚，3 伤，散布 0–3，3 次；从两图相接的内侧边进入。</li>
@@ -309,9 +309,9 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="lib/mqtt.min.js?v=20261208171747"></script>
-<script src="net.js?v=20261208171747"></script>
-<script src="board.js?v=20261208171747"></script>
-<script src="app.js?v=20261208171747"></script>
+<script src="lib/mqtt.min.js?v=20261208171931"></script>
+<script src="net.js?v=20261208171931"></script>
+<script src="board.js?v=20261208171931"></script>
+<script src="app.js?v=20261208171931"></script>
 </body>
 </html>
