@@ -2925,15 +2925,24 @@
 
     // 电脑只使用舰船技能；没有可用技能就主动冷却一艘
     const cool = cooldownSet('guest');
+    const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
+    const discovered = [];
+    prior.forEach(function (s) {
+      if (s.contact || s.hit) discovered.push([s.r, s.c]);
+      if (Array.isArray(s.cells)) s.cells.forEach(function (p) { discovered.push([p[0], p[1]]); });
+    });
+    const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb'; };
     const usable = aiAlive.filter(function (d) {
-      return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0;
+      return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
+        (!isBombSkill(d.skill) || discovered.length > 0);
     });
     let acted = false;
     let skillResult = null;
     if (usable.length) {
       const ship = usable[Math.floor(Math.random() * usable.length)];
-      const pick = guardTauntPoint('host') || aiPick();
-      const prior = S.game.shots.filter(function (s) { return s.by === 'guest'; });
+      const pick = isBombSkill(ship.skill)
+        ? discovered[Math.floor(Math.random() * discovered.length)]
+        : (guardTauntPoint('host') || aiPick());
       skillResult = B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1);
       skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
       skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
@@ -4562,6 +4571,13 @@
         S.armedSkill = null;
         S.armedSkillId = '';
         renderBattle();
+        return;
+      }
+      if ((skillKey === 'yorktownBomb' || skillKey === 'essexBomb') &&
+        !isDiscoveredTargetCell(
+          S.game.shots.filter(function (s) { return s.by === me; }),
+          Number(cell.dataset.r), Number(cell.dataset.c))) {
+        toast('舰载机轰炸只能选择已发现的目标', true);
         return;
       }
       if (skillKey === 'precise' && !isScoutedCell(
