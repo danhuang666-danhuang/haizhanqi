@@ -47,6 +47,7 @@
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
+      airPatrolUses: { host: 0, guest: 0 },
       turnCount: 0,
     };
   }
@@ -383,7 +384,8 @@
     }
 
     if (shot.intercepted) {
-      addLog(tag + who + (mine ? '你' : '对方') + ' 的舰载机在 ' + place + ' 被 VT 防空拦截', 'is-system');
+      addLog(tag + who + (mine ? '你' : '对方') + ' 的舰载机在 ' + place +
+        (shot.interceptBy === 'airPatrol' ? ' 被制空权拦截' : ' 被 VT 防空拦截'), 'is-system');
       return;
     }
 
@@ -772,7 +774,7 @@
     const skills = (def.skills && def.skills.length) ? def.skills : [def.skill || def.key];
     skills.forEach(function (skillKey) {
       const sk = B.SKILLS[skillKey];
-      if (!sk || sk.passive || sk.auto) return;
+      if (!sk || sk.passive || sk.auto || sk.reaction) return;
       const left = skillLeft(me, def, skillKey);
       const cdLeft = skillCooldownLeft(me, def.key, skillKey);
       const btn = document.createElement('button');
@@ -3036,11 +3038,46 @@
     return { invalid: false, shots: shots };
   }
 
-  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
+  function airPatrolShip(side) {
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    return (fleet || []).find(function (d) { return d.key === 'hornet12'; }) || null;
+  }
+
+  function airPatrolAvailable(side) {
+    if (!S.game || !airPatrolShip(side)) return false;
+    const used = Number(S.game.airPatrolUses && S.game.airPatrolUses[side]) || 0;
+    if (used >= 3) return false;
+    const board = side === mySide() ? S.board : null;
+    if (board) {
+      const sunk = B.sunkKeys(board, (S.game.shots || []).filter(function (s) { return s.by !== side; }));
+      if (sunk.has('hornet12')) return false;
+    }
+    return true;
+  }
+
+  function askAirPatrol(side, skill) {
+    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'doolittleRaid') return false;
+    if (!airPatrolAvailable(side)) return false;
+    if (S.mode === 'solo' && side !== mySide()) return false;
+    if (!window.confirm) return false;
+    const yes = window.confirm('敌方舰载机来袭。是否起飞战斗机拦截？');
+    if (!yes) return false;
+    S.game.airPatrolUses[side] = (Number(S.game.airPatrolUses[side]) || 0) + 1;
+    addLog((side === mySide() ? '你' : '对方') + ' 起飞战斗机执行制空权拦截', 'is-system');
+    return true;
+  }
+
+  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol) {
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
     const sk = B.SKILLS[key] || {};
-    const shells = Math.max(1, Number(sk.shells) || 5);
+    let shells = Math.max(1, Number(sk.shells) || 5);
+    if (key === 'essexBomb' && attacker === 'essex') {
+      const used = (prior || []).filter(function (s) {
+        return s && s.attacker === 'essex' && s.skill === 'essexBomb' && s.primary !== false;
+      }).length;
+      shells = Math.min(5, 3 + used);
+    }
     const atkDef = B.fleetDef(attacker);
     const hasCalibratedRadar = !!(atkDef && (atkDef.skills || []).indexOf('calibratedRadar') >= 0);
     const defSide = defenderSide || (board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : ''));
@@ -3066,10 +3103,13 @@
       const point = spreadPoint(center[0], center[1], spread);
       const r = point[0];
       const c = point[1];
-      if (vtCover && Math.random() < 0.10) {
+      const airHit = !!airPatrol && Math.random() < 0.5;
+      const vtHit = vtCover && Math.random() < 0.10;
+      if (airHit || vtHit) {
         shots.push({
           by: '', r: r, c: c, hit: false, contact: false,
-          intercepted: true, sunk: false, ship: '', shipName: '', cells: null,
+          intercepted: true, interceptBy: airHit ? 'airPatrol' : 'vt',
+          sunk: false, ship: '', shipName: '', cells: null,
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: key, dmg: 0, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
@@ -3679,9 +3719,12 @@
         return d.classKey === 'cleveland' && d.key !== targetKey &&
           (aiPriorDamage[d.key] || 0) < d.hp;
       });
-      if (vtCover && Math.random() < 0.10) {
+      const patrol = askAirPatrol('host', ship.skill);
+      const airHit = patrol && Math.random() < 0.5;
+      if (airHit || (vtCover && Math.random() < 0.10)) {
         skillResult = {
-          hit: false, contact: false, intercepted: true, sunk: false,
+          hit: false, contact: false, intercepted: true,
+          interceptBy: airHit ? 'airPatrol' : 'vt', sunk: false,
           ship: '', shipName: '', cells: null, allSunk: false,
           damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
           skill: ship.skill,
@@ -3693,7 +3736,7 @@
       }
       const shot = {
         by: 'guest', r: pick[0], c: pick[1], hit: skillResult.hit, contact: !!skillResult.contact,
-        intercepted: !!skillResult.intercepted,
+        intercepted: !!skillResult.intercepted, interceptBy: skillResult.interceptBy || '',
         guardBlocked: !!skillResult.guardBlocked,
         sunk: skillResult.sunk, ship: skillResult.ship, shipName: skillResult.shipName,
         cells: skillResult.cells, allSunk: skillResult.allSunk,
@@ -3776,6 +3819,7 @@
       torpedo: !!s.torpedo,
       exploded: !!s.exploded,
       intercepted: !!s.intercepted,
+      interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
       scout: !!s.scout,
@@ -3847,6 +3891,10 @@
       refused: { host: !!(g && g.refused && g.refused.host), guest: !!(g && g.refused && g.refused.guest) },
       refusedHealed: { host: !!(g && g.refusedHealed && g.refusedHealed.host), guest: !!(g && g.refusedHealed && g.refusedHealed.guest) },
       subs: cleanSubs(g && g.subs),
+      airPatrolUses: {
+        host: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.host) || 0),
+        guest: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.guest) || 0),
+      },
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
     };
   }
@@ -3956,6 +4004,7 @@
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           intercepted: s.intercepted, refused: s.refused,
+          interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
           actionId: s.actionId,
@@ -3993,6 +4042,7 @@
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
     if (!S.game.refusedHealed) S.game.refusedHealed = { host: false, guest: false };
     if (!S.game.subs) S.game.subs = { host: null, guest: null };
+    if (!S.game.airPatrolUses) S.game.airPatrolUses = { host: 0, guest: 0 };
     S.subs.host = S.game.subs.host || null;
     S.subs.guest = S.game.subs.guest || null;
     if (S.actionPending) S.actionPending = false;
@@ -4728,6 +4778,10 @@
       return;
     }
     if (msg.stun) S.game.stun[otherSide()] = true;
+    if (msg.airPatrolUsed) {
+      S.game.airPatrolUses[otherSide()] =
+        (Number(S.game.airPatrolUses[otherSide()]) || 0) + 1;
+    }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -4910,8 +4964,9 @@
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
     if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'doolittleRaid') {
+      const patrol = askAirPatrol(mySide(), skill);
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide());
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol);
       shots.forEach(function (s) {
         s.by = msg.by;
         const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
@@ -4925,6 +4980,7 @@
         guardDamage: shots.reduce(function (a, s) { return a + (Number(s.guardDamage) || 0); }, 0),
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
         stun: skill === 'doolittleRaid',
+        airPatrolUsed: patrol,
       };
       if (result.stun) S.game.stun[mySide()] = true;
       S.results[msg.seq] = result;

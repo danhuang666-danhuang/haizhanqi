@@ -61,7 +61,8 @@
     yorktown: { key: 'yorktown', name: '约克城号', classKey: 'yorktown', honored: true, skills: ['rapidRepair'] },
     enterprise: { key: 'enterprise', name: '企业号', classKey: 'yorktown', honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
     hornet: { key: 'hornet', name: '大黄蜂号', classKey: 'yorktown', honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
-    essex: { key: 'essex', name: '埃塞克斯号', classKey: 'essex' },
+    essex: { key: 'essex', name: '埃塞克斯号', classKey: 'essex', honored: true, skills: ['battleStar'] },
+    hornet12: { key: 'hornet12', name: '大黄蜂号(CV-12)', classKey: 'essex', honored: true, art: 'essex', skills: ['airPatrol'] },
     baltimore: { key: 'baltimore', name: '巴尔的摩号', classKey: 'baltimore' },
     cleveland: { key: 'cleveland', name: '克利夫兰号', classKey: 'cleveland' },
     colorado: { key: 'colorado', name: '科罗拉多号', classKey: 'colorado' },
@@ -266,6 +267,18 @@
       name: '灰色幽灵',
       desc: '被动：首次死亡后收回；冷却 3 回合后由玩家重新放置到地图内任意位置',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    battleStar: {
+      name: '战斗之星',
+      desc: '被动：埃塞克斯号舰载机轰炸依次为 3、4、5 架，第三次及以后固定 5 架',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    airPatrol: {
+      name: '制空权',
+      desc: '主动反应：敌方舰载机轰炸时询问是否起飞战斗机拦截；每架敌机 50% 概率独立被拦截；3 次',
+      uses: 3, cooldown: 0, reaction: true,
       resolve: function () { return {}; },
     },
     yorktownBomb: {
