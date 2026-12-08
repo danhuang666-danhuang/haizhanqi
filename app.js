@@ -3434,7 +3434,7 @@
     res.hp = 0;
     S.game.ghost[defSide] = {
       ship: 'enterprise',
-      readyAt: (Number(S.game.turnCount) || 0) + 6,
+      readyAt: (Number(S.game.turnCount) || 0) + 8,
       used: true,
     };
     return res;

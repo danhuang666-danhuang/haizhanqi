@@ -265,7 +265,7 @@
     },
     grayGhost: {
       name: '灰色幽灵',
-      desc: '被动：首次死亡后收回；冷却 3 回合后由玩家重新放置到地图内任意位置',
+      desc: '被动：首次死亡后收回；等待 8 回合后由玩家重新放置到地图内任意位置',
       passive: true,
       resolve: function () { return {}; },
     },
