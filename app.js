@@ -3541,6 +3541,34 @@
       return;
     }
 
+    if (S.subs.host && S.subs.host.exposed) {
+      S.subs.host = null;
+      addLog('对方反潜：击沉暴露的我方潜艇', 'is-sunk');
+      switchAfterSkill('guest');
+      return;
+    }
+    const aiSub = S.subs.guest;
+    if (aiSub && aiSub.canMove && Math.random() < 0.35) {
+      const legal = Object.keys(subLegalMoves(S.board, aiSub));
+      if (legal.length) {
+        const p = legal[Math.floor(Math.random() * legal.length)].split(',').map(Number);
+        aiSub.r = p[0];
+        aiSub.c = p[1];
+        aiSub.moved = true;
+        aiSub.sonar = subSonarResults(S.board, aiSub);
+        if (subAdjacentToShip(S.board, aiSub)) {
+          aiSub.exposed = true;
+          aiSub.canMove = false;
+          addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
+        } else {
+          addLog('对方潜艇在我方海域移动', 'is-system');
+        }
+        markAction('guest', 'skill');
+        switchAfterSkill('guest');
+        return;
+      }
+    }
+
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
     const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
