@@ -101,6 +101,7 @@
     autoRadarEpoch: -1,
     subs: { host: null, guest: null },
     subMoveMode: false,
+    subsPlaced: false,
   };
 
   function surfaceFleet(fleet) {
@@ -1046,6 +1047,7 @@
   function newPlayerFleet() {
     stopGacha();
     S.subs = { host: null, guest: null };
+    S.subsPlaced = false;
     S.gachaPending = true;
     return drawNewFleet();
   }
@@ -2447,6 +2449,7 @@
     const hostDef = subShip(S.fleet);
     const guestDef = subShip(S.enemyFleet);
     S.subs = { host: null, guest: null };
+    S.subsPlaced = true;
     if (hostDef) {
       const p = randomSubCell(S.aiBoard);
       S.subs.host = makeSubState(hostDef, 'host', 'guest');
@@ -2640,7 +2643,7 @@
   }
 
   function ensureOnlineSubPlacement() {
-    if (S.mode !== 'online' || !S.game || S.game.phase !== 'battle' || !S.board) return;
+    if (S.mode !== 'online' || !S.game || S.game.phase !== 'battle' || !S.board || S.subsPlaced) return;
     if (S.role === 'host' && !S.subs.guest) {
       const def = subShip(S.enemyFleet);
       if (def) {
@@ -2649,6 +2652,7 @@
         S.subs.guest.r = p[0];
         S.subs.guest.c = p[1];
         S.game.subs.guest = S.subs.guest;
+        S.subsPlaced = true;
         S.game.ts = Date.now();
         saveHostGame();
         if (S.net) S.net.publishState(S.game);
@@ -2663,6 +2667,7 @@
         S.subs.host.r = p[0];
         S.subs.host.c = p[1];
         S.game.subs.host = S.subs.host;
+        S.subsPlaced = true;
         const target = radarTargetId();
         if (target && S.net) {
           S.net.publishShot(target, { action: 'subPlace', by: 'guest', sub: S.subs.host });
