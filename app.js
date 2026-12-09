@@ -1216,7 +1216,7 @@
 
     const aliveDefs = myAliveShips();
     const alive = new Set(aliveDefs.map(function (d) { return d.key; }));
-    const active = ensureActiveShip();
+    const active = (S.armedSkill && B.fleetDef(S.armedSkill)) || ensureActiveShip();
     const skillDone = actionUsed(mySide(), 'skill');
     const canUse = S.mode && S.game.phase === 'battle' &&
       S.game.turn === mySide() && !S.pending && !S.actionPending && !opponentOffline();
@@ -4996,7 +4996,7 @@
 
   function soloFire(r, c, action) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
-    const active = ensureActiveShip();
+    const active = (S.armedSkill && B.fleetDef(S.armedSkill)) || ensureActiveShip();
     if (!active) return;
     const skillKey = S.armedSkillId || active.skill || active.key;
     const branch = S.skillBranch || '';
@@ -6742,7 +6742,7 @@
       toast('对手还没进入房间', true);
       return;
     }
-    const active = ensureActiveShip();
+    const active = (S.armedSkill && B.fleetDef(S.armedSkill)) || ensureActiveShip();
     if (!active) return;
     const skill = action === 'skill' && S.armedSkill === active.key
       ? (S.armedSkillId || active.skill || active.key) : '';
