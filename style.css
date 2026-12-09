@@ -1235,7 +1235,7 @@ main {
 .ship-sprite[data-ship="independence"] .ship-art { background-image: url("assets/ships/independence.png?v=20261209final1"); }
 .ship-sprite[data-ship="colorado"] .ship-art { background-image: url("assets/ships/colorado.png"); }
 .ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png?v=20261209iowa1"); }
-.ship-sprite[data-ship="northcarolina"] .ship-art { background-image: url("assets/ships/northcarolina.png?v=20261209wood3"); }
+.ship-sprite[data-ship="northcarolina"] .ship-art { background-image: url("assets/ships/northcarolina.png?v=20261209wood4"); }
 
 .ship-sprite.is-sunk {
   filter: grayscale(1) brightness(0.55) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
