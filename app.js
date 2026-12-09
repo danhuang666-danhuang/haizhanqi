@@ -4688,7 +4688,7 @@
 
   function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
     const actionId = 'tb' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-    const boundaryC = defenderSide === 'guest' ? B.SIZE - 1 : 0;
+    const boundaryC = defenderSide === 'guest' ? 0 : B.SIZE - 1;
     const boundaryR = Math.floor(B.SIZE / 2);
     const tr = Number(center[0]);
     const tc = Number(center[1]);
