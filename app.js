@@ -2052,6 +2052,25 @@
     switchAfterSkill(side);
   }
 
+  function autoRedeployGhost() {
+    const ship = (S.board || []).find(function (s) { return s.key === 'enterprise'; });
+    if (!ship) return false;
+    for (let r = 0; r < B.SIZE; r++) {
+      for (let c = 0; c < B.SIZE; c++) {
+        for (let di = 0; di < 2; di++) {
+          const dir = di === 0 ? 'h' : 'v';
+          const test = Object.assign({}, ship, { r: r, c: c, dir: dir, ghost: false });
+          if (!B.canPlace(S.board, test, S.board.indexOf(ship))) continue;
+          S.dir = dir;
+          S.redeployShip = 'enterprise';
+          redeployGhost(r, c);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function checkGhostReady() {
     if (!S.game || S.game.phase !== 'battle' || !S.game.ghost) return;
     const side = mySide();
@@ -2062,6 +2081,7 @@
     S.redeployShip = 'enterprise';
     addLog('CV-6 企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
     toast('企业号灰色幽灵已就绪：点击己方海域重新放置');
+    if (autoRedeployGhost()) return;
   }
 
   function redeployGhost(r, c) {
