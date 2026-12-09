@@ -842,7 +842,8 @@
       const target = cellCenter(targetGrid, shot.r, shot.c);
       if (!target) return;
       if (shot.torpedoBomber) {
-        const ps = cellCenter(targetGrid, shot.boundary.r, shot.boundary.c);
+        // 自己视角从航母起飞；对方视角从两图交界线中点起飞。
+        const ps = start;
         const pe = cellCenter(targetGrid, shot.release.r, shot.release.c);
         if (!ps || !pe) return;
         const plane = airPlane(layer, ps, 1);
@@ -4649,11 +4650,32 @@
       const releaseC = Math.max(0, Math.min(B.SIZE - 1, Math.round(tc - uc * releaseDist)));
       const endR = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseR + ur * runDist + pr * spread)));
       const endC = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseC + uc * runDist + pc * spread)));
-      const res = applyGrayGhost(
-        B.resolveShot(board, endR, endC, (prior || []).concat(shots), skillKey, 3),
-        board, defenderSide);
+      const path = B.linePath(releaseR, releaseC, endR, endC);
+      let hitR = endR;
+      let hitC = endC;
+      let hitPath = path;
+      let res = null;
+      for (let p = 0; p < path.length; p++) {
+        const rr = path[p][0];
+        const cc = path[p][1];
+        const r = applyGrayGhost(
+          B.resolveShot(board, rr, cc, (prior || []).concat(shots), skillKey, 3),
+          board, defenderSide);
+        if (r.hit) {
+          res = r;
+          hitR = rr;
+          hitC = cc;
+          hitPath = path.slice(0, p + 1);
+          break;
+        }
+      }
+      if (!res) {
+        res = applyGrayGhost(
+          B.resolveShot(board, hitR, hitC, (prior || []).concat(shots), skillKey, 3),
+          board, defenderSide);
+      }
       shots.push({
-        by: '', r: endR, c: endC, hit: !!res.hit, contact: !!res.contact,
+        by: '', r: hitR, c: hitC, hit: !!res.hit, contact: !!res.contact,
         ghost: !!res.ghost, refused: !!res.refused, sunk: !!res.sunk,
         ship: res.ship || '', shipName: res.shipName || '', cells: res.cells || null,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
@@ -4661,7 +4683,7 @@
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 3,
         primary: i === 0, actionId: actionId, torpedoBomber: true,
         release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC },
-        path: B.linePath(releaseR, releaseC, endR, endC),
+        path: hitPath,
       });
     }
     return shots;
