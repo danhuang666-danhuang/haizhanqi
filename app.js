@@ -1846,6 +1846,7 @@
   function stopGacha() {
     clearGachaTimers();
     gachaActive = false;
+    hideGachaReveal();
     const overlay = $('#gachaOverlay');
     if (overlay) overlay.hidden = true;
   }
@@ -1860,14 +1861,118 @@
         defs.push(def);
       }
     });
-    pool.named.forEach(function (key) {
-      const def = B.fleetDef(key);
-      if (def) {
-        def.gachaLabel = '功勋号';
-        defs.push(def);
-      }
-    });
     return defs;
+  }
+
+  let gachaRevealCallback = null;
+
+  function hideGachaReveal() {
+    const wrap = $('#gachaReveal');
+    if (wrap) wrap.hidden = true;
+    gachaRevealCallback = null;
+  }
+
+  function showGachaReveal(finalDef, modelDef, callback) {
+    const wrap = $('#gachaReveal');
+    const content = $('#gachaRevealContent');
+    const canvas = $('#gachaScratch');
+    const btn = $('#btnGachaContinue');
+    if (!wrap || !content || !canvas || !btn) return callback();
+    gachaRevealCallback = callback;
+    content.innerHTML = '';
+    if (finalDef && !finalDef.base) {
+      const tag = document.createElement('span');
+      tag.className = 'gacha-star-label';
+      tag.textContent = '功勋号';
+      const name = document.createElement('span');
+      name.className = 'honored-name';
+      name.textContent = finalDef.name;
+      content.appendChild(tag);
+      content.appendChild(rarityStars(finalDef.rarity));
+      content.appendChild(name);
+    } else {
+      const tag = document.createElement('span');
+      tag.className = 'gacha-star-label';
+      tag.textContent = '普通型号';
+      const name = document.createElement('span');
+      name.textContent = (modelDef && modelDef.name) || (finalDef && finalDef.name) || '';
+      content.appendChild(tag);
+      content.appendChild(rarityStars(modelDef && modelDef.rarity));
+      content.appendChild(name);
+    }
+    wrap.hidden = false;
+    btn.hidden = true;
+    btn.onclick = function () {
+      const cb = gachaRevealCallback;
+      hideGachaReveal();
+      if (cb) cb();
+    };
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let finished = false;
+    function setup() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
+      grad.addColorStop(0, '#162c3a');
+      grad.addColorStop(0.5, '#0d1e2a');
+      grad.addColorStop(1, '#1d3a49');
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, rect.width, rect.height);
+      ctx.fillStyle = 'rgba(216, 178, 106, 0.72)';
+      ctx.font = '12px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('刮开查看功勋舰', rect.width / 2, rect.height / 2);
+    }
+    function finishScratch() {
+      if (finished) return;
+      finished = true;
+      canvas.style.transition = 'opacity 180ms ease';
+      canvas.style.opacity = '0';
+      setTimeout(function () { canvas.style.display = 'none'; }, 190);
+      btn.hidden = false;
+    }
+    function scratchAt(x, y) {
+      if (finished) return;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let clear = 0;
+      let total = 0;
+      for (let i = 3; i < data.length; i += 40) {
+        total++;
+        if (data[i] === 0) clear++;
+      }
+      if (total && clear / total > 0.30) finishScratch();
+    }
+    function point(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+    canvas.style.display = 'block';
+    canvas.style.opacity = '1';
+    requestAnimationFrame(setup);
+    canvas.onpointerdown = function (e) {
+      drawing = true;
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      const p = point(e);
+      scratchAt(p.x, p.y);
+    };
+    canvas.onpointermove = function (e) {
+      if (!drawing) return;
+      const p = point(e);
+      scratchAt(p.x, p.y);
+    };
+    canvas.onpointerup = function () { drawing = false; };
+    canvas.onpointercancel = function () { drawing = false; };
+    gachaTimers.push(setTimeout(function () { if (!finished) btn.hidden = false; }, 3500));
   }
 
   function startGacha(fleet) {
@@ -1895,14 +2000,13 @@
       }
       const category = slots[index];
       const finalDef = fleet[index];
+      const finalModel = finalDef.base ? finalDef : B.baseFleetDef(finalDef.classKey, 0);
       const defs = gachaCardDefs(category);
-      if (!defs.some(function (d) {
-        return finalDef.base ? (d.base && d.classKey === finalDef.classKey) : d.key === finalDef.key;
-      })) {
-        defs.push(finalDef);
+      if (!defs.some(function (d) { return d.base && d.classKey === finalDef.classKey; })) {
+        if (finalModel) defs.push(finalModel);
       }
       let selectedIndex = defs.findIndex(function (d) {
-        return finalDef.base ? (d.base && d.classKey === finalDef.classKey) : d.key === finalDef.key;
+        return d.base && d.classKey === finalDef.classKey;
       });
       if (selectedIndex < 0) selectedIndex = 0;
       const cycles = 7;
@@ -1942,8 +2046,8 @@
       cards.forEach(function (card) { track.appendChild(card); });
       const targetIndex = 5 * defs.length + selectedIndex;
       // 最基础的滚动动画；只在最终结果左右放高星卡，不制造假停顿。
-      const rarePool = (B.FLEET || []).filter(function (d) {
-        return d.category === category && Number(d.rarity) >= 4;
+      const rarePool = defs.filter(function (d) {
+        return d.base && Number(d.rarity) >= 4 && d.classKey !== finalDef.classKey;
       });
       if (rarePool.length) {
         let placed = 0;
@@ -1984,13 +2088,19 @@
         if (finished || !gachaActive) return;
         finished = true;
         clearGachaTimers();
-        pickedDefs.push(finalDef);
-        const chip = document.createElement('span');
-        chip.textContent = finalDef.name;
-        chip.appendChild(rarityStars(finalDef.rarity, 'gacha-picked-rarity'));
-        picked.appendChild(chip);
-        index++;
-        gachaTimers.push(setTimeout(showRound, 260));
+        if (finalDef && !finalDef.base && target) {
+          target.classList.add('is-honored-glow', 'honor-glow-' + finalDef.rarity);
+        }
+        showGachaReveal(finalDef, finalModel, function () {
+          if (!gachaActive) return;
+          pickedDefs.push(finalDef);
+          const chip = document.createElement('span');
+          chip.textContent = finalDef.name;
+          chip.appendChild(rarityStars(finalDef.rarity, 'gacha-picked-rarity'));
+          picked.appendChild(chip);
+          index++;
+          showRound();
+        });
       }
       skipCurrent = finishRound;
       gachaTimers.push(setTimeout(finishRound, durationMs + 50));

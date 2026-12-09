@@ -2150,6 +2150,7 @@ main {
   min-width: 0;
   height: 150px;
   padding: 7px 6px;
+  position: relative;
   border: 1px solid var(--line);
   background: rgba(9, 31, 46, 0.9);
   color: var(--muted);
@@ -2248,6 +2249,68 @@ main {
   font-size: 11px;
 }
 .gacha-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.gacha-reveal {
+  margin-top: 10px;
+  padding: 8px 10px 10px;
+  border: 1px solid rgba(216, 178, 106, 0.35);
+  border-radius: 7px;
+  background: rgba(8, 22, 33, 0.9);
+}
+.gacha-reveal[hidden] { display: none; }
+.gacha-reveal-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.gacha-reveal-hint { color: var(--faint); }
+.gacha-reveal-box {
+  position: relative;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #07111a;
+}
+.gacha-reveal-content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 10px;
+  color: #eef7f8;
+  font-size: 13px;
+  text-align: center;
+}
+.gacha-reveal-content .rarity-stars { margin-left: 0; font-size: 12px; }
+.gacha-scratch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+#btnGachaContinue { margin-top: 8px; }
+.gacha-card.is-honored-glow::after {
+  position: absolute;
+  inset: 4px;
+  z-index: 2;
+  border: 2px solid var(--honor-glow, rgba(255, 255, 255, 0.7));
+  border-radius: 4px;
+  box-shadow: inset 0 0 14px var(--honor-glow, rgba(255, 255, 255, 0.4));
+  content: "";
+  pointer-events: none;
+}
+.gacha-card.honor-glow-1 { --honor-glow: rgba(232, 244, 247, 0.62); }
+.gacha-card.honor-glow-2 { --honor-glow: rgba(99, 217, 138, 0.72); }
+.gacha-card.honor-glow-3 { --honor-glow: rgba(95, 168, 255, 0.78); }
+.gacha-card.honor-glow-4 { --honor-glow: rgba(255, 166, 77, 0.84); }
+.gacha-card.honor-glow-5 { --honor-glow: rgba(255, 93, 93, 0.9); }
+.gacha-reveal-content .honored-name { font-weight: 600; }
 @media (max-width: 620px) {
   .gacha-card { flex-basis: 136px; width: 136px; height: 138px; }
   .gacha-card img { width: 120px; height: 50px; }
