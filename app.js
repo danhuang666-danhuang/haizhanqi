@@ -1458,6 +1458,15 @@
       subBtn.disabled = !canUse || skillDone || !mySub || !mySub.canMove || S.subMoveMode;
       subBtn.textContent = S.subMoveMode ? '选择终点…' : '移动潜艇';
     }
+    const ghostBtn = $('#btnGhostRedeploy');
+    if (ghostBtn) {
+      const ghost = S.game && S.game.ghost && S.game.ghost[mySide()];
+      const ghostReady = !!(ghost && ghost.ship === 'enterprise' &&
+        Number(S.game.turnCount) >= Number(ghost.readyAt) &&
+        S.game.turn === mySide() && !S.redeployShip);
+      ghostBtn.hidden = !ghostReady;
+      ghostBtn.disabled = !ghostReady;
+    }
 
     if (hint) {
       if (S.redeployShip) {
@@ -5303,7 +5312,7 @@
 
   function appendBuoys(grid, list) {
     if (!grid) return;
-    Array.prototype.forEach.call(grid.querySelectorAll('.asw-buoy'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.asw-buoy'), function (n) { n.remove(); });
     (list || []).forEach(function (b) {
       const el = document.createElement('span');
       el.className = 'asw-buoy';
@@ -8415,6 +8424,9 @@
     });
 
     $('#btnSubMove').addEventListener('click', enterSubMove);
+  $('#btnGhostRedeploy').addEventListener('click', function () {
+    if (!autoRedeployGhost()) toast('当前没有合法位置可放置企业号', true);
+  });
     $('#btnEndTurn').addEventListener('click', doEndTurn);
 
     $('#enemyGrid').addEventListener('click', function (e) {
