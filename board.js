@@ -34,6 +34,7 @@
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
+    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'northcarolina', skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -220,6 +221,11 @@
     iowaGun: {
       name: '炮击', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
       uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true,
+      resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
+    },
+    northcarolinaGun: {
+      name: '炮击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
+      uses: Infinity, cooldown: 1, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     heavyArmor: {
