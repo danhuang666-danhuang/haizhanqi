@@ -4254,6 +4254,7 @@
           B.resolveShot(board, r, c, (prior || []).concat(shots), skillKey, 1),
           board, defSide);
         if (res.hit) {
+          const hitPath = path.slice(0, j + 1);
           hitShot = {
             by: '', r: r, c: c, hit: true, contact: true,
             ghost: !!res.ghost, refused: !!res.refused,
@@ -4261,32 +4262,35 @@
             allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
             skill: skillKey, dmg: res.dmg, scan: null, radar: null,
             action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-            primary: off === 0, actionId: actionId, path: path,
+            primary: off === 0, actionId: actionId, path: hitPath,
           };
           break;
         }
         if (j >= 7 && Math.random() < 0.18) {
+          const hitPath = path.slice(0, j + 1);
           hitShot = {
             by: '', r: r, c: c, hit: false, contact: false, selfDestruct: true,
             sunk: false, ship: '', shipName: '', cells: null,
             allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0,
             skill: skillKey, action: 'skill', attacker: attacker,
             attackerName: attackerName, base: 1, primary: off === 0,
-            actionId: actionId, path: path,
+            actionId: actionId, path: hitPath,
           };
           break;
         }
       }
       if (!hitShot) {
-        const r = path[path.length - 1][0];
-        const c = path[path.length - 1][1];
+        const stop = Math.min(path.length - 1, 10);
+        const trail = path.slice(0, stop + 1);
+        const r = trail[trail.length - 1][0];
+        const c = trail[trail.length - 1][1];
         hitShot = {
           by: '', r: r, c: c, hit: false, contact: false,
           sunk: false, ship: '', shipName: '', cells: null,
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: skillKey, dmg: 0, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-          primary: off === 0, actionId: actionId, path: path,
+          primary: off === 0, actionId: actionId, path: trail,
         };
       }
       shots.push(hitShot);
