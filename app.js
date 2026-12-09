@@ -575,6 +575,11 @@
         (shot.interceptBy === 'airPatrol' ? ' 被制空权拦截' : ' 被 VT 防空拦截'), 'is-system');
       return;
     }
+    if (shot.dud) {
+      addLog(tag + who + (mine ? '你' : '对方') + ' 的鱼雷命中 ' + place +
+        ' 后是哑弹，未造成伤害', 'is-system');
+      return;
+    }
 
     if (shot.selfFire) {
       addLog(shot.hit
@@ -5003,18 +5008,20 @@
           B.resolveShot(board, hitR, hitC, (prior || []).concat(shots), skillKey, 3),
           board, defenderSide);
       }
+      const dud = !blockedByPatrol && !!res.hit && Math.random() < 1 / 3;
       shots.push({
         by: '', r: hitR, c: hitC, hit: blockedByPatrol ? false : !!res.hit,
         contact: blockedByPatrol ? false : !!res.contact,
         ghost: !!res.ghost, refused: !!res.refused,
-        sunk: blockedByPatrol ? false : !!res.sunk,
+        dud: dud,
+        sunk: blockedByPatrol || dud ? false : !!res.sunk,
         ship: blockedByPatrol ? '' : (res.ship || ''),
         shipName: blockedByPatrol ? '' : (res.shipName || ''),
         cells: blockedByPatrol ? null : (res.cells || null),
-        allSunk: blockedByPatrol ? false : res.allSunk,
-        damage: blockedByPatrol ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
+        allSunk: blockedByPatrol || dud ? false : res.allSunk,
+        damage: blockedByPatrol || dud ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
         intercepted: blockedByPatrol,
-        skill: skillKey, dmg: blockedByPatrol ? 0 : res.dmg, scan: null, radar: null,
+        skill: skillKey, dmg: blockedByPatrol || dud ? 0 : res.dmg, scan: null, radar: null,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 3,
         primary: i === 0, actionId: actionId, torpedoBomber: true,
         release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC },
@@ -6115,6 +6122,7 @@
       refused: !!s.refused, ghost: !!s.ghost, fightMary: !!s.fightMary,
       friendlyFire: !!s.friendlyFire,
       selfFire: !!s.selfFire,
+      dud: !!s.dud,
       privateSelf: !!s.privateSelf,
       owner: s.owner === 'guest' ? 'guest' : 'host',
       ship: typeof s.ship === 'string' ? s.ship : '',
