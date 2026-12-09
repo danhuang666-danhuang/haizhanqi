@@ -2797,13 +2797,104 @@
 
   /* ---------------- 单人演习 ---------------- */
 
-  function startSolo() {
+  function testSurfacePool() {
+    return (B.FLEET || []).filter(function (d) { return d.category !== 'submarine'; });
+  }
+
+  function testSubPool() {
+    return (B.FLEET || []).filter(function (d) { return d.category === 'submarine'; });
+  }
+
+  function fillTestSelect(select, pool, selectedKey) {
+    select.innerHTML = '';
+    pool.forEach(function (def) {
+      const opt = document.createElement('option');
+      opt.value = def.key;
+      opt.textContent = def.name;
+      if (def.key === selectedKey) opt.selected = true;
+      select.appendChild(opt);
+    });
+  }
+
+  function populateTestSlots(randomize) {
+    const wrap = $('#testSlots');
+    if (!wrap) return;
+    const surfaces = testSurfacePool();
+    const subs = testSubPool();
+    const used = {};
+    wrap.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const slot = document.createElement('label');
+      slot.className = 'test-slot';
+      const caption = document.createElement('span');
+      caption.textContent = '水面舰 ' + (i + 1);
+      const select = document.createElement('select');
+      select.dataset.testSlot = 'surface';
+      let pick;
+      if (randomize) {
+        const available = surfaces.filter(function (d) { return !used[d.key]; });
+        pick = available.length ? available[Math.floor(Math.random() * available.length)] : surfaces[0];
+      } else {
+        pick = surfaces[i] || surfaces[0];
+      }
+      if (pick) used[pick.key] = true;
+      fillTestSelect(select, surfaces, pick && pick.key);
+      slot.appendChild(caption);
+      slot.appendChild(select);
+      wrap.appendChild(slot);
+    }
+    const subSlot = document.createElement('label');
+    subSlot.className = 'test-slot';
+    const subCaption = document.createElement('span');
+    subCaption.textContent = '潜艇';
+    const subSelect = document.createElement('select');
+    subSelect.dataset.testSlot = 'sub';
+    const subPick = randomize && subs.length
+      ? subs[Math.floor(Math.random() * subs.length)]
+      : (subs[0] || null);
+    fillTestSelect(subSelect, subs, subPick && subPick.key);
+    subSlot.appendChild(subCaption);
+    subSlot.appendChild(subSelect);
+    wrap.appendChild(subSlot);
+  }
+
+  function openTestDialog() {
+    populateTestSlots(false);
+    openDialog('testDialog');
+  }
+
+  function startTestMode() {
+    const selects = Array.prototype.slice.call(document.querySelectorAll('#testSlots select'));
+    const keys = selects.map(function (s) { return s.value; }).filter(Boolean);
+    if (keys.length !== 7 || new Set(keys).size !== 7) {
+      toast('请选择 6 艘不同的水面舰和 1 艘潜艇', true);
+      return;
+    }
+    const fleet = keys.map(function (k) { return B.fleetDef(k); }).filter(Boolean);
+    if (fleet.length !== 7) {
+      toast('舰船选择无效', true);
+      return;
+    }
+    closeDialog('testDialog');
+    startSolo(fleet);
+  }
+
+  function startSolo(customFleet) {
     S.mode = 'solo';
     S.role = 'host';
     S.code = '';
     S.board = null;
-    S.fleet = newPlayerFleet();
+    if (customFleet && customFleet.length) {
+      S.fleet = customFleet;
+      S.subs = { host: null, guest: null };
+      S.subsPlaced = false;
+      S.redeployShip = '';
+      S.gachaPending = false;
+    } else {
+      S.fleet = newPlayerFleet();
+    }
     S.enemyFleet = drawNewFleet();
+    S.testMode = !!(customFleet && customFleet.length);
     S.fleetEpoch = 1;
     S.aiBoard = null;
     S.aiQueue = [];
@@ -6222,6 +6313,10 @@
     $('#btnCreate').addEventListener('click', openCreateDialog);
     $('#btnJoin').addEventListener('click', function () { openJoinDialog('', ''); });
     $('#btnSolo').addEventListener('click', startSolo);
+    $('#btnTestMode').addEventListener('click', openTestDialog);
+    $('#btnTestRandom').addEventListener('click', function () { populateTestSlots(true); });
+    $('#btnTestStart').addEventListener('click', startTestMode);
+    $('#btnTestCancel').addEventListener('click', function () { closeDialog('testDialog'); });
     $('#btnCodex').addEventListener('click', function () { openCodex(); });
     $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
     $('#btnHome').addEventListener('click', function () { goHome(false); });

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261208235119";</script>
+<script>window.__BUILD__="20261209081034";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
@@ -47,6 +47,7 @@
         <button id="btnCreate" class="btn btn-primary btn-lg" type="button">创建房间</button>
         <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">加入房间</button>
         <button id="btnSolo" class="btn btn-quiet btn-lg" type="button">单机演习</button>
+        <button id="btnTestMode" class="btn btn-quiet btn-lg" type="button">测试模式</button>
       </div>
       <p class="hero-note">无需注册 · 房间码联机 · 中继只转发密文</p>
     </div>
@@ -359,6 +360,21 @@
   <div class="dialog-actions">
     <button id="airPatrolYes" class="btn btn-primary" type="button">起飞拦截</button>
     <button id="airPatrolNo" class="btn btn-quiet" type="button">不拦截</button>
+  </div>
+</dialog>
+
+<dialog id="testDialog" class="dialog dialog-test">
+  <div class="dialog-head">
+    <div>
+      <h2>测试模式</h2>
+      <p class="dialog-note">自选 6 艘水面舰和 1 艘潜艇，对 AI 开战。重复选择不会生效。</p>
+    </div>
+  </div>
+  <div id="testSlots" class="test-slots"></div>
+  <div class="dialog-actions">
+    <button id="btnTestRandom" class="btn btn-secondary" type="button">随机</button>
+    <button id="btnTestStart" class="btn btn-primary" type="button">开始测试</button>
+    <button id="btnTestCancel" class="btn btn-quiet" type="button">取消</button>
   </div>
 </dialog>
 
