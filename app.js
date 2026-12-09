@@ -6975,7 +6975,7 @@
     const atkDef = B.fleetDef(msg.attacker) ||
       (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
-    const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
+    const skill = atkDef && msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
     if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'doolittleRaid') {
