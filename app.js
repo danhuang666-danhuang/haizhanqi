@@ -7877,6 +7877,10 @@
     }
     next.seq = next.shots.length;
     if (!next.subs) next.subs = { host: null, guest: null };
+    if (res.stun) {
+      if (!next.stun) next.stun = { host: false, guest: false };
+      next.stun[res.by === 'host' ? 'guest' : 'host'] = true;
+    }
     if (!next.subs.host && S.subs.host) next.subs.host = S.subs.host;
     if (!next.subs.guest && S.subs.guest) next.subs.guest = S.subs.guest;
     if (res.allSunk || shots.some(function (s) { return s.allSunk; })) {
