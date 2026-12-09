@@ -2698,7 +2698,19 @@
           const def = B.fleetDef(shipKey);
           if (def) { classShips.push(def); ships.push(def); }
         });
+        classShips.sort(function (a, b) {
+          return (Number(b.rarity) || 0) - (Number(a.rarity) || 0) ||
+            String(a.name).localeCompare(String(b.name), 'zh-CN');
+        });
         models.push({ cls: cls, ships: classShips });
+      });
+      models.sort(function (a, b) {
+        return (Number(b.cls.rarity) || 0) - (Number(a.cls.rarity) || 0) ||
+          String(a.cls.name).localeCompare(String(b.cls.name), 'zh-CN');
+      });
+      ships.sort(function (a, b) {
+        return (Number(b.rarity) || 0) - (Number(a.rarity) || 0) ||
+          String(a.name).localeCompare(String(b.name), 'zh-CN');
       });
       return { cat: cat, models: models, ships: ships };
     }).filter(function (c) { return c.ships.length > 0; });
