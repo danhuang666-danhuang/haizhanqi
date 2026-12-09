@@ -3250,7 +3250,9 @@
 
     renderLog();
     const selfFireShots = g.shots.filter(function (s) { return s.selfFire && s.by !== me; });
-    animateGunVolley(myShots.concat(selfFireShots));
+    animateGunVolley(g.shots.filter(function (s) {
+      return s.by === me || (s.selfFire && s.owner === me);
+    }));
     animateAirStrike(myShots, 'attacker');
     animateAirStrike(foeShots, 'defender');
   }
@@ -4318,6 +4320,7 @@
       : [0];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
+    const sunkNow = B.sunkKeys(board, prior || []);
     offsets.forEach(function (off) {
       const reach = skillKey === 'precise' ? dist : 10;
       let er = Math.round(sub.r + (vr / len) * reach + pr * off);
@@ -4331,6 +4334,8 @@
         const r = path[j][0];
         const c = path[j][1];
         if (r === sub.r && c === sub.c) continue;
+        const shipIdx = B.shipAt(board, r, c);
+        if (shipIdx >= 0 && (sunkNow.has(board[shipIdx].key) || board[shipIdx].ghost)) continue;
         const defSide = attackerSide === 'host' ? 'guest' : 'host';
         const res = applyGrayGhost(
           B.resolveShot(board, r, c, (prior || []).concat(shots), skillKey, 1),
@@ -4701,6 +4706,7 @@
     const pr = -uc;
     const pc = ur;
     const shots = [];
+    const sunkNow = B.sunkKeys(board, prior || []);
     for (let i = 0; i < 2; i++) {
       const releaseDist = 3 + Math.floor(Math.random() * 3);
       const runDist = 4 + Math.floor(Math.random() * 3);
@@ -4717,6 +4723,8 @@
       for (let p = 0; p < path.length; p++) {
         const rr = path[p][0];
         const cc = path[p][1];
+        const shipIdx = B.shipAt(board, rr, cc);
+        if (shipIdx >= 0 && (sunkNow.has(board[shipIdx].key) || board[shipIdx].ghost)) continue;
         const r = applyGrayGhost(
           B.resolveShot(board, rr, cc, (prior || []).concat(shots), skillKey, 3),
           board, defenderSide);
