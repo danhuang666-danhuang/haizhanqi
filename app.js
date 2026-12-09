@@ -457,7 +457,8 @@
     const discovered = [];
     const seen = {};
     (S.game.shots || []).forEach(function (s) {
-      if (s.by !== defenderSide || !s.hit || !s.ship || s.radarCounter) return;
+      if (s.by !== defenderSide || !s.ship || s.radarCounter) return;
+      if (!(s.hit || s.contact || s.scout)) return;
       if (seen[s.ship]) return;
       seen[s.ship] = true;
       discovered.push(s.ship);
@@ -473,7 +474,7 @@
     if (alive.length) {
       const key = alive[Math.floor(Math.random() * alive.length)];
       const targetShots = shotsByDef.filter(function (s) {
-        return s && s.hit && s.ship === key && B.inBounds(Number(s.r), Number(s.c));
+        return s && (s.hit || s.contact) && s.ship === key && B.inBounds(Number(s.r), Number(s.c));
       });
       if (!targetShots.length) return;
       const cellShot = targetShots[targetShots.length - 1];
