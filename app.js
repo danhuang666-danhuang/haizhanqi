@@ -6281,6 +6281,7 @@
 
     const wasBattle = prev.phase === 'battle' && !epochChanged;
     const prevLen = prev.shots.length;
+    const prevSubs = { host: S.subs.host, guest: S.subs.guest };
     S.game = next;
     if (!S.game.stun) S.game.stun = { host: false, guest: false };
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
@@ -6291,8 +6292,10 @@
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
     if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
-    S.subs.host = S.game.subs.host || null;
-    S.subs.guest = S.game.subs.guest || null;
+    S.subs.host = S.game.subs.host ||
+      (!(S.game.subSunk && S.game.subSunk.host) ? prevSubs.host : null);
+    S.subs.guest = S.game.subs.guest ||
+      (!(S.game.subSunk && S.game.subSunk.guest) ? prevSubs.guest : null);
     if (S.actionPending) S.actionPending = false;
     if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
       S.armedSkill = null;
