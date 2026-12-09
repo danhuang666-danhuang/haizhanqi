@@ -1974,6 +1974,10 @@
         if (finished || !gachaActive) return;
         finished = true;
         clearGachaTimers();
+        // 防止图片/字体加载后卡片宽度变化，落定时再校准一次中心点。
+        const exactOffset = cardOffset(track.children[targetIndex]);
+        track.style.transition = 'none';
+        track.style.transform = 'translateX(' + (-exactOffset) + 'px)';
         pickedDefs.push(finalDef);
         const chip = document.createElement('span');
         chip.textContent = finalDef.name;

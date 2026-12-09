@@ -2146,6 +2146,8 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
+  width: 166px;
+  min-width: 0;
   height: 150px;
   padding: 7px 6px;
   border: 1px solid var(--line);
@@ -2247,7 +2249,7 @@ main {
 }
 .gacha-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 @media (max-width: 620px) {
-  .gacha-card { flex-basis: 136px; height: 138px; }
+  .gacha-card { flex-basis: 136px; width: 136px; height: 138px; }
   .gacha-card img { width: 120px; height: 50px; }
   .gacha-viewport { height: 170px; }
   .gacha-track { top: 15px; }
