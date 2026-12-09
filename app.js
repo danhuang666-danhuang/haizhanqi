@@ -197,7 +197,7 @@
 
   function cleanName(raw) {
     const s = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
-    if (/(爷爷|爸爸|父亲|爹|老爸|爹爹|祖父|外公|姥爷|奶奶|妈妈|母亲|外婆|姥姥)/.test(s)) return '苟';
+    if (/(爷|爺|爸|父|爹|妈|媽|奶|姥|祖)/.test(s)) return '苟';
     return s || '指挥官';
   }
 
@@ -2112,6 +2112,7 @@
         phase: S.game.phase,
         guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
         ready: S.ready,
+        draft: false,
         fleet: fleetSummary(S.fleet),
       });
     } else {
@@ -2133,8 +2134,10 @@
   }
 
   function beginDraft(fromHost) {
-    if (S.mode !== 'online' || S.drafted) return;
+    if (S.mode !== 'online' || S.drafted || !S.lobbyReady) return;
     if (S.role === 'guest' && !fromHost) return;
+    const opponent = S.role === 'host' ? S.guestPresence : S.hostPresence;
+    if (!opponent || !opponent.lobbyReady) return;
     S.drafted = true;
     S.ready = false;
     S.board = null;
@@ -2165,19 +2168,19 @@
     list.innerHTML = '';
     const rows = [];
     if (S.role === 'host') {
-      rows.push({ name: S.name || '房主', you: true, ready: S.lobbyReady, online: true });
+      rows.push({ name: cleanName(S.name) || '房主', you: true, ready: S.lobbyReady, online: true });
       if (S.guestPresence) {
-        rows.push({ name: S.guestPresence.name || '好友', ready: !!S.guestPresence.lobbyReady, online: S.guestPresence.online !== false });
+        rows.push({ name: cleanName(S.guestPresence.name) || '好友', ready: !!S.guestPresence.lobbyReady, online: S.guestPresence.online !== false });
       } else {
         rows.push({ name: '等待好友加入…', ready: false, online: false, empty: true });
       }
     } else {
       if (S.hostPresence) {
-        rows.push({ name: S.hostPresence.name || '房主', ready: !!S.hostPresence.lobbyReady, online: S.hostPresence.online !== false });
+        rows.push({ name: cleanName(S.hostPresence.name) || '房主', ready: !!S.hostPresence.lobbyReady, online: S.hostPresence.online !== false });
       } else {
         rows.push({ name: '房主', ready: false, online: false });
       }
-      rows.push({ name: S.name || '你', you: true, ready: S.lobbyReady, online: true });
+      rows.push({ name: cleanName(S.name) || '你', you: true, ready: S.lobbyReady, online: true });
     }
     rows.forEach(function (row) {
       const li = document.createElement('li');
@@ -2435,18 +2438,18 @@
 
     const list = [];
     if (S.role === 'host') {
-      list.push({ name: S.name, you: true, host: true, online: true });
+      list.push({ name: cleanName(S.name), you: true, host: true, online: true });
       if (S.guestPresence) {
-        list.push({ name: S.guestPresence.name, online: S.guestPresence.online !== false });
+        list.push({ name: cleanName(S.guestPresence.name), online: S.guestPresence.online !== false });
       } else if (S.game.guestId) {
         list.push({ name: '对手', online: false });
       } else {
         list.push({ name: '等待加入…', online: false, waiting: true });
       }
     } else {
-      if (S.hostPresence) list.push({ name: S.hostPresence.name, online: S.hostPresence.online !== false, host: true });
+      if (S.hostPresence) list.push({ name: cleanName(S.hostPresence.name), online: S.hostPresence.online !== false, host: true });
       else list.push({ name: '房主', online: false, host: true });
-      list.push({ name: S.name, you: true, online: true });
+      list.push({ name: cleanName(S.name), you: true, online: true });
     }
 
     list.forEach(function (p) {
@@ -5397,7 +5400,7 @@
     saveHostGame();
     S.net.publishState(next);
     S.net.setHostState({ lobbyReady: S.lobbyReady,
-      phase: 'lobby', guestId: guestId, ready: false, fleet: fleetSummary(S.fleet),
+      phase: 'lobby', guestId: guestId, ready: false, draft: false, fleet: fleetSummary(S.fleet),
     });
     closeDialog('overDialog');
     setScreen('place');
@@ -5484,7 +5487,7 @@
       await S.net.connect();
       setConn('connected');
       await S.net.setHostState({ lobbyReady: S.lobbyReady,
-        phase: 'lobby', guestId: null, ready: false, fleet: fleetSummary(S.fleet),
+        phase: 'lobby', guestId: null, ready: false, draft: false, fleet: fleetSummary(S.fleet),
       });
       addLog('房间已创建 · ' + N.formatCode(S.code), 'is-system');
       toast('房间已创建，把房间码发给朋友');
