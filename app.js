@@ -5413,6 +5413,7 @@
       S.skillBranch = '';
       if ((B.SKILLS[skillKey] || {}).selfExpose) {
         exposeShip('host', active.key, ownShipCells(active.key));
+        if (S.subs.host && S.subs.host.key === active.key) S.subs.host.exposed = true;
       }
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
