@@ -2136,8 +2136,10 @@
   function beginDraft(fromHost) {
     if (S.mode !== 'online' || S.drafted || !S.lobbyReady) return;
     if (S.role === 'guest' && !fromHost) return;
-    const opponent = S.role === 'host' ? S.guestPresence : S.hostPresence;
-    if (!opponent || !opponent.lobbyReady) return;
+    if (!fromHost) {
+      const opponent = S.guestPresence;
+      if (!opponent || !opponent.lobbyReady) return;
+    }
     S.drafted = true;
     S.ready = false;
     S.board = null;
@@ -2155,6 +2157,8 @@
         draft: true,
         fleet: fleetSummary(S.fleet),
       });
+      const target = targetId();
+      if (target) S.net.publishShot(target, { action: 'draft', by: 'host' });
     }
     startGacha(S.fleet);
   }
@@ -6004,6 +6008,10 @@
 
   async function onShotMessage(msg) {
     if (S.mode !== 'online') return;
+    if (msg.action === 'draft') {
+      if (S.role === 'guest' && S.lobbyReady) beginDraft(true);
+      return;
+    }
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
     if (msg.action === 'finalDeclare') {
