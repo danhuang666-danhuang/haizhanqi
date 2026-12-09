@@ -53,6 +53,7 @@
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
     raiders: { host: null, guest: null },
+    staleRecon: { host: [], guest: [] },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -119,6 +120,7 @@
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
     raiders: { host: null, guest: null },
+    staleRecon: { host: [], guest: [] },
     pingTimer: 0,
     subMoveMode: false,
     diveMovePending: false,
@@ -3104,7 +3106,12 @@
       (S.mode === 'solo' || S.role === 'host')) {
       S.stunTimer = setTimeout(skipStunnedTurn, 900);
     }
+    const staleRecon = g.staleRecon && g.staleRecon[otherSide()] || [];
+    const staleSet = {};
+    staleRecon.forEach(function (p) { staleSet[p[0] + ',' + p[1]] = true; });
     const myShots = g.shots.filter(function (s) {
+      if (s.scout && s.contact && Array.isArray(s.cells) && s.cells.length &&
+        s.cells.every(function (p) { return staleSet[p[0] + ',' + p[1]]; })) return false;
       return s.by === me && !s.selfFire;
     });
     const foeShots = g.shots.filter(function (s) {
@@ -3298,7 +3305,7 @@
     myShots.forEach(function (s) {
       if (s.scout && Array.isArray(s.cells)) {
         s.cells.forEach(function (p) {
-          if (Array.isArray(p)) revealedEnemyCells[p[0] + ',' + p[1]] = true;
+          if (Array.isArray(p) && !staleSet[p[0] + ',' + p[1]]) revealedEnemyCells[p[0] + ',' + p[1]] = true;
         });
       }
     });
@@ -3315,10 +3322,12 @@
           cls += ' intercepted';
           mark = '×';
         } else if (shot.scout) {
-          if (shot.contact) { cls += ' contact'; mark = '?'; }
+          if (staleSet[key]) { cls += ' scouted'; mark = '·'; }
+          else if (shot.contact) { cls += ' contact'; mark = '?'; }
           else { cls += ' scouted'; mark = '·'; }
         } else if (shot.action === 'recon') {
-          if (shot.contact) { cls += ' contact'; mark = '?'; }
+          if (staleSet[key]) { cls += ' scouted'; mark = '·'; }
+          else if (shot.contact) { cls += ' contact'; mark = '?'; }
           else { cls += ' scouted'; mark = '·'; }
         } else if (!shot.hit) {
           cls += ' miss scouted';
@@ -4284,6 +4293,7 @@
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
     raiders: { host: null, guest: null },
+    staleRecon: { host: [], guest: [] },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -5663,6 +5673,13 @@
       return;
     }
     const edgeC = side === 'host' ? 0 : B.SIZE - 1;
+    const oldCells = B.cellsOfShip(ship);
+    if (!S.game.staleRecon) S.game.staleRecon = { host: [], guest: [] };
+    oldCells.forEach(function (p) {
+      if (!S.game.staleRecon[side].some(function (q) { return q[0] === p[0] && q[1] === p[1]; })) {
+        S.game.staleRecon[side].push([p[0], p[1]]);
+      }
+    });
     const idx = S.board.indexOf(ship);
     if (idx >= 0) S.board.splice(idx, 1);
     if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
@@ -6214,6 +6231,10 @@
       raiders: {
         host: cleanRaider(g && g.raiders && g.raiders.host),
         guest: cleanRaider(g && g.raiders && g.raiders.guest),
+      },
+      staleRecon: {
+        host: Array.isArray(g && g.staleRecon && g.staleRecon.host) ? g.staleRecon.host : [],
+        guest: Array.isArray(g && g.staleRecon && g.staleRecon.guest) ? g.staleRecon.guest : [],
       },
       airPatrolUses: {
         host: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.host) || 0),
