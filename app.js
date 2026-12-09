@@ -49,6 +49,7 @@
       subs: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
+    ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
@@ -101,6 +102,7 @@
     toastTimer: 0,
     stunTimer: 0,
     lastHealTurn: -1,
+    lastHealKey: '',
     autoRadar: { host: [], guest: [] },
     autoRadarSent: { host: false, guest: false },
     autoRadarEpoch: -1,
@@ -1629,8 +1631,9 @@
 
   function applyTurnHeals() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-    if (S.lastHealTurn === S.game.turnCount) return;
-    S.lastHealTurn = S.game.turnCount;
+    const healKey = mySide() + ':' + S.game.turnCount;
+    if (S.lastHealKey === healKey) return;
+    S.lastHealKey = healKey;
     const enterprise = (S.fleet || []).find(function (d) { return d.key === 'enterprise'; });
     if (enterprise) {
       const dmg = B.damageByShip(S.board || [], S.game.shots.filter(function (s) { return s.by !== mySide(); }))[enterprise.key] || 0;
@@ -3474,6 +3477,7 @@
       subs: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
+    ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
@@ -3509,6 +3513,7 @@
     S.autoRadar = { host: [], guest: [] };
     S.autoRadarSent = { host: false, guest: false };
     S.lastHealTurn = -1;
+    S.lastHealKey = '';
   }
 
   function radarTargetId() {
@@ -4034,10 +4039,11 @@
     const def = B.fleetDef(res.ship);
     if (!def || def.key !== 'enterprise') return res;
     if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
+    if (!S.game.ghostUsed) S.game.ghostUsed = { host: false, guest: false };
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
     if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
-    if (S.game.ghost[defSide]) return res;
+    if (S.game.ghost[defSide] || S.game.ghostUsed[defSide]) return res;
     const ship = (board || []).find(function (s) { return s.key === 'enterprise'; });
     if (!ship) return res;
     ship.ghost = true;
@@ -4052,6 +4058,7 @@
       readyAt: (Number(S.game.turnCount) || 0) + 16,
       used: true,
     };
+    S.game.ghostUsed[defSide] = true;
     return res;
   }
 
@@ -4996,6 +5003,10 @@
       ghost: {
         host: cleanGhost(g && g.ghost && g.ghost.host),
         guest: cleanGhost(g && g.ghost && g.ghost.guest),
+      },
+      ghostUsed: {
+        host: !!(g && g.ghostUsed && g.ghostUsed.host),
+        guest: !!(g && g.ghostUsed && g.ghostUsed.guest),
       },
       fightMary: {
         host: !!(g && g.fightMary && g.fightMary.host),
