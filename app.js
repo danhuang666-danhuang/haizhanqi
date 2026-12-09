@@ -3171,6 +3171,11 @@
     setConn('solo');
     setScreen('place');
     renderAll();
+    if (!S.testMode && S.fleet && S.fleet.length) {
+      setTimeout(function () {
+        if (S.mode === 'solo' && S.screen === 'place' && !gachaActive) startGacha(S.fleet);
+      }, 120);
+    }
   }
 
   function subCellDistanceOk(board, r, c) {
