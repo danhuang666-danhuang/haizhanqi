@@ -994,6 +994,7 @@
         S.armedSkill = def.key;
         S.armedSkillId = skillKey;
         S.skillBranch = '';
+        S.subMoveMode = false;
         if (skillKey === 'torpedo' && (def.key === 'harder' || def.key === 'cavalla')) {
           openTorpedoBranch(def, skillKey);
           return;
@@ -6659,6 +6660,11 @@
       const subSprite = e.target.closest('.ship-sprite.is-own-sub');
       if (subSprite) {
         if (S.game && S.game.phase === 'battle' && S.game.turn === mySide()) {
+          const mySub = S.subs[mySide()];
+          if (mySub && S.armedSkill === mySub.key) {
+            toast('潜艇技能已就绪，请点击敌方海域选择目标');
+            return;
+          }
           if (S.subMoveMode) {
             S.subMoveMode = false;
             renderBattle();
