@@ -53,6 +53,7 @@
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
     raiders: { host: null, guest: null },
+    buoys: { host: [], guest: [] },
     staleRecon: { host: [], guest: [] },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
@@ -120,6 +121,7 @@
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
     raiders: { host: null, guest: null },
+    buoys: { host: [], guest: [] },
     staleRecon: { host: [], guest: [] },
     pingTimer: 0,
     subMoveMode: false,
@@ -3146,6 +3148,7 @@
       return s.by !== me || (s.selfFire && s.owner === me);
     });
     const mySub = S.subs[me];
+    refreshBuoys();
     const enemySub = S.subs[otherSide()];
     const enemySubCells = enemySub ? subShapeCells(enemySub) : [];
     const subMoves = (S.subMoveMode && mySub && mySub.canMove)
@@ -3303,6 +3306,7 @@
       cell.textContent = depthMap[key] ? '○' : '';
     });
     renderShipSprites(ownGrid, S.board, foeSunk);
+    appendBuoys(ownGrid, g.buoys && g.buoys[me]);
     if (enemySub && enemySub.exposed) {
       const el = makeShipSprite(Object.assign({}, enemySub, { model: '潜艇' }), false);
       if (el) { el.classList.add('is-enemy-sub'); ownGrid.appendChild(el); }
@@ -4324,6 +4328,7 @@
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
     raiders: { host: null, guest: null },
+    buoys: { host: [], guest: [] },
     staleRecon: { host: [], guest: [] },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
@@ -5183,6 +5188,44 @@
     }
   }
 
+  function refreshBuoys() {
+    if (!S.game || S.game.phase !== 'battle') return;
+    if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
+    ['host', 'guest'].forEach(function (side) {
+      const list = S.game.buoys[side] || [];
+      S.game.buoys[side] = list.filter(function (b) {
+        return Number(b.until) >= (Number(S.game.turnCount) || 0);
+      });
+      const foe = side === 'host' ? 'guest' : 'host';
+      const sub = S.subs[foe];
+      if (!sub) return;
+      const cells = subShapeCells(sub);
+      S.game.buoys[side].forEach(function (b) {
+        const hit = cells.some(function (p) {
+          return Math.max(Math.abs(p[0] - b.r), Math.abs(p[1] - b.c)) <= 2;
+        });
+        if (hit) {
+          sub.exposed = true;
+          if (!b.detected) {
+            b.detected = true;
+            addLog('反潜浮标在 ' + B.coord(b.r, b.c) + ' 范围内发现敌方潜艇', 'is-alert');
+          }
+        }
+      });
+    });
+  }
+
+  function appendBuoys(grid, list) {
+    if (!grid) return;
+    (list || []).forEach(function (b) {
+      const el = document.createElement('span');
+      el.className = 'asw-buoy';
+      el.style.left = ((b.c + 1.5) / (B.SIZE + 1) * 100) + '%';
+      el.style.top = ((b.r + 1.5) / (B.SIZE + 1) * 100) + '%';
+      grid.appendChild(el);
+    });
+  }
+
   function useAswBeacon(r, c) {
     const me = mySide();
     const active = B.fleetDef(S.armedSkill);
@@ -5203,6 +5246,8 @@
     }
     if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
     S.game.aswMarks[me].push({ r: r, c: c, marked: marked });
+    if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
+    S.game.buoys[me].push({ r: r, c: c, until: (S.game.turnCount || 0) + 12 });
     markAction(me, 'skill');
     addCooldown(me, active.key, 'aswBeacon');
     S.armedSkill = null;
@@ -5213,7 +5258,8 @@
     else if (S.net) {
       S.net.publishShot(targetId(), {
         action: 'guestLocal', kind: 'aswBeacon', by: 'guest',
-        mark: { r: r, c: c, marked: marked }, ship: active.key, skill: 'aswBeacon',
+        mark: { r: r, c: c, marked: marked }, buoy: S.game.buoys[me][S.game.buoys[me].length - 1],
+        ship: active.key, skill: 'aswBeacon',
       });
       switchAfterSkill('guest');
     }
@@ -6176,6 +6222,14 @@
     };
   }
 
+  function cleanBuoys(list) {
+    return (Array.isArray(list) ? list : []).filter(function (b) {
+      return b && B.inBounds(Number(b.r), Number(b.c));
+    }).map(function (b) {
+      return { r: Number(b.r), c: Number(b.c), until: Math.max(0, Number(b.until) || 0), detected: !!b.detected };
+    });
+  }
+
   function cleanRaider(r) {
     if (!r || typeof r.key !== 'string') return null;
     const rr = Number(r.r);
@@ -6268,6 +6322,10 @@
       raiders: {
         host: cleanRaider(g && g.raiders && g.raiders.host),
         guest: cleanRaider(g && g.raiders && g.raiders.guest),
+      },
+      buoys: {
+        host: cleanBuoys(g && g.buoys && g.buoys.host),
+        guest: cleanBuoys(g && g.buoys && g.buoys.guest),
       },
       staleRecon: {
         host: Array.isArray(g && g.staleRecon && g.staleRecon.host) ? g.staleRecon.host : [],
@@ -7339,6 +7397,8 @@
       } else if (msg.kind === 'aswBeacon') {
         if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
         S.game.aswMarks.guest.push(msg.mark);
+        if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
+        if (msg.buoy) S.game.buoys.guest.push(cleanBuoys([msg.buoy])[0]);
         if (msg.mark && msg.mark.marked && S.subs.host) S.subs.host.exposed = true;
         addCooldown('guest', msg.ship, 'aswBeacon');
       } else if (msg.ship && msg.skill) {
