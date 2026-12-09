@@ -2447,6 +2447,7 @@ main {
 /* 手机横屏：两块棋盘并排，压缩顶部与侧栏，优先保证操作区域。 */
 @media (orientation: landscape) and (max-height: 600px) {
   body { overflow-x: hidden; }
+  #buildTag { display: none; }
   .topbar { padding: 4px 8px; gap: 6px; }
   .brand-text { font-size: 14px; letter-spacing: 0.08em; }
   .brand-text small { display: none; }
@@ -2466,6 +2467,8 @@ main {
   .place-layout { grid-template-columns: auto 220px; gap: 6px; justify-content: center; align-items: start; }
   .place-layout .side-panel { width: 220px; max-height: calc(100vh - 92px); overflow-y: auto; }
   .place-layout .fleet-list { grid-template-columns: 1fr; }
+  .place-layout .place-tools { gap: 4px; }
+  .place-layout .place-tools .btn { min-height: 36px; padding: 6px 8px; }
   .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / 21)); }
   .place-layout .board-head h2 { font-size: 12px; }
   .place-layout .board-hint { display: none; }
