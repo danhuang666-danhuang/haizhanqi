@@ -1901,9 +1901,8 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const fastMs = reduceMotion ? 0 : 3600;
-      const holdMs = reduceMotion ? 0 : 900;
-      const snapMs = reduceMotion ? 0 : 1750;
+      const fastMs = reduceMotion ? 0 : 3000;
+      const slideMs = reduceMotion ? 0 : 2400;
       const cards = [];
       for (let c = 0; c < cycles; c++) {
         defs.forEach(function (def, i) {
@@ -1940,21 +1939,16 @@
         return card.offsetLeft + card.offsetWidth / 2 - viewWidth / 2;
       }
       const targetOffset = cardOffset(target);
-      // 先停在高星卡附近吊胃口，再慢慢滑向最终结果。
-      let teaseIndex = -1;
-      for (let i = targetIndex - 1; i >= Math.max(0, targetIndex - 8); i--) {
-        const node = track.children[i];
-        if (node && Number(node.dataset.rarity) >= 4) { teaseIndex = i; break; }
-      }
-      if (teaseIndex < 0) teaseIndex = Math.max(0, targetIndex - 1);
-      const tease = track.children[teaseIndex];
-      const teaseEdge = (Math.random() < 0.5 ? -1 : 1) *
-        (tease ? tease.offsetWidth * (0.26 + Math.random() * 0.12) : 0);
-      const teaseOffset = cardOffset(tease) + teaseEdge;
+      // 快速滚动结束后，让最后一段慢慢滑过几张卡：不提前停在稀有卡上，
+      // 玩家只能看着指针经过橙/红卡，再慢慢落到真正的结果。
+      const backCards = 2 + Math.floor(Math.random() * 3);
+      const startIndex = Math.max(0, targetIndex - backCards);
+      const startCard = track.children[startIndex];
+      const startOffset = cardOffset(startCard);
       void track.offsetWidth;
       track.style.transition = 'transform ' + fastMs +
         'ms cubic-bezier(0.08, 0.58, 0.1, 1)';
-      track.style.transform = 'translateX(' + (-teaseOffset) + 'px)';
+      track.style.transform = 'translateX(' + (-startOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
 
@@ -1974,10 +1968,10 @@
       skipCurrent = finishRound;
       gachaTimers.push(setTimeout(function () {
         if (!gachaActive) return;
-        track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.16, 0.82, 0.22, 1)';
+        track.style.transition = 'transform ' + slideMs + 'ms cubic-bezier(0.22, 0.72, 0.2, 1)';
         track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
-        gachaTimers.push(setTimeout(finishRound, snapMs + 50));
-      }, fastMs + holdMs));
+        gachaTimers.push(setTimeout(finishRound, slideMs + 50));
+      }, fastMs));
     }
 
     const skip = $('#btnSkipGacha');
