@@ -4097,10 +4097,12 @@
     return !S.subs[defenderSide] && !S.game.subs[defenderSide];
   }
 
-  function applySubHitsToShots(shots, attackerSide) {
+  function applySubHitsToShots(shots, attackerSide, allowHidden) {
     const foeSide = attackerSide === 'host' ? 'guest' : 'host';
     const sub = S.subs[foeSide] || (S.game.subs && S.game.subs[foeSide]);
     if (!sub) return false;
+    // 常规攻击只能命中已经暴露的潜艇；向己方海域盲射允许蒙中隐藏潜艇。
+    if (!sub.exposed && !allowHidden) return false;
     const cells = subShapeCells(sub);
     let killed = false;
     (shots || []).forEach(function (s) {
@@ -5251,7 +5253,7 @@
       return true;
     }
     const enemySide = me === 'host' ? 'guest' : 'host';
-    applySubHitsToShots(shots, me);
+    applySubHitsToShots(shots, me, true);
     shots.forEach(function (s) {
       // 开炮舰自身永远不会被自己的炮火误伤。
       if (s.hit && s.ship === active.key) {
