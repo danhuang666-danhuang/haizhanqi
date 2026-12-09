@@ -2558,3 +2558,6 @@ main {
   .codex-ship-card { padding: 3px; font-size: 9px; }
 }
 
+
+.test-online-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.test-online-row .input { flex: 1 1 90px; min-width: 80px; }

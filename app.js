@@ -2334,6 +2334,10 @@
     if (S.mode !== 'online' || S.role !== 'host' || S.drafted || !S.lobbyReady) return;
     const opponent = S.guestPresence;
     if (!opponent || !opponent.lobbyReady) return;
+    if (S.testMode) {
+      hostStartBattle();
+      return;
+    }
     beginDraft(false);
   }
 
@@ -3345,18 +3349,53 @@
     openDialog('testDialog');
   }
 
-  function startTestMode() {
+  function testSelectedFleet() {
     const selects = Array.prototype.slice.call(document.querySelectorAll('#testSlots select'));
     const keys = selects.map(function (s) { return s.value; }).filter(Boolean);
     if (keys.length !== 7 || new Set(keys).size !== 7) {
       toast('请选择 6 艘不同的水面舰和 1 艘潜艇', true);
-      return;
+      return null;
     }
     const fleet = keys.map(function (k) { return B.fleetDef(k); }).filter(Boolean);
-    if (fleet.length !== 7) {
-      toast('舰船选择无效', true);
-      return;
+    return fleet.length === 7 ? fleet : null;
+  }
+
+  async function startTestOnline(host) {
+    const fleet = testSelectedFleet();
+    if (!fleet) return;
+    const name = S.name || '测试玩家';
+    const brokerId = S.brokerId || 'emqx';
+    const code = ($('#testJoinCode') && $('#testJoinCode').value) || '';
+    closeDialog('testDialog');
+    if (host) await createRoom(name, brokerId);
+    else await joinRoom(code, name, brokerId);
+    if (S.mode !== 'online' || !S.net) return;
+    S.testMode = true;
+    S.fleet = fleet;
+    S.board = B.randomFleet(surfaceFleet(fleet));
+    S.ready = true;
+    S.lobbyReady = false;
+    S.drafted = false;
+    S.selKey = null;
+    if (S.role === 'host') {
+      S.net.setHostState({
+        lobbyReady: false, phase: 'lobby',
+        guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
+        ready: true, draft: false, fleet: fleetSummary(S.fleet),
+      });
+    } else {
+      S.net.setGuestState({
+        lobbyReady: false, ready: true,
+        boardHash: B.hash(S.board), fleet: fleetSummary(S.fleet),
+      });
     }
+    renderPlace();
+    markLobbyReady();
+  }
+
+  function startTestMode() {
+    const fleet = testSelectedFleet();
+    if (!fleet) return;
     closeDialog('testDialog');
     startSolo(fleet);
   }
@@ -7743,6 +7782,8 @@
     $('#btnTestMode').addEventListener('click', openTestDialog);
     $('#btnTestRandom').addEventListener('click', function () { populateTestSlots(true); });
     $('#btnTestStart').addEventListener('click', startTestMode);
+  $('#btnTestHost').addEventListener('click', function () { startTestOnline(true); });
+  $('#btnTestJoin').addEventListener('click', function () { startTestOnline(false); });
     $('#btnTestCancel').addEventListener('click', function () { closeDialog('testDialog'); });
     async function enterLandscapeMode() {
     try {

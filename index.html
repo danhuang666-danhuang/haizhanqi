@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261209184321";</script>
+<script>window.__BUILD__="20261209184550";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -13,7 +13,7 @@
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
 <link rel="icon" href="favicon.svg?v=20261208224706" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261209202000">
+<link rel="stylesheet" href="style.css?v=20261209203000">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -388,6 +388,11 @@
     </div>
   </div>
   <div id="testSlots" class="test-slots"></div>
+  <div class="test-online-row">
+    <button id="btnTestHost" class="btn btn-secondary" type="button">创建联机测试</button>
+    <input id="testJoinCode" class="input" inputmode="numeric" maxlength="7" placeholder="房间码">
+    <button id="btnTestJoin" class="btn btn-secondary" type="button">加入联机测试</button>
+  </div>
   <div class="dialog-actions">
     <button id="btnTestRandom" class="btn btn-secondary" type="button">随机</button>
     <button id="btnTestStart" class="btn btn-primary" type="button">开始测试</button>
@@ -397,7 +402,7 @@
 
 <script src="lib/mqtt.min.js?v=20261208224706"></script>
 <script src="net.js?v=20261208224706"></script>
-<script src="board.js?v=20261209202000"></script>
-<script src="app.js?v=20261209202000"></script>
+<script src="board.js?v=20261209203000"></script>
+<script src="app.js?v=20261209203000"></script>
 </body>
 </html>
