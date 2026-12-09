@@ -4249,7 +4249,7 @@
       }
     }
     if (S.role === 'guest' && !S.subs.host) {
-      const def = subShip(S.fleet);
+      const def = subShip(S.enemyFleet);
       if (def) {
         const p = randomSubCell(S.board, def);
         S.subs.host = makeSubState(def, 'host', 'guest');
