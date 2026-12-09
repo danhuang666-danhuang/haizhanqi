@@ -52,6 +52,7 @@
       subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
+    raiders: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -117,6 +118,7 @@
     subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
+    raiders: { host: null, guest: null },
     pingTimer: 0,
     subMoveMode: false,
     diveMovePending: false,
@@ -1209,6 +1211,8 @@
     const def = B.fleetDef(shipKey);
     if (!def) return false;
     if (def.category === 'submarine' && S.game && S.game.subSunk && S.game.subSunk[mySide()]) return false;
+    if (S.game && S.game.raiders && S.game.raiders[mySide()] &&
+      S.game.raiders[mySide()].key === shipKey) return true;
     const foeShots = (S.game.shots || []).filter(function (s) { return s.by !== mySide(); });
     const sunk = B.sunkKeys(S.board || [], foeShots);
     if (!sunk.has(shipKey)) return true;
@@ -3378,6 +3382,16 @@
       const el = makeShipSprite(Object.assign({}, mySub, { model: '潜艇' }), false);
       if (el) { el.classList.add('is-own-sub'); enemyGrid.appendChild(el); }
     }
+    function appendRaider(grid, raider) {
+      if (!grid || !raider) return;
+      const def = B.fleetDef(raider.key);
+      const el = makeShipSprite(Object.assign({}, raider, {
+        len: def ? def.len : 4, width: def ? (def.width || 1) : 1,
+      }), false);
+      if (el) grid.appendChild(el);
+    }
+    appendRaider(enemyGrid, g.raiders && g.raiders[me]);
+    appendRaider(ownGrid, g.raiders && g.raiders[otherSide()]);
 
     const activeShip = ensureActiveShip();
     const canPickShip = g.phase === 'battle' && g.turn === me && !S.pending && !opponentOffline();
@@ -4269,6 +4283,7 @@
       subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
+    raiders: { host: null, guest: null },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -5647,21 +5662,14 @@
       toast('哥伦比亚号必须先受伤才能冲锋', true);
       return;
     }
-    const edgeC = side === 'host' ? B.SIZE - 1 : 0;
-    let placed = false;
-    for (let r = 8; r <= 10 && !placed; r++) {
-      const test = Object.assign({}, ship, { r: r, c: edgeC, dir: 'v' });
-      const idx = S.board.indexOf(ship);
-      if (!B.canPlace(S.board, test, idx)) continue;
-      ship.r = r;
-      ship.c = edgeC;
-      ship.dir = 'v';
-      placed = true;
-    }
-    if (!placed) {
-      toast('交界中点附近没有足够空间', true);
-      return;
-    }
+    const edgeC = side === 'host' ? 0 : B.SIZE - 1;
+    const idx = S.board.indexOf(ship);
+    if (idx >= 0) S.board.splice(idx, 1);
+    if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
+    S.game.raiders[side] = {
+      key: ship.key, r: 8, c: edgeC, dir: 'v',
+      hp: Number(def.hp) || 1, maxHp: Number(def.hp) || 1,
+    };
     if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
     S.game.columbiaActive[side] = true;
     S.activeShip = shipKey;
@@ -5670,7 +5678,7 @@
     S.skillBranch = '';
     markAction(side, 'skill');
     addCooldown(side, shipKey, 'woundedCharge');
-    addLog('哥伦比亚号负伤冲锋，抵达敌我海域交界中点', 'is-system');
+    addLog('哥伦比亚号负伤冲锋，突入敌方海域', 'is-system');
     if (S.mode === 'solo') {
       switchAfterSkill('host');
     } else if (S.role === 'host') {
@@ -5678,7 +5686,7 @@
     } else if (S.net) {
       S.net.publishShot(targetId(), {
         action: 'guestLocal', kind: 'woundedCharge', by: 'guest',
-        ship: { r: ship.r, c: ship.c, dir: ship.dir }, shipKey: shipKey,
+        raider: S.game.raiders[side], shipKey: shipKey,
       });
       switchAfterSkill('guest');
     }
@@ -6114,6 +6122,18 @@
     };
   }
 
+  function cleanRaider(r) {
+    if (!r || typeof r.key !== 'string') return null;
+    const rr = Number(r.r);
+    const cc = Number(r.c);
+    if (!B.inBounds(rr, cc)) return null;
+    return {
+      key: r.key, r: rr, c: cc, dir: r.dir === 'v' ? 'v' : 'h',
+      hp: Math.max(1, Number(r.hp) || 1),
+      maxHp: Math.max(1, Number(r.maxHp) || Number(r.hp) || 1),
+    };
+  }
+
   function cleanSubs(subs) {
     const out = { host: null, guest: null };
     ['host', 'guest'].forEach(function (side) {
@@ -6190,6 +6210,10 @@
       cabotPatrol: {
         host: Math.max(0, Number(g && g.cabotPatrol && g.cabotPatrol.host) || 0),
         guest: Math.max(0, Number(g && g.cabotPatrol && g.cabotPatrol.guest) || 0),
+      },
+      raiders: {
+        host: cleanRaider(g && g.raiders && g.raiders.host),
+        guest: cleanRaider(g && g.raiders && g.raiders.guest),
       },
       airPatrolUses: {
         host: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.host) || 0),
@@ -7243,6 +7267,10 @@
       if (msg.kind === 'woundedCharge') {
         if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
         S.game.columbiaActive.guest = true;
+        if (msg.raider) {
+          if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
+          S.game.raiders.guest = cleanRaider(msg.raider);
+        }
         addCooldown('guest', msg.shipKey, 'woundedCharge');
       } else if (msg.kind === 'cabotPatrol') {
         if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
