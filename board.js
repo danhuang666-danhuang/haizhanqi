@@ -36,6 +36,7 @@
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
+    gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', rarity: 3, category: 'destroyer', len: 4, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', rarity: 3, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', rarity: 4, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
   };
@@ -387,6 +388,16 @@
       name: '鱼雷', desc: '向指定目标发射 1 枚鱼雷，3 伤，落点散布 0–3 格，从两图相接的内侧边进入；冷却 1 个自己的回合',
       uses: 3, cooldown: 1, torpedo: true,
       resolve: function () { return { damage: 3 }; },
+    },
+    gearingGun: {
+      name: '主炮齐射', desc: '6 发炮弹，散布 0–2 格；每发命中造成 0–1 伤',
+      uses: Infinity, cooldown: 0, shells: 6, spread: 2, damageMin: 0, damageMax: 1, gun: true,
+      resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
+    },
+    depthCharge: {
+      name: '深水炸弹', desc: '5 次：向自身 4 格内投放深水炸弹，覆盖目标及周围共 9 格；敌方潜艇进入即被击沉',
+      uses: 5, cooldown: 0, depth: true,
+      resolve: function () { return {}; },
     },
     singleTorpedo: {
       name: '单发鱼雷', desc: '潜艇从自身位置发射 1 枚鱼雷，射程 7–10 格；3 伤；暴露潜艇大致位置，但可再次移动隐藏；冷却 1 个自己的回合',

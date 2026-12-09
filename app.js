@@ -113,6 +113,8 @@
     autoRadarEpoch: -1,
     subs: { host: null, guest: null },
     subMoveMode: false,
+    depthMode: false,
+    depthShip: '',
     subsPlaced: false,
     redeployShip: '',
   };
@@ -1112,6 +1114,8 @@
         S.armedSkillId = skillKey;
         S.skillBranch = '';
         S.subMoveMode = false;
+        S.depthMode = false;
+        S.depthShip = '';
         if (skillKey === 'torpedo' && (def.key === 'harder' || def.key === 'cavalla')) {
           openTorpedoBranch(def, skillKey);
           return;
@@ -1124,6 +1128,11 @@
         if (skillKey === 'woundedCharge') {
           closeDialog('skillDialog');
           useWoundedCharge(def.key);
+          return;
+        }
+        if (skillKey === 'depthCharge') {
+          closeDialog('skillDialog');
+          enterDepthCharge(def.key);
           return;
         }
         if (skillKey === 'rapidRepair') {
@@ -2595,7 +2604,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209gradient';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209gearing';
   }
 
   function codexGroups() {
@@ -2981,6 +2990,10 @@
     ((S.game.exposed && S.game.exposed[me]) || []).forEach(function (x) {
       (x.cells || []).forEach(function (p) { ownExposedCells[p[0] + ',' + p[1]] = true; });
     });
+    const depthMap = {};
+    ((S.game.depthCharges && S.game.depthCharges[me]) || []).forEach(function (ch) {
+      depthMap[ch.r + ',' + ch.c] = true;
+    });
     const exposedEnemyCells = {};
     ((S.game.exposed && S.game.exposed[otherSide()]) || []).forEach(function (x) {
       (x.cells || []).forEach(function (p) { exposedEnemyCells[p[0] + ',' + p[1]] = true; });
@@ -3009,10 +3022,11 @@
         enemySubCells.some(function (p) {
           return Math.max(Math.abs(p[0] - r), Math.abs(p[1] - c)) <= 1;
         })) cls += ' sub-approx';
+      if (depthMap[key]) cls += ' depth-charge';
       cell.className = cls;
       if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
-      cell.textContent = '';
+      cell.textContent = depthMap[key] ? '○' : '';
     });
     renderShipSprites(ownGrid, S.board, foeSunk);
     if (enemySub && enemySub.exposed) {
@@ -3528,6 +3542,82 @@
     renderBattle();
   }
 
+  function enterDepthCharge(shipKey) {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    const def = B.fleetDef(shipKey);
+    const ship = (S.board || []).find(function (s) { return s.key === shipKey && !s.ghost; });
+    if (!def || !ship) return;
+    if (actionUsed(mySide(), 'skill') || skillLeft(mySide(), def, 'depthCharge') <= 0) return;
+    S.depthMode = true;
+    S.depthShip = shipKey;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    toast('点击己方海域，在基林级 4 格内投放深水炸弹');
+    renderBattle();
+  }
+
+  function checkDepthCharges(side) {
+    const foe = side === 'host' ? 'guest' : 'host';
+    const sub = S.subs[foe];
+    if (!sub) return false;
+    const charges = (S.game.depthCharges && S.game.depthCharges[side]) || [];
+    for (let i = 0; i < charges.length; i++) {
+      const ch = charges[i];
+      const hit = subShapeCells(sub).some(function (p) {
+        return Math.abs(p[0] - ch.r) <= 1 && Math.abs(p[1] - ch.c) <= 1;
+      });
+      if (hit) {
+        S.subs[foe] = null;
+        S.game.subs[foe] = null;
+        addLog('深水炸弹命中：敌方潜艇被直接击沉', 'is-sunk');
+        renderBattle();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function placeDepthCharge(r, c) {
+    if (!S.depthMode) return false;
+    if (S.mode === 'online' && S.role !== 'host') {
+      toast('客机端暂不支持投放深水炸弹', true);
+      S.depthMode = false;
+      return true;
+    }
+    const side = mySide();
+    const def = B.fleetDef(S.depthShip);
+    const ship = (S.board || []).find(function (s) { return s.key === S.depthShip && !s.ghost; });
+    if (!def || !ship) { S.depthMode = false; return true; }
+    if (Math.abs(r - ship.r) + Math.abs(c - ship.c) > 4) {
+      toast('深水炸弹只能在基林级 4 格内投放', true);
+      return true;
+    }
+    if (actionUsed(side, 'skill') || skillLeft(side, def, 'depthCharge') <= 0) {
+      S.depthMode = false;
+      return true;
+    }
+    if (!S.game.depthCharges) S.game.depthCharges = { host: [], guest: [] };
+    S.game.depthCharges[side].push({ r: r, c: c });
+    S.game.shots.push({
+      by: side, r: r, c: c, hit: false, contact: false,
+      skill: 'depthCharge', action: 'skill', attacker: S.depthShip,
+      attackerName: def.name, primary: true, depth: true,
+    });
+    S.game.seq = S.game.shots.length;
+    S.depthMode = false;
+    S.depthShip = '';
+    markAction(side, 'skill');
+    addLog('基林级在 ' + B.coord(r, c) + ' 投放深水炸弹', 'is-system');
+    checkDepthCharges(side);
+    if (S.mode === 'solo') {
+      switchAfterSkill('host');
+    } else {
+      hostAfterAction('host');
+    }
+    return true;
+  }
+
   function moveSubTo(r, c) {
     if (!S.subMoveMode) return;
     if (S.mode === 'online') {
@@ -3555,6 +3645,11 @@
     sub.moved = true;
     sub.approx = false;
     sub.sonar = subSonarResults(board, sub);
+    if (checkDepthCharges(side === 'host' ? 'guest' : 'host')) {
+      markAction(side, 'skill');
+      switchAfterSkill(side);
+      return;
+    }
     if (travel.collision) {
       sub.exposed = true;
       sub.canMove = false;
@@ -4558,7 +4653,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'doolittleRaid')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'doolittleRaid')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest');
@@ -6556,7 +6651,7 @@
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'doolittleRaid') {
+    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'doolittleRaid') {
       const patrol = await askAirPatrolAsync(mySide(), skill);
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol);
@@ -7110,6 +7205,10 @@
       if (!cell || !S.board) return;
       const r = Number(cell.dataset.r);
       const c = Number(cell.dataset.c);
+      if (S.depthMode) {
+        placeDepthCharge(r, c);
+        return;
+      }
       if (S.redeployShip) {
         redeployGhost(r, c);
         return;
