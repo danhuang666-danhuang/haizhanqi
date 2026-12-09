@@ -1901,10 +1901,7 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const fastMs = reduceMotion ? 0 : 1400;
-      const scanMs = reduceMotion ? 0 : 2300;
-      const settlePauseMs = reduceMotion ? 0 : 120;
-      const snapMs = reduceMotion ? 0 : 260;
+      const durationMs = reduceMotion ? 0 : 8500;
       function makeGachaCard(def, index) {
         const card = document.createElement('div');
         card.className = 'gacha-card rarity-frame-' + (def.rarity || 1);
@@ -1938,7 +1935,9 @@
       cards.forEach(function (card) { track.appendChild(card); });
       const targetIndex = 5 * defs.length + selectedIndex;
       // 最基础的滚动动画；只在最终结果左右放高星卡，不制造假停顿。
-      const rarePool = (B.FLEET || []).filter(function (d) { return Number(d.rarity) >= 4; });
+      const rarePool = (B.FLEET || []).filter(function (d) {
+        return d.category === category && Number(d.rarity) >= 4;
+      });
       if (rarePool.length) {
         let placed = 0;
         [-1, 1].forEach(function (side) {
@@ -1966,17 +1965,10 @@
         return card.offsetLeft + card.offsetWidth / 2 - viewWidth / 2;
       }
       const targetOffset = cardOffset(target);
-      const cardWidth = target ? target.offsetWidth : 166;
-      const scanCards = 2 + Math.floor(Math.random() * 2);
-      const scanStart = Math.max(0, targetIndex - scanCards);
-      const scanOffset = cardOffset(track.children[scanStart]);
-      const settleShift = (Math.random() < 0.5 ? -1 : 1) *
-        cardWidth * (0.20 + Math.random() * 0.36);
-      const settleOffset = targetOffset + settleShift;
       void track.offsetWidth;
-      track.style.transition = 'transform ' + fastMs +
-        'ms cubic-bezier(0.10, 0.62, 0.12, 1)';
-      track.style.transform = 'translateX(' + (-scanOffset) + 'px)';
+      track.style.transition = 'transform ' + durationMs +
+        'ms cubic-bezier(0.06, 0.68, 0.12, 1)';
+      track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
 
@@ -1985,10 +1977,6 @@
         if (finished || !gachaActive) return;
         finished = true;
         clearGachaTimers();
-        // 防止图片/字体加载后卡片宽度变化，落定时再校准一次中心点。
-        const exactOffset = cardOffset(track.children[targetIndex]);
-        track.style.transition = 'none';
-        track.style.transform = 'translateX(' + (-exactOffset) + 'px)';
         pickedDefs.push(finalDef);
         const chip = document.createElement('span');
         chip.textContent = finalDef.name;
@@ -1998,17 +1986,7 @@
         gachaTimers.push(setTimeout(showRound, 260));
       }
       skipCurrent = finishRound;
-      gachaTimers.push(setTimeout(function () {
-        if (!gachaActive) return;
-        track.style.transition = 'transform ' + scanMs + 'ms cubic-bezier(0.18, 0.64, 0.18, 1)';
-        track.style.transform = 'translateX(' + (-settleOffset) + 'px)';
-        gachaTimers.push(setTimeout(function () {
-          if (!gachaActive) return;
-          track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.2, 0.85, 0.2, 1)';
-          track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
-          gachaTimers.push(setTimeout(finishRound, snapMs + 40));
-        }, scanMs + settlePauseMs));
-      }, fastMs));
+      gachaTimers.push(setTimeout(finishRound, durationMs + 50));
     }
 
     const skip = $('#btnSkipGacha');
