@@ -1461,11 +1461,16 @@
     const ghostBtn = $('#btnGhostRedeploy');
     if (ghostBtn) {
       const ghost = S.game && S.game.ghost && S.game.ghost[mySide()];
-      const ghostReady = !!(ghost && ghost.ship === 'enterprise' &&
+      const hasGhost = !!(ghost && ghost.ship === 'enterprise');
+      const ghostReady = !!(hasGhost &&
         Number(S.game.turnCount) >= Number(ghost.readyAt) &&
         S.game.turn === mySide() && !S.redeployShip);
-      ghostBtn.hidden = !ghostReady;
+      ghostBtn.hidden = !hasGhost;
       ghostBtn.disabled = !ghostReady;
+      if (hasGhost) {
+        const leftTurns = Math.max(0, Math.ceil((Number(ghost.readyAt) - Number(S.game.turnCount || 0)) / 2));
+        ghostBtn.textContent = ghostReady ? '复活企业号' : '企业号整备中 ' + leftTurns + ' 回合';
+      }
     }
 
     if (hint) {
@@ -2105,7 +2110,6 @@
     S.redeployShip = 'enterprise';
     addLog('CV-6 企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
     toast('企业号灰色幽灵已就绪：点击己方海域重新放置');
-    if (autoRedeployGhost()) return;
   }
 
   function redeployGhost(r, c) {
