@@ -3118,8 +3118,22 @@
     return owner === 'host' ? S.aiBoard : S.board;
   }
 
-  function subAdjacentToShip(board, sub) {
+  function subSunkSet(board, side) {
+    const shots = ((S.game && S.game.shots) || []).filter(function (s) { return s.by === side; });
+    return B.sunkKeys(board || [], shots);
+  }
+
+  function subLiveShipAt(board, r, c, sunk) {
+    const idx = B.shipAt(board || [], r, c);
+    if (idx < 0) return -1;
+    const ship = (board || [])[idx];
+    if (ship && sunk && sunk.has(ship.key)) return -1;
+    return idx;
+  }
+
+  function subAdjacentToShip(board, sub, side) {
     if (!sub) return false;
+    const sunk = subSunkSet(board, side || sub.owner || mySide());
     const cells = subShapeCells(sub);
     for (let i = 0; i < cells.length; i++) {
       for (let dr = -1; dr <= 1; dr++) {
@@ -3127,7 +3141,7 @@
           if (!dr && !dc) continue;
           const r = cells[i][0] + dr;
           const c = cells[i][1] + dc;
-          if (B.inBounds(r, c) && B.shipAt(board || [], r, c) >= 0) return true;
+          if (B.inBounds(r, c) && subLiveShipAt(board, r, c, sunk) >= 0) return true;
         }
       }
     }
@@ -3176,8 +3190,9 @@
     return out;
   }
 
-  function subTravelPath(board, sub, r, c) {
+  function subTravelPath(board, sub, r, c, side) {
     const steps = Math.max(Math.abs(r - sub.r), Math.abs(c - sub.c));
+    const sunk = subSunkSet(board, side || sub.owner || mySide());
     let lastR = sub.r;
     let lastC = sub.c;
     let collision = false;
@@ -3186,7 +3201,7 @@
       const cc = Math.round(sub.c + (c - sub.c) * i / steps);
       const test = Object.assign({}, sub, { r: rr, c: cc, dir: sub.dir || 'h' });
       const hit = subShapeCells(test).some(function (p) {
-        return B.shipAt(board || [], p[0], p[1]) >= 0;
+        return subLiveShipAt(board, p[0], p[1], sunk) >= 0;
       });
       if (hit) { collision = true; break; }
       lastR = rr;
@@ -3264,7 +3279,7 @@
       return;
     }
     S.subMoveMode = false;
-    const travel = subTravelPath(board, sub, r, c);
+    const travel = subTravelPath(board, sub, r, c, side);
     sub.r = travel.r;
     sub.c = travel.c;
     sub.moved = true;
@@ -3275,7 +3290,7 @@
       sub.canMove = false;
       addLog('潜艇在航路上撞上敌方舰船，被迫停在 ' + B.LETTERS[sub.c] +
         (sub.r + 1) + ' 并暴露位置', 'is-alert');
-    } else if (subAdjacentToShip(board, sub)) {
+    } else if (subAdjacentToShip(board, sub, side)) {
       sub.exposed = true;
       sub.canMove = false;
       addLog('潜艇停靠位置与敌舰相邻，位置暴露且失去移动能力', 'is-alert');
@@ -4685,7 +4700,7 @@
         aiSub.moved = true;
         aiSub.approx = false;
         aiSub.sonar = subSonarResults(S.board, aiSub);
-        if (subAdjacentToShip(S.board, aiSub)) {
+        if (subAdjacentToShip(S.board, aiSub, 'guest')) {
           aiSub.exposed = true;
           aiSub.canMove = false;
           addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
@@ -5960,17 +5975,17 @@
         }
         return;
       }
-      const travel = subTravelPath(S.board, sub, r, c);
-      sub.r = travel.r;
-      sub.c = travel.c;
-      sub.moved = true;
-      sub.approx = false;
-      sub.sonar = subSonarResults(S.board, sub);
-      if (travel.collision) {
-        sub.exposed = true;
-        sub.canMove = false;
-        addLog('反潜警报：对方潜艇航路撞上我方舰船，被迫暴露', 'is-alert');
-      } else if (subAdjacentToShip(S.board, sub)) {
+        const travel = subTravelPath(S.board, sub, r, c, msg.by);
+        sub.r = travel.r;
+        sub.c = travel.c;
+        sub.moved = true;
+        sub.approx = false;
+        sub.sonar = subSonarResults(S.board, sub);
+        if (travel.collision) {
+          sub.exposed = true;
+          sub.canMove = false;
+          addLog('反潜警报：对方潜艇航路撞上我方舰船，被迫暴露', 'is-alert');
+        } else if (subAdjacentToShip(S.board, sub, msg.by)) {
         sub.exposed = true;
         sub.canMove = false;
         addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
