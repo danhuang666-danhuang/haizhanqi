@@ -50,6 +50,7 @@
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
+    subSunk: { host: false, guest: false },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -113,6 +114,7 @@
     autoRadarSent: { host: false, guest: false },
     autoRadarEpoch: -1,
     subs: { host: null, guest: null },
+    subSunk: { host: false, guest: false },
     subMoveMode: false,
     diveMovePending: false,
     torpedoMovePending: false,
@@ -1554,7 +1556,10 @@
     const sunk = B.sunkKeys(S.board || [], foeShots);
     const ghost = {};
     (S.board || []).forEach(function (s) { if (s.ghost) ghost[s.key] = true; });
-    return (S.fleet || []).filter(function (d) { return !sunk.has(d.key) && !ghost[d.key]; });
+    return (S.fleet || []).filter(function (d) {
+      return !sunk.has(d.key) && !ghost[d.key] &&
+        !(d.category === 'submarine' && S.game && S.game.subSunk && S.game.subSunk[mySide()]);
+    });
   }
 
   function ensureActiveShip() {
@@ -3246,12 +3251,15 @@
 
     // 舰队状态
     if (S.board) {
-      const remain = S.fleet.length - foeSunk.size;
-      $('#ownFleetStatus').textContent = '剩余 ' + remain + ' / ' + S.fleet.length + ' 艘';
+      const subSunkMe = !!(g.subSunk && g.subSunk[me]);
+      const remain = S.fleet.length - foeSunk.size - (subSunkMe ? 1 : 0);
+      $('#ownFleetStatus').textContent = '剩余 ' + Math.max(0, remain) + ' / ' + S.fleet.length + ' 艘';
     } else {
       $('#ownFleetStatus').textContent = '布阵记录缺失';
     }
-    $('#enemyFleetStatus').textContent = '已击沉 ' + enemySunkKeys.size + ' / ' + S.enemyFleet.length + ' 艘';
+    const enemySubSunk = !!(g.subSunk && g.subSunk[otherSide()]);
+    $('#enemyFleetStatus').textContent = '已击沉 ' +
+      (enemySunkKeys.size + (enemySubSunk ? 1 : 0)) + ' / ' + S.enemyFleet.length + ' 艘';
 
     renderLog();
     const selfFireShots = g.shots.filter(function (s) { return s.selfFire && s.by !== me; });
@@ -3912,6 +3920,17 @@
         killed = true;
         S.subs[foeSide] = null;
         S.game.subs[foeSide] = null;
+        if (!S.game.subSunk) S.game.subSunk = { host: false, guest: false };
+        S.game.subSunk[foeSide] = true;
+        addLog('敌方潜艇被击沉', 'is-sunk');
+        const defBoard = foeSide === 'host' ? S.board : S.aiBoard;
+        const atkShots = (S.game.shots || []).filter(function (x) { return x.by === attackerSide; });
+        const sunkNow = B.sunkKeys(defBoard || [], atkShots);
+        if (defBoard && defBoard.length && defBoard.every(function (x) { return sunkNow.has(x.key); }) &&
+          S.game.subSunk[foeSide]) {
+          S.game.phase = 'over';
+          S.game.winner = attackerSide;
+        }
       }
     });
     return killed;
@@ -4072,6 +4091,7 @@
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
+    subSunk: { host: false, guest: false },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -5928,6 +5948,10 @@
       refused: { host: !!(g && g.refused && g.refused.host), guest: !!(g && g.refused && g.refused.guest) },
       refusedHealed: { host: !!(g && g.refusedHealed && g.refusedHealed.host), guest: !!(g && g.refusedHealed && g.refusedHealed.guest) },
       subs: cleanSubs(g && g.subs),
+      subSunk: {
+        host: !!(g && g.subSunk && g.subSunk.host),
+        guest: !!(g && g.subSunk && g.subSunk.guest),
+      },
       airPatrolUses: {
         host: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.host) || 0),
         guest: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.guest) || 0),
