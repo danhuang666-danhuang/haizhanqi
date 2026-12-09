@@ -197,6 +197,7 @@
 
   function cleanName(raw) {
     const s = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
+    if (/(爷爷|爸爸|父亲|爹|老爸|爹爹|祖父|外公|姥爷|奶奶|妈妈|母亲|外婆|姥姥)/.test(s)) return '苟';
     return s || '指挥官';
   }
 
@@ -2125,14 +2126,15 @@
   }
 
   function maybeStartDraft() {
-    if (S.mode !== 'online' || S.drafted || !S.lobbyReady) return;
-    const opponent = S.role === 'host' ? S.guestPresence : S.hostPresence;
+    if (S.mode !== 'online' || S.role !== 'host' || S.drafted || !S.lobbyReady) return;
+    const opponent = S.guestPresence;
     if (!opponent || !opponent.lobbyReady) return;
-    beginDraft();
+    beginDraft(false);
   }
 
-  function beginDraft() {
+  function beginDraft(fromHost) {
     if (S.mode !== 'online' || S.drafted) return;
+    if (S.role === 'guest' && !fromHost) return;
     S.drafted = true;
     S.ready = false;
     S.board = null;
@@ -2141,6 +2143,16 @@
     S.selKey = firstUnplaced();
     setScreen('place');
     renderPlace();
+    if (S.role === 'host' && S.net) {
+      S.net.setHostState({
+        phase: S.game.phase,
+        guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
+        ready: false,
+        lobbyReady: true,
+        draft: true,
+        fleet: fleetSummary(S.fleet),
+      });
+    }
     startGacha(S.fleet);
   }
 
@@ -5681,7 +5693,7 @@
       }
     }
     renderAll();
-    maybeStartDraft();
+    if (p.draft) beginDraft(true);
   }
 
   function onGuestPresence(p) {
