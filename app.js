@@ -43,6 +43,7 @@
       guard: { host: null, guest: null },
       guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
+    radarWarning: { host: null, guest: null },
       stun: { host: false, guest: false },
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
@@ -367,7 +368,99 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  function maybeRadarCounter(defenderSide) {
+    if (!S.game || S.game.phase !== 'battle') return;
+    if (isSkillDisabled(defenderSide, 'cleveland', 'radarCounter')) return;
+    const defBoard = defenderSide === 'host' ? S.board : S.aiBoard;
+    const cle = (defBoard || []).find(function (s) { return s.key === 'cleveland' && !s.ghost; });
+    if (!cle) return;
+    const attackerSide = defenderSide === 'host' ? 'guest' : 'host';
+    const attackerBoard = attackerSide === 'host' ? S.board : S.aiBoard;
+    const attackerFleet = attackerSide === 'host' ? S.fleet : S.enemyFleet;
+    const shotsByDef = (S.game.shots || []).filter(function (s) { return s.by === defenderSide; });
+    const defSunk = B.sunkKeys(defBoard || [], shotsByDef);
+    if (defSunk.has('cleveland')) return;
+
+    const discovered = [];
+    const seen = {};
+    (S.game.shots || []).forEach(function (s) {
+      if (s.by !== defenderSide || !s.hit || !s.ship || s.radarCounter) return;
+      if (seen[s.ship]) return;
+      seen[s.ship] = true;
+      discovered.push(s.ship);
+    });
+    ((S.game.exposed && S.game.exposed[attackerSide]) || []).forEach(function (x) {
+      if (x.ship && !seen[x.ship]) { seen[x.ship] = true; discovered.push(x.ship); }
+    });
+    const enemySunk = B.sunkKeys(attackerBoard || [], shotsByDef);
+    const alive = discovered.filter(function (key) { return !enemySunk.has(key); });
+    if (alive.length) {
+      const key = alive[Math.floor(Math.random() * alive.length)];
+      const targetShip = (attackerBoard || []).find(function (s) { return s.key === key && !s.ghost; });
+      if (!targetShip) return;
+      const cells = B.cellsOfShip(targetShip);
+      if (!cells.length) return;
+      const cell = cells[Math.floor(Math.random() * cells.length)];
+      const targetDef = B.fleetDef(key);
+      const prior = (S.game.shots || []).filter(function (s) { return s.by === defenderSide; });
+      const res = B.resolveShot(attackerBoard, cell[0], cell[1], prior, 'clevelandGun', 1);
+      const shot = {
+        by: defenderSide, r: cell[0], c: cell[1], hit: !!res.hit,
+        contact: !!res.contact, radarCounter: true, sunk: !!res.sunk,
+        ship: res.ship || key, shipName: res.shipName || (targetDef ? targetDef.name : key),
+        cells: res.cells || cells, allSunk: false,
+        damage: Number(res.damage) || 1, dmg: Number(res.dmg) || 1,
+        hp: Number(res.hp) || 0, maxHp: Number(res.maxHp) || 1,
+        skill: 'radarCounter', action: 'skill', attacker: 'cleveland',
+        attackerName: '克利夫兰号', primary: true,
+      };
+      S.game.shots.push(shot);
+      S.game.seq = S.game.shots.length;
+      S.game.ts = Date.now();
+      logShot(shot);
+      addLog('克利夫兰号·雷达反击：向已发现敌舰 ' +
+        (targetDef ? targetDef.name : key) + ' 立即炮击', 'is-hit');
+      return;
+    }
+
+    // 没有已发现敌舰：给出一次黄色警示格，然后永久失去雷达反击。
+    const enemyShips = (attackerFleet || []).filter(function (def) {
+      return !enemySunk.has(def.key);
+    });
+    const cells = [];
+    enemyShips.forEach(function (def) {
+      const ship = (attackerBoard || []).find(function (s) { return s.key === def.key && !s.ghost; });
+      if (!ship) return;
+      B.cellsOfShip(ship).forEach(function (p) { cells.push(p); });
+    });
+    if (!cells.length) return;
+    const candidates = [];
+    for (let r = 0; r < B.SIZE; r++) {
+      for (let c = 0; c < B.SIZE; c++) {
+        if (cells.some(function (p) { return Math.abs(p[0] - r) + Math.abs(p[1] - c) <= 8; })) {
+          candidates.push([r, c]);
+        }
+      }
+    }
+    if (!candidates.length) return;
+    const warn = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!S.game.radarWarning) S.game.radarWarning = { host: null, guest: null };
+    S.game.radarWarning[defenderSide] = { r: warn[0], c: warn[1] };
+    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
+    const list = S.game.disabled[defenderSide]['cleveland'] || [];
+    if (list.indexOf('radarCounter') < 0) list.push('radarCounter');
+    S.game.disabled[defenderSide]['cleveland'] = list;
+    S.game.ts = Date.now();
+    addLog('克利夫兰号·雷达反击：未发现敌舰，在 ' + B.coord(warn[0], warn[1]) +
+      ' 标出黄色警示格；雷达反击永久失效', 'is-alert');
+    renderBattle();
+  }
+
   function logShot(shot) {
+    if (shot && shot.hit && shot.ship === 'cleveland' && !shot.radarCounter && !shot.radarTriggered) {
+      shot.radarTriggered = true;
+      maybeRadarCounter(shot.by === 'host' ? 'guest' : 'host');
+    }
     const mine = shot.by === mySide();
     const place = B.coord(shot.r, shot.c);
     const def = B.fleetDef(shot.ship);
@@ -2988,6 +3081,11 @@
         cls += ' playable';
       }
       if (S.lastShot && S.lastShot.by === me && S.lastShot.r === r && S.lastShot.c === c) cls += ' last-shot';
+      const radarWarn = g.radarWarning && g.radarWarning[me];
+      if (radarWarn && radarWarn.r === r && radarWarn.c === c) {
+        cls += ' radar-warning';
+        mark = '!';
+      }
       const subArmed = mySub && (S.armedSkillId === 'torpedo' ||
         S.armedSkillId === 'singleTorpedo' || S.armedSkillId === 'precise');
       if (subArmed && !shot) {
@@ -3601,6 +3699,7 @@
       guard: { host: null, guest: null },
       guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
+    radarWarning: { host: null, guest: null },
       stun: { host: false, guest: false },
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
@@ -5140,6 +5239,10 @@
       guard: cleanGuard(g && g.guard),
       guardUses: cleanDiveUses(g && g.guardUses),
       exposed: cleanExposed(g && g.exposed),
+      radarWarning: {
+        host: cleanRadarWarning(g && g.radarWarning && g.radarWarning.host),
+        guest: cleanRadarWarning(g && g.radarWarning && g.radarWarning.guest),
+      },
       stun: { host: !!(g && g.stun && g.stun.host), guest: !!(g && g.stun && g.stun.guest) },
       refused: { host: !!(g && g.refused && g.refused.host), guest: !!(g && g.refused && g.refused.guest) },
       refusedHealed: { host: !!(g && g.refusedHealed && g.refusedHealed.host), guest: !!(g && g.refusedHealed && g.refusedHealed.guest) },
@@ -5224,6 +5327,14 @@
     return out;
   }
 
+  function cleanRadarWarning(w) {
+    if (!w) return null;
+    const r = Number(w.r);
+    const c = Number(w.c);
+    if (!Number.isInteger(r) || !Number.isInteger(c) || !B.inBounds(r, c)) return null;
+    return { r: r, c: c };
+  }
+
   function cleanActions(a) {
     const out = { host: { recon: false, skill: false }, guest: { recon: false, skill: false } };
     ['host', 'guest'].forEach(function (side) {
@@ -5292,6 +5403,10 @@
       dive: cleanDive(g.dive), diveUses: cleanDiveUses(g.diveUses),
       guard: cleanGuard(g.guard), guardUses: cleanDiveUses(g.guardUses),
       exposed: cleanExposed(g.exposed),
+    radarWarning: {
+      host: cleanRadarWarning(g.radarWarning && g.radarWarning.host),
+      guest: cleanRadarWarning(g.radarWarning && g.radarWarning.guest),
+    },
       turnCount: g.turnCount || 0,
     };
   }

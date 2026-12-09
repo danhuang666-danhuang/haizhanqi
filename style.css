@@ -936,6 +936,11 @@ main {
   font-weight: 700;
 }
 
+.cell.radar-warning {
+  color: #f2c14e;
+  text-shadow: 0 0 8px rgba(242, 193, 78, 0.8);
+  font-weight: 700;
+}
 .cell.radar-scouted {
   color: #8fd0e8;
   background: rgba(53, 120, 150, 0.22);
