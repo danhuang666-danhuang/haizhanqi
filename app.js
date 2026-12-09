@@ -2248,6 +2248,10 @@
       renderLobby();
       return;
     }
+    if (S.mode === 'solo' && S.gachaPending) {
+      S.gachaPending = false;
+      startGacha(S.fleet);
+    }
 
     // 提示
     let hint = '';
