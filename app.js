@@ -1922,8 +1922,9 @@
     }
     cover();
     const start = performance.now();
+    const scratchMs = 260;
     function frame(now) {
-      const t = Math.min(1, (now - start) / 1350);
+      const t = Math.min(1, (now - start) / scratchMs);
       const edge = -18 + (width + 36) * t;
       ctx.globalCompositeOperation = 'destination-out';
       // 自动刮开的锯齿笔触
@@ -1938,12 +1939,13 @@
       if (t < 1) {
         requestAnimationFrame(frame);
       } else {
-        canvas.style.transition = 'opacity 160ms ease';
+        canvas.style.transition = 'opacity 120ms ease';
         canvas.style.opacity = '0';
         setTimeout(function () {
           canvas.remove();
-          callback();
-        }, 170);
+          // 刮开后停一会，让玩家看清功勋舰，再进入下一轮。
+          setTimeout(callback, 1800);
+        }, 130);
       }
     }
     requestAnimationFrame(frame);
