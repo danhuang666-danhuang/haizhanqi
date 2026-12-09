@@ -2771,7 +2771,7 @@
           const meta = document.createElement('span');
           meta.className = 'codex-class-meta';
           meta.textContent = (cls.key === selected ? '▾ ' : '▸ ') +
-            (ships.length ? ships.length + ' 艘' : '空');
+            (ships.length ? ships.length + ' 艘' : '型号');
           btn.appendChild(name);
           btn.appendChild(meta);
           wrap.appendChild(btn);
@@ -2782,7 +2782,7 @@
             if (!ships.length) {
               const empty = document.createElement('div');
               empty.className = 'codex-ship-empty';
-              empty.textContent = '暂无具体功勋舰';
+              empty.textContent = '型号总览';
               list.appendChild(empty);
             }
             ships.forEach(function (def) {
@@ -2897,7 +2897,7 @@
     desc.className = 'codex-class-desc';
     desc.textContent = shipDef
       ? '功勋舰具体数据；主动技能次数与效果见下方。'
-      : '该型号目前没有具体功勋舰，显示型号总览；点左侧型号可查看。';
+      : '型号总览；具体数据与主动技能见下方。';
     title.appendChild(desc);
 
     head.appendChild(art);
