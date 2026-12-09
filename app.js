@@ -435,18 +435,23 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  function isClevelandKey(key) {
+    const def = B.fleetDef(key);
+    return !!(def && def.classKey === 'cleveland');
+  }
+
   function maybeRadarCounter(defenderSide) {
     if (!S.game || S.game.phase !== 'battle') return;
-    if (isSkillDisabled(defenderSide, 'cleveland', 'radarCounter')) return;
     const defBoard = defenderSide === 'host' ? S.board : S.aiBoard;
-    const cle = (defBoard || []).find(function (s) { return s.key === 'cleveland' && !s.ghost; });
+    const cle = (defBoard || []).find(function (s) { return isClevelandKey(s.key) && !s.ghost; });
     if (!cle) return;
+    if (isSkillDisabled(defenderSide, cle.key, 'radarCounter')) return;
     const attackerSide = defenderSide === 'host' ? 'guest' : 'host';
     const attackerBoard = attackerSide === 'host' ? S.board : S.aiBoard;
     const attackerFleet = attackerSide === 'host' ? S.fleet : S.enemyFleet;
     const shotsByDef = (S.game.shots || []).filter(function (s) { return s.by === defenderSide; });
     const defSunk = B.sunkKeys(defBoard || [], shotsByDef);
-    if (defSunk.has('cleveland')) return;
+    if (defSunk.has(cle.key)) return;
 
     const discovered = [];
     const seen = {};
@@ -478,7 +483,7 @@
         cells: res.cells || cells, allSunk: false,
         damage: Number(res.damage) || 1, dmg: Number(res.dmg) || 1,
         hp: Number(res.hp) || 0, maxHp: Number(res.maxHp) || 1,
-        skill: 'radarCounter', action: 'skill', attacker: 'cleveland',
+        skill: 'radarCounter', action: 'skill', attacker: cle.key,
         attackerName: '克利夫兰号', primary: true,
       };
       S.game.shots.push(shot);
@@ -487,6 +492,10 @@
       logShot(shot);
       addLog('克利夫兰号·雷达反击：向已发现敌舰 ' +
         (targetDef ? targetDef.name : key) + ' 立即炮击', 'is-hit');
+      if (S.mode === 'online' && S.role === 'host') {
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+      }
       return;
     }
 
@@ -520,11 +529,15 @@
     S.game.ts = Date.now();
     addLog('克利夫兰号·雷达反击：未发现敌舰，在 ' + B.coord(warn[0], warn[1]) +
       ' 标出黄色警示格；雷达反击永久失效', 'is-alert');
+    if (S.mode === 'online' && S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+    }
     renderBattle();
   }
 
   function logShot(shot) {
-    if (shot && shot.hit && shot.ship === 'cleveland' && !shot.radarCounter && !shot.radarTriggered) {
+    if (shot && shot.hit && isClevelandKey(shot.ship) && !shot.radarCounter && !shot.radarTriggered) {
       shot.radarTriggered = true;
       maybeRadarCounter(shot.by === 'host' ? 'guest' : 'host');
     }
