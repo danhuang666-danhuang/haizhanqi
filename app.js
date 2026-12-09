@@ -87,6 +87,7 @@
     ready: false,
     lobbyReady: false,
     drafted: false,
+    guestLobbyReadyAck: false,
     armedSkill: null,
     armedSkillId: '',
     skillBranch: '',
@@ -195,10 +196,16 @@
     return mySide() === 'host' ? 'guest' : 'host';
   }
 
+  const OFFENSIVE_NAME_RE = /(狗|傻|笨|蠢|猪|屎|粪|垃圾|废物|白痴|智障|脑残|弱智|神经病|混蛋|王八|畜生|杂种|婊|贱|去死|死妈|你妈|妈的|傻逼|煞笔|沙比|尼玛|爷|爺|爸|父|爹|妈|媽|奶|姥|祖|stupid|idiot|dumb|fool|moron|retard|bitch|fuck|shit|asshole|bastard)/i;
+
   function cleanName(raw) {
-    const s = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12);
-    if (/(爷|爺|爸|父|爹|妈|媽|奶|姥|祖)/.test(s)) return '苟';
-    return s || '指挥官';
+    return String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 12) || '指挥官';
+  }
+
+  function displayName(raw) {
+    const full = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (OFFENSIVE_NAME_RE.test(full)) return '苟';
+    return cleanName(raw);
   }
 
   function setUrl(params) {
@@ -2116,11 +2123,14 @@
         fleet: fleetSummary(S.fleet),
       });
     } else {
-      S.net.setGuestState({ lobbyReady: S.lobbyReady,
+      S.net.setGuestState({
+        lobbyReady: S.lobbyReady,
         ready: S.ready,
         boardHash: S.board ? B.hash(S.board) : '',
         fleet: fleetSummary(S.fleet),
       });
+      const target = targetId();
+      if (target) S.net.publishShot(target, { action: 'lobbyReady', by: 'guest' });
     }
     renderAll();
     maybeStartDraft();
@@ -2128,6 +2138,7 @@
 
   function maybeStartDraft() {
     if (S.mode !== 'online' || S.role !== 'host' || S.drafted || !S.lobbyReady) return;
+    if (!S.guestLobbyReadyAck) return;
     const opponent = S.guestPresence;
     if (!opponent || !opponent.lobbyReady) return;
     beginDraft(false);
@@ -2172,19 +2183,19 @@
     list.innerHTML = '';
     const rows = [];
     if (S.role === 'host') {
-      rows.push({ name: cleanName(S.name) || '房主', you: true, ready: S.lobbyReady, online: true });
+      rows.push({ name: displayName(S.name) || '房主', you: true, ready: S.lobbyReady, online: true });
       if (S.guestPresence) {
-        rows.push({ name: cleanName(S.guestPresence.name) || '好友', ready: !!S.guestPresence.lobbyReady, online: S.guestPresence.online !== false });
+        rows.push({ name: displayName(S.guestPresence.name) || '好友', ready: !!S.guestPresence.lobbyReady, online: S.guestPresence.online !== false });
       } else {
         rows.push({ name: '等待好友加入…', ready: false, online: false, empty: true });
       }
     } else {
       if (S.hostPresence) {
-        rows.push({ name: cleanName(S.hostPresence.name) || '房主', ready: !!S.hostPresence.lobbyReady, online: S.hostPresence.online !== false });
+        rows.push({ name: displayName(S.hostPresence.name) || '房主', ready: !!S.hostPresence.lobbyReady, online: S.hostPresence.online !== false });
       } else {
         rows.push({ name: '房主', ready: false, online: false });
       }
-      rows.push({ name: cleanName(S.name) || '你', you: true, ready: S.lobbyReady, online: true });
+      rows.push({ name: displayName(S.name) || '你', you: true, ready: S.lobbyReady, online: true });
     }
     rows.forEach(function (row) {
       const li = document.createElement('li');
@@ -2442,18 +2453,18 @@
 
     const list = [];
     if (S.role === 'host') {
-      list.push({ name: cleanName(S.name), you: true, host: true, online: true });
+      list.push({ name: displayName(S.name), you: true, host: true, online: true });
       if (S.guestPresence) {
-        list.push({ name: cleanName(S.guestPresence.name), online: S.guestPresence.online !== false });
+        list.push({ name: displayName(S.guestPresence.name), online: S.guestPresence.online !== false });
       } else if (S.game.guestId) {
         list.push({ name: '对手', online: false });
       } else {
         list.push({ name: '等待加入…', online: false, waiting: true });
       }
     } else {
-      if (S.hostPresence) list.push({ name: cleanName(S.hostPresence.name), online: S.hostPresence.online !== false, host: true });
+      if (S.hostPresence) list.push({ name: displayName(S.hostPresence.name), online: S.hostPresence.online !== false, host: true });
       else list.push({ name: '房主', online: false, host: true });
-      list.push({ name: cleanName(S.name), you: true, online: true });
+      list.push({ name: displayName(S.name), you: true, online: true });
     }
 
     list.forEach(function (p) {
@@ -3131,6 +3142,7 @@
     S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
     S.game = blankGame();
     S.log = [];
     S.loggedSeq = 0;
@@ -5361,6 +5373,7 @@
       S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
       S.overShown = false;
       S.lastShot = null;
       S.log = [];
@@ -5387,6 +5400,7 @@
     S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
     if (S.guestPresence) S.guestPresence = Object.assign({}, S.guestPresence, { ready: false });
     const next = {
       phase: 'lobby', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [], winner: null,
@@ -5463,6 +5477,7 @@
     S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
     S.game = blankGame();
     S.game.hostId = S.selfId;
     S.log = [];
@@ -5519,6 +5534,7 @@
     S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
     S.game = blankGame();
     S.log = [];
     S.loggedSeq = 0;
@@ -5572,6 +5588,7 @@
     S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
     S.game = loadHostGame(normalized) || blankGame();
     if (!S.game.hostId) S.game.hostId = S.selfId;
     // 大厅重连时不锁死旧客人：旧客人回来会重新报到，新客人也能加入
@@ -5733,7 +5750,9 @@
       addLog('对手已加入 · ' + p.name, 'is-system');
     }
 
+    const guestChanged = !S.guestPresence || S.guestPresence.id !== p.id;
     S.guestPresence = p;
+    if (guestChanged) S.guestLobbyReadyAck = false;
     const enemyFleet = fleetFromSummary(p.fleet);
     if (enemyFleet) S.enemyFleet = enemyFleet;
     if (p.online === false) {
@@ -5765,6 +5784,7 @@
     if (S.game.guestId && id !== S.game.guestId) return;
 
     S.guestPresence = null;
+    S.guestLobbyReadyAck = false;
     addLog('对手离开了房间', 'is-system');
 
     if (S.game.phase === 'lobby' || S.game.phase === 'over') {
@@ -6008,6 +6028,14 @@
 
   async function onShotMessage(msg) {
     if (S.mode !== 'online') return;
+    if (msg.action === 'lobbyReady') {
+      if (S.role === 'host') {
+        S.guestLobbyReadyAck = true;
+        if (S.guestPresence) S.guestPresence.lobbyReady = true;
+        maybeStartDraft();
+      }
+      return;
+    }
     if (msg.action === 'draft') {
       if (S.role === 'guest' && S.lobbyReady) beginDraft(true);
       return;
@@ -6504,6 +6532,7 @@
       S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
       if (S.net) {
         S.net.setGuestState({ lobbyReady: S.lobbyReady,
           ready: false,
@@ -6550,6 +6579,7 @@
     S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
+    S.guestLobbyReadyAck = false;
     S.selKey = 'carrier';
     S.dir = 'h';
     S.hover = null;
