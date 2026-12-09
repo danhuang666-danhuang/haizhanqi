@@ -2494,3 +2494,7 @@ main {
     pointer-events: none;
   }
 }
+
+@media (max-width: 1100px) {
+  #buildTag { display: none !important; }
+}
