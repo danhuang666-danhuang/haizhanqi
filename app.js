@@ -234,6 +234,8 @@
   }
 
   function setScreen(name) {
+    const current = document.querySelector('.screen.active');
+    const same = current && current.id === 'screen-' + name;
     S.screen = name;
     ['home', 'place', 'battle'].forEach(function (key) {
       const el = $('#screen-' + key);
@@ -243,7 +245,9 @@
     if (homeBtn) homeBtn.hidden = name === 'home';
     const badge = $('#connBadge');
     if (badge) badge.hidden = name === 'home';
-    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    if (!same) {
+      try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    }
   }
 
   const STATUS_TEXT = {
@@ -6755,6 +6759,11 @@
   function exposeShip(side, shipKey, cells) {
     if (!S.game.exposed) S.game.exposed = { host: [], guest: [] };
     if (!S.game.exposed[side]) S.game.exposed[side] = [];
+    const sub = S.subs[side];
+    if (sub && sub.key === shipKey) {
+      sub.exposed = true;
+      cells = subShapeCells(sub);
+    }
     S.game.exposed[side] = S.game.exposed[side].filter(function (x) { return x.ship !== shipKey; });
     if (cells && cells.length) S.game.exposed[side].push({ ship: shipKey, cells: cells });
   }
