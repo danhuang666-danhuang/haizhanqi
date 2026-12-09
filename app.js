@@ -2604,7 +2604,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209sonar';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209final1';
   }
 
   function codexGroups() {
@@ -3679,6 +3679,30 @@
     switchAfterSkill(side);
   }
 
+  function rotateColumbia() {
+    if (S.screen !== 'battle' || !S.game || S.game.phase !== 'battle') return;
+    if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
+    const ship = (S.board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
+    if (!ship) return;
+    const order = ['h', 'v', 'l', 'u'];
+    const next = order[(Math.max(0, order.indexOf(ship.dir)) + 1) % 4];
+    const test = Object.assign({}, ship, { dir: next });
+    const cells = B.cellsOfShip(test);
+    const occupied = new Set();
+    (S.board || []).forEach(function (s) {
+      if (s === ship || s.ghost) return;
+      B.cellsOfShip(s).forEach(function (p) { occupied.add(p[0] + ',' + p[1]); });
+    });
+    if (!cells.every(function (p) {
+      return B.inBounds(p[0], p[1]) && !occupied.has(p[0] + ',' + p[1]);
+    })) {
+      toast('这个方向放不下哥伦比亚号', true);
+      return;
+    }
+    ship.dir = next;
+    renderBattle();
+  }
+
   function rotateSubMove() {
     if (!S.subMoveMode) return;
     const sub = S.subs[mySide()];
@@ -3990,6 +4014,17 @@
     });
   }
 
+  function columbiaVisionCovers(side, r, c) {
+    const active = S.game && S.game.columbiaActive && S.game.columbiaActive[side];
+    if (!active) return false;
+    const board = side === 'host' ? S.board : S.aiBoard;
+    const ship = (board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
+    if (!ship) return false;
+    if (Math.abs(r - ship.r) > 2) return false;
+    // 哥伦比亚号在己方靠交界一侧，视野覆盖敌方棋盘最靠近交界的 3 列。
+    return side === 'host' ? c <= 2 : c >= B.SIZE - 3;
+  }
+
   function randomEdgePoint(side) {
     if (side === 0) return [0, Math.floor(Math.random() * B.SIZE)];
     if (side === 1) return [B.SIZE - 1, Math.floor(Math.random() * B.SIZE)];
@@ -4167,7 +4202,9 @@
       targets.push([target[0], target[1], 2]);
     } else if (isFletcher) {
       if (!target) return { invalid: true, shots: [] };
-      targets.push([target[0], target[1], 3]);
+      const col = attacker === 'columbia' && S.game.columbiaActive &&
+        (S.game.columbiaActive.host || S.game.columbiaActive.guest);
+      targets.push([target[0], target[1], col ? 1 : 3]);
     } else if (isSingle) {
       if (!target) return { invalid: true, shots: [] };
       targets.push([target[0], target[1], 3]);
@@ -4629,6 +4666,13 @@
     if (!active) return;
     const skillKey = S.armedSkillId || active.skill || active.key;
     const branch = S.skillBranch || '';
+    const colCharge = active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive.host;
+    if (colCharge && action === 'skill' &&
+      !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === 'host'; }), r, c, 'host') &&
+      !columbiaVisionCovers('host', r, c)) {
+      toast('负伤冲锋后只能攻击已发现的目标', true);
+      return;
+    }
     const freeFight = active.key === 'maryland' && skillKey === 'coloradoGun' &&
       S.game.fightMary && S.game.fightMary.host;
     if (actionUsed('host', action) && !freeFight) return;
@@ -6297,6 +6341,13 @@
     if (!active) return;
     const skill = action === 'skill' && S.armedSkill === active.key
       ? (S.armedSkillId || active.skill || active.key) : '';
+    if (active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive[mySide()] &&
+      action === 'skill' &&
+      !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === mySide(); }), r, c, mySide()) &&
+      !columbiaVisionCovers(mySide(), r, c)) {
+      toast('负伤冲锋后只能攻击已发现的目标', true);
+      return;
+    }
     const freeFight = skill === 'coloradoGun' && active.key === 'maryland' &&
       S.game.fightMary && S.game.fightMary[mySide()];
     if (actionUsed(mySide(), action) && !freeFight) return;
@@ -7364,6 +7415,11 @@
       } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' && S.subMoveMode) {
         e.preventDefault();
         rotateSubMove();
+      } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' &&
+        S.activeShip === 'columbia' && S.game && S.game.columbiaActive &&
+        S.game.columbiaActive[mySide()]) {
+        e.preventDefault();
+        rotateColumbia();
       }
     });
   }
