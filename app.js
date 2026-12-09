@@ -5144,6 +5144,32 @@
         primary: i === 0, actionId: actionId,
       });
     }
+    if (key === 'iowaGun' && attacker === 'iowa') {
+      const firstAttack = !(prior || []).some(function (s) {
+        return s && s.attacker === 'iowa' && s.skill === 'iowaGun' && s.primary !== false;
+      });
+      if (firstAttack) {
+        const hitShips = [];
+        shots.forEach(function (s) {
+          if (s.hit && s.ship && !s.ghost && hitShips.indexOf(s.ship) < 0) hitShips.push(s.ship);
+        });
+        hitShips.forEach(function (shipKey) {
+          const def = B.fleetDef(shipKey);
+          const fullHp = Math.max(1, Number(def && def.hp) || 1);
+          const shot = shots.find(function (s) { return s.ship === shipKey; });
+          if (shot) {
+            shot.damage = (Number(shot.damage) || 0) + fullHp;
+            shot.dmg = (Number(shot.dmg) || 0) + fullHp;
+            shot.hp = 0;
+            shot.sunk = true;
+            shot.debutSink = true;
+          }
+        });
+        const sunkSet = B.sunkKeys(board, (prior || []).concat(shots));
+        const allSunk = (board || []).every(function (s) { return sunkSet.has(s.key); });
+        shots.forEach(function (s) { s.allSunk = allSunk; });
+      }
+    }
     return shots;
   }
 
