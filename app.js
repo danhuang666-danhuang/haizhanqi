@@ -5361,7 +5361,7 @@
       }
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
-      applySubHitsToShots(built.shots, 'host');
+      // 常规攻击发生在敌方半场；敌方潜艇不在那里，潜艇命中只由己方海域盲射处理。
     built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -5415,7 +5415,7 @@
         S.game.stun.guest = true;
         scheduleDoolittleSkip('guest');
       }
-      applySubHitsToShots(shots, 'host');
+      // 常规攻击不判定敌方半场的潜艇。
     shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -5451,7 +5451,7 @@
       S.skillBranch = '';
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
-      applySubHitsToShots(shots, 'host');
+      // 常规攻击不判定敌方半场的潜艇。
     shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -7771,7 +7771,6 @@
     const shots = list.map(cleanShot).filter(Boolean);
     if (!shots.length) return;
     if (actionUsed(res.by, shots[0].action) && !res.freeAction) return;
-    if (!alreadyApplied) applySubHitsToShots(shots, res.by);
     const next = cloneGame(S.game);
     if (!alreadyApplied) {
       shots.forEach(function (s) { next.shots.push(s); });
