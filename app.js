@@ -841,6 +841,26 @@
     group.forEach(function (shot, i) {
       const target = cellCenter(targetGrid, shot.r, shot.c);
       if (!target) return;
+      if (shot.torpedoBomber) {
+        const ps = cellCenter(targetGrid, shot.boundary.r, shot.boundary.c);
+        const pe = cellCenter(targetGrid, shot.release.r, shot.release.c);
+        if (!ps || !pe) return;
+        const plane = airPlane(layer, ps, 1);
+        plane.animate([
+          { left: ps.x + 'px', top: ps.y + 'px', opacity: 0.2 },
+          { left: pe.x + 'px', top: pe.y + 'px', opacity: 1 },
+        ], { duration: 1400, delay: i * 120, easing: 'ease-in-out', fill: 'forwards' });
+        const arrive = 1400 + i * 120;
+        setTimeout(function () {
+          airTorpedo(layer, pe, target);
+          plane.animate([
+            { left: pe.x + 'px', top: pe.y + 'px', opacity: 1 },
+            { left: ps.x + 'px', top: ps.y + 'px', opacity: 0.2 },
+          ], { duration: 1100, fill: 'forwards' });
+          removeLater(plane, 1200);
+        }, arrive + 500);
+        return;
+      }
       const intercepted = !!shot.intercepted;
       const end = intercepted
         ? { x: start.x + (target.x - start.x) * 0.58, y: start.y + (target.y - start.y) * 0.58 }
@@ -4606,7 +4626,51 @@
     return res;
   }
 
+  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
+    const actionId = 'tb' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const boundaryC = defenderSide === 'guest' ? B.SIZE - 1 : 0;
+    const boundaryR = Math.floor(B.SIZE / 2);
+    const tr = Number(center[0]);
+    const tc = Number(center[1]);
+    if (!B.inBounds(tr, tc)) return [];
+    const vr = tr - boundaryR;
+    const vc = tc - boundaryC;
+    const len = Math.max(1, Math.sqrt(vr * vr + vc * vc));
+    const ur = vr / len;
+    const uc = vc / len;
+    const pr = -uc;
+    const pc = ur;
+    const shots = [];
+    for (let i = 0; i < 2; i++) {
+      const releaseDist = 3 + Math.floor(Math.random() * 3);
+      const runDist = 4 + Math.floor(Math.random() * 3);
+      const spread = Math.random() < 0.5 ? -1 : (Math.random() < 0.5 ? 0 : 1);
+      const releaseR = Math.max(0, Math.min(B.SIZE - 1, Math.round(tr - ur * releaseDist)));
+      const releaseC = Math.max(0, Math.min(B.SIZE - 1, Math.round(tc - uc * releaseDist)));
+      const endR = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseR + ur * runDist + pr * spread)));
+      const endC = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseC + uc * runDist + pc * spread)));
+      const res = applyGrayGhost(
+        B.resolveShot(board, endR, endC, (prior || []).concat(shots), skillKey, 3),
+        board, defenderSide);
+      shots.push({
+        by: '', r: endR, c: endC, hit: !!res.hit, contact: !!res.contact,
+        ghost: !!res.ghost, refused: !!res.refused, sunk: !!res.sunk,
+        ship: res.ship || '', shipName: res.shipName || '', cells: res.cells || null,
+        allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+        skill: skillKey, dmg: res.dmg, scan: null, radar: null,
+        action: 'skill', attacker: attacker, attackerName: attackerName, base: 3,
+        primary: i === 0, actionId: actionId, torpedoBomber: true,
+        release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC },
+        path: B.linePath(releaseR, releaseC, endR, endC),
+      });
+    }
+    return shots;
+  }
+
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol) {
+    if (skillKey === 'essexTorpedoBomber') {
+      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide);
+    }
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
     const sk = B.SKILLS[key] || {};
