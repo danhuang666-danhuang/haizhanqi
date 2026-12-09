@@ -709,13 +709,15 @@
       const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
       const rot = angle + 90;
       const plane = airPlane(layer, start, 1);
+      const planeMs = (1100 + i * 90) * 5;
+      const planeDelay = i * 120 * 5;
       const flight = plane.animate([
         { left: start.x + 'px', top: start.y + 'px', opacity: 0.2 },
         { left: ((start.x + end.x) / 2) + 'px', top: ((start.y + end.y) / 2) + 'px', opacity: 1, offset: 0.65 },
         { left: end.x + 'px', top: end.y + 'px', opacity: 1 },
-      ], { duration: 1100 + i * 90, delay: i * 120, easing: 'ease-in-out', fill: 'forwards' });
+      ], { duration: planeMs, delay: planeDelay, easing: 'ease-in-out', fill: 'forwards' });
       plane.style.transform = 'translate(-50%, -50%) rotate(' + rot + 'deg)';
-      const arrive = 1100 + i * 90 + i * 120;
+      const arrive = planeMs + planeDelay;
       if (intercepted) {
         setTimeout(function () {
           const origin = role === 'defender'
@@ -728,8 +730,8 @@
             fighter.animate([
               { left: origin.x + 'px', top: origin.y + 'px', opacity: 0.4 },
               { left: end.x + 'px', top: end.y + 'px', opacity: 1 },
-            ], { duration: 420, fill: 'forwards' });
-            removeLater(fighter, 600);
+            ], { duration: 2100, fill: 'forwards' });
+            removeLater(fighter, 2400);
           }
           for (let b = 0; b < 3; b++) {
             airBullet(layer, origin, end, 100 + b * 55, shot.interceptBy === 'vt' ? 'vt' : '');
@@ -747,8 +749,8 @@
           plane.animate([
             { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + rot + 'deg)', opacity: 1 },
             { left: start.x + 'px', top: start.y + 'px', transform: 'translate(-50%, -50%) rotate(' + (rot + 180) + 'deg)', opacity: 0.25 },
-          ], { duration: 700, fill: 'forwards' });
-          removeLater(plane, 750);
+          ], { duration: 3500, fill: 'forwards' });
+          removeLater(plane, 3800);
         }, arrive + 180);
       }
     });
