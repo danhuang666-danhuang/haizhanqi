@@ -906,11 +906,11 @@
 
   function animateGunVolley(shots) {
     if (!shots || !shots.length) return;
-    const own = shots.filter(function (s) { return s && s.by === mySide(); });
+    const own = shots.filter(function (s) { return s && (s.by === mySide() || s.selfFire); });
     if (!own.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const last = own[own.length - 1];
-    const gunSkills = { fletcherGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1 };
     if (!gunSkills[last.skill]) return;
     const aid = last.actionId || ('legacy-' + own.length + '-' + last.r + '-' + last.c);
     if (S.animatedActions && S.animatedActions[aid]) return;
@@ -922,11 +922,12 @@
     const ship = (S.board || []).find(function (s) { return s.key === last.attacker; });
     const ownGrid = $('#ownGrid');
     const enemyGrid = $('#enemyGrid');
+    const targetGrid = last.selfFire ? ownGrid : enemyGrid;
     const start = shipCenter(ownGrid, ship);
-    if (!start || !enemyGrid) return;
+    if (!start || !targetGrid) return;
 
     group.forEach(function (shot, i) {
-      const end = cellCenter(enemyGrid, shot.r, shot.c);
+      const end = cellCenter(targetGrid, shot.r, shot.c);
       if (!end) return;
       const token = document.createElement('span');
       token.className = 'shell-token';
@@ -3219,7 +3220,8 @@
     $('#enemyFleetStatus').textContent = '已击沉 ' + enemySunkKeys.size + ' / ' + S.enemyFleet.length + ' 艘';
 
     renderLog();
-    animateGunVolley(myShots);
+    const selfFireShots = g.shots.filter(function (s) { return s.selfFire && s.by !== me; });
+    animateGunVolley(myShots.concat(selfFireShots));
     animateAirStrike(myShots, 'attacker');
     animateAirStrike(foeShots, 'defender');
   }
@@ -4774,6 +4776,21 @@
     }
     const enemySide = me === 'host' ? 'guest' : 'host';
     shots.forEach(function (s) {
+      // 开炮舰自身永远不会被自己的炮火误伤。
+      if (s.hit && s.ship === active.key) {
+        s.hit = false;
+        s.contact = false;
+        s.sunk = false;
+        s.allSunk = false;
+        s.ship = '';
+        s.shipName = '';
+        s.cells = null;
+        s.damage = 0;
+        s.dmg = 0;
+        s.hp = 0;
+        s.maxHp = 0;
+        s.selfImmune = true;
+      }
       s.by = enemySide;
       s.selfFire = true;
       s.friendlyFire = !!s.hit;
