@@ -436,8 +436,7 @@
   }
 
   function isClevelandKey(key) {
-    const def = B.fleetDef(key);
-    return !!(def && def.classKey === 'cleveland');
+    return key === 'cleveland';
   }
 
   function maybeRadarCounter(defenderSide) {
@@ -475,23 +474,21 @@
       const cell = cells[Math.floor(Math.random() * cells.length)];
       const targetDef = B.fleetDef(key);
       const prior = (S.game.shots || []).filter(function (s) { return s.by === defenderSide; });
-      const res = B.resolveShot(attackerBoard, cell[0], cell[1], prior, 'clevelandGun', 1);
-      const shot = {
-        by: defenderSide, r: cell[0], c: cell[1], hit: !!res.hit,
-        contact: !!res.contact, radarCounter: true, sunk: !!res.sunk,
-        ship: res.ship || key, shipName: res.shipName || (targetDef ? targetDef.name : key),
-        cells: res.cells || cells, allSunk: false,
-        damage: Number(res.damage) || 1, dmg: Number(res.dmg) || 1,
-        hp: Number(res.hp) || 0, maxHp: Number(res.maxHp) || 1,
-        skill: 'radarCounter', action: 'skill', attacker: cle.key,
-        attackerName: '克利夫兰号', primary: true,
-      };
-      S.game.shots.push(shot);
+      const shots = buildFletcherGunShots(attackerBoard, cell, prior, cle.key,
+        '克利夫兰号', 'clevelandGun', defenderSide);
+      if (!shots.length) return;
+      shots.forEach(function (s) {
+        s.radarCounter = true;
+        s.skill = 'radarCounter';
+        s.attacker = cle.key;
+        s.attackerName = '克利夫兰号';
+        S.game.shots.push(s);
+      });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
-      logShot(shot);
+      shots.forEach(logShot);
       addLog('克利夫兰号·雷达反击：向已发现敌舰 ' +
-        (targetDef ? targetDef.name : key) + ' 立即炮击', 'is-hit');
+        (targetDef ? targetDef.name : key) + ' 立即齐射', 'is-hit');
       if (S.mode === 'online' && S.role === 'host') {
         saveHostGame();
         if (S.net) S.net.publishState(S.game);
