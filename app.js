@@ -3880,7 +3880,7 @@
     const sub = S.subs[mySide()];
     if (!sub) return;
     if (!sub.canMove) {
-      toast('潜艇已暴露或已失去移动能力', true);
+      toast('潜艇已失去移动能力', true);
       return;
     }
     S.subMoveMode = true;
@@ -4004,13 +4004,11 @@
     }
     if (travel.collision) {
       sub.exposed = true;
-      sub.canMove = false;
       addLog('潜艇在航路上撞上敌方舰船，被迫停在 ' + B.LETTERS[sub.c] +
         (sub.r + 1) + ' 并暴露位置', 'is-alert');
     } else if (subAdjacentToShip(board, sub, side)) {
       sub.exposed = true;
-      sub.canMove = false;
-      addLog('潜艇停靠位置与敌舰相邻，位置暴露且失去移动能力', 'is-alert');
+      addLog('潜艇停靠位置与敌舰相邻，位置暴露但仍可移动', 'is-alert');
     } else {
       addLog('潜艇已移动至 ' + B.LETTERS[c] + (r + 1) + '，声呐点亮半径 2 格', 'is-system');
     }
@@ -6010,8 +6008,7 @@
         aiSub.sonar = subSonarResults(S.board, aiSub);
         if (subAdjacentToShip(S.board, aiSub, 'guest')) {
           aiSub.exposed = true;
-          aiSub.canMove = false;
-          addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
+          addLog('反潜警报：对方潜艇在我方海域暴露，但仍可移动', 'is-alert');
         } else {
           addLog('对方潜艇在我方海域移动', 'is-system');
         }
@@ -7551,13 +7548,11 @@
         sub.sonar = subSonarResults(S.board, sub);
         if (travel.collision) {
           sub.exposed = true;
-          sub.canMove = false;
           addLog('反潜警报：对方潜艇航路撞上我方舰船，被迫暴露', 'is-alert');
         } else if (subAdjacentToShip(S.board, sub, msg.by)) {
-        sub.exposed = true;
-        sub.canMove = false;
-        addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
-      }
+          sub.exposed = true;
+          addLog('反潜警报：对方潜艇在我方海域暴露，但仍可移动', 'is-alert');
+        }
       if (S.role === 'host') {
         S.game.subs[msg.by] = sub;
         markAction(msg.by, 'skill');
