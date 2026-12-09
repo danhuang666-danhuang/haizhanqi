@@ -223,7 +223,7 @@
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     heavyArmor: {
-      name: '重甲', desc: '被动：受到的炮击伤害 -1',
+      name: '重甲', desc: '被动：受到炮击伤害时，50% 不减伤，50% 伤害 -1',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -751,7 +751,7 @@
     if (skillKey && SKILLS[skillKey].gun) {
       const targetDef = fleetDef(ship.key);
       if (targetDef && targetDef.skills.indexOf('heavyArmor') >= 0) {
-        dealt = Math.max(0, dealt - 1);
+        if (Math.random() < 0.5) dealt = Math.max(0, dealt - 1);
       }
     }
 
