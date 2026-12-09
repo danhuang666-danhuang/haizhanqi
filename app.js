@@ -85,6 +85,8 @@
     dir: 'h',
     hover: null,
     ready: false,
+    lobbyReady: false,
+    drafted: false,
     armedSkill: null,
     armedSkillId: '',
     skillBranch: '',
@@ -2100,11 +2102,94 @@
     showRound();
   }
 
-  function maybeStartGacha() {
-    if (!S.gachaPending) return;
-    if (S.mode === 'online' && S.role === 'host' && !S.guestPresence) return;
+  function markLobbyReady() {
+    if (S.mode !== 'online' || S.drafted || S.lobbyReady) return;
+    if (!S.net) return;
+    S.lobbyReady = true;
+    if (S.role === 'host') {
+      S.net.setHostState({ lobbyReady: S.lobbyReady,
+        phase: S.game.phase,
+        guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
+        ready: S.ready,
+        fleet: fleetSummary(S.fleet),
+      });
+    } else {
+      S.net.setGuestState({ lobbyReady: S.lobbyReady,
+        ready: S.ready,
+        boardHash: S.board ? B.hash(S.board) : '',
+        fleet: fleetSummary(S.fleet),
+      });
+    }
+    renderAll();
+    maybeStartDraft();
+  }
+
+  function maybeStartDraft() {
+    if (S.mode !== 'online' || S.drafted || !S.lobbyReady) return;
+    const opponent = S.role === 'host' ? S.guestPresence : S.hostPresence;
+    if (!opponent || !opponent.lobbyReady) return;
+    beginDraft();
+  }
+
+  function beginDraft() {
+    if (S.mode !== 'online' || S.drafted) return;
+    S.drafted = true;
+    S.ready = false;
+    S.board = null;
+    S.fleet = newPlayerFleet();
     S.gachaPending = false;
+    S.selKey = firstUnplaced();
+    setScreen('place');
+    renderPlace();
     startGacha(S.fleet);
+  }
+
+  function renderLobby() {
+    const list = $('#lobbyPlayers');
+    const hint = $('#lobbyHint');
+    const btn = $('#btnLobbyReady');
+    const state = $('#lobbyState');
+    if (!list || !btn) return;
+    list.innerHTML = '';
+    const rows = [];
+    if (S.role === 'host') {
+      rows.push({ name: S.name || '房主', you: true, ready: S.lobbyReady, online: true });
+      if (S.guestPresence) {
+        rows.push({ name: S.guestPresence.name || '好友', ready: !!S.guestPresence.lobbyReady, online: S.guestPresence.online !== false });
+      } else {
+        rows.push({ name: '等待好友加入…', ready: false, online: false, empty: true });
+      }
+    } else {
+      if (S.hostPresence) {
+        rows.push({ name: S.hostPresence.name || '房主', ready: !!S.hostPresence.lobbyReady, online: S.hostPresence.online !== false });
+      } else {
+        rows.push({ name: '房主', ready: false, online: false });
+      }
+      rows.push({ name: S.name || '你', you: true, ready: S.lobbyReady, online: true });
+    }
+    rows.forEach(function (row) {
+      const li = document.createElement('li');
+      li.className = 'lobby-player' + (row.ready ? ' is-ready' : '');
+      const name = document.createElement('span');
+      name.textContent = row.name + (row.you ? '（你）' : '');
+      const status = document.createElement('span');
+      status.className = 'lobby-ready';
+      status.textContent = row.empty ? '未加入' : (row.online === false ? '离线' : (row.ready ? '已准备' : '未准备'));
+      li.appendChild(name);
+      li.appendChild(status);
+      list.appendChild(li);
+    });
+    if (hint) {
+      hint.textContent = S.guestPresence || S.role === 'guest'
+        ? '双方都准备后，进入舰队抽选。'
+        : '把房间码或邀请链接发给朋友，等对方加入后双方准备。';
+    }
+    btn.textContent = S.lobbyReady ? '已准备' : '准备';
+    btn.disabled = S.lobbyReady;
+    if (state) {
+      if (S.lobbyReady) state.textContent = '已准备，等待对方准备';
+      else state.textContent = '';
+    }
   }
 
   function renderPlace() {
@@ -2116,6 +2201,16 @@
 
     $('#btnCopyCode').hidden = !online;
     $('#btnCopyLink').hidden = !online;
+
+    const inLobby = online && !S.drafted;
+    const lobbyEl = $('#placeLobby');
+    const layoutEl = $('#placeLayout');
+    if (lobbyEl) lobbyEl.hidden = !inLobby;
+    if (layoutEl) layoutEl.hidden = inLobby;
+    if (inLobby) {
+      renderLobby();
+      return;
+    }
 
     // 提示
     let hint = '';
@@ -2159,13 +2254,6 @@
       stateEl.textContent = '对手已准备，等你准备';
     } else {
       stateEl.textContent = '';
-    }
-    if (S.gachaPending) {
-      if (S.mode === 'online' && S.role === 'host' && !S.guestPresence) {
-        stateEl.textContent = '等待好友加入后开始抽选舰队';
-      } else {
-        maybeStartGacha();
-      }
     }
   }
 
@@ -3022,6 +3110,8 @@
     S.selKey = firstUnplaced();
     S.dir = 'h';
     S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
     S.game = blankGame();
     S.log = [];
     S.loggedSeq = 0;
@@ -4365,7 +4455,7 @@
     saveHostGame();
     if (S.net) {
       S.net.publishState(S.game);
-      S.net.setHostState({ phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+      S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
     }
     renderAll();
   }
@@ -4628,7 +4718,7 @@
       saveHostGame();
       if (S.net) {
         S.net.publishState(S.game);
-        S.net.setHostState({ phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+        S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
       }
       renderAll();
       return;
@@ -5250,6 +5340,8 @@
       S.aiBoard = null;
       S.aiQueue = [];
       S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
       S.overShown = false;
       S.lastShot = null;
       S.log = [];
@@ -5274,6 +5366,8 @@
     S.activeShip = null;
     const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id) || null;
     S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
     if (S.guestPresence) S.guestPresence = Object.assign({}, S.guestPresence, { ready: false });
     const next = {
       phase: 'lobby', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [], winner: null,
@@ -5290,7 +5384,7 @@
     applyGame(next);
     saveHostGame();
     S.net.publishState(next);
-    S.net.setHostState({
+    S.net.setHostState({ lobbyReady: S.lobbyReady,
       phase: 'lobby', guestId: guestId, ready: false, fleet: fleetSummary(S.fleet),
     });
     closeDialog('overDialog');
@@ -5348,6 +5442,8 @@
     S.guestPresence = null;
     S.joined = true;
     S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
     S.game = blankGame();
     S.game.hostId = S.selfId;
     S.log = [];
@@ -5375,7 +5471,7 @@
       S.net = await buildNet('host');
       await S.net.connect();
       setConn('connected');
-      await S.net.setHostState({
+      await S.net.setHostState({ lobbyReady: S.lobbyReady,
         phase: 'lobby', guestId: null, ready: false, fleet: fleetSummary(S.fleet),
       });
       addLog('房间已创建 · ' + N.formatCode(S.code), 'is-system');
@@ -5402,6 +5498,8 @@
     S.guestPresence = null;
     S.joined = false;
     S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
     S.game = blankGame();
     S.log = [];
     S.loggedSeq = 0;
@@ -5428,7 +5526,7 @@
       S.net = await buildNet('guest');
       await S.net.connect();
       setConn('connected');
-      await S.net.setGuestState({
+      await S.net.setGuestState({ lobbyReady: S.lobbyReady,
         ready: false,
         boardHash: S.board ? B.hash(S.board) : '',
         fleet: fleetSummary(S.fleet),
@@ -5453,6 +5551,8 @@
     S.guestPresence = null;
     S.joined = true;
     S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
     S.game = loadHostGame(normalized) || blankGame();
     if (!S.game.hostId) S.game.hostId = S.selfId;
     // 大厅重连时不锁死旧客人：旧客人回来会重新报到，新客人也能加入
@@ -5481,7 +5581,7 @@
       S.net = await buildNet('host');
       await S.net.connect();
       setConn('connected');
-      await S.net.setHostState({
+      await S.net.setHostState({ lobbyReady: S.lobbyReady,
         phase: S.game.phase,
         guestId: S.game.guestId || null,
         ready: S.ready,
@@ -5562,11 +5662,11 @@
       if (S.joinTimer) { clearTimeout(S.joinTimer); S.joinTimer = 0; }
       addLog('已进入房间 · 房主 ' + p.name, 'is-system');
       if (S.board) {
-        S.net.setGuestState({ ready: S.ready, boardHash: B.hash(S.board) });
+        S.net.setGuestState({ lobbyReady: S.lobbyReady, ready: S.ready, boardHash: B.hash(S.board) });
       }
       if (p.phase === 'battle' || p.phase === 'over') {
         S.ready = true;
-        if (S.net) S.net.setGuestState({ ready: true, boardHash: S.board ? B.hash(S.board) : '' });
+        if (S.net) S.net.setGuestState({ lobbyReady: S.lobbyReady, ready: true, boardHash: S.board ? B.hash(S.board) : '' });
         if (!S.board) toast('对局已开始，但本机没有你的布阵记录，无法继续', true);
         setScreen('battle');
       } else {
@@ -5576,11 +5676,12 @@
       maybeResendPending();
       if ((p.phase === 'battle' || p.phase === 'over') && S.game.phase === 'lobby') {
         S.ready = true;
-        if (S.net) S.net.setGuestState({ ready: true, boardHash: S.board ? B.hash(S.board) : '' });
+        if (S.net) S.net.setGuestState({ lobbyReady: S.lobbyReady, ready: true, boardHash: S.board ? B.hash(S.board) : '' });
         setScreen('battle');
       }
     }
     renderAll();
+    maybeStartDraft();
   }
 
   function onGuestPresence(p) {
@@ -5593,7 +5694,7 @@
       S.game = Object.assign({}, S.game, { guestId: p.id });
       saveHostGame();
       if (S.net) {
-        S.net.setHostState({
+        S.net.setHostState({ lobbyReady: S.lobbyReady,
           phase: S.game.phase,
           guestId: p.id,
           ready: S.ready || S.game.phase === 'battle' || S.game.phase === 'over',
@@ -5604,7 +5705,7 @@
       S.game = Object.assign({}, S.game, { guestId: p.id });
       saveHostGame();
       if (S.net) {
-        S.net.setHostState({
+        S.net.setHostState({ lobbyReady: S.lobbyReady,
           phase: S.game.phase,
           guestId: p.id,
           ready: S.ready,
@@ -5623,7 +5724,7 @@
 
     // 公共中继的 retained 不可靠：客人每次上线/重连，房主都主动补一份快照
     if (S.net) {
-      S.net.setHostState({
+      S.net.setHostState({ lobbyReady: S.lobbyReady,
         phase: S.game.phase,
         guestId: S.game.guestId || p.id,
         ready: S.ready || S.game.phase === 'battle' || S.game.phase === 'over',
@@ -5633,7 +5734,7 @@
     saveHostGame();
     maybeResendPending();
     renderAll();
-    maybeStartGacha();
+    maybeStartDraft();
 
     if (p.ready && S.ready && S.game.phase === 'lobby') {
       hostStartBattle();
@@ -5650,7 +5751,7 @@
     if (S.game.phase === 'lobby' || S.game.phase === 'over') {
       S.game = Object.assign({}, S.game, { guestId: '' });
       saveHostGame();
-      if (S.net) S.net.setHostState({ phase: S.game.phase, guestId: null, ready: S.ready });
+      if (S.net) S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: null, ready: S.ready });
     }
     renderAll();
   }
@@ -5667,7 +5768,7 @@
     S.ready = true;
     saveBoard();
     saveHostGame();
-    S.net.setHostState({
+    S.net.setHostState({ lobbyReady: S.lobbyReady,
       phase: S.game.phase,
       guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
       ready: true,
@@ -5686,7 +5787,7 @@
     }
     S.ready = true;
     saveBoard();
-    S.net.setGuestState({ ready: true, boardHash: B.hash(S.board) });
+    S.net.setGuestState({ lobbyReady: S.lobbyReady, ready: true, boardHash: B.hash(S.board) });
     addLog('你已准备，等待房主开始', 'is-system');
     renderPlace();
   }
@@ -5718,7 +5819,7 @@
     applyGame(next);
     saveHostGame();
     S.net.publishState(next);
-    S.net.setHostState({ phase: 'battle', guestId: guestId, ready: true });
+    S.net.setHostState({ lobbyReady: S.lobbyReady, phase: 'battle', guestId: guestId, ready: true });
     startStateHeartbeat();
     setScreen('battle');
     renderAll();
@@ -6083,7 +6184,7 @@
       saveHostGame();
       if (S.net) {
         S.net.publishState(S.game);
-        S.net.setHostState({ phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+        S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
       }
       renderAll();
       return;
@@ -6309,7 +6410,7 @@
     saveHostGame();
     if (S.net) {
       S.net.publishState(S.game);
-      S.net.setHostState({
+      S.net.setHostState({ lobbyReady: S.lobbyReady,
         phase: S.game.phase,
         guestId: S.game.guestId || null,
         ready: true,
@@ -6344,7 +6445,7 @@
         toast('本机没有这个房间的布阵记录，无法继续（可重开一局）', true);
       }
       if (S.net) {
-        S.net.setHostState({
+        S.net.setHostState({ lobbyReady: S.lobbyReady,
           phase: next.phase,
           guestId: next.guestId || null,
           ready: next.phase === 'battle' || next.phase === 'over' ? true : S.ready,
@@ -6378,8 +6479,10 @@
         saveFleet();
       }
       S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
       if (S.net) {
-        S.net.setGuestState({
+        S.net.setGuestState({ lobbyReady: S.lobbyReady,
           ready: false,
           boardHash: S.board ? B.hash(S.board) : '',
           fleet: fleetSummary(S.fleet),
@@ -6422,6 +6525,8 @@
     S.guestPresence = null;
     S.joined = false;
     S.ready = false;
+    S.lobbyReady = false;
+    S.drafted = false;
     S.selKey = 'carrier';
     S.dir = 'h';
     S.hover = null;
@@ -6616,6 +6721,8 @@
     $('#btnRotate').addEventListener('click', rotateShip);
     $('#btnRandom').addEventListener('click', randomizeBoard);
     $('#btnClear').addEventListener('click', clearBoardPlacement);
+
+    $('#btnLobbyReady').addEventListener('click', markLobbyReady);
 
     $('#btnReady').addEventListener('click', function () {
       if (S.mode === 'solo') {

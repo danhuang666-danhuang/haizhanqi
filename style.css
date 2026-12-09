@@ -420,6 +420,42 @@ main {
 
 /* ---------------- 布局 ---------------- */
 
+.place-lobby {
+  display: flex;
+  justify-content: center;
+  padding: 28px 16px 40px;
+}
+.place-lobby[hidden] { display: none; }
+.lobby-card {
+  width: min(460px, 100%);
+  padding: 20px;
+  border: 1px solid rgba(216, 178, 106, 0.28);
+  border-radius: 8px;
+  background: rgba(9, 23, 34, 0.82);
+}
+.lobby-card h2 { margin: 0 0 12px; font-size: 18px; }
+.lobby-players {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.lobby-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.lobby-player.is-ready { border-color: rgba(99, 217, 138, 0.45); }
+.lobby-player .lobby-ready { color: var(--faint); font-size: 11px; }
+.lobby-player.is-ready .lobby-ready { color: #7be0a0; }
+.lobby-card .ready-state { min-height: 20px; margin-top: 8px; text-align: center; }
+.place-layout[hidden] { display: none !important; }
 .place-layout {
   display: grid;
   grid-template-columns: auto 260px;
