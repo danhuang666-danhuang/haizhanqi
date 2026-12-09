@@ -7185,7 +7185,7 @@
         : null);
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
     let skill = msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
-    if (!skill && atkDef && atkDef.category === 'submarine') {
+    if (!skill && atkDef) {
       skill = (atkDef.skills || [])[0] || '';
     }
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
