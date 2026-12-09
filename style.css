@@ -2443,3 +2443,51 @@ main {
   border-color: #ff5d5d;
   box-shadow: 0 0 0 2px rgba(255, 93, 93, 0.82), 0 0 20px rgba(255, 93, 93, 0.65);
 }
+
+/* 手机横屏：两块棋盘并排，压缩顶部与侧栏，优先保证操作区域。 */
+@media (orientation: landscape) and (max-height: 600px) {
+  body { overflow-x: hidden; }
+  .topbar { padding: 4px 8px; gap: 6px; }
+  .brand-text { font-size: 14px; letter-spacing: 0.08em; }
+  .brand-text small { display: none; }
+  .top-actions { gap: 4px; }
+  .top-actions .btn { padding: 4px 8px; font-size: 11px; }
+  .battle-layout { grid-template-columns: auto auto; gap: 5px; justify-content: center; align-items: start; }
+  .board-column { width: fit-content; }
+  .board-head { margin-bottom: 2px; gap: 6px; }
+  .board-head h2 { font-size: 12px; }
+  .board-hint { font-size: 10px; }
+  .board-shell { padding: 2px; border-width: 1px; }
+  .grid { --cell: min(3.45vh, calc((100vw - 118px) / 42)); }
+  .cell { font-size: min(9px, calc(var(--cell) * 0.5)); }
+  .battle-layout .log-panel { display: none; }
+  .screen-battle .battle-status { padding: 3px 6px; font-size: 11px; }
+  .screen-battle .battle-status .status-line { font-size: 11px; }
+  .place-layout { grid-template-columns: auto 220px; gap: 6px; justify-content: center; align-items: start; }
+  .place-layout .side-panel { width: 220px; max-height: calc(100vh - 92px); overflow-y: auto; }
+  .place-layout .fleet-list { grid-template-columns: 1fr; }
+  .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / 21)); }
+  .place-layout .board-head h2 { font-size: 12px; }
+  .place-layout .board-hint { display: none; }
+  .screen-home { min-height: calc(100vh - 70px); padding: 8px 0; }
+  .hero h1 { font-size: clamp(28px, 7vh, 46px); }
+  .hero p { margin: 6px 0 12px; font-size: 12px; }
+}
+
+/* 竖屏提示：仍允许操作，但提示旋转到横屏。 */
+@media (orientation: portrait) and (max-width: 900px) {
+  body::after {
+    content: "↻ 建议横屏操作";
+    position: fixed;
+    right: 8px;
+    bottom: 8px;
+    z-index: 90;
+    padding: 4px 8px;
+    border: 1px solid rgba(216, 178, 106, 0.6);
+    border-radius: 4px;
+    background: rgba(4, 15, 24, 0.82);
+    color: #d8b26a;
+    font-size: 11px;
+    pointer-events: none;
+  }
+}
