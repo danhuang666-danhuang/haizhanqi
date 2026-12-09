@@ -443,12 +443,12 @@
 
   function maybeRadarCounter(defenderSide) {
     if (!S.game || S.game.phase !== 'battle') return;
-    const defBoard = defenderSide === 'host' ? S.board : S.aiBoard;
+    if (defenderSide !== mySide()) return;
+    const defBoard = S.board;
     const cle = (defBoard || []).find(function (s) { return isClevelandKey(s.key) && !s.ghost; });
     if (!cle) return;
     if (isSkillDisabled(defenderSide, cle.key, 'radarCounter')) return;
     const attackerSide = defenderSide === 'host' ? 'guest' : 'host';
-    const attackerBoard = attackerSide === 'host' ? S.board : S.aiBoard;
     const attackerFleet = attackerSide === 'host' ? S.fleet : S.enemyFleet;
     const shotsByDef = (S.game.shots || []).filter(function (s) { return s.by === defenderSide; });
     const defSunk = B.sunkKeys(defBoard || [], shotsByDef);
@@ -465,18 +465,27 @@
     ((S.game.exposed && S.game.exposed[attackerSide]) || []).forEach(function (x) {
       if (x.ship && !seen[x.ship]) { seen[x.ship] = true; discovered.push(x.ship); }
     });
-    const enemySunk = B.sunkKeys(attackerBoard || [], shotsByDef);
+    const enemySunk = new Set();
+    shotsByDef.forEach(function (s) {
+      if (s && s.sunk && s.ship) enemySunk.add(s.ship);
+    });
     const alive = discovered.filter(function (key) { return !enemySunk.has(key); });
     if (alive.length) {
       const key = alive[Math.floor(Math.random() * alive.length)];
-      const targetShip = (attackerBoard || []).find(function (s) { return s.key === key && !s.ghost; });
-      if (!targetShip) return;
-      const cells = B.cellsOfShip(targetShip);
-      if (!cells.length) return;
-      const cell = cells[Math.floor(Math.random() * cells.length)];
+      const targetShots = shotsByDef.filter(function (s) {
+        return s && s.hit && s.ship === key && B.inBounds(Number(s.r), Number(s.c));
+      });
+      if (!targetShots.length) return;
+      const cellShot = targetShots[targetShots.length - 1];
+      const cell = [Number(cellShot.r), Number(cellShot.c)];
       const targetDef = B.fleetDef(key);
+      const fakeBoard = [{
+        key: key, r: cell[0], c: cell[1], dir: 'h',
+        len: targetDef ? targetDef.len : 2, width: targetDef ? (targetDef.width || 1) : 1,
+        hp: targetDef ? targetDef.hp : 1,
+      }];
       const prior = (S.game.shots || []).filter(function (s) { return s.by === defenderSide; });
-      const shots = buildFletcherGunShots(attackerBoard, cell, prior, cle.key,
+      const shots = buildFletcherGunShots(fakeBoard, cell, prior, cle.key,
         '克利夫兰号', 'clevelandGun', defenderSide);
       if (!shots.length) return;
       shots.forEach(function (s) {
@@ -494,6 +503,11 @@
       if (S.mode === 'online' && S.role === 'host') {
         saveHostGame();
         if (S.net) S.net.publishState(S.game);
+      } else if (S.mode === 'online' && S.role === 'guest' && S.net) {
+        S.net.publishShot(targetId(), {
+          action: 'guestLocal', kind: 'radarCounter', by: 'guest',
+          shots: shots, ship: cle.key, skill: 'radarCounter',
+        });
       }
       return;
     }
