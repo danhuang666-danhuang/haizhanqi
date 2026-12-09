@@ -2563,7 +2563,7 @@ main {
 .test-online-row .input { flex: 1 1 90px; min-width: 80px; }
 
 .ping-badge {
-  display: none;
+  display: block;
   position: fixed;
   left: 10px;
   bottom: 10px;
@@ -2577,7 +2577,7 @@ main {
   pointer-events: none;
 }
 .ping-badge b { color: #8fe8ff; font-weight: 600; }
-#screen-battle.active ~ #pingBadge { display: block; }
+.ping-badge[hidden] { display: none; }
 .ping-badge.is-bad b { color: #ff9b8f; }
 .ping-badge.is-mid b { color: #f0cb75; }
 @media (orientation: landscape) and (max-width: 1100px) {
