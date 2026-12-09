@@ -3373,7 +3373,7 @@
     S.testMode = true;
     S.fleet = fleet;
     S.board = B.randomFleet(surfaceFleet(fleet));
-    S.ready = true;
+    S.ready = false;
     S.lobbyReady = false;
     S.drafted = false;
     S.selKey = null;
@@ -3381,16 +3381,16 @@
       S.net.setHostState({
         lobbyReady: false, phase: 'lobby',
         guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
-        ready: true, draft: false, fleet: fleetSummary(S.fleet),
+        ready: false, draft: false, fleet: fleetSummary(S.fleet),
       });
     } else {
       S.net.setGuestState({
-        lobbyReady: false, ready: true,
+        lobbyReady: false, ready: false,
         boardHash: B.hash(S.board), fleet: fleetSummary(S.fleet),
       });
     }
     renderPlace();
-    markLobbyReady();
+    toast('已进入测试房间，双方准备后开战');
   }
 
   function startTestMode() {
