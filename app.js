@@ -4088,10 +4088,12 @@
   function sideFleetDefeated(defenderSide) {
     const board = defenderSide === 'host' ? S.board : S.aiBoard;
     const attacker = defenderSide === 'host' ? 'guest' : 'host';
-    if (!board || !board.length) return false;
+    const fleet = defenderSide === 'host' ? S.fleet : S.enemyFleet;
+    if (!board || !board.length || !fleet || !fleet.length) return false;
     const shots = (S.game.shots || []).filter(function (s) { return s.by === attacker; });
     const sunk = B.sunkKeys(board, shots);
-    if (!board.every(function (s) { return sunk.has(s.key); })) return false;
+    const surface = fleet.filter(function (d) { return d.category !== 'submarine'; });
+    if (!surface.length || !surface.every(function (d) { return sunk.has(d.key); })) return false;
     return !S.subs[defenderSide] && !S.game.subs[defenderSide];
   }
 
@@ -6426,6 +6428,8 @@
 
   function applyGame(next) {
     const prev = S.game;
+    if (next && prev && next.epoch === prev.epoch &&
+      Number(next.ts || 0) < Number(prev.ts || 0)) return;
     const epochChanged = next.epoch !== prev.epoch;
     if (epochChanged) {
       S.log = [];
