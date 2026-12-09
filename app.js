@@ -394,6 +394,11 @@
       return;
     }
 
+    if (shot.friendlyFire) {
+      addLog('反潜火力过近：友军 ' + (shot.shipName || '舰艇') + ' 被误伤', 'is-alert');
+      return;
+    }
+
     if (!shot.hit) {
       if (shot.contact) {
         addLog(tag + who + (mine ? '你' : '对方') +
@@ -3177,36 +3182,78 @@
     switchAfterSkill(side);
   }
 
+  function attackSubmarine(side, r, c, weaponSkill) {
+    const foeSide = side === 'host' ? 'guest' : 'host';
+    const enemySub = S.subs[foeSide];
+    if (!enemySub || !enemySub.exposed ||
+      !subShapeCells(enemySub).some(function (p) { return p[0] === r && p[1] === c; })) return false;
+    if (actionUsed(side, 'skill')) {
+      if (side === mySide()) toast('本回合已经使用过技能', true);
+      return true;
+    }
+    if (S.mode === 'online' && side === 'guest') {
+      const target = radarTargetId();
+      if (target && S.net) {
+        S.net.publishShot(target, { action: 'subDepth', by: 'guest', target: 'host' });
+        toast('反潜指令已下达');
+      }
+      return true;
+    }
+    const board = side === 'host' ? S.board : S.aiBoard;
+    const ownFleet = side === 'host' ? S.fleet : S.enemyFleet;
+    const active = S.activeShip ? B.fleetDef(S.activeShip) : null;
+    if (weaponSkill && active) addCooldown(side, active.key, weaponSkill);
+    markAction(side, 'skill');
+    const cells = subShapeCells(enemySub);
+    const hit = { r: cells[0][0], c: cells[0][1] };
+    enemySub.hp = Math.max(0, (Number(enemySub.hp) || 1) - 1);
+    if (enemySub.hp <= 0) {
+      S.subs[foeSide] = null;
+      S.game.subs[foeSide] = null;
+      addLog('反潜攻击命中：击沉暴露的敌方潜艇', 'is-sunk');
+    } else {
+      addLog('反潜攻击命中：敌方潜艇受损，位置仍暴露', 'is-hit');
+    }
+    // 攻击靠近己方舰船的潜艇可能误伤友军。
+    const near = [];
+    (ownFleet || []).forEach(function (def) {
+      const ship = (board || []).find(function (s) { return s.key === def.key && !s.ghost; });
+      if (!ship) return;
+      const shipCells = B.cellsOfShip(ship);
+      const close = shipCells.some(function (sp) {
+        return cells.some(function (cp) {
+          return Math.max(Math.abs(sp[0] - cp[0]), Math.abs(sp[1] - cp[1])) <= 1;
+        });
+      });
+      if (close) near.push(ship);
+    });
+    if (near.length && Math.random() < 0.45) {
+      const friendly = near[Math.floor(Math.random() * near.length)];
+      const def = B.fleetDef(friendly.key);
+      const shot = {
+        by: foeSide, r: hit.r, c: hit.c, hit: true, contact: true,
+        friendlyFire: true, sunk: false, ship: friendly.key,
+        shipName: def ? def.name : friendly.key, cells: B.cellsOfShip(friendly),
+        allSunk: false, damage: 1, dmg: 1, hp: 0, maxHp: 0,
+        action: 'skill', attacker: enemySub.key, attackerName: enemySub.name,
+        primary: true, scan: null, radar: null,
+      };
+      S.game.shots.push(shot);
+      S.game.seq = S.game.shots.length;
+      logShot(shot);
+      addLog('反潜火力过近：友军 ' + (def ? def.name : '舰艇') + ' 被误伤 1 点', 'is-alert');
+    }
+    S.game.ts = Date.now();
+    switchAfterSkill(side);
+    return true;
+  }
+
   function tryDepthCharge(r, c) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return false;
     const enemySub = S.subs[otherSide()];
     if (!enemySub || !enemySub.exposed ||
       !subShapeCells(enemySub).some(function (p) { return p[0] === r && p[1] === c; })) return false;
-    if (actionUsed(mySide(), 'skill')) {
-      toast('本回合已经使用过技能', true);
-      return true;
-    }
-    if (S.mode === 'online') {
-      if (S.role === 'host') {
-        S.subs[otherSide()] = null;
-        S.game.subs[otherSide()] = null;
-        markAction('host', 'skill');
-        addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
-        switchAfterSkill('host');
-      } else {
-        const target = radarTargetId();
-        if (target && S.net) {
-          S.net.publishShot(target, { action: 'subDepth', by: 'guest', target: 'host' });
-          toast('反潜指令已下达');
-        }
-      }
-      return true;
-    }
-    S.subs[otherSide()] = null;
-    markAction(mySide(), 'skill');
-    addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
-    switchAfterSkill(mySide());
-    return true;
+    return attackSubmarine(mySide(), r, c, S.armedSkill ? S.armedSkillId : '');
   }
 
   function ensureOnlineSubPlacement() {
@@ -4470,11 +4517,13 @@
       return;
     }
 
-    if (S.subs.host && S.subs.host.exposed) {
-      S.subs.host = null;
-      addLog('对方反潜：击沉暴露的我方潜艇', 'is-sunk');
-      switchAfterSkill('guest');
-      return;
+    if (S.subs.host && S.subs.host.exposed && Math.random() < 0.8) {
+      const cells = subShapeCells(S.subs.host);
+      if (cells.length) {
+        const p = cells[Math.floor(Math.random() * cells.length)];
+        attackSubmarine('guest', p[0], p[1], '');
+        return;
+      }
     }
     const aiSub = S.subs.guest;
     if (aiSub && aiSub.canMove && Math.random() < 0.30) {
@@ -4644,6 +4693,7 @@
       r: Number(s.r), c: Number(s.c),
       hit: !!s.hit, sunk: !!s.sunk,
       refused: !!s.refused, ghost: !!s.ghost, fightMary: !!s.fightMary,
+      friendlyFire: !!s.friendlyFire,
       ship: typeof s.ship === 'string' ? s.ship : '',
       shipName: typeof s.shipName === 'string' ? s.shipName : '',
       cells: cells.length ? cells : null,
@@ -4887,6 +4937,7 @@
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
+          friendlyFire: s.friendlyFire,
           interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
