@@ -1868,7 +1868,7 @@
     return defs;
   }
 
-  function autoScratchCard(card, finalDef, modelDef, callback) {
+  function autoScratchCard(card, finalDef, modelDef, callback, instant) {
     if (!card) return callback();
     const old = card.querySelector('.gacha-card-scratch, .gacha-honor-line');
     if (old) old.remove();
@@ -1895,6 +1895,10 @@
       line.appendChild(name);
     }
     card.appendChild(line);
+    if (instant) {
+      setTimeout(callback, 1600);
+      return;
+    }
     const canvas = document.createElement('canvas');
     canvas.className = 'gacha-card-scratch';
     card.appendChild(canvas);
@@ -2066,7 +2070,7 @@
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
 
       let finished = false;
-      function finishRound() {
+      function finishRound(instant) {
         if (finished || !gachaActive) return;
         finished = true;
         clearGachaTimers();
@@ -2082,9 +2086,17 @@
           picked.appendChild(chip);
           index++;
           showRound();
-        });
+        }, !!instant);
       }
-      skipCurrent = finishRound;
+      skipCurrent = function () {
+        if (finished || !gachaActive) return;
+        clearGachaTimers();
+        track.style.transition = 'transform 220ms cubic-bezier(0.2, 0.85, 0.2, 1)';
+        track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+        gachaTimers.push(setTimeout(function () {
+          finishRound(true);
+        }, 240));
+      };
       gachaTimers.push(setTimeout(function () {
         if (!gachaActive) return;
         track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.2, 0.85, 0.2, 1)';
