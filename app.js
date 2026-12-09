@@ -2809,7 +2809,7 @@
       key: cls.key, name: cls.name, className: cls.name,
       len: cls.len, width: cls.width || 1, hp: cls.hp, art: cls.art, skills: cls.skills || [],
     };
-    const implemented = !!shipDef || group.ships.length > 0;
+    const implemented = !!B.baseFleetDef(cls.key, 0) || !!shipDef || group.ships.length > 0;
     const artKey = model.art || cls.art;
     const hpKnown = model.hp != null && model.hp !== '' && Number.isFinite(Number(model.hp));
 
