@@ -1882,7 +1882,7 @@
     }
     card.appendChild(line);
     if (instant) {
-      setTimeout(callback, 1600);
+      setTimeout(callback, 750);
       return;
     }
     const canvas = document.createElement('canvas');
@@ -2100,6 +2100,13 @@
     showRound();
   }
 
+  function maybeStartGacha() {
+    if (!S.gachaPending) return;
+    if (S.mode === 'online' && S.role === 'host' && !S.guestPresence) return;
+    S.gachaPending = false;
+    startGacha(S.fleet);
+  }
+
   function renderPlace() {
     const online = S.mode === 'online';
     const codeText = online ? N.formatCode(S.code) : 'SOLO';
@@ -2154,8 +2161,11 @@
       stateEl.textContent = '';
     }
     if (S.gachaPending) {
-      S.gachaPending = false;
-      startGacha(S.fleet);
+      if (S.mode === 'online' && S.role === 'host' && !S.guestPresence) {
+        stateEl.textContent = '等待好友加入后开始抽选舰队';
+      } else {
+        maybeStartGacha();
+      }
     }
   }
 
@@ -5623,6 +5633,7 @@
     saveHostGame();
     maybeResendPending();
     renderAll();
+    maybeStartGacha();
 
     if (p.ready && S.ready && S.game.phase === 'lobby') {
       hostStartBattle();
