@@ -29,8 +29,8 @@
   const SHIP_CLASSES = {
     yorktown: { key: 'yorktown', name: '约克城级', hull: 'CV-5', rarity: 3, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
     essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'airScout'] },
-    longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['escortBomb', 'airScout'] },
-    casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout'] },
+    longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['escortBomb', 'airScout4'] },
+    casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
@@ -353,6 +353,16 @@
     airScout6: {
       name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 回合',
       uses: 4, cooldown: 2, scout: true,
+      resolve: function () { return {}; },
+    },
+    airScout4: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 回合',
+      uses: 4, cooldown: 2, scout: true,
+      resolve: function () { return {}; },
+    },
+    airScout5: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 回合',
+      uses: 5, cooldown: 2, scout: true,
       resolve: function () { return {}; },
     },
     fletcherTorpedo: {
