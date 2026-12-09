@@ -3156,45 +3156,50 @@
     return out;
   }
 
-  function subLegalMoves(board, sub) {
-    if (!sub) return {};
-    const start = sub.r + ',' + sub.c;
-    const dist = {};
-    dist[start] = 0;
-    const queue = [[sub.r, sub.c]];
-    const out = {};
-    for (let qi = 0; qi < queue.length; qi++) {
-      const cur = queue[qi];
-      const d = dist[cur[0] + ',' + cur[1]];
-      if (d >= 4) continue;
-      for (const step of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const r = cur[0] + step[0];
-        const c = cur[1] + step[1];
-        const key = r + ',' + c;
-        if (!B.inBounds(r, c) || dist[key] !== undefined) continue;
-        if (B.shipAt(board || [], r, c) >= 0) continue;
-        if (!subCanOccupy(board, sub, r, c, sub.dir)) continue;
-        dist[key] = d + 1;
-        out[key] = true;
-        queue.push([r, c]);
-      }
-    }
-    return out;
+  function subFootprintInBounds(sub, r, c, dir) {
+    const test = Object.assign({}, sub, { r: r, c: c, dir: dir || sub.dir || 'h' });
+    return subShapeCells(test).every(function (p) { return B.inBounds(p[0], p[1]); });
   }
 
-  function subMoveCandidates(sub) {
+  function subLegalMoves(board, sub) {
+    if (!sub) return {};
     const out = {};
-    if (!sub) return out;
     for (let r = sub.r - 4; r <= sub.r + 4; r++) {
       for (let c = sub.c - 4; c <= sub.c + 4; c++) {
         if (!B.inBounds(r, c)) continue;
         if (Math.abs(r - sub.r) + Math.abs(c - sub.c) > 4) continue;
         if (r === sub.r && c === sub.c) continue;
-        if (B.shipAt(subBoardFor(sub.owner), r, c) >= 0) continue;
-        if (!subCanOccupy(subBoardFor(sub.owner), sub, r, c, sub.dir)) continue;
+        if (!subFootprintInBounds(sub, r, c, sub.dir)) continue;
         out[r + ',' + c] = true;
       }
     }
+    return out;
+  }
+
+  function subTravelPath(board, sub, r, c) {
+    const steps = Math.max(Math.abs(r - sub.r), Math.abs(c - sub.c));
+    let lastR = sub.r;
+    let lastC = sub.c;
+    let collision = false;
+    for (let i = 1; i <= steps; i++) {
+      const rr = Math.round(sub.r + (r - sub.r) * i / steps);
+      const cc = Math.round(sub.c + (c - sub.c) * i / steps);
+      const test = Object.assign({}, sub, { r: rr, c: cc, dir: sub.dir || 'h' });
+      const hit = subShapeCells(test).some(function (p) {
+        return B.shipAt(board || [], p[0], p[1]) >= 0;
+      });
+      if (hit) { collision = true; break; }
+      lastR = rr;
+      lastC = cc;
+    }
+    return { r: lastR, c: lastC, collision: collision };
+  }
+
+  function subMoveCandidates(sub) {
+    const out = {};
+    if (!sub) return out;
+    const board = subBoardFor(sub.owner);
+    Object.keys(subLegalMoves(board, sub)).forEach(function (key) { out[key] = true; });
     return out;
   }
 
@@ -3255,16 +3260,22 @@
     const board = subBoardFor(sub.owner);
     const legal = subLegalMoves(board, sub);
     if (!legal[r + ',' + c]) {
-      toast('只能移动到 4 格内、没有被舰船占据的空白格', true);
+      toast('只能指定 4 格内的目的地', true);
       return;
     }
     S.subMoveMode = false;
-    sub.r = r;
-    sub.c = c;
+    const travel = subTravelPath(board, sub, r, c);
+    sub.r = travel.r;
+    sub.c = travel.c;
     sub.moved = true;
     sub.approx = false;
     sub.sonar = subSonarResults(board, sub);
-    if (subAdjacentToShip(board, sub)) {
+    if (travel.collision) {
+      sub.exposed = true;
+      sub.canMove = false;
+      addLog('潜艇在航路上撞上敌方舰船，被迫停在 ' + B.LETTERS[sub.c] +
+        (sub.r + 1) + ' 并暴露位置', 'is-alert');
+    } else if (subAdjacentToShip(board, sub)) {
       sub.exposed = true;
       sub.canMove = false;
       addLog('潜艇停靠位置与敌舰相邻，位置暴露且失去移动能力', 'is-alert');
@@ -5949,12 +5960,17 @@
         }
         return;
       }
-      sub.r = r;
-      sub.c = c;
+      const travel = subTravelPath(S.board, sub, r, c);
+      sub.r = travel.r;
+      sub.c = travel.c;
       sub.moved = true;
       sub.approx = false;
       sub.sonar = subSonarResults(S.board, sub);
-      if (subAdjacentToShip(S.board, sub)) {
+      if (travel.collision) {
+        sub.exposed = true;
+        sub.canMove = false;
+        addLog('反潜警报：对方潜艇航路撞上我方舰船，被迫暴露', 'is-alert');
+      } else if (subAdjacentToShip(S.board, sub)) {
         sub.exposed = true;
         sub.canMove = false;
         addLog('反潜警报：对方潜艇在我方海域暴露', 'is-alert');
