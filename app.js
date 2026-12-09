@@ -1106,11 +1106,17 @@
     const dmg = damage || {};
     el.innerHTML = '';
     const ghost = S.game && S.game.ghost && S.game.ghost[mySide()];
+    const myRaider = S.game && S.game.raiders && S.game.raiders[mySide()];
     (fleet || []).forEach(function (def) {
       if (ghost && ghost.ship === def.key) return;
-      const maxHp = def.hp || def.len;
-      const taken = Math.min(maxHp, Math.max(0, Number(dmg[def.key]) || 0));
-      const remain = maxHp - taken;
+      let maxHp = def.hp || def.len;
+      let taken = Math.min(maxHp, Math.max(0, Number(dmg[def.key]) || 0));
+      let remain = maxHp - taken;
+      if (myRaider && myRaider.key === def.key) {
+        maxHp = Math.max(1, Number(myRaider.maxHp) || maxHp);
+        remain = Math.max(0, Math.min(maxHp, Number(myRaider.hp) || 0));
+        taken = maxHp - remain;
+      }
       const ratio = maxHp ? remain / maxHp : 0;
 
       const bar = document.createElement('div');
@@ -5683,9 +5689,11 @@
     const idx = S.board.indexOf(ship);
     if (idx >= 0) S.board.splice(idx, 1);
     if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
+    const priorDmg = B.damageByShip(S.board, S.game.shots.filter(function (s) { return s.by !== side; }))[shipKey] || 0;
+    const raiderHp = Math.max(1, (Number(def.hp) || 1) - priorDmg);
     S.game.raiders[side] = {
       key: ship.key, r: 8, c: edgeC, dir: 'v',
-      hp: Number(def.hp) || 1, maxHp: Number(def.hp) || 1,
+      hp: raiderHp, maxHp: Number(def.hp) || 1,
     };
     if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
     S.game.columbiaActive[side] = true;
