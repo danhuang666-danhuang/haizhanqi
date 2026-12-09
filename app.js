@@ -2977,10 +2977,11 @@
       S.stunTimer = setTimeout(skipStunnedTurn, 900);
     }
     const myShots = g.shots.filter(function (s) {
-      return s.by === me || (s.privateSelf && s.owner === me);
+      return s.by === me && !s.selfFire;
     });
     const foeShots = g.shots.filter(function (s) {
-      return s.by !== me && !(s.privateSelf && s.owner !== me);
+      if (s.privateSelf && s.owner !== me) return false;
+      return s.by !== me || (s.selfFire && s.owner === me);
     });
     const mySub = S.subs[me];
     const enemySub = S.subs[otherSide()];
