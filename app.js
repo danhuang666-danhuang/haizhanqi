@@ -3861,6 +3861,16 @@
     toast('潜艇已旋转，继续点击目的地');
   }
 
+  function sideFleetDefeated(defenderSide) {
+    const board = defenderSide === 'host' ? S.board : S.aiBoard;
+    const attacker = defenderSide === 'host' ? 'guest' : 'host';
+    if (!board || !board.length) return false;
+    const shots = (S.game.shots || []).filter(function (s) { return s.by === attacker; });
+    const sunk = B.sunkKeys(board, shots);
+    if (!board.every(function (s) { return sunk.has(s.key); })) return false;
+    return !S.subs[defenderSide] && !S.game.subs[defenderSide];
+  }
+
   function applySubHitsToShots(shots, attackerSide) {
     const foeSide = attackerSide === 'host' ? 'guest' : 'host';
     const sub = S.subs[foeSide] || (S.game.subs && S.game.subs[foeSide]);
@@ -3887,7 +3897,7 @@
       sub.hp = (Number(sub.hp) || 1) - s.damage;
       if (sub.hp <= 0) {
         s.sunk = true;
-        s.allSunk = true;
+        s.allSunk = false;
         killed = true;
         S.subs[foeSide] = null;
         S.game.subs[foeSide] = null;
@@ -7357,10 +7367,13 @@
     if (!next.subs.host && S.subs.host) next.subs.host = S.subs.host;
     if (!next.subs.guest && S.subs.guest) next.subs.guest = S.subs.guest;
     if (res.allSunk || shots.some(function (s) { return s.allSunk; })) {
-      next.phase = 'over';
-      next.winner = res.by;
+      // 胜负在应用本回合状态后按完整舰队重新判定，避免误判。
     }
     applyGame(next);
+    if (sideFleetDefeated(res.by === 'host' ? 'guest' : 'host')) {
+      S.game.phase = 'over';
+      S.game.winner = res.by;
+    }
     if (res.freeAction) {
       S.game.fightMary[res.by] = false;
     } else {
@@ -7374,7 +7387,7 @@
     }
     refreshCooldowns('host');
     refreshCooldowns('guest');
-    if (!res.allSunk && !shots.some(function (s) { return s.allSunk; }) &&
+    if (S.game.phase !== 'over' &&
       !res.freeAction && !surrendered && actionsDone(res.by)) {
       S.game.turn = res.by === 'host' ? 'guest' : 'host';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
