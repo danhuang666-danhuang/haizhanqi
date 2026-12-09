@@ -6566,6 +6566,7 @@
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
       base: active.damage || 1, attempts: 0, timer: 0, freeAction: freeFight,
+      sub: S.subs[mySide()] || null,
     };
     S.armedSkill = null;
     S.armedSkillId = '';
@@ -6594,6 +6595,7 @@
       attackerName: S.pending.attackerName || '',
       base: S.pending.base || 1,
       freeAction: !!S.pending.freeAction,
+      sub: S.pending.sub || null,
     });
   }
 
@@ -6966,7 +6968,10 @@
     const atkDef = B.fleetDef(msg.attacker) ||
       (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
-    const skill = atkDef && msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
+    let skill = atkDef && msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
+    if (!skill && atkDef && atkDef.category === 'submarine') {
+      skill = (atkDef.skills || [])[0] || '';
+    }
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
     if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'doolittleRaid') {
@@ -7024,6 +7029,10 @@
     }
 
     if (skill === 'torpedo' || skill === 'precise' || skill === 'fletcherTorpedo' || skill === 'singleTorpedo') {
+      if (msg.sub && msg.sub.key === msg.attacker) {
+        S.subs[msg.by] = msg.sub;
+        S.game.subs[msg.by] = msg.sub;
+      }
       const built = buildTorpedoShots(S.board, skill, msg.branch || '', [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', msg.by);
       if (built.invalid) {
