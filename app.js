@@ -1901,7 +1901,10 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const animMs = reduceMotion ? 0 : 2600;
+      const fastMs = reduceMotion ? 0 : 1400;
+      const scanMs = reduceMotion ? 0 : 2300;
+      const settlePauseMs = reduceMotion ? 0 : 120;
+      const snapMs = reduceMotion ? 0 : 260;
       function makeGachaCard(def, index) {
         const card = document.createElement('div');
         card.className = 'gacha-card rarity-frame-' + (def.rarity || 1);
@@ -1963,9 +1966,17 @@
         return card.offsetLeft + card.offsetWidth / 2 - viewWidth / 2;
       }
       const targetOffset = cardOffset(target);
+      const cardWidth = target ? target.offsetWidth : 166;
+      const scanCards = 2 + Math.floor(Math.random() * 2);
+      const scanStart = Math.max(0, targetIndex - scanCards);
+      const scanOffset = cardOffset(track.children[scanStart]);
+      const settleShift = (Math.random() < 0.5 ? -1 : 1) *
+        cardWidth * (0.20 + Math.random() * 0.36);
+      const settleOffset = targetOffset + settleShift;
       void track.offsetWidth;
-      track.style.transition = 'transform ' + animMs + 'ms cubic-bezier(0.12, 0.72, 0.18, 1)';
-      track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+      track.style.transition = 'transform ' + fastMs +
+        'ms cubic-bezier(0.10, 0.62, 0.12, 1)';
+      track.style.transform = 'translateX(' + (-scanOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
 
@@ -1987,7 +1998,17 @@
         gachaTimers.push(setTimeout(showRound, 260));
       }
       skipCurrent = finishRound;
-      gachaTimers.push(setTimeout(finishRound, animMs + 50));
+      gachaTimers.push(setTimeout(function () {
+        if (!gachaActive) return;
+        track.style.transition = 'transform ' + scanMs + 'ms cubic-bezier(0.18, 0.64, 0.18, 1)';
+        track.style.transform = 'translateX(' + (-settleOffset) + 'px)';
+        gachaTimers.push(setTimeout(function () {
+          if (!gachaActive) return;
+          track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.2, 0.85, 0.2, 1)';
+          track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+          gachaTimers.push(setTimeout(finishRound, snapMs + 40));
+        }, scanMs + settlePauseMs));
+      }, fastMs));
     }
 
     const skip = $('#btnSkipGacha');
