@@ -1869,6 +1869,10 @@
 
   function useRapidRepair(shipKey) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.role === 'guest' && !targetId()) {
+      toast('对手尚未连接', true);
+      return;
+    }
     const def = B.fleetDef(shipKey);
     if (!def || def.key !== 'yorktown') return;
     if (actionUsed(mySide(), 'skill') || isSkillCooling(mySide(), shipKey, 'rapidRepair') ||
@@ -1902,12 +1906,14 @@
       if (S.net) S.net.publishState(S.game);
       renderAll();
     } else {
-      const target = radarTargetId();
-      if (target && S.net) {
-        S.net.publishShot(target, {
-          action: 'repair', by: 'guest', ship: shipKey, amount: dmg,
-        });
+      const target = targetId();
+      if (!target || !S.net) {
+        toast('对手尚未连接', true);
+        return;
       }
+      S.net.publishShot(target, {
+        action: 'repair', by: 'guest', ship: shipKey, amount: dmg,
+      });
       renderAll();
     }
   }
