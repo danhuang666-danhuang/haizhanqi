@@ -67,6 +67,7 @@
     hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', rarity: 4, honored: true, art: 'essex', skills: ['airPatrol'] },
     baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true },
     cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 4, honored: true, skills: ['clevelandGun', 'vtAntiAir', 'radarCounter'] },
+    columbia: { key: 'columbia', name: 'CL-56 哥伦比亚号', classKey: 'cleveland', rarity: 5, honored: true, skills: ['clevelandGun', 'vtAntiAir', 'woundedCharge'] },
     colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 3, honored: true, skills: ['fixedBattery'] },
     maryland: { key: 'maryland', name: 'BB-46 马里兰号', classKey: 'colorado', rarity: 4, honored: true, art: 'colorado', skills: ['fightMary'] },
     iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 4, honored: true, skills: ['cooperative', 'debut'] },
@@ -239,6 +240,12 @@
       name: '雷达反击',
       desc: '被动：被攻击时，若场上有已发现且存活的敌舰，立刻向其中一艘炮击 1 次；若没有，则随机在敌方幸存舰 0–8 格处标出一次黄色警示格，随后本技能永久失效',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    woundedCharge: {
+      name: '负伤冲锋',
+      desc: '主动：受伤后可用，移动到敌我海域交界中点；之后炮击散布 0、鱼雷散布 -2，只打已发现目标；一次性',
+      uses: 1, cooldown: 0, charge: true,
       resolve: function () { return {}; },
     },
     surfaceRadar: {

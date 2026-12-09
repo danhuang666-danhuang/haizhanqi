@@ -1120,6 +1120,11 @@
           useDive(def.key);
           return;
         }
+        if (skillKey === 'woundedCharge') {
+          closeDialog('skillDialog');
+          useWoundedCharge(def.key);
+          return;
+        }
         if (skillKey === 'rapidRepair') {
           closeDialog('skillDialog');
           useRapidRepair(def.key);
@@ -3287,7 +3292,20 @@
   }
 
   function subShapeCells(sub) {
-    return B.cellsOfShip(sub || {});
+    if (!sub) return [];
+    const len = Math.max(1, Number(sub.len) || 1);
+    const width = Math.max(1, Number(sub.width) || 1);
+    const dir = sub.dir === 'v' || sub.dir === 'u' || sub.dir === 'l' ? sub.dir : 'h';
+    const out = [];
+    for (let i = 0; i < len; i++) {
+      for (let k = 0; k < width; k++) {
+        if (dir === 'v') out.push([sub.r + i, sub.c + k]);
+        else if (dir === 'u') out.push([sub.r - i, sub.c + k]);
+        else if (dir === 'l') out.push([sub.r + k, sub.c - i]);
+        else out.push([sub.r + k, sub.c + i]);
+      }
+    }
+    return out;
   }
 
   function subCanOccupy(board, sub, r, c, dir) {
@@ -3503,7 +3521,7 @@
     S.subMoveMode = true;
     S.armedSkill = null;
     S.armedSkillId = '';
-    toast('点击敌方海域选择移动终点（最远 4 格，指令下达后不可更改）');
+    toast('点击敌方海域选择终点（最远 4 格，R 旋转潜艇朝向）');
     renderBattle();
   }
 
@@ -3548,6 +3566,17 @@
     }
     markAction(side, 'skill');
     switchAfterSkill(side);
+  }
+
+  function rotateSubMove() {
+    if (!S.subMoveMode) return;
+    const sub = S.subs[mySide()];
+    if (!sub) return;
+    const order = ['h', 'v', 'l', 'u'];
+    const idx = Math.max(0, order.indexOf(sub.dir || 'h'));
+    sub.dir = order[(idx + 1) % 4];
+    renderBattle();
+    toast('潜艇已旋转，继续点击目的地');
   }
 
   function attackSubmarine(side, r, c, weaponSkill) {
@@ -4327,6 +4356,8 @@
         (priorDamage[d.key] || 0) < d.hp;
     });
     let spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
+    if (attacker === 'columbia' && S.game.columbiaActive &&
+      (S.game.columbiaActive.host || S.game.columbiaActive.guest)) spread = 0;
     if (vtCover) spread += 1;
     if (luckyE) spread += 1;
     const shots = [];
@@ -4799,6 +4830,57 @@
     sub.sonar = subSonarResults(board, sub);
     addLog('潜艇紧急下潜，重新隐藏并转移至 ' + B.LETTERS[sub.c] + (sub.r + 1), 'is-system');
     return true;
+  }
+
+  function useWoundedCharge(shipKey) {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (S.mode === 'online' && S.role !== 'host') {
+      toast('客机端暂不支持负伤冲锋', true);
+      return;
+    }
+    const side = mySide();
+    const def = B.fleetDef(shipKey);
+    const ship = (S.board || []).find(function (s) { return s.key === shipKey && !s.ghost; });
+    if (!def || !ship) return;
+    if (def.key !== 'columbia') return;
+    if (actionUsed(side, 'skill') || isSkillCooling(side, shipKey, 'woundedCharge') ||
+      skillLeft(side, def, 'woundedCharge') <= 0) return;
+    const dmg = B.damageByShip(S.board || [], S.game.shots.filter(function (s) {
+      return s.by !== side;
+    }))[shipKey] || 0;
+    if (dmg <= 0) {
+      toast('哥伦比亚号必须先受伤才能冲锋', true);
+      return;
+    }
+    const edgeC = side === 'host' ? B.SIZE - 1 : 0;
+    let placed = false;
+    for (let r = 8; r <= 10 && !placed; r++) {
+      const test = Object.assign({}, ship, { r: r, c: edgeC, dir: 'v' });
+      const idx = S.board.indexOf(ship);
+      if (!B.canPlace(S.board, test, idx)) continue;
+      ship.r = r;
+      ship.c = edgeC;
+      ship.dir = 'v';
+      placed = true;
+    }
+    if (!placed) {
+      toast('交界中点附近没有足够空间', true);
+      return;
+    }
+    if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
+    S.game.columbiaActive[side] = true;
+    S.activeShip = shipKey;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    markAction(side, 'skill');
+    addCooldown(side, shipKey, 'woundedCharge');
+    addLog('哥伦比亚号负伤冲锋，抵达敌我海域交界中点', 'is-system');
+    if (S.mode === 'solo') {
+      switchAfterSkill('host');
+    } else {
+      hostAfterAction('host');
+    }
   }
 
   function useDive(shipKey) {
@@ -7146,6 +7228,9 @@
         e.preventDefault();
         S.dir = S.dir === 'h' ? 'v' : 'h';
         renderBattle();
+      } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' && S.subMoveMode) {
+        e.preventDefault();
+        rotateSubMove();
       }
     });
   }
