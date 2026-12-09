@@ -1846,7 +1846,6 @@
   function stopGacha() {
     clearGachaTimers();
     gachaActive = false;
-    hideGachaReveal();
     const overlay = $('#gachaOverlay');
     if (overlay) overlay.hidden = true;
   }
@@ -1864,115 +1863,85 @@
     return defs;
   }
 
-  let gachaRevealCallback = null;
-
-  function hideGachaReveal() {
-    const wrap = $('#gachaReveal');
-    if (wrap) wrap.hidden = true;
-    gachaRevealCallback = null;
-  }
-
-  function showGachaReveal(finalDef, modelDef, callback) {
-    const wrap = $('#gachaReveal');
-    const content = $('#gachaRevealContent');
-    const canvas = $('#gachaScratch');
-    const btn = $('#btnGachaContinue');
-    if (!wrap || !content || !canvas || !btn) return callback();
-    gachaRevealCallback = callback;
-    content.innerHTML = '';
+  function autoScratchCard(card, finalDef, modelDef, callback) {
+    if (!card) return callback();
+    const old = card.querySelector('.gacha-card-scratch, .gacha-honor-line');
+    if (old) old.remove();
+    const line = document.createElement('span');
+    line.className = 'gacha-honor-line';
     if (finalDef && !finalDef.base) {
       const tag = document.createElement('span');
       tag.className = 'gacha-star-label';
-      tag.textContent = '功勋号';
+      tag.textContent = '功勋';
       const name = document.createElement('span');
       name.className = 'honored-name';
       name.textContent = finalDef.name;
-      content.appendChild(tag);
-      content.appendChild(rarityStars(finalDef.rarity));
-      content.appendChild(name);
+      line.appendChild(tag);
+      line.appendChild(rarityStars(finalDef.rarity));
+      line.appendChild(name);
     } else {
       const tag = document.createElement('span');
       tag.className = 'gacha-star-label';
-      tag.textContent = '普通型号';
+      tag.textContent = '普通';
       const name = document.createElement('span');
       name.textContent = (modelDef && modelDef.name) || (finalDef && finalDef.name) || '';
-      content.appendChild(tag);
-      content.appendChild(rarityStars(modelDef && modelDef.rarity));
-      content.appendChild(name);
+      line.appendChild(tag);
+      line.appendChild(rarityStars(modelDef && modelDef.rarity));
+      line.appendChild(name);
     }
-    wrap.hidden = false;
-    btn.hidden = true;
-    btn.onclick = function () {
-      const cb = gachaRevealCallback;
-      hideGachaReveal();
-      if (cb) cb();
-    };
+    card.appendChild(line);
+    const canvas = document.createElement('canvas');
+    canvas.className = 'gacha-card-scratch';
+    card.appendChild(canvas);
+    const rect = card.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width - 12));
+    const height = 25;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
     const ctx = canvas.getContext('2d');
-    let drawing = false;
-    let finished = false;
-    function setup() {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
-      grad.addColorStop(0, '#162c3a');
-      grad.addColorStop(0.5, '#0d1e2a');
-      grad.addColorStop(1, '#1d3a49');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function cover() {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#263b46');
+      grad.addColorStop(0.5, '#101f2a');
+      grad.addColorStop(1, '#314b58');
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, rect.width, rect.height);
-      ctx.fillStyle = 'rgba(216, 178, 106, 0.72)';
-      ctx.font = '12px "Microsoft YaHei", sans-serif';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(216, 178, 106, 0.8)';
+      ctx.font = '10px "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('刮开查看功勋舰', rect.width / 2, rect.height / 2);
+      ctx.fillText('刮开功勋', width / 2, height / 2);
     }
-    function finishScratch() {
-      if (finished) return;
-      finished = true;
-      canvas.style.transition = 'opacity 180ms ease';
-      canvas.style.opacity = '0';
-      setTimeout(function () { canvas.style.display = 'none'; }, 190);
-      btn.hidden = false;
-    }
-    function scratchAt(x, y) {
-      if (finished) return;
+    cover();
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min(1, (now - start) / 1350);
+      const edge = -18 + (width + 36) * t;
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath();
-      ctx.arc(x, y, 15, 0, Math.PI * 2);
-      ctx.fill();
-      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let clear = 0;
-      let total = 0;
-      for (let i = 3; i < data.length; i += 40) {
-        total++;
-        if (data[i] === 0) clear++;
+      // 自动刮开的锯齿笔触
+      for (let i = 0; i < 7; i++) {
+        const y = 2 + Math.random() * (height - 4);
+        const x = edge - Math.random() * 26;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 10 + Math.random() * 8, 4 + Math.random() * 4, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
-      if (total && clear / total > 0.30) finishScratch();
+      ctx.clearRect(0, 0, Math.max(0, edge - 18), height);
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        canvas.style.transition = 'opacity 160ms ease';
+        canvas.style.opacity = '0';
+        setTimeout(function () {
+          canvas.remove();
+          callback();
+        }, 170);
+      }
     }
-    function point(e) {
-      const rect = canvas.getBoundingClientRect();
-      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-    }
-    canvas.style.display = 'block';
-    canvas.style.opacity = '1';
-    requestAnimationFrame(setup);
-    canvas.onpointerdown = function (e) {
-      drawing = true;
-      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
-      const p = point(e);
-      scratchAt(p.x, p.y);
-    };
-    canvas.onpointermove = function (e) {
-      if (!drawing) return;
-      const p = point(e);
-      scratchAt(p.x, p.y);
-    };
-    canvas.onpointerup = function () { drawing = false; };
-    canvas.onpointercancel = function () { drawing = false; };
-    gachaTimers.push(setTimeout(function () { if (!finished) btn.hidden = false; }, 3500));
+    requestAnimationFrame(frame);
   }
 
   function startGacha(fleet) {
@@ -2091,7 +2060,7 @@
         if (finalDef && !finalDef.base && target) {
           target.classList.add('is-honored-glow', 'honor-glow-' + finalDef.rarity);
         }
-        showGachaReveal(finalDef, finalModel, function () {
+        autoScratchCard(target, finalDef, finalModel, function () {
           if (!gachaActive) return;
           pickedDefs.push(finalDef);
           const chip = document.createElement('span');

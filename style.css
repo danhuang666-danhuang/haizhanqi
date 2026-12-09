@@ -2151,6 +2151,7 @@ main {
   height: 150px;
   padding: 7px 6px;
   position: relative;
+  overflow: hidden;
   border: 1px solid var(--line);
   background: rgba(9, 31, 46, 0.9);
   color: var(--muted);
@@ -2303,6 +2304,37 @@ main {
   border-radius: 4px;
   box-shadow: inset 0 0 14px var(--honor-glow, rgba(255, 255, 255, 0.4));
   content: "";
+  pointer-events: none;
+}
+.gacha-honor-line {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(6, 18, 27, 0.92);
+  color: #eef7f8;
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.gacha-honor-line .rarity-stars { margin-left: 0; font-size: 9px; }
+.gacha-honor-line .honored-name { overflow: hidden; text-overflow: ellipsis; }
+.gacha-card-scratch {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 4px;
+  z-index: 4;
+  width: calc(100% - 12px);
+  height: 25px;
   pointer-events: none;
 }
 .gacha-card.honor-glow-1 { --honor-glow: rgba(232, 244, 247, 0.62); }
