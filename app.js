@@ -5085,6 +5085,7 @@
       let res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
       res = applyIowaPassives(res, attacker);
       res = applyGrayGhost(res, board, defSide);
+      res = applyDiveToResult(res, board, defSide, r, c);
       if (res.sunk && targetDef && (targetDef.skills || []).indexOf('refuseToSink') >= 0 &&
         !S.game.refused[defSide]) {
         const maxHp = Number(targetDef.hp) || 1;
