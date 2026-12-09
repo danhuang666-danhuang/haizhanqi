@@ -7304,7 +7304,11 @@
       addCooldown(side, 'missouri', 'finalDeclaration');
       if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
       S.game.finalDeclarationUsed[side] = true;
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
       switchAfterSkill(side);
+      renderBattle();
       return;
     }
     if (msg.action === 'heal') {
