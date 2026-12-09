@@ -2243,7 +2243,6 @@
 
   function maybeStartDraft() {
     if (S.mode !== 'online' || S.role !== 'host' || S.drafted || !S.lobbyReady) return;
-    if (!S.guestLobbyReadyAck) return;
     const opponent = S.guestPresence;
     if (!opponent || !opponent.lobbyReady) return;
     beginDraft(false);
