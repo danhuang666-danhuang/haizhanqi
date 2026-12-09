@@ -2327,6 +2327,13 @@
       S.net.publishState(S.game);
       const target = targetId();
       if (target) S.net.publishShot(target, { action: 'draft', by: 'host' });
+    } else if (S.role === 'guest' && S.net) {
+      S.net.setGuestState({
+        lobbyReady: true,
+        ready: false,
+        boardHash: '',
+        fleet: fleetSummary(S.fleet),
+      });
     }
     startGacha(S.fleet);
   }
@@ -6508,6 +6515,10 @@
     if (!active) return;
     const skill = action === 'skill' && S.armedSkill === active.key
       ? (S.armedSkillId || active.skill || active.key) : '';
+    if (action === 'skill' && !skill) {
+      toast('技能状态异常，请重新点击己方舰船选择技能', true);
+      return;
+    }
     if (active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive[mySide()] &&
       action === 'skill' &&
       !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === mySide(); }), r, c, mySide()) &&
@@ -6923,7 +6934,8 @@
     }
 
     const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
-    const atkDef = (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
+    const atkDef = B.fleetDef(msg.attacker) ||
+      (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
     const skill = known.indexOf(msg.skill) >= 0 ? msg.skill : '';
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
