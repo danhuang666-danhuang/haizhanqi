@@ -29,9 +29,9 @@
   const SHIP_CLASSES = {
     yorktown: { key: 'yorktown', name: '约克城级', hull: 'CV-5', rarity: 3, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout'] },
     essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'essexTorpedoBomber', 'airScout'] },
-    longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['escortBomb', 'airScout4'] },
+    longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
-    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 6, damage: 0, art: 'independence', skills: ['yorktownBomb', 'airScout3'] },
+    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['escortBomb', 'airScout3'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
@@ -358,6 +358,11 @@
     escortBomb: {
       name: '舰载机轰炸', desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      resolve: function () { return { damage: 3 }; },
+    },
+    longislandBomb: {
+      name: '舰载机轰炸', desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     airScout: {
