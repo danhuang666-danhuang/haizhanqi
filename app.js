@@ -7342,8 +7342,8 @@
     if (actionUsed(res.by, shots[0].action) && !res.freeAction) return;
     const next = cloneGame(S.game);
     if (!alreadyApplied) {
-      applySubHitsToShots(shots, msg.by);
-    shots.forEach(function (s) { next.shots.push(s); });
+      applySubHitsToShots(shots, res.by);
+      shots.forEach(function (s) { next.shots.push(s); });
     } else {
       shots.forEach(function (s) {
         const idx = next.shots.findIndex(function (x) {
