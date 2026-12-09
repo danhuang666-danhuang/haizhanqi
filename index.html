@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261209143553";</script>
+<script>window.__BUILD__="20261209143947";</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07131f">
-<title>娴锋垬妫?路 鍦ㄧ嚎瀵规垬</title>
-<meta name="description" content="20脳20 娴锋垬妫嬶細鍗曟満婕斾範锛屾垨閫氳繃鍏叡 MQTT 涓户涓庢湅鍙嬭仈鏈恒€傛埧闂寸爜绔埌绔姞瀵嗐€?>
+<title>海战棋 · 在线对战</title>
+<meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
 <link rel="icon" href="favicon.svg?v=20261208224706" type="image/svg+xml">
 <link rel="stylesheet" href="style.css?v=20261209152000">
 </head>
@@ -17,7 +17,7 @@
 </div>
 
 <header class="topbar">
-  <button class="brand" id="btnBrand" type="button" aria-label="杩斿洖棣栭〉">
+  <button class="brand" id="btnBrand" type="button" aria-label="返回首页">
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="5" r="2.4"></circle>
@@ -26,54 +26,54 @@
         <path d="M4 15c1.8 3 4.6 4.5 8 4.5s6.2-1.5 8-4.5"></path>
       </svg>
     </span>
-    <span class="brand-text">娴锋垬妫?small>BATTLESHIP</small></span>
+    <span class="brand-text">海战棋<small>BATTLESHIP</small></span>
   </button>
   <div class="top-actions">
-    <span id="connBadge" class="badge badge-idle"><i></i><span>鏈繛鎺?/span></span>
-    <button id="btnCodex" class="btn btn-quiet" type="button">鍥鹃壌</button>
-    <button id="btnRules" class="btn btn-quiet" type="button">瑙勫垯</button>
-    <button id="btnHome" class="btn btn-quiet" type="button">棣栭〉</button>
+    <span id="connBadge" class="badge badge-idle"><i></i><span>未连接</span></span>
+    <button id="btnCodex" class="btn btn-quiet" type="button">图鉴</button>
+    <button id="btnRules" class="btn btn-quiet" type="button">规则</button>
+    <button id="btnHome" class="btn btn-quiet" type="button">首页</button>
   </div>
 </header>
 
 <main id="main">
 
-  <!-- ======================= 棣栭〉 ======================= -->
+  <!-- ======================= 首页 ======================= -->
   <section id="screen-home" class="screen screen-home">
     <div class="hero">
-      <h1>娴锋垬妫?/h1>
-      <p class="lede">20脳20 娴峰煙锛屾瘡灞€鍥哄畾 7 鑹樻垬鑸般€傝疆娴佸紑鐏紝鍏堝嚮娌夊鏂瑰叏閮ㄨ埌鑹囪€呰儨銆?/p>
+      <h1>海战棋</h1>
+      <p class="lede">20×20 海域，每局固定 7 艘战舰。轮流开火，先击沉对方全部舰艇者胜。</p>
       <div class="hero-actions">
-        <button id="btnCreate" class="btn btn-primary btn-lg" type="button">鍒涘缓鎴块棿</button>
-        <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">鍔犲叆鎴块棿</button>
-        <button id="btnSolo" class="btn btn-quiet btn-lg" type="button">鍗曟満婕斾範</button>
-        <button id="btnTestMode" class="btn btn-quiet btn-lg" type="button">娴嬭瘯妯″紡</button>
+        <button id="btnCreate" class="btn btn-primary btn-lg" type="button">创建房间</button>
+        <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">加入房间</button>
+        <button id="btnSolo" class="btn btn-quiet btn-lg" type="button">单机演习</button>
+        <button id="btnTestMode" class="btn btn-quiet btn-lg" type="button">测试模式</button>
       </div>
-      <p class="hero-note">鏃犻渶娉ㄥ唽 路 鎴块棿鐮佽仈鏈?路 涓户鍙浆鍙戝瘑鏂?/p>
+      <p class="hero-note">无需注册 · 房间码联机 · 中继只转发密文</p>
     </div>
   </section>
 
-  <!-- ======================= 甯冮樀 ======================= -->
+  <!-- ======================= 布阵 ======================= -->
   <section id="screen-place" class="screen">
     <div class="room-bar">
       <div class="room-code">
-        <span class="label">鎴块棿鐮?/span>
+        <span class="label">房间码</span>
         <strong id="placeCode">------</strong>
-        <button id="btnCopyCode" class="btn btn-mini" type="button">澶嶅埗</button>
-        <button id="btnCopyLink" class="btn btn-mini" type="button">閭€璇烽摼鎺?/button>
+        <button id="btnCopyCode" class="btn btn-mini" type="button">复制</button>
+        <button id="btnCopyLink" class="btn btn-mini" type="button">邀请链接</button>
       </div>
       <div class="room-meta">
         <span id="placeBroker" class="broker-label">EMQX</span>
-        <span id="placePlayers" class="players">鍗曟満婕斾範</span>
+        <span id="placePlayers" class="players">单机演习</span>
       </div>
     </div>
 
     <div id="placeLobby" class="place-lobby" hidden>
       <div class="lobby-card">
-        <h2>鐜╁鍒楄〃</h2>
+        <h2>玩家列表</h2>
         <ul id="lobbyPlayers" class="lobby-players"></ul>
-        <p id="lobbyHint" class="muted">鎶婃埧闂寸爜鎴栭個璇烽摼鎺ュ彂缁欐湅鍙嬶紝绛夊鏂瑰姞鍏ュ悗鍙屾柟鍑嗗銆?/p>
-        <button id="btnLobbyReady" class="btn btn-primary btn-block" type="button">鍑嗗</button>
+        <p id="lobbyHint" class="muted">把房间码或邀请链接发给朋友，等对方加入后双方准备。</p>
+        <button id="btnLobbyReady" class="btn btn-primary btn-block" type="button">准备</button>
         <p id="lobbyState" class="ready-state"></p>
       </div>
     </div>
@@ -81,47 +81,47 @@
     <div id="placeLayout" class="place-layout">
       <div class="board-column">
         <div class="board-head">
-          <h2>鎴戞柟娴峰煙</h2>
-          <span id="placeHint" class="board-hint">鐐瑰嚮鏍煎瓙鏀剧疆鑸拌墖</span>
+          <h2>我方海域</h2>
+          <span id="placeHint" class="board-hint">点击格子放置舰艇</span>
         </div>
         <div class="board-shell">
-          <div id="placeGrid" class="grid" aria-label="甯冮樀妫嬬洏"></div>
+          <div id="placeGrid" class="grid" aria-label="布阵棋盘"></div>
         </div>
       </div>
 
       <aside class="side-panel">
-        <h2>閮ㄧ讲鑸伴槦</h2>
-        <p class="muted" id="placeSub">鐐归€夎埌鑹囨斁鍒版鐩橈紱鐐瑰凡鏀剧疆鐨勮埌鑹囧彲閲嶆柊鎽嗘斁銆?/p>
+        <h2>部署舰队</h2>
+        <p class="muted" id="placeSub">点选舰艇放到棋盘；点已放置的舰艇可重新摆放。</p>
         <ul id="fleetList" class="fleet-list"></ul>
         <div class="place-tools">
-          <button id="btnRotate" class="btn btn-mini" type="button">鏃嬭浆 <kbd>R</kbd></button>
-          <button id="btnRandom" class="btn btn-mini" type="button">闅忔満甯冮樀</button>
-          <button id="btnClear" class="btn btn-mini" type="button">娓呯┖</button>
+          <button id="btnRotate" class="btn btn-mini" type="button">旋转 <kbd>R</kbd></button>
+          <button id="btnRandom" class="btn btn-mini" type="button">随机布阵</button>
+          <button id="btnClear" class="btn btn-mini" type="button">清空</button>
         </div>
-        <button id="btnReady" class="btn btn-primary btn-block" type="button" disabled>鍑嗗瀹屾垚</button>
+        <button id="btnReady" class="btn btn-primary btn-block" type="button" disabled>准备完成</button>
         <p id="readyState" class="ready-state"></p>
       </aside>
     </div>
   </section>
 
-  <!-- ======================= 瀵规垬 ======================= -->
+  <!-- ======================= 对战 ======================= -->
   <section id="screen-battle" class="screen">
     <div class="room-bar">
       <div class="room-code">
-        <span class="label">鎴块棿鐮?/span>
+        <span class="label">房间码</span>
         <strong id="battleCode">------</strong>
-        <button id="btnCopyCode2" class="btn btn-mini" type="button">澶嶅埗</button>
+        <button id="btnCopyCode2" class="btn btn-mini" type="button">复制</button>
       </div>
-      <div id="turnBanner" class="turn-banner">绛夊緟寮€灞€</div>
+      <div id="turnBanner" class="turn-banner">等待开局</div>
       <div id="battleMeta" class="room-meta"></div>
     </div>
 
     <div id="skillPanel" class="skill-panel">
-      <div id="skillBar" class="skill-bar" aria-label="鑸拌墖鎶€鑳?></div>
+      <div id="skillBar" class="skill-bar" aria-label="舰艇技能"></div>
       <p id="skillHint" class="skill-hint"></p>
       <div class="action-bar">
-        <button id="btnSubMove" class="btn btn-mini" type="button">绉诲姩娼滆墖</button>
-        <button id="btnEndTurn" class="btn btn-mini" type="button">缁撴潫鍥炲悎</button>
+        <button id="btnSubMove" class="btn btn-mini" type="button">移动潜艇</button>
+        <button id="btnEndTurn" class="btn btn-mini" type="button">结束回合</button>
         <span id="actionStatus" class="action-status"></span>
       </div>
     </div>
@@ -129,212 +129,213 @@
     <div class="battle-layout">
       <div class="board-column own-board">
         <div class="board-head">
-          <h2 id="ownBoardTitle">鎴戞柟娴峰煙</h2>
+          <h2 id="ownBoardTitle">我方海域</h2>
           <span id="ownFleetStatus" class="board-hint"></span>
         </div>
-        <div id="ownFleetBars" class="fleet-bars" aria-label="鎴戞柟鑸伴槦琛€閲?></div>
+        <div id="ownFleetBars" class="fleet-bars" aria-label="我方舰队血量"></div>
         <div class="board-shell">
-          <div id="ownGrid" class="grid" aria-label="鎴戞柟妫嬬洏"></div>
+          <div id="ownGrid" class="grid" aria-label="我方棋盘"></div>
         </div>
       </div>
 
       <div class="board-column enemy-board">
         <div class="board-head">
-          <h2 id="enemyBoardTitle">鏁屾柟娴峰煙</h2>
+          <h2 id="enemyBoardTitle">敌方海域</h2>
           <span id="enemyFleetStatus" class="board-hint"></span>
         </div>
-        <div id="enemyFleetBars" class="fleet-bars" aria-label="鏁屾柟鑸伴槦琛€閲?></div>
+        <div id="enemyFleetBars" class="fleet-bars" aria-label="敌方舰队血量"></div>
         <div class="board-shell">
-          <div id="enemyGrid" class="grid grid-enemy" aria-label="鏁屾柟妫嬬洏"></div>
+          <div id="enemyGrid" class="grid grid-enemy" aria-label="敌方棋盘"></div>
         </div>
       </div>
 
       <aside class="side-panel log-panel">
         <div class="log-head">
-          <h2>鎴樻姤</h2>
+          <h2>战报</h2>
           <span id="battleStatus" class="muted"></span>
         </div>
         <div id="log" class="log" aria-live="polite"></div>
-        <button id="btnLeave" class="btn btn-danger btn-block" type="button">绂诲紑瀵瑰眬</button>
+        <button id="btnLeave" class="btn btn-danger btn-block" type="button">离开对局</button>
       </aside>
     </div>
   </section>
 </main>
 
 <footer class="footer">
-  <span>娴锋垬妫?/span>
-  <span class="dot" aria-hidden="true">路</span>
-  <span>涓户鍙浆鍙戝瘑鏂?/span>
-  <span class="dot" aria-hidden="true">路</span>
-  <span id="buildTag">鏈湴鐗?/span>
+  <span>海战棋</span>
+  <span class="dot" aria-hidden="true">·</span>
+  <span>中继只转发密文</span>
+  <span class="dot" aria-hidden="true">·</span>
+  <span id="buildTag">本地版</span>
 </footer>
 
-<!-- ======================= 鍒涘缓鎴块棿 ======================= -->
+<!-- ======================= 创建房间 ======================= -->
 <dialog id="createDialog" class="dialog">
   <form id="createForm" method="dialog">
     <div class="dialog-head">
-      <h2>鍒涘缓鎴块棿</h2>
-      <button class="dialog-close" type="button" data-close="createDialog" aria-label="鍏抽棴">脳</button>
+      <h2>创建房间</h2>
+      <button class="dialog-close" type="button" data-close="createDialog" aria-label="关闭">×</button>
     </div>
-    <p class="dialog-note">寤烘埧鍚庢妸 4 浣嶆暟瀛楁埧闂寸爜鎴栭個璇烽摼鎺ュ彂缁欐湅鍙嬨€?/p>
+    <p class="dialog-note">建房后把 4 位数字房间码或邀请链接发给朋友。</p>
     <label class="field">
-      <span>浣犵殑鏄电О</span>
-      <input id="createName" type="text" maxlength="12" placeholder="鎸囨尌瀹? autocomplete="nickname">
+      <span>你的昵称</span>
+      <input id="createName" type="text" maxlength="12" placeholder="指挥官" autocomplete="nickname">
     </label>
     <label class="field">
-      <span>涓户鏈嶅姟鍣?/span>
+      <span>中继服务器</span>
       <select id="createBroker"></select>
     </label>
-    <p class="dialog-tip">鍏叡涓户鏄叡鐢ㄨ鏂斤紝鍋跺皵浼氶檺娴佹垨鎺夌嚎锛涙埧涓诲拰瀹汉蹇呴』閫夊悓涓€涓€?/p>
+    <p class="dialog-tip">公共中继是共用设施，偶尔会限流或掉线；房主和客人必须选同一个。</p>
     <div class="dialog-actions">
-      <button type="button" class="btn btn-quiet" data-close="createDialog">鍙栨秷</button>
-      <button type="submit" class="btn btn-primary">寤烘埧</button>
+      <button type="button" class="btn btn-quiet" data-close="createDialog">取消</button>
+      <button type="submit" class="btn btn-primary">建房</button>
     </div>
   </form>
 </dialog>
 
-<!-- ======================= 鍔犲叆鎴块棿 ======================= -->
+<!-- ======================= 加入房间 ======================= -->
 <dialog id="joinDialog" class="dialog">
   <form id="joinForm" method="dialog">
     <div class="dialog-head">
-      <h2>鍔犲叆鎴块棿</h2>
-      <button class="dialog-close" type="button" data-close="joinDialog" aria-label="鍏抽棴">脳</button>
+      <h2>加入房间</h2>
+      <button class="dialog-close" type="button" data-close="joinDialog" aria-label="关闭">×</button>
     </div>
-    <p class="dialog-note">杈撳叆鎴夸富鍙戞潵鐨?4 浣嶆暟瀛楁埧闂寸爜銆?/p>
+    <p class="dialog-note">输入房主发来的 4 位数字房间码。</p>
     <label class="field">
-      <span>鎴块棿鐮?/span>
+      <span>房间码</span>
       <input id="joinCode" type="text" maxlength="4" placeholder="1234"
              autocomplete="off" spellcheck="false" inputmode="numeric" pattern="[0-9]*">
     </label>
     <label class="field">
-      <span>浣犵殑鏄电О</span>
-      <input id="joinName" type="text" maxlength="12" placeholder="鎸囨尌瀹? autocomplete="nickname">
+      <span>你的昵称</span>
+      <input id="joinName" type="text" maxlength="12" placeholder="指挥官" autocomplete="nickname">
     </label>
     <label class="field">
-      <span>涓户鏈嶅姟鍣?/span>
+      <span>中继服务器</span>
       <select id="joinBroker"></select>
     </label>
     <div class="dialog-actions">
-      <button type="button" class="btn btn-quiet" data-close="joinDialog">鍙栨秷</button>
-      <button type="submit" class="btn btn-primary">鍔犲叆</button>
+      <button type="button" class="btn btn-quiet" data-close="joinDialog">取消</button>
+      <button type="submit" class="btn btn-primary">加入</button>
     </div>
   </form>
 </dialog>
 
-<!-- ======================= 瑙勫垯 ======================= -->
+<!-- ======================= 规则 ======================= -->
 <dialog id="rulesDialog" class="dialog dialog-wide">
   <div class="dialog-head">
-    <h2>瑙勫垯涓庤仈鏈鸿鏄?/h2>
-    <button class="dialog-close" type="button" data-close="rulesDialog" aria-label="鍏抽棴">脳</button>
+    <h2>规则与联机说明</h2>
+    <button class="dialog-close" type="button" data-close="rulesDialog" aria-label="关闭">×</button>
   </div>
   <div class="rules-grid">
     <section>
-      <h3>鎬庝箞涓?/h3>
+      <h3>怎么下</h3>
       <ol>
-        <li>姣忓眬鍥哄畾 7 鑹樿埌鑹囷細6 鑹樻按闈㈣埌锛堣埅姣嶃€佹垬鍒楄埌銆? 宸℃磱鑸般€? 椹遍€愯埌锛夌敱鐜╁鏀惧湪鑷娴峰煙锛涙綔鑹囩敱绯荤粺闅忔満閮ㄧ讲鍦ㄦ晫鏂规捣鍩燂紝涓斾笉浼氬嚭鐜板湪璺濇晫鑸?2 鏍间互鍐呯殑浣嶇疆銆?/li>
-      <li>娼滆墖姣忎釜鑷繁鐨勫洖鍚堝彲浠ユ秷鑰椾竴娆℃妧鑳借鍔ㄧЩ鍔紝鏈€杩?4 鏍硷紝鍙洿鎺ユ寚瀹氱洰鐨勫湴锛屼笉鍐嶈姹傝埅璺叏鏄┖鐧芥牸锛涜嫢鑸矾鎾炰笂鏁屾柟鑸拌埞锛屾綔鑹囩珛鍒诲仠鍦ㄧ鎾炲墠鐨勪綅缃苟鏆撮湶銆傚埌杈惧悗澹板憪鐐逛寒鍗婂緞 2 鏍硷紝鎸佺画鍒颁笅娆＄Щ鍔ㄣ€?/li>
-      <li>娼滆墖鍋滈潬浣嶇疆涓庢晫鑸扮浉閭讳細鏆撮湶骞舵案涔呭け鍘荤Щ鍔ㄨ兘鍔涳紱楸奸浄榻愬皠鑷洕鍚庡悓鏍蜂笉鑳藉啀绉诲姩銆傛毚闇茬殑娼滆墖鍙娴峰煙涓讳汉鐐瑰嚮鑷繁妫嬬洏鍙嶆綔銆傛綔鑹囦笉璁″叆鑳滆礋锛岃儨璐熷彧鐪?6 鑹樻按闈㈣埌銆?/li>
-        <li>鐐硅嚜宸辩殑鑸拌埞鎵撳紑鎶€鑳借〃锛涗激瀹崇敱鍏蜂綋鎶€鑳?姝﹀櫒鍐冲畾锛屼笉鍐嶆湁鍗曚綅鏅€氫激瀹炽€?/li>
-        <li>鑸拌埞琛€閲忥細绾﹀厠鍩?6銆佸焹濉炲厠鏂?8銆佺缃楁媺澶?7銆佽。闃垮崕 8銆佸反灏旂殑鎽?6銆佸厠鍒╁か鍏?5锛涘紬鑾卞交/绾︾堪鏂】 3锛屾綔鑹?1銆備激瀹冲叏閮ㄧ敱鎶€鑳?姝﹀櫒缁撶畻锛?b>閲嶅鎵撳悓涓€鏍间篃浼氭墸琛€</b>锛屾墸瀹屽嵆娌夋病銆?/li>
-        <li>姣忎釜鑷繁鐨勫洖鍚堥€夋嫨 1 鑹樺繁鏂硅埌鑸归噴鏀炬妧鑳斤紱鐐瑰嚮鏁屾柟鏍煎彧鍦ㄨ鎶€鑳藉凡閫変腑鏃跺紑鐏€?/li>
-        <li>閫変腑鎶€鑳藉悗鐐圭洰鏍囬噴鏀俱€傛妧鑳芥鏁扮敤瀹屽悗涓嶆仮澶嶏紱浣跨敤鍚庡彧璁╄鎶€鑳借繘鍏ョ嫭绔嬪喎鍗淬€?/li>
-        <li>姣忎釜鎶€鑳藉崟鐙绠楀喎鍗达細鍐峰嵈 1 琛ㄧず鍙戝姩鍚庝笅涓€涓嚜宸辩殑鍥炲悎涓嶈兘鐢紝鍐嶄笅涓€涓嚜宸辩殑鍥炲悎鎭㈠锛涘喎鍗?2 琛ㄧず杩炴瓏涓や釜鑷繁鐨勫洖鍚堛€傝埅姣嶈埌杞芥満杞扮偢鍐峰嵈 2 涓嚜宸辩殑鍥炲悎銆佹垬鍒楄埌鐐嚮鍐峰嵈 1 涓嚜宸辩殑鍥炲悎銆佸贰娲嬭埌鍜岄┍閫愯埌鐐嚮鏃犲喎鍗达紱渚﹀療鏈?2 涓嚜宸辩殑鍥炲悎銆傚喎鍗翠腑鐨勬妧鑳戒笉鍙敤锛屼笉褰卞搷鍚岃埞鍏朵粬鎶€鑳姐€?/li>
-        <li>鐐广€岀粨鏉熷洖鍚堛€嶅彲鎻愬墠鎹㈡墜锛涙妧鑳界敤瀹屽悗涔熶細鑷姩鎹㈡墜銆?/li>
-        <li>鍏堝嚮娌夊鏂瑰叏閮ㄨ埌鑹囩殑涓€鏂硅幏鑳溿€?/li>
+        <li>每局固定 7 艘舰艇：6 艘水面舰（航母、战列舰、2 巡洋舰、2 驱逐舰）由玩家放在自家海域；潜艇由系统随机部署在敌方海域，且不会出现在距敌舰 2 格以内的位置。</li>
+      <li>潜艇每个自己的回合可以消耗一次技能行动移动，最远 4 格，可直接指定目的地，不再要求航路全是空白格；若航路撞上敌方舰船，潜艇立刻停在碰撞前的位置并暴露。到达后声呐点亮半径 2 格，持续到下次移动。</li>
+      <li>潜艇停靠位置与敌舰相邻会暴露并永久失去移动能力；鱼雷齐射自曝后同样不能再移动。暴露的潜艇可被海域主人点击自己棋盘反潜。潜艇不计入胜负，胜负只看 6 艘水面舰。</li>
+        <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
+        <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 7、衣阿华 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
+        <li>每个自己的回合选择 1 艘己方舰船释放技能；点击敌方格只在该技能已选中时开火。</li>
+        <li>选中技能后点目标释放。技能次数用完后不恢复；使用后只让该技能进入独立冷却。</li>
+        <li>每个技能单独计算冷却：冷却 1 表示发动后下一个自己的回合不能用，再下一个自己的回合恢复；冷却 2 表示连歇两个自己的回合。航母舰载机轰炸冷却 2 个自己的回合、战列舰炮击冷却 1 个自己的回合、巡洋舰和驱逐舰炮击无冷却；侦察机 2 个自己的回合。冷却中的技能不可用，不影响同船其他技能。</li>
+        <li>点「结束回合」可提前换手；技能用完后也会自动换手。</li>
+        <li>先击沉对方全部舰艇的一方获胜。</li>
       </ol>
     </section>
     <section>
-      <h3>鑱旀満鎬庝箞杩?/h3>
+      <h3>联机怎么连</h3>
       <ul>
-        <li>鎴夸富鐐广€屽垱寤烘埧闂淬€嶏紝鎶婃埧闂寸爜鎴栭個璇烽摼鎺ュ彂缁欐湅鍙嬨€?/li>
-        <li>鏈嬪弸鐐广€屽姞鍏ユ埧闂淬€嶈緭鍏ユ埧闂寸爜锛涗袱杈硅閫夊悓涓€涓腑缁с€?/li>
-        <li>鍒锋柊椤甸潰浼氳嚜鍔ㄥ皾璇曞洖鍒板師鎴块棿锛涜埌闃熷竷闃靛瓨鍦ㄦ湰鏈烘祻瑙堝櫒閲屻€?/li>
-        <li>鍏叡涓户鍙兘鎺夌嚎锛岀姸鎬佹爮浼氭彁绀猴紱閲嶈繛鍚庝細鍚屾瀵瑰眬蹇収銆?/li>
+        <li>房主点「创建房间」，把房间码或邀请链接发给朋友。</li>
+        <li>朋友点「加入房间」输入房间码；两边要选同一个中继。</li>
+        <li>刷新页面会自动尝试回到原房间；舰队布阵存在本机浏览器里。</li>
+        <li>公共中继可能掉线，状态栏会提示；重连后会同步对局快照。</li>
       </ul>
     </section>
     <section>
-      <h3>鑸拌墖鎶€鑳?/h3>
+      <h3>舰艇技能</h3>
       <ul>
-        <li>渚﹀療鏈哄彧瑕佹帴瑙﹀埌鐩爣浠绘剰涓€鏍硷紝灏变細鐐逛寒鏁磋墭鑸圭殑浣嶇疆骞舵毚闇插叿浣撳瀷鍙凤紱鏁岃埌娌夋病鍚庡悓鏍锋樉绀哄瀷鍙枫€?/li>
-        <li>SS-244 鍗＄摝鎷夊彿 / SS-257 鍝堝痉鍙仿烽奔闆烽綈灏勶細娼滆墖浠庤嚜韬綅缃悜鐩爣鐐规墖褰㈠彂灏?3 鏋氶奔闆凤紝灏勭▼ 7鈥?0 鏍硷紝姣忔灇 3 浼わ紱鏆撮湶娼滆墖澶ц嚧浣嶇疆锛屼絾鍙啀娆＄Щ鍔ㄩ殣钘忋€?/li>
-        <li>鐧介奔绾峰崟鍙戦奔闆?+ 涓嬫綔锛氬崟鍙戦奔闆蜂粠娼滆墖浣嶇疆鍙戝皠锛屽皠绋?7鈥?0 鏍硷紝3 娆℃満浼氾紱鏆撮湶澶ц嚧浣嶇疆锛屼絾鍙啀娆＄Щ鍔ㄩ殣钘忋€備笅娼滀负涓€娆℃€т富鍔ㄦ妧鑳斤紝浠呭湪娼滆墖琚彂鐜板悗鍙敤锛岃Е鍙戝悗閲嶆柊闅愯棌骞剁珛鍗宠浆绉诲埌 4 鏍煎唴鐨勫畨鍏ㄤ綅缃€?/li>
-        <li>SS-311 灏勬按楸煎彿路绮惧噯灏勫嚮锛氫粠娼滆墖浣嶇疆鍙戝皠 1 鏋氶奔闆凤紝灏勭▼ 7鈥?0 鏍硷紝鍙兘鎵撳凡渚﹀療鏍硷紱3 浼ゃ€?/li>
-        <li>BB-45 绉戠綏鎷夊鍙仿峰浐瀹氱偖鍙帮細琚姩锛岃鍑绘瘉鍚庣暀鍦ㄥ師鍦帮紝浠嶅彲鍙戝姩鐐嚮銆?/li>
-        <li>BB-46 椹噷鍏板彿路濂芥枟鐜涗附锛氳鍔紝鍙楀埌浼ゅ鍚庯紝鏈釜鑷繁鐨勫洖鍚堢偖鍑讳笉娑堣€楁妧鑳芥満浼氾紱浠嶉渶鍐峰嵈銆?/li>
-        <li>BB-63 瀵嗚嫃閲屽彿路鍙楅檷锛氳鍔紝鏁屾柟浠呭墿 1 鑹樿埌鑸瑰瓨娲绘椂绔嬪埢鍒よ礋锛涘嵆浣垮瘑鑻忛噷鍙峰凡琚嚮娌変篃鑳借Е鍙戙€?/li>
-        <li>BB-63 瀵嗚嫃閲屽彿路缁堟垬瀹ｅ憡锛氫富鍔紝闅忔満姘镐箙绂佺敤鏁屾柟涓€鑹樿埌鑸圭殑涓€涓富鍔ㄦ妧鑳姐€?/li>
-        <li>BB-45 绉戠綏鎷夊鍙仿风伀鐐綈灏勶細4 鍙戯紝姣忓彂 2鈥? 浼わ紝鍩虹鏁ｅ竷 0鈥?锛屽喎鍗?1 涓嚜宸辩殑鍥炲悎锛涗睛瀵熸満 2 娆★紝3脳3 渚﹀療锛涜鍔ㄣ€岀伀鎺ч浄杈俱€嶆敾鍑诲凡鍙戠幇鐩爣娴峰煙鏃舵暎甯?-1銆?/li>
-        <li>CA-68 宸村皵鐨勬懇鍙仿风伀鐐綈灏勶細5 鍙戯紝姣忓彂 1鈥? 浼わ紱琚姩銆岀伀鎺ч浄杈俱€嶆敾鍑诲凡鍙戠幇鐩爣娴峰煙鏃舵暎甯?-1銆?/li>
-        <li>CL-55 鍏嬪埄澶叞鍙仿风伀鐐綈灏勶細5 鍙戯紝姣忓彂 1 浼わ紱琚姩銆孷T闃茬┖銆嶆晫鏂硅埌杞芥満杞扮偢闄よ嚜宸卞鐨勫弸鍐涙椂鏁ｅ竷 +1锛屾瘡鏋堕鏈?10% 姒傜巼鐙珛鎷︽埅銆?/li>
-        <li>BB-61 琛ｉ樋鍗庡彿路鐐嚮锛? 鍙戯紝姣忓彂 2鈥? 浼わ紝鏁ｅ竷 0鈥?锛屽喎鍗?1 涓嚜宸辩殑鍥炲悎锛屼笉闄愭鏁帮紱渚﹀療鏈?4 娆★紝3脳3 渚﹀療锛屽喎鍗?2 涓嚜宸辩殑鍥炲悎锛涜鍔ㄣ€岄噸鐢层€嶅彈鍒扮殑鐐嚮浼ゅ -1锛涜鍔ㄣ€岀伀鎺ч浄杈俱€嶆敾鍑诲凡鍙戠幇鐩爣娴峰煙鏃舵暎甯?-1锛涜嚜鍔ㄣ€屽娴锋悳绱㈤浄杈俱€嶅紑灞€鐐逛寒鏁屾柟 15 涓牸瀛愶紝涓嶅崰鐢ㄦ妧鑳芥満浼氥€?/li>
-        <li>BB-61 琛ｉ樋鍗庡彿路鍗忓悓浣滄垬锛氭敾鍑绘畫琛€鐩爣鏃朵激瀹?+1锛涚洰鏍囪閲忎笉楂樹簬 25% 鏃舵敼涓?+2銆?/li>
-        <li>BB-61 琛ｉ樋鍗庡彿路棣栫锛氬叏灞€绗竴娆＄偖鍑伙紝浠绘剰涓€鍙戝懡涓氨鐩存帴鍑绘矇鍛戒腑鐨勭洰鏍囷紱鍏ㄩ儴钀界┖鍒欐妧鑳芥氮璐广€?/li>
-        <li>BB-63 瀵嗚嫃閲屽彿路鍙楅檷锛氳鍔紝鏁屾柟浠呭墿 1 鑹樿埌鑸瑰瓨娲绘椂绔嬪埢鍒よ礋锛涘嵆浣垮瘑鑻忛噷鍙峰凡琚嚮娌変篃鑳借Е鍙戙€?/li>
-        <li>BB-63 瀵嗚嫃閲屽彿路缁堟垬瀹ｅ憡锛氫富鍔紝闅忔満姘镐箙绂佺敤鏁屾柟涓€鑹樿埌鑸圭殑涓€涓富鍔ㄦ妧鑳姐€?/li>
-        <li>CV-5 绾﹀厠鍩庡彿路蹇€熸姠淇細涓€娆℃€цˉ婊¤嚜韬閲忥紝骞惰鑷韩鍏朵粬鎶€鑳藉喎鍗?1 涓嚜宸辩殑鍥炲悎銆?/li>
-        <li>CV-6 浼佷笟鍙仿疯€佸叺鎹熺 / 骞歌繍E / 鐏拌壊骞界伒锛氭瘡涓嚜宸辩殑鍥炲悎鎭㈠ 1 琛€锛涙墍鏈夊悜鍏跺彂鍔ㄧ殑鏀诲嚮鏁ｅ竷 +1锛涢娆℃浜″悗绛夊緟 8 涓嚜宸辩殑鍥炲悎鎵嶈兘閲嶆柊鏀剧疆銆?/li>
-        <li>CV-8 澶ч粍铚傚彿路鏉滅珛鐗圭┖琚細3 鏋惰桨鐐告満锛屾瘡鏋?3 浼わ紝鏁ｅ竷 0鈥?锛屽苟璁╁鎵嬩笅涓€涓嚜宸辩殑鍥炲悎绌鸿繃锛涜鍔ㄣ€屾嫆缁濇矇娌°€嶉娆¤嚧鍛戒激淇濈暀 1 琛€銆?/li>
-        <li>CV-9 鍩冨鍏嬫柉鍙仿锋垬鏂椾箣鏄燂細鑸拌浇鏈鸿桨鐐镐緷娆¤捣椋?3銆?銆? 鏋讹紝绗笁娆″強浠ュ悗鍥哄畾 5 鏋躲€?/li>
-        <li>CV-12 澶ч粍铚傚彿路鍒剁┖鏉冿細鏁屾柟鑸拌浇鏈鸿桨鐐告椂鍙捣椋炴垬鏂楁満鎷︽埅锛屾瘡鏋舵晫鏈?50% 姒傜巼鐙珛琚嫤鎴紝鍏?3 娆★紱鎷︽埅鍓嶅彧璇㈤棶鏄惁璧烽锛屼笉鏄剧ず鏁屾満鏁伴噺鍜岀绫汇€?/li>
-        <li>CV-9 鍩冨鍏嬫柉鍙仿疯埌杞芥満杞扮偢锛氬熀纭€ 3 鏋氱偢寮癸紝姣忔灇 3 浼わ紝鏁ｅ竷 0鈥?锛屽喎鍗?2 涓嚜宸辩殑鍥炲悎锛屼笉闄愭鏁帮紱鍙兘杞扮偢宸插彂鐜扮洰鏍囷紱渚﹀療鏈哄悓绾﹀厠鍩庛€?/li>
-        <li>闀垮矝绾э紙CVE-1 闀垮矝鍙凤級锛氭姢鑸埅姣嶏紝4脳1锛孒P 5锛? 鏄燂紱鑸拌浇鏈鸿桨鐐?1 鏋氱偢寮癸紝3 浼わ紱渚﹀療鏈?4 娆°€?/li>
-        <li>鍗¤惃甯冨叞鍗＄骇锛圕VE-55 鍗¤惃甯冨叞鍗″彿锛夛細鎶よ埅鑸瘝锛?脳1锛孒P 5锛? 鏄燂紱鑸拌浇鏈鸿桨鐐?1 鏋氱偢寮癸紝3 浼わ紱渚﹀療鏈?5 娆°€?/li>
-        <li>寮楄幈褰荤骇路鐏偖榻愬皠锛? 鍙戯紝姣忓彂 0鈥? 浼わ紝鏁ｅ竷 0鈥?锛屼笉闄愭鏁般€?/li>
-        <li>寮楄幈褰荤骇路楸奸浄锛? 鏋氾紝3 浼わ紝鏁ｅ竷 0鈥?锛? 娆★紱浠庝袱鍥剧浉鎺ョ殑鍐呬晶杈硅繘鍏ャ€?/li>
-        <li>USS Johnston路姝绘垬锛氳嚜鏇濓紝2 涓嚜宸辩殑鍥炲悎鍐呬笉娌夋病锛涙晫鏂瑰崟浣撴妧鑳戒紭鍏堟墦鍚戞湰鑸般€?/li>
-        <li>閫変腑鎶€鑳藉悗鐐规晫鏂规牸閲婃斁锛涙妧鑳藉悇鑷嫭绔嬪喎鍗达紝鍚岃埞鍏朵粬鎶€鑳戒笉鍙楀奖鍝嶃€?/li>
+        <li>侦察机只要接触到目标任意一格，就会点亮整艘船的位置并暴露具体型号；敌舰沉没后同样显示型号。</li>
+        <li>SS-244 卡瓦拉号 / SS-257 哈德号·鱼雷齐射：潜艇从自身位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格，每枚 3 伤；暴露潜艇大致位置，但可再次移动隐藏。</li>
+        <li>白鱼级·单发鱼雷 + 下潜：单发鱼雷从潜艇位置发射，射程 7–10 格，3 次机会；暴露大致位置，但可再次移动隐藏。下潜为一次性主动技能，仅在潜艇被发现后可用，触发后重新隐藏并立即转移到 4 格内的安全位置。</li>
+        <li>SS-311 射水鱼号·精准射击：从潜艇位置发射 1 枚鱼雷，射程 7–10 格，只能打已侦察格；3 伤。</li>
+        <li>BB-45 科罗拉多号·固定炮台：被动，被击毁后留在原地，仍可发动炮击。</li>
+        <li>BB-46 马里兰号·好斗玛丽：被动，受到伤害后，本个自己的回合炮击不消耗技能机会；仍需冷却。</li>
+        <li>BB-63 密苏里号·受降：被动，敌方仅剩 1 艘舰船存活时立刻判负；即使密苏里号已被击沉也能触发。</li>
+        <li>BB-63 密苏里号·终战宣告：主动，随机永久禁用敌方一艘舰船的一个主动技能。</li>
+        <li>BB-45 科罗拉多号·火炮齐射：4 发，每发 2–3 伤，基础散布 0–4，冷却 1 个自己的回合；侦察机 2 次，3×3 侦察；被动「火控雷达」攻击已发现目标海域时散布 -1。</li>
+        <li>CA-68 巴尔的摩号·火炮齐射：5 发，每发 1–2 伤；被动「火控雷达」攻击已发现目标海域时散布 -1。</li>
+        <li>CL-55 克利夫兰号·火炮齐射：5 发，每发 1 伤；被动「VT防空」敌方舰载机轰炸除自己外的友军时散布 +1，每架飞机 10% 概率独立拦截。</li>
+        <li>BB-61 衣阿华号·炮击：5 发，每发 2–3 伤，散布 0–2，冷却 1 个自己的回合，不限次数；侦察机 4 次，3×3 侦察，冷却 2 个自己的回合；被动「重甲」受到的炮击伤害 -1；被动「火控雷达」攻击已发现目标海域时散布 -1；自动「对海搜索雷达」开局点亮敌方 15 个格子，不占用技能机会。</li>
+        <li>BB-61 衣阿华号·协同作战：攻击残血目标时伤害 +1；目标血量不高于 25% 时改为 +2。</li>
+        <li>BB-61 衣阿华号·首秀：全局第一次炮击，任意一发命中就直接击沉命中的目标；全部落空则技能浪费。</li>
+        <li>BB-63 密苏里号·受降：被动，敌方仅剩 1 艘舰船存活时立刻判负；即使密苏里号已被击沉也能触发。</li>
+        <li>BB-63 密苏里号·终战宣告：主动，随机永久禁用敌方一艘舰船的一个主动技能。</li>
+        <li>CV-5 约克城号·快速抢修：一次性补满自身血量，并让自身其他技能冷却 1 个自己的回合。</li>
+        <li>CV-6 企业号·老兵损管 / 幸运E / 灰色幽灵：每个自己的回合恢复 1 血；所有向其发动的攻击散布 +1；首次死亡后等待 8 个自己的回合才能重新放置。</li>
+        <li>CV-8 大黄蜂号·杜立特空袭：3 架轰炸机，每架 3 伤，散布 0–2，并让对手下一个自己的回合空过；被动「拒绝沉没」首次致命伤保留 1 血。</li>
+        <li>CV-9 埃塞克斯号·战斗之星：舰载机轰炸依次起飞 3、4、5 架，第三次及以后固定 5 架。</li>
+        <li>CV-12 大黄蜂号·制空权：敌方舰载机轰炸时可起飞战斗机拦截，每架敌机 50% 概率独立被拦截，共 3 次；拦截前只询问是否起飞，不显示敌机数量和种类。</li>
+        <li>CV-9 埃塞克斯号·舰载机轰炸：基础 3 枚炸弹，每枚 3 伤，散布 0–1，冷却 2 个自己的回合，不限次数；只能轰炸已发现目标；侦察机同约克城。</li>
+        <li>长岛级（CVE-1 长岛号）：护航航母，4×1，HP 5，1 星；舰载机轰炸 1 枚炸弹，3 伤；侦察机 4 次。</li>
+        <li>卡萨布兰卡级（CVE-55 卡萨布兰卡号）：护航航母，5×1，HP 5，1 星；舰载机轰炸 1 枚炸弹，3 伤；侦察机 5 次。</li>
+        <li>弗莱彻级·火炮齐射：4 发，每发 0–1 伤，散布 0–3，不限次数。</li>
+        <li>弗莱彻级·鱼雷：1 枚，3 伤，散布 0–3，3 次；从两图相接的内侧边进入。</li>
+        <li>USS Johnston·死战：自曝，2 个自己的回合内不沉没；敌方单体技能优先打向本舰。</li>
+        <li>选中技能后点敌方格释放；技能各自独立冷却，同船其他技能不受影响。</li>
       </ul>
     </section>
     <section>
-      <h3>鍏钩鎬?/h3>
-      <p>浣犵殑鑸颁綅鍙繚瀛樺湪鏈満锛屽鎵嬪拰鎴夸富閮芥敹涓嶅埌銆傛埧涓诲彧鍋氬洖鍚堣鍒わ細
-      璁板綍姣忎竴鍙戠殑鍧愭爣涓庣粨鏋滐紝鍐嶆妸瀵瑰眬蹇収骞挎挱缁欏弻鏂广€?/p>
-      <p class="muted">杩欐槸鏈嬪弸闂村ū涔愮敤鐨勮交閲忓崗璁紱娌℃湁鏈嶅姟鍣ㄤ徊瑁侊紝鍙屾柟浠嶉渶鑷銆?/p>
+      <h3>公平性</h3>
+      <p>你的舰位只保存在本机，对手和房主都收不到。房主只做回合裁判：
+      记录每一发的坐标与结果，再把对局快照广播给双方。</p>
+      <p class="muted">这是朋友间娱乐用的轻量协议；没有服务器仲裁，双方仍需自觉。</p>
     </section>
     <section>
-      <h3>闅愮涓庨檺鍒?/h3>
-      <p>鎴块棿鐮佹槸鍞竴鍙ｄ护锛屽埆鍏紑璐村嚭鍘汇€備腑缁ц兘鐪嬪埌涓婚鍚嶅拰娴侀噺澶у皬锛屼絾璇讳笉鍒板唴瀹广€?      椤甸潰涓嶆敹闆嗕换浣曟暟鎹紱鏄电О鍜屽竷闃靛彧瀛樺湪娴忚鍣?localStorage銆?/p>
+      <h3>隐私与限制</h3>
+      <p>房间码是唯一口令，别公开贴出去。中继能看到主题名和流量大小，但读不到内容。
+      页面不收集任何数据；昵称和布阵只存在浏览器 localStorage。</p>
     </section>
   </div>
   <div class="dialog-actions">
-    <button type="button" class="btn btn-primary" data-close="rulesDialog">鐭ラ亾浜?/button>
+    <button type="button" class="btn btn-primary" data-close="rulesDialog">知道了</button>
   </div>
 </dialog>
 
-<!-- ======================= 鑸拌埞鎶€鑳?======================= -->
+<!-- ======================= 舰船技能 ======================= -->
 <div id="skillDialog" class="skill-popover" hidden>
   <div class="skill-popover-head">
-    <h3 id="skillDialogTitle">鑸拌埞鎶€鑳?/h3>
-    <button class="dialog-close" type="button" data-close="skillDialog" aria-label="鍏抽棴">脳</button>
+    <h3 id="skillDialogTitle">舰船技能</h3>
+    <button class="dialog-close" type="button" data-close="skillDialog" aria-label="关闭">×</button>
   </div>
   <div id="skillDialogList" class="skill-dialog-list"></div>
 </div>
 
-<!-- ======================= 鍥鹃壌 ======================= -->
+<!-- ======================= 图鉴 ======================= -->
 <dialog id="codexDialog" class="dialog dialog-codex">
   <div class="dialog-head">
     <div>
-      <h2>鑸拌埞鍥鹃壌</h2>
-      <p class="dialog-note">鎸夎埌绉嶆煡鐪嬪瀷鍙凤紱鍨嬪彿涓嬪垪鍑哄叿浣撳姛鍕嬪彿锛屾病鏈夊姛鍕嬪彿鍒欐樉绀轰负绌恒€?/p>
+      <h2>舰船图鉴</h2>
+      <p class="dialog-note">按舰种查看型号；型号下列出具体功勋号，没有功勋号则显示为空。</p>
     </div>
-    <button class="dialog-close" type="button" data-close="codexDialog" aria-label="鍏抽棴">脳</button>
+    <button class="dialog-close" type="button" data-close="codexDialog" aria-label="关闭">×</button>
   </div>
   <div class="codex-layout">
-    <aside id="codexClasses" class="codex-classes" aria-label="鑸扮"></aside>
+    <aside id="codexClasses" class="codex-classes" aria-label="舰种"></aside>
     <section id="codexDetail" class="codex-detail" aria-live="polite"></section>
   </div>
 </dialog>
 
-<!-- ======================= 缁撶畻 ======================= -->
+<!-- ======================= 结算 ======================= -->
 <dialog id="overDialog" class="dialog dialog-over">
-  <div id="overEmblem" class="over-emblem" aria-hidden="true">鈿?/div>
-  <h2 id="overTitle">鎴樻枟缁撴潫</h2>
+  <div id="overEmblem" class="over-emblem" aria-hidden="true">⚓</div>
+  <h2 id="overTitle">战斗结束</h2>
   <p id="overText" class="over-text"></p>
   <div class="over-stats" id="overStats"></div>
   <div class="dialog-actions">
-    <button id="btnAgain" class="btn btn-primary" type="button">鍐嶆潵涓€灞€</button>
-    <button id="btnReview" class="btn btn-quiet" type="button">鏌ョ湅鎴樺満</button>
-    <button id="btnOverHome" class="btn btn-quiet" type="button">杩斿洖棣栭〉</button>
+    <button id="btnAgain" class="btn btn-primary" type="button">再来一局</button>
+    <button id="btnReview" class="btn btn-quiet" type="button">查看战场</button>
+    <button id="btnOverHome" class="btn btn-quiet" type="button">返回首页</button>
   </div>
 </dialog>
 
@@ -342,8 +343,8 @@
   <div class="gacha-panel">
     <div class="gacha-head">
       <div>
-        <h2>鑸伴槦鎶介€?/h2>
-        <p class="gacha-sub">浼犻€佸甫鍋滀笅鏃堕€変腑鐨勮埌鑸逛細鍔犲叆鏈眬鑸伴槦</p>
+        <h2>舰队抽选</h2>
+        <p class="gacha-sub">传送带停下时选中的舰船会加入本局舰队</p>
       </div>
       <span id="gachaRound" class="gacha-round">1 / 7</span>
     </div>
@@ -353,7 +354,7 @@
     </div>
     <div id="gachaPicked" class="gacha-picked" aria-live="polite"></div>
     <div class="gacha-actions">
-      <button id="btnSkipGacha" class="btn btn-primary" type="button">璺宠繃鏈疆</button>
+      <button id="btnSkipGacha" class="btn btn-primary" type="button">跳过本轮</button>
     </div>
   </div>
 </div>
@@ -363,38 +364,34 @@
 <dialog id="airPatrolDialog" class="dialog dialog-air-patrol">
   <div class="dialog-head">
     <div>
-      <h2>鏁屾柟鑸拌浇鏈烘潵琚?/h2>
-      <p class="dialog-note">鏄惁璧烽鎴樻枟鏈鸿繘琛屾嫤鎴紵</p>
+      <h2>敌方舰载机来袭</h2>
+      <p class="dialog-note">是否起飞战斗机进行拦截？</p>
     </div>
   </div>
   <div class="dialog-actions">
-    <button id="airPatrolYes" class="btn btn-primary" type="button">璧烽鎷︽埅</button>
-    <button id="airPatrolNo" class="btn btn-quiet" type="button">涓嶆嫤鎴?/button>
+    <button id="airPatrolYes" class="btn btn-primary" type="button">起飞拦截</button>
+    <button id="airPatrolNo" class="btn btn-quiet" type="button">不拦截</button>
   </div>
 </dialog>
 
 <dialog id="testDialog" class="dialog dialog-test">
   <div class="dialog-head">
     <div>
-      <h2>娴嬭瘯妯″紡</h2>
-      <p class="dialog-note">鑷€?6 鑹樻按闈㈣埌鍜?1 鑹樻綔鑹囷紝瀵?AI 寮€鎴樸€傞噸澶嶉€夋嫨涓嶄細鐢熸晥銆?/p>
+      <h2>测试模式</h2>
+      <p class="dialog-note">自选 6 艘水面舰和 1 艘潜艇，对 AI 开战。重复选择不会生效。</p>
     </div>
   </div>
   <div id="testSlots" class="test-slots"></div>
   <div class="dialog-actions">
-    <button id="btnTestRandom" class="btn btn-secondary" type="button">闅忔満</button>
-    <button id="btnTestStart" class="btn btn-primary" type="button">寮€濮嬫祴璇?/button>
-    <button id="btnTestCancel" class="btn btn-quiet" type="button">鍙栨秷</button>
+    <button id="btnTestRandom" class="btn btn-secondary" type="button">随机</button>
+    <button id="btnTestStart" class="btn btn-primary" type="button">开始测试</button>
+    <button id="btnTestCancel" class="btn btn-quiet" type="button">取消</button>
   </div>
 </dialog>
 
 <script src="lib/mqtt.min.js?v=20261208224706"></script>
 <script src="net.js?v=20261208224706"></script>
-<script src="board.js?v=20261209152000"></script>
+<script src="board.js?v=20261208224706"></script>
 <script src="app.js?v=20261209152000"></script>
 </body>
 </html>
-
-
-
-
