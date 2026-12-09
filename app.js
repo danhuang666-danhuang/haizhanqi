@@ -5129,6 +5129,10 @@
       return true;
     }
     const skillKey = S.armedSkillId || active.skill || active.key;
+    if (isSkillDisabled(me, active.key, skillKey)) {
+      toast('该技能已被终战宣告永久禁用', true);
+      return true;
+    }
     if (actionUsed(me, 'skill')) {
       toast('本回合技能已经用过', true);
       return true;
@@ -5225,6 +5229,10 @@
     if (!active) return;
     const skillKey = S.armedSkillId || active.skill || active.key;
     const branch = S.skillBranch || '';
+    if (isSkillDisabled('host', active.key, skillKey)) {
+      toast('该技能已被终战宣告永久禁用', true);
+      return;
+    }
     const colCharge = active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive.host;
     if (colCharge && action === 'skill' &&
       !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === 'host'; }), r, c, 'host') &&
@@ -7006,6 +7014,10 @@
       ? (S.armedSkillId || active.skill || active.key) : '';
     if (action === 'skill' && !skill) {
       toast('技能状态异常，请重新点击己方舰船选择技能', true);
+      return;
+    }
+    if (skill && isSkillDisabled(mySide(), active.key, skill)) {
+      toast('该技能已被终战宣告永久禁用', true);
       return;
     }
     if (action === 'skill' && skill === 'essexTorpedoBomber' &&
