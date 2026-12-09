@@ -4843,6 +4843,8 @@
           const fullHp = Math.max(1, Number(def && def.hp) || 1);
           const shot = shots.find(function (s) { return s.ship === shipKey; });
           if (shot) {
+            const targetShip = (board || []).find(function (s) { return s.key === shipKey; });
+            shot.cells = targetShip ? B.cellsOfShip(targetShip) : shot.cells;
             shot.damage = (Number(shot.damage) || 0) + fullHp;
             shot.dmg = (Number(shot.dmg) || 0) + fullHp;
             shot.hp = 0;
@@ -5178,6 +5180,8 @@
           const fullHp = Math.max(1, Number(def && def.hp) || 1);
           const shot = shots.find(function (s) { return s.ship === shipKey; });
           if (shot) {
+            const targetShip = (board || []).find(function (s) { return s.key === shipKey; });
+            shot.cells = targetShip ? B.cellsOfShip(targetShip) : shot.cells;
             shot.damage = (Number(shot.damage) || 0) + fullHp;
             shot.dmg = (Number(shot.dmg) || 0) + fullHp;
             shot.hp = 0;
