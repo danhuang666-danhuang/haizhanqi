@@ -406,6 +406,13 @@
       return;
     }
 
+    if (shot.selfFire) {
+      addLog(shot.hit
+        ? '己方海域炮击命中 ' + (shot.shipName || '友军') + '，自伤 ' + (shot.dmg || 1) + ' 点'
+        : '己方海域炮击落空', shot.hit ? 'is-alert' : 'is-system');
+      return;
+    }
+
     if (shot.friendlyFire) {
       addLog('反潜火力过近：友军 ' + (shot.shipName || '舰艇') + ' 被误伤', 'is-alert');
       return;
@@ -4294,6 +4301,65 @@
     return shots;
   }
 
+  function selfFire(r, c) {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return false;
+    const me = mySide();
+    const active = S.armedSkill ? B.fleetDef(S.armedSkill) : null;
+    if (!active) {
+      toast('先选择一艘己方舰船的技能', true);
+      return true;
+    }
+    const skillKey = S.armedSkillId || active.skill || active.key;
+    if (actionUsed(me, 'skill')) {
+      toast('本回合技能已经用过', true);
+      return true;
+    }
+    if (cooldownSet(me).has(active.key) || isSkillCooling(me, active.key, skillKey)) {
+      toast('这个技能还在冷却', true);
+      return true;
+    }
+    if (skillLeft(me, active, skillKey) <= 0) {
+      toast('这个技能次数已经用完', true);
+      return true;
+    }
+    if (S.mode === 'online' && S.role === 'guest') {
+      toast('联机客机暂不支持向己方海域开火', true);
+      return true;
+    }
+    const res = B.resolveShot(S.board || [], r, c, S.game.shots || [], skillKey, 1);
+    const enemySide = me === 'host' ? 'guest' : 'host';
+    const shot = {
+      by: enemySide, r: r, c: c, hit: !!res.hit, contact: !!res.contact,
+      selfFire: true, friendlyFire: !!res.hit, sunk: !!res.sunk,
+      ship: res.ship || '', shipName: res.shipName || '',
+      cells: res.cells || null, allSunk: false,
+      damage: Number(res.damage) || 0, dmg: Number(res.dmg) || 0,
+      hp: Number(res.hp) || 0, maxHp: Number(res.maxHp) || 0,
+      skill: skillKey, action: 'skill', attacker: active.key,
+      attackerName: active.name, primary: true,
+    };
+    S.game.shots.push(shot);
+    S.game.seq = S.game.shots.length;
+    S.lastShot = shot;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    markAction(me, 'skill');
+    addCooldown(me, active.key, skillKey);
+    if (res.hit && res.shipName) {
+      addLog('你向己方海域开火，命中 ' + res.shipName + '，按正常伤害结算 -' +
+        (Number(res.dmg) || 1) + ' HP', 'is-alert');
+    } else {
+      addLog('你向己方海域开火，未命中舰船', 'is-system');
+    }
+    if (S.mode === 'solo') {
+      switchAfterSkill('host');
+    } else {
+      hostAfterAction('host');
+    }
+    return true;
+  }
+
   function soloFire(r, c, action) {
     if (S.game.phase !== 'battle' || S.game.turn !== 'host') return;
     const active = ensureActiveShip();
@@ -4954,6 +5020,7 @@
       hit: !!s.hit, sunk: !!s.sunk,
       refused: !!s.refused, ghost: !!s.ghost, fightMary: !!s.fightMary,
       friendlyFire: !!s.friendlyFire,
+      selfFire: !!s.selfFire,
       ship: typeof s.ship === 'string' ? s.ship : '',
       shipName: typeof s.shipName === 'string' ? s.shipName : '',
       cells: cells.length ? cells : null,
@@ -5201,7 +5268,7 @@
           action: s.action, contact: s.contact,
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
-          friendlyFire: s.friendlyFire,
+          friendlyFire: s.friendlyFire, selfFire: s.selfFire,
           interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
@@ -6834,6 +6901,10 @@
         return;
       }
       if (tryDepthCharge(r, c)) return;
+      if (S.armedSkill) {
+        selfFire(r, c);
+        return;
+      }
       const idx = B.shipAt(S.board, r, c);
       if (idx < 0) return;
       const def = B.fleetDef(S.board[idx].key);
