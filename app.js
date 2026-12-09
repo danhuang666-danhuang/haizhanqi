@@ -5284,6 +5284,7 @@
 
   function appendBuoys(grid, list) {
     if (!grid) return;
+    Array.prototype.forEach.call(grid.querySelectorAll('.asw-buoy'), function (n) { n.remove(); });
     (list || []).forEach(function (b) {
       const el = document.createElement('span');
       el.className = 'asw-buoy';
