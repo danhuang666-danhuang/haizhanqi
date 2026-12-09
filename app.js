@@ -3114,13 +3114,35 @@
       ? (S.mode === 'solo' ? subLegalMoves(subBoardFor(mySub.owner), mySub) : subMoveCandidates(mySub))
       : {};
     const myTrail = {};
+    const myPath = {};
+    const myTrailAction = myShots.length ? myShots[myShots.length - 1].actionId : '';
+    const animateMine = myTrailAction && !(S.animatedTrails && S.animatedTrails[myTrailAction]);
     myShots.forEach(function (s) {
-      (s.path || []).forEach(function (p, i) { myTrail[p[0] + ',' + p[1]] = i; });
+      (s.path || []).forEach(function (p) {
+        const k = p[0] + ',' + p[1];
+        myPath[k] = true;
+        if (animateMine && s.actionId === myTrailAction) myTrail[k] = p[2] || 0;
+      });
     });
+    if (myTrailAction) {
+      if (!S.animatedTrails) S.animatedTrails = {};
+      S.animatedTrails[myTrailAction] = true;
+    }
     const foeTrail = {};
+    const foePath = {};
+    const foeTrailAction = foeShots.length ? foeShots[foeShots.length - 1].actionId : '';
+    const animateFoe = foeTrailAction && !(S.animatedTrails && S.animatedTrails[foeTrailAction]);
     foeShots.forEach(function (s) {
-      (s.path || []).forEach(function (p, i) { foeTrail[p[0] + ',' + p[1]] = i; });
+      (s.path || []).forEach(function (p) {
+        const k = p[0] + ',' + p[1];
+        foePath[k] = true;
+        if (animateFoe && s.actionId === foeTrailAction) foeTrail[k] = p[2] || 0;
+      });
     });
+    if (foeTrailAction) {
+      if (!S.animatedTrails) S.animatedTrails = {};
+      S.animatedTrails[foeTrailAction] = true;
+    }
     const myLatestImpact = latestImpactCells(myShots);
     const foeLatestImpact = latestImpactCells(foeShots);
 
@@ -3219,6 +3241,7 @@
       if (ship >= 0) cls += ' has-ship';
       if (ownExposedCells[key]) cls += ' own-exposed';
       if (foeTrail[key] !== undefined) cls += ' torpedo-trail';
+      else if (foePath[key]) cls += ' scouted';
       if (foeLatestImpact[key]) cls += ' impact-latest';
       if (shot) {
         if (!shot.hit) cls += shot.intercepted ? ' intercepted' : ' miss';
@@ -3339,6 +3362,9 @@
       if (myTrail[key] !== undefined) {
         cls += ' torpedo-trail';
         if (!shot && !mark) { cls += ' scouted'; mark = '·'; }
+      } else if (myPath[key] && !shot && !mark) {
+        cls += ' scouted';
+        mark = '·';
       }
       if (myLatestImpact[key]) cls += ' impact-latest';
       cell.className = cls;
@@ -6427,7 +6453,7 @@
       if (S.mode !== 'online' || S.role !== 'host' || !S.net || !S.net.isConnected()) return;
       if (S.game.phase !== 'battle' && S.game.phase !== 'over') return;
       S.net.publishState(S.game);
-    }, 5000);
+    }, 15000);
   }
 
   function stopStateHeartbeat() {
