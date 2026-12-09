@@ -408,7 +408,7 @@ main {
 .player.is-you { color: var(--cyan); }
 .player.is-offline::before { background: var(--faint); }
 .player.is-host::after {
-  content: "鎴夸富";
+  content: "房主";
   margin-left: 2px;
   padding: 0 5px;
   border-radius: 3px;
@@ -1147,7 +1147,7 @@ main {
 }
 
 .cell.sunk::after {
-  content: "脳";
+  content: "×";
   color: #ffd0c8;
   font-size: min(12px, calc(var(--cell) * 0.5));
   font-weight: 700;
@@ -1338,7 +1338,7 @@ main {
 .fleet-item.is-selected { border-color: rgba(230, 194, 122, 0.65); background: var(--gold-dim); color: var(--text); }
 .fleet-item.is-placed { color: var(--text); }
 .fleet-item.is-placed .fleet-name::after {
-  content: "鉁?;
+  content: "✓";
   margin-left: 5px;
   color: var(--green);
   font-size: 10px;
@@ -1346,7 +1346,7 @@ main {
 }
 .fleet-item.is-sunk .fleet-name { color: var(--red); text-decoration: line-through; }
 .fleet-item.is-sunk .fleet-name::after {
-  content: "宸插嚮娌?;
+  content: "已击沉";
   margin-left: 8px;
   color: var(--red);
   font-size: 9px;
@@ -2479,7 +2479,7 @@ main {
 /* 绔栧睆鎻愮ず锛氫粛鍏佽鎿嶄綔锛屼絾鎻愮ず鏃嬭浆鍒版í灞忋€?*/
 @media (orientation: portrait) and (max-width: 900px) {
   body::after {
-    content: "鈫?寤鸿妯睆鎿嶄綔";
+    content: "↻ 建议横屏操作";
     position: fixed;
     right: 8px;
     bottom: 8px;
