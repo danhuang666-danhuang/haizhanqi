@@ -114,6 +114,7 @@
     autoRadarEpoch: -1,
     subs: { host: null, guest: null },
     subMoveMode: false,
+    diveMovePending: false,
     depthMode: false,
     depthShip: '',
     columbiaMoveMode: false,
@@ -3742,6 +3743,7 @@
       return;
     }
     S.subMoveMode = false;
+    S.diveMovePending = false;
     const travel = subTravelPath(board, sub, r, c, side);
     sub.r = travel.r;
     sub.c = travel.c;
@@ -5429,28 +5431,37 @@
       S.net.publishShot(targetId(), {
         seq: S.game.seq, by: 'guest', action: 'dive', attacker: def.key,
       });
-      renderBattle();
-      return;
-    }
-    if (!escapeSubDive(mySide())) {
-      toast('附近没有可安全转移的位置', true);
-      return;
-    }
-    S.game.diveUses[mySide()].push(def.key);
-    if (S.mode === 'solo') {
-      markAction('host', 'skill');
-      if (actionsDone('host')) {
-        S.game.turn = 'guest';
-        S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
+      const guestSub = S.subs[mySide()];
+      if (guestSub) {
+        guestSub.exposed = false;
+        guestSub.canMove = true;
+        S.diveMovePending = true;
+        S.subMoveMode = true;
       }
-      S.game.ts = Date.now();
       renderBattle();
-      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
       return;
     }
-    markAction('host', 'skill');
-    hostAfterAction('host');
+    const subNow = S.subs[mySide()];
+    if (!subNow) return;
+    subNow.exposed = false;
+    subNow.canMove = true;
+    subNow.moved = true;
+    subNow.approx = false;
+    subNow.sonar = subSonarResults(subBoardFor(subNow.owner), subNow);
+    S.game.diveUses[mySide()].push(def.key);
+    S.diveMovePending = true;
+    S.subMoveMode = true;
+    markAction(mySide(), 'skill');
+    addCooldown(mySide(), def.key, 'dive');
+    addLog('潜艇紧急下潜，立即选择 4 格内的位置移动', 'is-system');
+    if (S.mode === 'solo') {
+      renderBattle();
+      return;
+    }
+    S.game.ts = Date.now();
+    saveHostGame();
+    if (S.net) S.net.publishState(S.game);
+    renderBattle();
   }
 
   function useGuard(shipKey) {
@@ -6938,6 +6949,19 @@
       renderAll();
       return;
     }
+    if (msg.action === 'diveReady') {
+      if (S.role === 'guest') {
+        S.actionPending = false;
+        S.diveMovePending = true;
+        S.subMoveMode = true;
+        if (S.subs.guest && S.subs.guest.exposed) {
+          S.subs.guest.exposed = false;
+          S.subs.guest.canMove = true;
+        }
+        renderBattle();
+      }
+      return;
+    }
     if (msg.action === 'lobbyReady') {
       if (S.role === 'host') {
         S.guestLobbyReadyAck = true;
@@ -7136,14 +7160,15 @@
         const def = B.fleetDef(msg.attacker);
         const sub = S.subs[msg.by];
         if (!def || !sub || !sub.exposed || isDiving(msg.by, def.key)) return;
-        if (!escapeSubDive(msg.by)) return;
+        sub.exposed = false;
+        sub.canMove = true;
+        sub.moved = true;
+        sub.approx = false;
         markAction(msg.by, 'skill');
+        addCooldown(msg.by, def.key, 'dive');
         S.game.diveUses[msg.by].push(def.key);
-        if (actionsDone(msg.by)) {
-          S.game.turn = msg.by === 'host' ? 'guest' : 'host';
-          S.game.turnCount = (S.game.turnCount || 0) + 1;
-          resetActions();
-        }
+        if (S.net) S.net.publishShot(msg.from, { action: 'diveReady', by: msg.by });
+        // 不切换回合，等客机完成下潜后的那一次移动。
       }
       S.game.ts = Date.now();
       saveHostGame();
