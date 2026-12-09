@@ -1748,6 +1748,15 @@
     }
   }
 
+  function scheduleDoolittleSkip(side) {
+    setTimeout(function () {
+      if (!S.game || S.game.phase !== 'battle') return;
+      if (S.game.turn !== side || !S.game.stun || !S.game.stun[side]) return;
+      if (S.mode === 'solo' || S.role === 'host') skipStunnedTurn();
+      else renderBattle();
+    }, 700);
+  }
+
   function skipStunnedTurn() {
     S.stunTimer = 0;
     if (!S.game || S.game.phase !== 'battle') return;
@@ -4852,7 +4861,10 @@
         markAction('host', 'skill');
       }
       addCooldown('host', active.key, skillKey);
-      if (skillKey === 'doolittleRaid') S.game.stun.guest = true;
+      if (skillKey === 'doolittleRaid') {
+        S.game.stun.guest = true;
+        scheduleDoolittleSkip('guest');
+      }
       shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -6965,7 +6977,10 @@
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
         freeAction: !!msg.freeAction,
       };
-      if (result.stun) S.game.stun[mySide()] = true;
+      if (result.stun) {
+      S.game.stun[mySide()] = true;
+      scheduleDoolittleSkip(mySide());
+    }
       S.results[msg.seq] = result;
       if (S.net) S.net.publishResult(msg.from, result);
       if (S.role === 'host') hostCommitResult(result);
