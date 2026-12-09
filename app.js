@@ -2604,7 +2604,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209torp2';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209sonar';
   }
 
   function codexGroups() {
@@ -3428,6 +3428,19 @@
           if (B.inBounds(r, c) && subLiveShipAt(board, r, c, sunk) >= 0) return true;
         }
       }
+    }
+    // 基林级·探测声呐：3 格内发现潜艇
+    const gearing = (board || []).find(function (s) {
+      const d = B.fleetDef(s.key);
+      return d && d.classKey === 'gearing' && !s.ghost && !sunk.has(s.key);
+    });
+    if (gearing) {
+      const gc = B.cellsOfShip(gearing);
+      if (gc.some(function (p) {
+        return cells.some(function (q) {
+          return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) <= 3;
+        });
+      })) return true;
     }
     return false;
   }
