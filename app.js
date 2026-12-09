@@ -4293,7 +4293,12 @@
     const len = Math.max(1, Math.sqrt(vr * vr + vc * vc));
     const pr = Math.round(-vc / len);
     const pc = Math.round(vr / len);
-    const offsets = isSalvo ? [-1, 0, 1] : [0];
+    const offsets = isSalvo
+      ? [0, 1, 2].map(function () {
+        const mag = Math.floor(Math.random() * 3);
+        return Math.random() < 0.5 ? -mag : mag;
+      })
+      : [0];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     offsets.forEach(function (off) {

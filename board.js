@@ -416,7 +416,7 @@
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
-      name: '鱼雷齐射', desc: '潜艇从自身位置向指定目标点扇形发射 3 枚鱼雷，射程 7–10 格，散布 0–2 格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
+      name: '鱼雷齐射', desc: '潜艇向指定目标点发射 3 枚鱼雷，每枚落点散布 0–2 格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
       uses: 1, cooldown: 0, torpedo: true, selfExpose: true, spread: 2,
       resolve: function () { return { damage: 3 }; },
     },
