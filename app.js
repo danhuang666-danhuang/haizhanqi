@@ -115,6 +115,7 @@
     subs: { host: null, guest: null },
     subMoveMode: false,
     diveMovePending: false,
+    torpedoMovePending: false,
     depthMode: false,
     depthShip: '',
     columbiaMoveMode: false,
@@ -3751,6 +3752,7 @@
     }
     S.subMoveMode = false;
     S.diveMovePending = false;
+    S.torpedoMovePending = false;
     const travel = subTravelPath(board, sub, r, c, side);
     sub.r = travel.r;
     sub.c = travel.c;
@@ -5067,6 +5069,11 @@
       if (built.shots.some(function (s) { return s.allSunk; })) {
         S.game.phase = 'over';
         S.game.winner = 'host';
+      } else if (skillKey === 'singleTorpedo') {
+        S.torpedoMovePending = true;
+        S.subMoveMode = true;
+        if (S.subs.host) S.subs.host.canMove = true;
+        addLog('白鱼级发射鱼雷后立即选择 4 格内的位置移动', 'is-system');
       } else if (actionsDone('host')) {
         S.game.turn = 'guest';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
