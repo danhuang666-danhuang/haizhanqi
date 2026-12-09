@@ -386,8 +386,8 @@
       resolve: function () { return { damage: 3 }; },
     },
     dive: {
-      name: '下潜', desc: '主动下潜 2 个全局回合：免伤、侦察不可见、不能行动；冷却 1 回合',
-      uses: 2, cooldown: 1, dive: true,
+      name: '下潜', desc: '主动：仅在潜艇暴露后可用，重新隐藏并立即转移到 4 格内的安全位置；一次性',
+      uses: 1, cooldown: 0, dive: true,
       resolve: function () { return {}; },
     },
     johnston: {

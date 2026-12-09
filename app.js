@@ -953,6 +953,7 @@
     const diving = isDiving(me, def.key);
     const guarding = !!(guardState(me) && guardState(me).ship === def.key);
     const skillDone = actionUsed(me, 'skill');
+    const diveLocked = !(S.subs[me] && S.subs[me].exposed);
     const canAct = S.game.phase === 'battle' && S.game.turn === me &&
       !S.pending && !S.actionPending && !opponentOffline();
 
@@ -982,9 +983,12 @@
       btn.type = 'button';
       btn.className = 'skill-dialog-btn';
       const tbd = false;
-      btn.disabled = !canAct || cdLeft > 0 || diving || guarding || (skillDone && !freeFight) || left <= 0 || disabled;
+      btn.disabled = !canAct || cdLeft > 0 || diving || guarding ||
+        (skillDone && !freeFight) || left <= 0 || disabled ||
+        (skillKey === 'dive' && diveLocked);
       btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
-        '<small>' + (disabled ? '已禁用' : (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left)))) + '</small>';
+        '<small>' + (disabled ? '已禁用' : (skillKey === 'dive' && diveLocked ? '未暴露' :
+          (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))))) + '</small>';
       btn.addEventListener('click', function () {
         if (skillKey === 'finalDeclaration') {
           activateFinalDeclaration();
@@ -4461,6 +4465,33 @@
     return changed;
   }
 
+  function escapeSubDive(side) {
+    const sub = S.subs[side];
+    if (!sub || !sub.exposed) return false;
+    const board = subBoardFor(sub.owner);
+    const cells = Object.keys(subLegalMoves(board, sub));
+    const safe = [];
+    cells.forEach(function (key) {
+      const p = key.split(',').map(Number);
+      const test = Object.assign({}, sub, { r: p[0], c: p[1] });
+      if (!subCanOccupy(board, test, p[0], p[1], test.dir)) return;
+      if (subAdjacentToShip(board, test, side)) return;
+      if (subTravelPath(board, sub, p[0], p[1], side).collision) return;
+      safe.push(p);
+    });
+    if (!safe.length) return false;
+    const dest = safe[Math.floor(Math.random() * safe.length)];
+    sub.r = dest[0];
+    sub.c = dest[1];
+    sub.exposed = false;
+    sub.canMove = true;
+    sub.moved = true;
+    sub.approx = false;
+    sub.sonar = subSonarResults(board, sub);
+    addLog('潜艇紧急下潜，重新隐藏并转移至 ' + B.LETTERS[sub.c] + (sub.r + 1), 'is-system');
+    return true;
+  }
+
   function useDive(shipKey) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending || actionUsed(mySide(), 'skill')) return;
@@ -4469,16 +4500,30 @@
     if (!def) return;
     if (isSkillCooling(mySide(), def.key, 'dive') || isDiving(mySide(), def.key)) return;
     if (skillLeft(mySide(), def, 'dive') <= 0) return;
+    const sub = S.subs[mySide()];
+    if (!sub || !sub.exposed) {
+      toast('只有潜艇被发现后才能下潜脱身', true);
+      return;
+    }
     S.activeShip = def.key;
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
+    if (S.mode === 'online' && S.role !== 'host') {
+      S.actionPending = true;
+      S.net.publishShot(targetId(), {
+        seq: S.game.seq, by: 'guest', action: 'dive', attacker: def.key,
+      });
+      renderBattle();
+      return;
+    }
+    if (!escapeSubDive(mySide())) {
+      toast('附近没有可安全转移的位置', true);
+      return;
+    }
+    S.game.diveUses[mySide()].push(def.key);
     if (S.mode === 'solo') {
       markAction('host', 'skill');
-      S.game.diveUses.host.push(def.key);
-      S.game.dive.host = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
-      addCooldown('host', def.key, 'dive');
-      addLog(def.name + ' 进入下潜', 'is-system');
       if (actionsDone('host')) {
         S.game.turn = 'guest';
         S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -4489,20 +4534,8 @@
       if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
       return;
     }
-    if (S.role === 'host') {
-      markAction('host', 'skill');
-      S.game.diveUses.host.push(def.key);
-      S.game.dive.host = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
-      addCooldown('host', def.key, 'dive');
-      addLog(def.name + ' 进入下潜', 'is-system');
-      hostAfterAction('host');
-      return;
-    }
-    S.actionPending = true;
-    S.net.publishShot(targetId(), {
-      seq: S.game.seq, by: 'guest', action: 'dive', attacker: def.key,
-    });
-    renderBattle();
+    markAction('host', 'skill');
+    hostAfterAction('host');
   }
 
   function useGuard(shipKey) {
@@ -6058,12 +6091,11 @@
         if (actionUsed(msg.by, 'skill')) return;
         ensureDiveState();
         const def = B.fleetDef(msg.attacker);
-        if (!def || isDiving(msg.by, def.key)) return;
+        const sub = S.subs[msg.by];
+        if (!def || !sub || !sub.exposed || isDiving(msg.by, def.key)) return;
+        if (!escapeSubDive(msg.by)) return;
         markAction(msg.by, 'skill');
         S.game.diveUses[msg.by].push(def.key);
-        S.game.dive[msg.by] = { ship: def.key, until: (S.game.turnCount || 0) + 2 };
-        addCooldown(msg.by, def.key, 'dive');
-        addLog((msg.by === mySide() ? def.name : '对方') + ' 进入下潜', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
           S.game.turnCount = (S.game.turnCount || 0) + 1;
