@@ -34,6 +34,7 @@
   function blankGame(epoch) {
     return {
       phase: 'lobby', epoch: epoch || 1, turn: 'host', seq: 0, shots: [], winner: null,
+    drafting: false,
       hostReady: false, guestReady: false, hostId: '', guestId: '', ts: 0,
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
       cooldowns: { host: [], guest: [] },
@@ -2264,6 +2265,8 @@
     setScreen('place');
     renderPlace();
     if (S.role === 'host' && S.net) {
+      S.game.drafting = true;
+      S.game.ts = Date.now();
       S.net.setHostState({
         phase: S.game.phase,
         guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
@@ -2272,6 +2275,7 @@
         draft: true,
         fleet: fleetSummary(S.fleet),
       });
+      S.net.publishState(S.game);
       const target = targetId();
       if (target) S.net.publishShot(target, { action: 'draft', by: 'host' });
     }
@@ -5302,6 +5306,7 @@
     }
     return {
       phase: g && (g.phase === 'battle' || g.phase === 'over') ? g.phase : 'lobby',
+    drafting: !!(g && g.drafting),
       epoch: Math.max(1, Number(g && g.epoch) || 1),
       turn: g && g.turn === 'guest' ? 'guest' : 'host',
       seq: shots.length,
@@ -6747,6 +6752,10 @@
     if (S.mode !== 'online') return;
     const next = normalizeGame(msg);
     if (!next.hostId) return;
+    if (S.role === 'guest' && next.drafting && !S.drafted && S.lobbyReady) {
+      beginDraft(true);
+      return;
+    }
     if (next.epoch === S.game.epoch && next.seq === S.game.seq &&
       next.ts === S.game.ts && next.phase === S.game.phase) return;
 
