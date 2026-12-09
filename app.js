@@ -1476,8 +1476,10 @@
   function revealedEnemyShips() {
     const out = [];
     const seen = {};
+    const ghost = S.game && S.game.ghost && S.game.ghost[otherSide()];
     (S.game.shots || []).forEach(function (shot) {
       if (shot.by !== mySide() || seen[shot.ship] || !shot.ship) return;
+      if (ghost && ghost.ship === 'enterprise' && shot.ship === 'enterprise') return;
       if (!(shot.sunk || shot.scout) || !Array.isArray(shot.cells) || !shot.cells.length) return;
       seen[shot.ship] = true;
       let r0 = 99, r1 = -1, c0 = 99, c1 = -1;
