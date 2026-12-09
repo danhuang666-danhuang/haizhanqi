@@ -2213,24 +2213,14 @@
       const rarePool = defs.filter(function (d) {
         return d.base && Number(d.rarity) >= 4 && d.classKey !== finalDef.classKey;
       });
-      if (rarePool.length) {
-        let placed = 0;
+      // 约四分之一的抽卡轮次让最终卡两侧都出现高星卡，其余轮次保持普通排列。
+      if (rarePool.length && Math.random() < 0.25) {
         [-1, 1].forEach(function (side) {
           const idx = targetIndex + side;
           if (idx < 0 || idx >= track.children.length) return;
-          if (Math.random() < 0.82) {
-            const decoy = rarePool[Math.floor(Math.random() * rarePool.length)];
-            track.replaceChild(makeGachaCard(decoy, idx), track.children[idx]);
-            placed++;
-          }
+          const decoy = rarePool[Math.floor(Math.random() * rarePool.length)];
+          track.replaceChild(makeGachaCard(decoy, idx), track.children[idx]);
         });
-        if (!placed) {
-          const idx = targetIndex + (Math.random() < 0.5 ? -1 : 1);
-          if (idx >= 0 && idx < track.children.length) {
-            const decoy = rarePool[Math.floor(Math.random() * rarePool.length)];
-            track.replaceChild(makeGachaCard(decoy, idx), track.children[idx]);
-          }
-        }
       }
       const target = track.children[targetIndex];
       const viewport = $('.gacha-viewport');
