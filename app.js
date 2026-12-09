@@ -6682,7 +6682,11 @@
       return;
     }
     if (msg.action === 'draft') {
-      if (S.role === 'guest' && S.lobbyReady) beginDraft(true);
+      if (S.role === 'guest') {
+        // 房主只有在双方都准备后才会发送 draft；收到即视为已确认准备。
+        S.lobbyReady = true;
+        beginDraft(true);
+      }
       return;
     }
     if (msg.by !== otherSide()) return;
@@ -7120,7 +7124,8 @@
     if (S.mode !== 'online') return;
     const next = normalizeGame(msg);
     if (!next.hostId) return;
-    if (S.role === 'guest' && next.drafting && !S.drafted && S.lobbyReady) {
+    if (S.role === 'guest' && next.drafting && !S.drafted) {
+      S.lobbyReady = true;
       beginDraft(true);
       return;
     }
