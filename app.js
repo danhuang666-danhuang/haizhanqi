@@ -6987,9 +6987,12 @@
 
     const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
     const atkDef = B.fleetDef(msg.attacker) ||
-      (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; });
+      (S.enemyFleet || []).find(function (d) { return d.key === msg.attacker; }) ||
+      (msg.skill && B.SKILLS[msg.skill]
+        ? { key: msg.attacker, name: msg.attackerName || '舰艇', skills: [msg.skill], damage: Number(msg.base) || 1 }
+        : null);
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
-    let skill = atkDef && msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
+    let skill = msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
     if (!skill && atkDef && atkDef.category === 'submarine') {
       skill = (atkDef.skills || [])[0] || '';
     }
@@ -7051,6 +7054,10 @@
 
     if (skill === 'torpedo' || skill === 'precise' || skill === 'fletcherTorpedo' || skill === 'singleTorpedo') {
       if (msg.sub && msg.sub.key === msg.attacker) {
+        S.subs[msg.by] = msg.sub;
+        S.game.subs[msg.by] = msg.sub;
+      } else if (msg.sub && msg.attacker) {
+        msg.sub.key = msg.attacker;
         S.subs[msg.by] = msg.sub;
         S.game.subs[msg.by] = msg.sub;
       }
