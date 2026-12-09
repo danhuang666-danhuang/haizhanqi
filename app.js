@@ -1205,8 +1205,23 @@
     else fireOnline(0, 0, 'skill');
   }
 
+  function shipCanUseSkills(shipKey, skillKey) {
+    const def = B.fleetDef(shipKey);
+    if (!def) return false;
+    if (def.category === 'submarine' && S.game && S.game.subSunk && S.game.subSunk[mySide()]) return false;
+    const foeShots = (S.game.shots || []).filter(function (s) { return s.by !== mySide(); });
+    const sunk = B.sunkKeys(S.board || [], foeShots);
+    if (!sunk.has(shipKey)) return true;
+    // 科罗拉多号固定炮台：被击毁后仍可发动主炮。
+    return !!((def.skills || []).indexOf('fixedBattery') >= 0 && skillKey === 'coloradoGun');
+  }
+
   function openShipSkills(def, x, y) {
     if (!def) return;
+    if (!shipCanUseSkills(def.key, 'coloradoGun')) {
+      toast('该舰已沉没，无法发动技能', true);
+      return;
+    }
     if (Number.isFinite(x) && Number.isFinite(y)) skillPopoverPoint = { x: x, y: y };
     const list = $('#skillDialogList');
     const title = $('#skillDialogTitle');
@@ -5133,6 +5148,10 @@
       toast('该技能已被终战宣告永久禁用', true);
       return true;
     }
+    if (!shipCanUseSkills(active.key, skillKey)) {
+      toast('该舰已沉没，无法发动技能', true);
+      return true;
+    }
     if (actionUsed(me, 'skill')) {
       toast('本回合技能已经用过', true);
       return true;
@@ -5231,6 +5250,10 @@
     const branch = S.skillBranch || '';
     if (isSkillDisabled('host', active.key, skillKey)) {
       toast('该技能已被终战宣告永久禁用', true);
+      return;
+    }
+    if (!shipCanUseSkills(active.key, skillKey)) {
+      toast('该舰已沉没，无法发动技能', true);
       return;
     }
     const colCharge = active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive.host;
@@ -7018,6 +7041,10 @@
     }
     if (skill && isSkillDisabled(mySide(), active.key, skill)) {
       toast('该技能已被终战宣告永久禁用', true);
+      return;
+    }
+    if (skill && !shipCanUseSkills(active.key, skill)) {
+      toast('该舰已沉没，无法发动技能', true);
       return;
     }
     if (action === 'skill' && skill === 'essexTorpedoBomber' &&
