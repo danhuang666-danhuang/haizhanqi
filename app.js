@@ -117,6 +117,7 @@
     subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
+    pingTimer: 0,
     subMoveMode: false,
     diveMovePending: false,
     torpedoMovePending: false,
@@ -238,6 +239,44 @@
     return location.origin + location.pathname + '?room=' + S.code + '&broker=' + S.brokerId;
   }
 
+  function setPing(ms) {
+    const badge = $('#pingBadge');
+    const val = $('#pingValue');
+    if (!badge || !val) return;
+    if (!Number.isFinite(ms) || ms < 0) {
+      val.textContent = '--';
+      badge.classList.remove('is-bad', 'is-mid');
+      return;
+    }
+    val.textContent = String(Math.round(ms));
+    badge.classList.toggle('is-bad', ms > 220);
+    badge.classList.toggle('is-mid', ms > 100 && ms <= 220);
+  }
+
+  function stopPingMonitor() {
+    if (S.pingTimer) clearInterval(S.pingTimer);
+    S.pingTimer = 0;
+  }
+
+  function sendPing() {
+    if (S.mode !== 'online' || !S.net || !targetId()) return;
+    S.net.publishShot(targetId(), { action: 'ping', t: Date.now(), by: mySide() });
+  }
+
+  function startPingMonitor() {
+    stopPingMonitor();
+    const badge = $('#pingBadge');
+    if (!badge) return;
+    if (S.mode !== 'online' || S.screen !== 'battle') {
+      badge.hidden = true;
+      return;
+    }
+    badge.hidden = false;
+    setPing(NaN);
+    sendPing();
+    S.pingTimer = setInterval(sendPing, 2000);
+  }
+
   function setScreen(name) {
     const current = document.querySelector('.screen.active');
     const same = current && current.id === 'screen-' + name;
@@ -252,6 +291,15 @@
     if (badge) badge.hidden = name === 'home';
     if (!same) {
       try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    }
+    if (name === 'battle' && S.mode === 'online') {
+      const pb = $('#pingBadge');
+      if (pb) pb.hidden = false;
+      if (!S.pingTimer) startPingMonitor();
+    } else {
+      stopPingMonitor();
+      const pb = $('#pingBadge');
+      if (pb) pb.hidden = true;
     }
   }
 
@@ -7104,6 +7152,16 @@
 
   async function onShotMessage(msg) {
     if (S.mode !== 'online') return;
+    if (msg.action === 'ping') {
+      if (S.net && msg.from) {
+        S.net.publishShot(msg.from, { action: 'pong', t: msg.t, by: mySide() });
+      }
+      return;
+    }
+    if (msg.action === 'pong') {
+      setPing(Date.now() - Number(msg.t));
+      return;
+    }
     if (msg.action === 'guestLocal') {
       if (S.role !== 'host') return;
       const shots = (msg.shots || []).map(cleanShot).filter(Boolean);
