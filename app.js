@@ -5061,6 +5061,10 @@
     if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
+      if (skillKey === 'essexTorpedoBomber' && !isDiscoveredTargetCell(prior, r, c, 'host')) {
+        toast('鱼雷机只能攻击已发现的目标', true);
+        return;
+      }
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest');
       if (!shots.length) return;
       S.armedSkill = null;
@@ -6744,6 +6748,12 @@
       ? (S.armedSkillId || active.skill || active.key) : '';
     if (action === 'skill' && !skill) {
       toast('技能状态异常，请重新点击己方舰船选择技能', true);
+      return;
+    }
+    if (action === 'skill' && skill === 'essexTorpedoBomber' &&
+      !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === mySide(); }),
+        r, c, mySide())) {
+      toast('鱼雷机只能攻击已发现的目标', true);
       return;
     }
     if (active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive[mySide()] &&
