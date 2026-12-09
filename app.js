@@ -2308,6 +2308,7 @@
     if (S.mode !== 'online' || S.drafted || S.lobbyReady) return;
     if (!S.net) return;
     S.lobbyReady = true;
+    if (S.testMode) S.ready = true;
     if (S.role === 'host') {
       S.net.setHostState({ lobbyReady: S.lobbyReady,
         phase: S.game.phase,
@@ -6810,9 +6811,10 @@
       return;
     }
     S.ready = true;
+    S.lobbyReady = true;
     saveBoard();
     saveHostGame();
-    S.net.setHostState({ lobbyReady: S.lobbyReady,
+    S.net.setHostState({ lobbyReady: true,
       phase: S.game.phase,
       guestId: S.game.guestId || (S.guestPresence && S.guestPresence.id) || null,
       ready: true,
@@ -6830,10 +6832,12 @@
       return;
     }
     S.ready = true;
+    S.lobbyReady = true;
     saveBoard();
-    S.net.setGuestState({ lobbyReady: S.lobbyReady, ready: true, boardHash: B.hash(S.board) });
+    S.net.setGuestState({ lobbyReady: true, ready: true, boardHash: B.hash(S.board) });
     addLog('你已准备，等待房主开始', 'is-system');
     renderPlace();
+    maybeStartDraft();
   }
 
   function hostStartBattle() {
