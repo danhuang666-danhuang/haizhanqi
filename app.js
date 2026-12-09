@@ -115,6 +115,7 @@
     subMoveMode: false,
     depthMode: false,
     depthShip: '',
+    columbiaMoveMode: false,
     subsPlaced: false,
     redeployShip: '',
   };
@@ -2994,6 +2995,8 @@
     ((S.game.depthCharges && S.game.depthCharges[me]) || []).forEach(function (ch) {
       depthMap[ch.r + ',' + ch.c] = true;
     });
+    const colShip = (S.board || []).find(function (s) { return s.key === 'columbia'; });
+    const colMoves = (S.columbiaMoveMode && colShip) ? columbiaMoves(colShip) : {};
     const exposedEnemyCells = {};
     ((S.game.exposed && S.game.exposed[otherSide()]) || []).forEach(function (x) {
       (x.cells || []).forEach(function (p) { exposedEnemyCells[p[0] + ',' + p[1]] = true; });
@@ -3023,6 +3026,7 @@
           return Math.max(Math.abs(p[0] - r), Math.abs(p[1] - c)) <= 1;
         })) cls += ' sub-approx';
       if (depthMap[key]) cls += ' depth-charge';
+      if (colMoves[key]) cls += ' columbia-move';
       cell.className = cls;
       if (foeTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (foeTrail[key] * 110) + 'ms');
       else cell.style.removeProperty('--trail-delay');
@@ -3677,6 +3681,63 @@
     }
     markAction(side, 'skill');
     switchAfterSkill(side);
+  }
+
+  function columbiaMoves(ship) {
+    const out = {};
+    if (!ship) return out;
+    const occupied = new Set();
+    (S.board || []).forEach(function (s) {
+      if (s === ship || s.ghost) return;
+      B.cellsOfShip(s).forEach(function (p) { occupied.add(p[0] + ',' + p[1]); });
+    });
+    for (let r = ship.r - 4; r <= ship.r + 4; r++) {
+      for (let c = ship.c - 4; c <= ship.c + 4; c++) {
+        if (Math.abs(r - ship.r) + Math.abs(c - ship.c) > 4) continue;
+        if (r === ship.r && c === ship.c) continue;
+        const test = Object.assign({}, ship, { r: r, c: c });
+        const ok = B.cellsOfShip(test).every(function (p) {
+          return B.inBounds(p[0], p[1]) && !occupied.has(p[0] + ',' + p[1]);
+        });
+        if (ok) out[r + ',' + c] = true;
+      }
+    }
+    return out;
+  }
+
+  function enterColumbiaMove() {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
+    const ship = (S.board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
+    if (!ship) return;
+    if (actionUsed(mySide(), 'skill')) {
+      toast('本回合已经使用过技能', true);
+      return;
+    }
+    S.columbiaMoveMode = true;
+    S.activeShip = 'columbia';
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    toast('点击己方海域，移动哥伦比亚号（最远 4 格，R 旋转）');
+    renderBattle();
+  }
+
+  function moveColumbiaTo(r, c) {
+    if (!S.columbiaMoveMode) return;
+    const ship = (S.board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
+    if (!ship) { S.columbiaMoveMode = false; return; }
+    if (!columbiaMoves(ship)[r + ',' + c]) {
+      toast('哥伦比亚号只能移动到 4 格内可容纳舰体的位置', true);
+      return;
+    }
+    ship.r = r;
+    ship.c = c;
+    S.columbiaMoveMode = false;
+    markAction(mySide(), 'skill');
+    addLog('哥伦比亚号移动到 ' + B.coord(r, c), 'is-system');
+    if (S.mode === 'solo') switchAfterSkill('host');
+    else hostAfterAction('host');
   }
 
   function rotateColumbia() {
@@ -7286,6 +7347,10 @@
         placeDepthCharge(r, c);
         return;
       }
+      if (S.columbiaMoveMode) {
+        moveColumbiaTo(r, c);
+        return;
+      }
       if (S.redeployShip) {
         redeployGhost(r, c);
         return;
@@ -7298,6 +7363,12 @@
       const idx = B.shipAt(S.board, r, c);
       if (idx < 0) return;
       const def = B.fleetDef(S.board[idx].key);
+      const clicked = S.board[idx];
+      if (clicked && clicked.key === 'columbia' && S.game.columbiaActive &&
+        S.game.columbiaActive[me] && !S.armedSkill) {
+        enterColumbiaMove();
+        return;
+      }
       if (def) openShipSkills(def, e.clientX, e.clientY);
     });
 
