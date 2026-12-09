@@ -3214,34 +3214,49 @@
     } else {
       addLog('反潜攻击命中：敌方潜艇受损，位置仍暴露', 'is-hit');
     }
-    // 攻击靠近己方舰船的潜艇可能误伤友军。
-    const near = [];
+    // 直接按反潜武器的落点范围判断是否砸到己方舰船。
+    const sk = B.SKILLS[weaponSkill] || {};
+    const spread = weaponSkill ? Math.max(0, Number(sk.spread) || 0) : 1;
+    const impact = [];
+    for (let dr = -spread; dr <= spread; dr++) {
+      for (let dc = -spread; dc <= spread; dc++) {
+        if (Math.abs(dr) + Math.abs(dc) > spread) continue;
+        const rr = r + dr;
+        const cc = c + dc;
+        if (B.inBounds(rr, cc)) impact.push([rr, cc]);
+      }
+    }
+    const friendlyHits = [];
     (ownFleet || []).forEach(function (def) {
       const ship = (board || []).find(function (s) { return s.key === def.key && !s.ghost; });
       if (!ship) return;
-      const shipCells = B.cellsOfShip(ship);
-      const close = shipCells.some(function (sp) {
-        return cells.some(function (cp) {
-          return Math.max(Math.abs(sp[0] - cp[0]), Math.abs(sp[1] - cp[1])) <= 1;
-        });
+      B.cellsOfShip(ship).forEach(function (sp) {
+        if (impact.some(function (ip) { return ip[0] === sp[0] && ip[1] === sp[1]; })) {
+          friendlyHits.push({ ship: ship, r: sp[0], c: sp[1] });
+        }
       });
-      if (close) near.push(ship);
     });
-    if (near.length && Math.random() < 0.45) {
-      const friendly = near[Math.floor(Math.random() * near.length)];
-      const def = B.fleetDef(friendly.key);
+    if (friendlyHits.length) {
+      const f = friendlyHits[Math.floor(Math.random() * friendlyHits.length)];
+      const def = B.fleetDef(f.ship.key);
+      const prior = (S.game.shots || []).filter(function (s) { return s.by !== side; });
+      const ffRes = weaponSkill
+        ? B.resolveShot(board, f.r, f.c, prior, weaponSkill, 1)
+        : { damage: 1, dmg: 1, sunk: false, hp: 0, maxHp: 0, cells: [f.r, f.c] };
       const shot = {
-        by: foeSide, r: hit.r, c: hit.c, hit: true, contact: true,
-        friendlyFire: true, sunk: false, ship: friendly.key,
-        shipName: def ? def.name : friendly.key, cells: B.cellsOfShip(friendly),
-        allSunk: false, damage: 1, dmg: 1, hp: 0, maxHp: 0,
+        by: foeSide, r: f.r, c: f.c, hit: true, contact: true,
+        friendlyFire: true, sunk: !!ffRes.sunk, ship: f.ship.key,
+        shipName: def ? def.name : f.ship.key, cells: B.cellsOfShip(f.ship),
+        allSunk: false, damage: Number(ffRes.damage) || 1, dmg: Number(ffRes.dmg) || 1,
+        hp: Number(ffRes.hp) || 0, maxHp: Number(ffRes.maxHp) || (def && def.hp) || 1,
         action: 'skill', attacker: enemySub.key, attackerName: enemySub.name,
         primary: true, scan: null, radar: null,
       };
       S.game.shots.push(shot);
       S.game.seq = S.game.shots.length;
       logShot(shot);
-      addLog('反潜火力过近：友军 ' + (def ? def.name : '舰艇') + ' 被误伤 1 点', 'is-alert');
+      addLog('反潜火力落点覆盖友军：' + (def ? def.name : '舰艇') +
+        ' 按正常伤害结算 -' + shot.dmg + ' HP', 'is-alert');
     }
     S.game.ts = Date.now();
     switchAfterSkill(side);
