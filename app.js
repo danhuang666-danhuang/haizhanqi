@@ -3853,6 +3853,7 @@
   function switchAfterSkill(side) {
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
+    refreshBuoys();
     S.game.ts = Date.now();
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
@@ -5191,9 +5192,13 @@
     if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
     ['host', 'guest'].forEach(function (side) {
       const list = S.game.buoys[side] || [];
-      S.game.buoys[side] = list.filter(function (b) {
+      const kept = list.filter(function (b) {
         return Number(b.until) >= (Number(S.game.turnCount) || 0);
       });
+      if (kept.length !== list.length) {
+        addLog('主动声呐浮标到期失效，已从海域消失', 'is-system');
+      }
+      S.game.buoys[side] = kept;
       const foe = side === 'host' ? 'guest' : 'host';
       const sub = S.subs[foe];
       if (!sub) return;
@@ -5245,7 +5250,7 @@
     if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
     S.game.aswMarks[me].push({ r: r, c: c, marked: marked });
     if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
-    S.game.buoys[me].push({ r: r, c: c, until: (S.game.turnCount || 0) + 12 });
+    S.game.buoys[me].push({ r: r, c: c, until: (S.game.turnCount || 0) + 5 });
     markAction(me, 'skill');
     addCooldown(me, active.key, 'aswBeacon');
     S.armedSkill = null;
