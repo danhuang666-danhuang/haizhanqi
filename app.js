@@ -2055,6 +2055,7 @@
     if (Number(S.game.turnCount) < Number(ghost.readyAt)) return;
     S.redeployShip = 'enterprise';
     addLog('CV-6 企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
+    toast('企业号灰色幽灵已就绪：点击己方海域重新放置');
   }
 
   function redeployGhost(r, c) {
@@ -3856,6 +3857,7 @@
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
     refreshBuoys();
+    checkGhostReady();
     S.game.ts = Date.now();
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
@@ -6572,10 +6574,12 @@
     if (S.pending && next.turn !== mySide() && next.seq > S.pending.seq) clearPending();
 
     if (next.phase === 'over' && !S.overShown) {
+      checkGhostReady();
       renderAll();
       showOver();
       return;
     }
+    checkGhostReady();
     renderAll();
   }
 
