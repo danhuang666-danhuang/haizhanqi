@@ -7695,9 +7695,9 @@
     const shots = list.map(cleanShot).filter(Boolean);
     if (!shots.length) return;
     if (actionUsed(res.by, shots[0].action) && !res.freeAction) return;
+    if (!alreadyApplied) applySubHitsToShots(shots, res.by);
     const next = cloneGame(S.game);
     if (!alreadyApplied) {
-      applySubHitsToShots(shots, res.by);
       shots.forEach(function (s) { next.shots.push(s); });
     } else {
       shots.forEach(function (s) {
