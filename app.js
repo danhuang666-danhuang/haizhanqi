@@ -7646,7 +7646,26 @@
     $('#btnTestRandom').addEventListener('click', function () { populateTestSlots(true); });
     $('#btnTestStart').addEventListener('click', startTestMode);
     $('#btnTestCancel').addEventListener('click', function () { closeDialog('testDialog'); });
-    $('#btnCodex').addEventListener('click', function () { openCodex(); });
+    async function enterLandscapeMode() {
+    try {
+      const root = document.documentElement;
+      if (!document.fullscreenElement && root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: 'hide' });
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('landscape');
+        toast('已切换到横屏模式');
+      } else {
+        toast('当前浏览器不支持自动横屏，请手动旋转设备', true);
+      }
+    } catch (err) {
+      toast('无法自动横屏，请手动旋转设备', true);
+    }
+    renderAll();
+  }
+
+  $('#btnCodex').addEventListener('click', function () { openCodex(); });
+  $('#btnLandscape').addEventListener('click', enterLandscapeMode);
     $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
     $('#btnHome').addEventListener('click', function () { goHome(false); });
     $('#codexClasses').addEventListener('click', function (e) {

@@ -2498,3 +2498,8 @@ main {
 @media (max-width: 1100px) {
   #buildTag { display: none !important; }
 }
+
+.landscape-btn { display: none; }
+@media (max-width: 1100px) {
+  .landscape-btn { display: inline-flex; }
+}
