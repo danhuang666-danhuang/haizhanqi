@@ -935,6 +935,45 @@
     });
   }
 
+  function animateIncomingGun(shots) {
+    if (!shots || !shots.length) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1 };
+    const incoming = shots.filter(function (s) {
+      return s && !s.selfFire && s.by !== mySide() && gunSkills[s.skill];
+    });
+    if (!incoming.length) return;
+    if (!S.animatedIncoming) S.animatedIncoming = {};
+    const last = incoming[incoming.length - 1];
+    const aid = last.actionId || ('incoming-' + incoming.length + '-' + last.r + '-' + last.c);
+    if (S.animatedIncoming[aid]) return;
+    S.animatedIncoming[aid] = true;
+    const group = last.actionId ? incoming.filter(function (s) { return s.actionId === last.actionId; }) : [last];
+    const grid = $('#ownGrid');
+    const enemyGrid = $('#enemyGrid');
+    if (!grid || !enemyGrid) return;
+    const er = enemyGrid.getBoundingClientRect();
+    const layer = airLayer();
+    group.forEach(function (shot, i) {
+      const end = cellCenter(grid, shot.r, shot.c);
+      if (!end) return;
+      const start = { x: er.left + er.width * (0.25 + 0.5 * ((i * 0.37) % 1)), y: er.top - 12 };
+      const token = document.createElement('span');
+      token.className = 'shell-token';
+      token.style.background = '#ffb36b';
+      token.style.boxShadow = '0 0 8px rgba(255, 150, 90, 0.8)';
+      document.body.appendChild(token);
+      const angle = Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI;
+      token.animate([
+        { transform: 'translate(' + start.x + 'px,' + start.y + 'px) rotate(' + (angle + 90) + 'deg) scale(0.7)', opacity: 0 },
+        { transform: 'translate(' + ((start.x + end.x) / 2) + 'px,' + ((start.y + end.y) / 2) + 'px) rotate(' + (angle + 90) + 'deg) scale(1.25)', opacity: 1, offset: 0.55 },
+        { transform: 'translate(' + end.x + 'px,' + end.y + 'px) rotate(' + (angle + 90) + 'deg) scale(0.8)', opacity: 0.9 },
+      ], { duration: 720, delay: i * 90, fill: 'forwards' });
+      setTimeout(function () { airBurst(layer, end); }, 720 + i * 90);
+      removeLater(token, 900 + i * 90);
+    });
+  }
+
   function animateGunVolley(shots) {
     if (!shots || !shots.length) return;
     const own = shots.filter(function (s) { return s && (s.by === mySide() || s.selfFire); });
@@ -3278,6 +3317,7 @@
     animateGunVolley(g.shots.filter(function (s) {
       return s.by === me || (s.selfFire && s.owner === me);
     }));
+    animateIncomingGun(g.shots);
     animateAirStrike(myShots, 'attacker');
     animateAirStrike(foeShots, 'defender');
   }
