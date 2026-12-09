@@ -2108,6 +2108,13 @@
     if (!overlay || !track || !picked || !roundEl) return;
     stopGacha();
     gachaActive = true;
+    if (S.mode === 'online' && !S.drafted) S.drafted = true;
+    if (S.mode === 'online') {
+      const lobby = $('#placeLobby');
+      const layout = $('#placeLayout');
+      if (lobby) lobby.hidden = true;
+      if (layout) layout.hidden = false;
+    }
     overlay.hidden = false;
     picked.innerHTML = '';
     const slots = GACHA_SLOTS.slice(0, fleet.length);
