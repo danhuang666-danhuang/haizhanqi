@@ -6589,7 +6589,8 @@
 
     // 快照已经换边，说明上一发已经结算；清掉可能残留的等待回执，
     // 否则技能按钮会一直因为 pending 被禁用。
-    if (S.pending && next.turn !== mySide() && next.seq > S.pending.seq) clearPending();
+    if (S.pending && (next.seq > S.pending.seq ||
+      (next.turn === mySide() && next.seq >= S.pending.seq))) clearPending();
 
     if (next.phase === 'over' && !S.overShown) {
       checkGhostReady();
