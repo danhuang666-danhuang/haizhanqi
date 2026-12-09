@@ -2604,7 +2604,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209gearing';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209torp';
   }
 
   function codexGroups() {
@@ -3535,6 +3535,10 @@
       toast('潜艇已暴露或已失去移动能力', true);
       return;
     }
+    if (isSkillCooling(mySide(), sub.key, 'singleTorpedo')) {
+      toast('鱼雷冷却中，潜艇暂时无法行动', true);
+      return;
+    }
     S.subMoveMode = true;
     S.armedSkill = null;
     S.armedSkillId = '';
@@ -4054,7 +4058,7 @@
     const tr = Number(target[0]);
     const tc = Number(target[1]);
     const dist = Math.abs(tr - sub.r) + Math.abs(tc - sub.c);
-    if (!B.inBounds(tr, tc) || dist < 7 || dist > 10) {
+    if (!B.inBounds(tr, tc) || dist < 1) {
       return { invalid: true, range: true, shots: [] };
     }
     if (skillKey === 'precise' && !isScoutedCell(prior, tr, tc, attackerSide)) {
@@ -4069,14 +4073,16 @@
     const offsets = isSalvo ? [-1, 0, 1] : [0];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
-    offsets.forEach(function (off, i) {
-      let er = tr + pr * off;
-      let ec = tc + pc * off;
+    offsets.forEach(function (off) {
+      const reach = skillKey === 'precise' ? dist : 10;
+      let er = Math.round(sub.r + (vr / len) * reach + pr * off);
+      let ec = Math.round(sub.c + (vc / len) * reach + pc * off);
       er = Math.max(0, Math.min(B.SIZE - 1, er));
       ec = Math.max(0, Math.min(B.SIZE - 1, ec));
       const path = B.linePath(sub.r, sub.c, er, ec);
       let hitShot = null;
       for (let j = 0; j < path.length; j++) {
+        if (j > 10) break;
         const r = path[j][0];
         const c = path[j][1];
         if (r === sub.r && c === sub.c) continue;
@@ -4092,7 +4098,18 @@
             allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
             skill: skillKey, dmg: res.dmg, scan: null, radar: null,
             action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-            primary: i === 0, actionId: actionId, path: path,
+            primary: off === 0, actionId: actionId, path: path,
+          };
+          break;
+        }
+        if (j >= 7 && Math.random() < 0.18) {
+          hitShot = {
+            by: '', r: r, c: c, hit: false, contact: false, selfDestruct: true,
+            sunk: false, ship: '', shipName: '', cells: null,
+            allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0,
+            skill: skillKey, action: 'skill', attacker: attacker,
+            attackerName: attackerName, base: 1, primary: off === 0,
+            actionId: actionId, path: path,
           };
           break;
         }
@@ -4106,7 +4123,7 @@
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: skillKey, dmg: 0, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-          primary: i === 0, actionId: actionId, path: path,
+          primary: off === 0, actionId: actionId, path: path,
         };
       }
       shots.push(hitShot);
@@ -4627,6 +4644,7 @@
       }
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
+      if (skillKey === 'singleTorpedo') addCooldown('host', active.key, 'dive');
       built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -4988,6 +5006,10 @@
     const def = B.fleetDef(shipKey);
     if (!def) return;
     if (isSkillCooling(mySide(), def.key, 'dive') || isDiving(mySide(), def.key)) return;
+    if (isSkillCooling(mySide(), def.key, 'singleTorpedo')) {
+      toast('鱼雷冷却中，暂时无法下潜', true);
+      return;
+    }
     if (skillLeft(mySide(), def, 'dive') <= 0) return;
     const sub = S.subs[mySide()];
     if (!sub || !sub.exposed) {

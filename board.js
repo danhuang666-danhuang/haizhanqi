@@ -400,7 +400,7 @@
       resolve: function () { return {}; },
     },
     singleTorpedo: {
-      name: '单发鱼雷', desc: '潜艇从自身位置发射 1 枚鱼雷，射程 7–10 格；3 伤；暴露潜艇大致位置，但可再次移动隐藏；冷却 1 个自己的回合',
+      name: '单发鱼雷', desc: '潜艇发射 1 枚鱼雷，航程 7–10 格，7 格起有概率自爆；命中敌舰即爆炸，3 伤；冷却 1 个自己的回合，期间无法移动或下潜',
       uses: 3, cooldown: 1, torpedo: true,
       resolve: function () { return { damage: 3 }; },
     },
