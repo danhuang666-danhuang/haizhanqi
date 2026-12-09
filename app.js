@@ -4741,14 +4741,40 @@
       toast('这个技能次数已经用完', true);
       return true;
     }
+    if (B.shipAt(S.board || [], r, c) >= 0) {
+      toast('不能直接攻击己方舰船，只能点击空海域', true);
+      return true;
+    }
     if (S.mode === 'online' && S.role === 'guest') {
       // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
-    const res = B.resolveShot(S.board || [], r, c, S.game.shots || [], skillKey, 1);
+    let res = B.resolveShot(S.board || [], r, c, S.game.shots || [], skillKey, 1);
+    let shotR = r;
+    let shotC = c;
+    let splash = false;
+    if (!res.hit) {
+      const near = [];
+      (S.fleet || []).forEach(function (def) {
+        const ship = (S.board || []).find(function (s) { return s.key === def.key && !s.ghost; });
+        if (!ship) return;
+        B.cellsOfShip(ship).forEach(function (p) {
+          if (Math.abs(p[0] - r) <= 1 && Math.abs(p[1] - c) <= 1) {
+            near.push({ ship: ship, r: p[0], c: p[1] });
+          }
+        });
+      });
+      if (near.length && Math.random() < 0.5) {
+        const f = near[Math.floor(Math.random() * near.length)];
+        shotR = f.r;
+        shotC = f.c;
+        res = B.resolveShot(S.board || [], shotR, shotC, S.game.shots || [], skillKey, 1);
+        splash = !!res.hit;
+      }
+    }
     const enemySide = me === 'host' ? 'guest' : 'host';
     const shot = {
-      by: enemySide, r: r, c: c, hit: !!res.hit, contact: !!res.contact,
-      selfFire: true, friendlyFire: !!res.hit, sunk: !!res.sunk,
+      by: enemySide, r: shotR, c: shotC, hit: !!res.hit, contact: !!res.contact,
+      selfFire: true, friendlyFire: !!res.hit, splash: splash, sunk: !!res.sunk,
       ship: res.ship || '', shipName: res.shipName || '',
       cells: res.cells || null, allSunk: false,
       damage: Number(res.damage) || 0, dmg: Number(res.dmg) || 0,
@@ -4765,8 +4791,8 @@
     markAction(me, 'skill');
     addCooldown(me, active.key, skillKey);
     if (res.hit && res.shipName) {
-      addLog('你向己方海域开火，命中 ' + res.shipName + '，按正常伤害结算 -' +
-        (Number(res.dmg) || 1) + ' HP', 'is-alert');
+      addLog((splash ? '炮火落点过近，误伤友军 ' : '你向己方海域开火，命中 ') +
+        res.shipName + '，按正常伤害结算 -' + (Number(res.dmg) || 1) + ' HP', 'is-alert');
     } else {
       addLog('你向己方海域开火，未命中舰船', 'is-system');
     }
