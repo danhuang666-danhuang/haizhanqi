@@ -1026,18 +1026,6 @@
       list.appendChild(btn);
     });
 
-    const cool = document.createElement('button');
-    cool.type = 'button';
-    cool.className = 'skill-dialog-btn skill-dialog-cool';
-    cool.disabled = !canAct || cooling || diving || guarding || skillDone;
-    cool.innerHTML = '<span><b>主动冷却</b><small>不消耗技能次数，让这艘船的全部技能进入冷却</small></span>' +
-      '<small>' + (cooling ? '已冷却' : '可用') + '</small>';
-    cool.addEventListener('click', function () {
-      closeDialog('skillDialog');
-      doCooldown(def.key);
-    });
-    list.appendChild(cool);
-
     openDialog('skillDialog');
   }
 
@@ -1047,7 +1035,6 @@
     if (!el) return;
 
     const aliveDefs = myAliveShips();
-    const cool = cooldownSet(mySide());
     const alive = new Set(aliveDefs.map(function (d) { return d.key; }));
     const active = ensureActiveShip();
     const skillDone = actionUsed(mySide(), 'skill');
@@ -1118,10 +1105,6 @@
     const status = $('#actionStatus');
     if (status) {
       status.textContent = '技能 ' + (skillDone ? '✓' : '○') + ' · 独立冷却';
-    }
-    const coolBtn = $('#btnCooldown');
-    if (coolBtn) {
-      coolBtn.disabled = !canUse || skillDone || !active || cool.has(active.key);
     }
     const endBtn = $('#btnEndTurn');
     if (endBtn) {
@@ -4607,43 +4590,6 @@
     renderBattle();
   }
 
-  function doCooldown(shipKey) {
-    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-    if (S.pending || S.actionPending || actionUsed(mySide(), 'skill')) return;
-    const active = shipKey ? B.fleetDef(shipKey) : ensureActiveShip();
-    if (!active || cooldownSet(mySide()).has(active.key) || isDiving(mySide(), active.key)) {
-      toast('这艘船正在冷却或下潜');
-      return;
-    }
-    S.activeShip = active.key;
-    if (S.mode === 'solo') {
-      markAction('host', 'skill');
-      (active.skills || [active.skill || active.key]).forEach(function (k) { addCooldown('host', active.key, k); });
-      addLog(active.name + ' 主动进入冷却', 'is-system');
-      if (actionsDone('host')) {
-        S.game.turn = 'guest';
-      S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
-      }
-      S.game.ts = Date.now();
-      renderBattle();
-      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
-      return;
-    }
-    if (S.role === 'host') {
-      markAction('host', 'skill');
-      (active.skills || [active.skill || active.key]).forEach(function (k) { addCooldown('host', active.key, k); });
-      addLog(active.name + ' 主动进入冷却', 'is-system');
-      hostAfterAction('host');
-      return;
-    }
-    S.actionPending = true;
-    S.net.publishShot(targetId(), {
-      seq: S.game.seq, by: 'guest', action: 'cooldown', attacker: active.key,
-    });
-    renderBattle();
-  }
-
   function doEndTurn() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending) return;
@@ -4654,6 +4600,8 @@
     if (S.mode === 'solo') {
       S.game.turn = 'guest';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
+      refreshCooldowns('host');
+      refreshCooldowns('guest');
       resetActions();
       S.game.ts = Date.now();
       renderBattle();
@@ -4663,6 +4611,8 @@
     if (S.role === 'host') {
       S.game.turn = 'guest';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
+      refreshCooldowns('host');
+      refreshCooldowns('guest');
       resetActions();
       S.game.ts = Date.now();
       saveHostGame();
@@ -4772,8 +4722,7 @@
     const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
     if (!aiAlive.length) return;
 
-    // 电脑只使用舰船技能；没有可用技能就主动冷却一艘
-    const cool = cooldownSet('guest');
+    // 电脑只使用舰船技能；没有可用技能就结束回合
     const discovered = [];
     prior.forEach(function (s) {
       if (s.contact || s.hit) discovered.push([s.r, s.c]);
@@ -4836,14 +4785,6 @@
       if (skillResult.allSunk) {
         S.game.phase = 'over';
         S.game.winner = 'guest';
-      }
-    } else {
-      const canCool = aiAlive.find(function (d) { return !cool.has(d.key); });
-      if (canCool) {
-        markAction('guest', 'skill');
-        (canCool.skills || [canCool.skill || canCool.key]).forEach(function (k) { addCooldown('guest', canCool.key, k); });
-        addLog(canCool.name + ' 主动进入冷却', 'is-system');
-        acted = true;
       }
     }
 
@@ -6087,7 +6028,7 @@
     }
     if (S.game.turn !== msg.by) return;
 
-    if (msg.action === 'end' || msg.action === 'cooldown' || msg.action === 'dive' || msg.action === 'guard') {
+    if (msg.action === 'end' || msg.action === 'dive' || msg.action === 'guard') {
       if (S.role !== 'host') return;
       if (msg.action === 'end') {
         S.game.turn = msg.by === 'host' ? 'guest' : 'host';
@@ -6121,18 +6062,6 @@
         if (!escapeSubDive(msg.by)) return;
         markAction(msg.by, 'skill');
         S.game.diveUses[msg.by].push(def.key);
-        if (actionsDone(msg.by)) {
-          S.game.turn = msg.by === 'host' ? 'guest' : 'host';
-          S.game.turnCount = (S.game.turnCount || 0) + 1;
-          resetActions();
-        }
-      } else {
-        if (actionUsed(msg.by, 'skill')) return;
-        const def = B.fleetDef(msg.attacker);
-        if (!def || cooldownSet(msg.by).has(def.key)) return;
-        markAction(msg.by, 'skill');
-        (def.skills || [def.skill || def.key]).forEach(function (k) { addCooldown(msg.by, def.key, k); });
-        addLog((msg.by === mySide() ? def.name : '对方') + ' 主动进入冷却', 'is-system');
         if (actionsDone(msg.by)) {
           S.game.turn = msg.by === 'host' ? 'guest' : 'host';
           S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -6740,7 +6669,6 @@
       if (def) openShipSkills(def, e.clientX, e.clientY);
     });
 
-    $('#btnCooldown').addEventListener('click', function () { doCooldown(); });
     $('#btnSubMove').addEventListener('click', enterSubMove);
     $('#btnEndTurn').addEventListener('click', doEndTurn);
 
