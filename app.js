@@ -615,14 +615,22 @@
     const cellPct = 100 / (B.SIZE + 1); // 21 列：1 列坐标 + 20 列棋盘
     const w = Math.max(1, Number(ship.width) || def.width || 1);
     const el = document.createElement('div');
-    el.className = 'ship-sprite dir-' + (ship.dir === 'v' ? 'v' : 'h') + (sunk ? ' is-sunk' : '');
+    const dir = ship.dir === 'v' || ship.dir === 'u' || ship.dir === 'l' ? ship.dir : 'h';
+    el.className = 'ship-sprite dir-' + dir + (sunk ? ' is-sunk' : '');
     el.dataset.ship = def.art || ship.key;
-    el.style.left = ((ship.c + 1) * cellPct) + '%';
-    el.style.top = ((ship.r + 1) * cellPct) + '%';
-    if (ship.dir === 'v') {
+    if (dir === 'l') {
+      el.style.left = ((ship.c + 1 - ship.len) * cellPct) + '%';
+      el.style.top = ((ship.r + 1) * cellPct) + '%';
+    } else if (dir === 'u') {
+      el.style.left = ((ship.c + 1) * cellPct) + '%';
+      el.style.top = ((ship.r + 1 - ship.len) * cellPct) + '%';
+    } else {
+      el.style.left = ((ship.c + 1) * cellPct) + '%';
+      el.style.top = ((ship.r + 1) * cellPct) + '%';
+    }
+    if (dir === 'v' || dir === 'u') {
       el.style.width = (w * cellPct) + '%';
       el.style.height = (ship.len * cellPct) + '%';
-      // 旋转后的船图：外框是 w 格宽 × len 格高
       el.style.setProperty('--art-w', (ship.len * 100 / w) + '%');
       el.style.setProperty('--art-h', (w * 100 / ship.len) + '%');
     } else {
@@ -749,6 +757,20 @@
     removeLater(b, 500);
   }
 
+  function airTorpedo(layer, from, to) {
+    const t = document.createElement('span');
+    t.className = 'air-torpedo';
+    t.style.left = from.x + 'px';
+    t.style.top = from.y + 'px';
+    layer.appendChild(t);
+    t.animate([
+      { left: from.x + 'px', top: from.y + 'px', opacity: 0.2 },
+      { left: to.x + 'px', top: to.y + 'px', opacity: 1 },
+    ], { duration: 700, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(function () { airBurst(layer, to); }, 700);
+    removeLater(t, 820);
+  }
+
   function airBurst(layer, point) {
     const b = document.createElement('span');
     b.className = 'air-burst';
@@ -861,7 +883,16 @@
           removeLater(plane, 700);
         }, arrive);
       } else {
-        setTimeout(function () { airBomb(layer, target); }, arrive);
+        setTimeout(function () {
+          if (shot.skill === 'essexTorpedoBomber') {
+            airTorpedo(layer, {
+              x: start.x + (target.x - start.x) * 0.55,
+              y: start.y + (target.y - start.y) * 0.55,
+            }, target);
+          } else {
+            airBomb(layer, target);
+          }
+        }, arrive);
         setTimeout(function () {
           plane.animate([
             { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + rot + 'deg)', opacity: 1 },
@@ -5347,6 +5378,46 @@
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
     const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
+
+    // AI 基林级会随机投放深水炸弹，覆盖玩家潜艇可能出没的区域。
+    const aiGearing = (S.aiBoard || []).find(function (s) {
+      const d = B.fleetDef(s.key);
+      return d && d.classKey === 'gearing' && !s.ghost && !aiSunk.has(s.key);
+    });
+    if (aiGearing && S.subs.host && Math.random() < 0.35) {
+      const gDef = B.fleetDef(aiGearing.key);
+      if (gDef && skillLeft('guest', gDef, 'depthCharge') > 0) {
+        const cells = [];
+        for (let r = aiGearing.r - 4; r <= aiGearing.r + 4; r++) {
+          for (let c = aiGearing.c - 4; c <= aiGearing.c + 4; c++) {
+            if (!B.inBounds(r, c)) continue;
+            if (Math.abs(r - aiGearing.r) + Math.abs(c - aiGearing.c) > 4) continue;
+            cells.push([r, c]);
+          }
+        }
+        if (cells.length) {
+          let target = cells[Math.floor(Math.random() * cells.length)];
+          if (S.subs.host.approx && S.subs.host.sonar && S.subs.host.sonar.length) {
+            const s = S.subs.host.sonar[Math.floor(Math.random() * S.subs.host.sonar.length)];
+            if (Math.abs(s.r - aiGearing.r) + Math.abs(s.c - aiGearing.c) <= 4) target = [s.r, s.c];
+          }
+          if (!S.game.depthCharges) S.game.depthCharges = { host: [], guest: [] };
+          S.game.depthCharges.guest.push({ r: target[0], c: target[1] });
+          S.game.shots.push({
+            by: 'guest', r: target[0], c: target[1], hit: false, contact: false,
+            skill: 'depthCharge', action: 'skill', attacker: aiGearing.key,
+            attackerName: gDef.name, primary: true, depth: true,
+          });
+          S.game.seq = S.game.shots.length;
+          markAction('guest', 'skill');
+          addLog('对方基林级在 ' + B.coord(target[0], target[1]) + ' 投放深水炸弹', 'is-alert');
+          checkDepthCharges('guest');
+          switchAfterSkill('guest');
+          return;
+        }
+      }
+    }
+
     if (!aiAlive.length) return;
 
     // 电脑只使用舰船技能；没有可用技能就结束回合

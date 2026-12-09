@@ -1060,6 +1060,16 @@ main {
   height: 30px;
   image-rendering: pixelated;
 }
+.air-torpedo {
+  position: fixed;
+  z-index: 40;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #dff8ff, #70c8e8);
+  box-shadow: 0 0 8px rgba(112, 200, 232, 0.9);
+  pointer-events: none;
+}
 .air-bomb {
   position: absolute;
   width: 7px;
@@ -1194,6 +1204,19 @@ main {
   height: var(--art-h);
   transform-origin: top left;
   transform: rotate(90deg);
+}
+.ship-sprite.dir-u .ship-art {
+  left: 0;
+  top: 100%;
+  right: auto;
+  bottom: auto;
+  width: var(--art-w);
+  height: var(--art-h);
+  transform-origin: top left;
+  transform: rotate(-90deg);
+}
+.ship-sprite.dir-l .ship-art {
+  transform: rotate(180deg);
 }
 
 .ship-sprite[data-ship="carrier"] .ship-art { background-image: url("assets/ships/carrier.svg"); }
