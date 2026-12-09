@@ -51,6 +51,7 @@
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
+    cabotPatrol: { host: 0, guest: 0 },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -115,6 +116,7 @@
     autoRadarEpoch: -1,
     subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
+    cabotPatrol: { host: 0, guest: 0 },
     subMoveMode: false,
     diveMovePending: false,
     torpedoMovePending: false,
@@ -1168,6 +1170,11 @@
         '<small>' + (disabled ? '已禁用' : (skillKey === 'dive' && diveLocked ? '未暴露' :
           (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))))) + '</small>';
       btn.addEventListener('click', function () {
+        if (skillKey === 'cabotPatrol') {
+          closeDialog('skillDialog');
+          useCabotPatrol(def.key);
+          return;
+        }
         if (skillKey === 'finalDeclaration') {
           activateFinalDeclaration();
           return;
@@ -4092,6 +4099,7 @@
       refusedHealed: { host: false, guest: false },
       subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
+    cabotPatrol: { host: 0, guest: 0 },
       airPatrolUses: { host: 0, guest: 0 },
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
@@ -4319,6 +4327,7 @@
   }
 
   function buildSubTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
+    B.setAttackContext(attacker);
     const sub = S.subs[attackerSide] || (S.game.subs && S.game.subs[attackerSide]) || null;
     if (sub) S.subs[attackerSide] = sub;
     if (!sub || sub.key !== attacker) return { invalid: true, tbd: true, shots: [] };
@@ -4587,6 +4596,11 @@
     return (fleet || []).find(function (d) { return d.key === 'hornet12'; }) || null;
   }
 
+  function cabotPatrolActive(side) {
+    if (!S.game || !S.game.cabotPatrol) return false;
+    return Number(S.game.cabotPatrol[side]) >= (Number(S.game.turnCount) || 0);
+  }
+
   function airPatrolAvailable(side) {
     if (!S.game || !airPatrolShip(side)) return false;
     const used = Number(S.game.airPatrolUses && S.game.airPatrolUses[side]) || 0;
@@ -4718,6 +4732,8 @@
   }
 
   function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
+    B.setAttackContext(attacker);
+    const blockedByPatrol = cabotPatrolActive(defenderSide);
     const actionId = 'tb' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const boundaryC = defenderSide === 'guest' ? 0 : B.SIZE - 1;
     const boundaryR = Math.floor(B.SIZE / 2);
@@ -4768,11 +4784,17 @@
           board, defenderSide);
       }
       shots.push({
-        by: '', r: hitR, c: hitC, hit: !!res.hit, contact: !!res.contact,
-        ghost: !!res.ghost, refused: !!res.refused, sunk: !!res.sunk,
-        ship: res.ship || '', shipName: res.shipName || '', cells: res.cells || null,
-        allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
-        skill: skillKey, dmg: res.dmg, scan: null, radar: null,
+        by: '', r: hitR, c: hitC, hit: blockedByPatrol ? false : !!res.hit,
+        contact: blockedByPatrol ? false : !!res.contact,
+        ghost: !!res.ghost, refused: !!res.refused,
+        sunk: blockedByPatrol ? false : !!res.sunk,
+        ship: blockedByPatrol ? '' : (res.ship || ''),
+        shipName: blockedByPatrol ? '' : (res.shipName || ''),
+        cells: blockedByPatrol ? null : (res.cells || null),
+        allSunk: blockedByPatrol ? false : res.allSunk,
+        damage: blockedByPatrol ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
+        intercepted: blockedByPatrol,
+        skill: skillKey, dmg: blockedByPatrol ? 0 : res.dmg, scan: null, radar: null,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 3,
         primary: i === 0, actionId: actionId, torpedoBomber: true,
         release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC },
@@ -4783,6 +4805,7 @@
   }
 
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol) {
+    B.setAttackContext(attacker);
     if (skillKey === 'essexTorpedoBomber') {
       return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide);
     }
@@ -4803,6 +4826,7 @@
       isDiscoveredTargetCell(prior, center[0], center[1],
         defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()));
     const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid';
+    const cabotBlock = isBomb && cabotPatrolActive(defSide);
     let useAirPatrol = !!airPatrol;
     if (!useAirPatrol && isBomb && S.mode === 'solo' && defSide === 'guest' &&
       airPatrolAvailable('guest') && Math.random() < 0.55) {
@@ -4830,7 +4854,7 @@
       const point = spreadPoint(center[0], center[1], spread);
       const r = point[0];
       const c = point[1];
-      const airHit = !!useAirPatrol && Math.random() < 0.5;
+      const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
       const vtHit = vtCover && Math.random() < 0.10;
       if (airHit || vtHit) {
         shots.push({
@@ -4903,6 +4927,32 @@
       }
     }
     return shots;
+  }
+
+  function useCabotPatrol(shipKey) {
+    const me = mySide();
+    const def = B.fleetDef(shipKey);
+    if (!def || def.key !== 'cabot') return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
+    if (actionUsed(me, 'skill') || isSkillCooling(me, def.key, 'cabotPatrol') ||
+      skillLeft(me, def, 'cabotPatrol') <= 0) return;
+    if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
+    S.game.cabotPatrol[me] = (S.game.turnCount || 0) + 5;
+    S.activeShip = def.key;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    markAction(me, 'skill');
+    addCooldown(me, def.key, 'cabotPatrol');
+    addLog('卡伯特号放出 3 架舰载机，接下来 3 个敌军回合拦截所有空袭', 'is-system');
+    if (S.mode === 'solo') switchAfterSkill('host');
+    else if (S.role === 'host') hostAfterAction('host');
+    else if (S.net) {
+      S.net.publishShot(targetId(), {
+        action: 'guestLocal', kind: 'cabotPatrol', by: 'guest',
+        ship: def.key, skill: 'cabotPatrol', until: S.game.cabotPatrol[me],
+      });
+      switchAfterSkill('guest');
+    }
   }
 
   function useAswBeacon(r, c) {
@@ -5952,6 +6002,10 @@
         host: !!(g && g.subSunk && g.subSunk.host),
         guest: !!(g && g.subSunk && g.subSunk.guest),
       },
+      cabotPatrol: {
+        host: Math.max(0, Number(g && g.cabotPatrol && g.cabotPatrol.host) || 0),
+        guest: Math.max(0, Number(g && g.cabotPatrol && g.cabotPatrol.guest) || 0),
+      },
       airPatrolUses: {
         host: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.host) || 0),
         guest: Math.max(0, Number(g && g.airPatrolUses && g.airPatrolUses.guest) || 0),
@@ -6981,6 +7035,10 @@
         if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
         S.game.columbiaActive.guest = true;
         addCooldown('guest', msg.shipKey, 'woundedCharge');
+      } else if (msg.kind === 'cabotPatrol') {
+        if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
+        S.game.cabotPatrol.guest = Number(msg.until) || ((S.game.turnCount || 0) + 5);
+        addCooldown('guest', msg.ship, 'cabotPatrol');
       } else if (msg.kind === 'aswBeacon') {
         if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
         S.game.aswMarks.guest.push(msg.mark);

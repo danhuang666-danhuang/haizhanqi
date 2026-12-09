@@ -16,6 +16,8 @@
   'use strict';
 
   const SIZE = 20;
+  let ATTACKER_CONTEXT = '';
+  function setAttackContext(key) { ATTACKER_CONTEXT = key || ''; }
 
   // 型号：长度、血量、普通伤害、默认贴图。功勋号继承型号，可单独覆盖。
   const SHIP_CATEGORIES = [
@@ -77,6 +79,8 @@
     missouri: { key: 'missouri', name: 'BB-63 密苏里号', classKey: 'iowa', rarity: 5, honored: true, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'surrender', 'finalDeclaration'] },
     longisland: { key: 'longisland', name: 'CVE-1 长岛号', classKey: 'longisland', rarity: 1, honored: true, art: 'longisland' },
     casablanca: { key: 'casablanca', name: 'CVE-55 卡萨布兰卡号', classKey: 'casablanca', rarity: 1, honored: true, art: 'casablanca' },
+    belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'weakPointStrike'] },
+    cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'cabotPatrol'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -236,6 +240,16 @@
     fragileHull: {
       name: '舰体脆弱', desc: '被动：受到炸弹伤害时，50% 伤害 +0，50% 伤害 +1',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    weakPointStrike: {
+      name: '弱点打击', desc: '被动：攻击血量不满的敌人时，伤害 +1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    cabotPatrol: {
+      name: '空中巡逻', desc: '放出 3 架舰载机，接下来 3 个敌军回合内拦截对方所有空袭；1 次',
+      uses: 1, cooldown: 0, patrol: true,
       resolve: function () { return {}; },
     },
     calibratedRadar: {
@@ -772,6 +786,12 @@
         if (Math.random() < 0.5) dealt += 1;
       }
     }
+    if (ATTACKER_CONTEXT) {
+      const atkDef = fleetDef(ATTACKER_CONTEXT);
+      if (atkDef && atkDef.skills.indexOf('weakPointStrike') >= 0 && prior > 0) {
+        dealt += 1;
+      }
+    }
 
     dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];
@@ -900,6 +920,7 @@
     validateFleet: validateFleet,
     randomFleet: randomFleet,
     resolveShot: resolveShot,
+    setAttackContext: setAttackContext,
     resolveRecon: resolveRecon,
     damageByShip: damageByShip,
     hpOf: hpOf,
