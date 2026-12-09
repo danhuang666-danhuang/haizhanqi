@@ -3857,6 +3857,41 @@
     toast('潜艇已旋转，继续点击目的地');
   }
 
+  function applySubHitsToShots(shots, attackerSide) {
+    const foeSide = attackerSide === 'host' ? 'guest' : 'host';
+    const sub = S.subs[foeSide] || (S.game.subs && S.game.subs[foeSide]);
+    if (!sub) return false;
+    const cells = subShapeCells(sub);
+    let killed = false;
+    (shots || []).forEach(function (s) {
+      if (!s || killed) return;
+      const hitCell = cells.some(function (p) { return p[0] === s.r && p[1] === s.c; })
+        ? [s.r, s.c]
+        : (s.path || []).find(function (p) {
+          return cells.some(function (q) { return q[0] === p[0] && q[1] === p[1]; });
+        });
+      if (!hitCell) return;
+      s.r = hitCell[0];
+      s.c = hitCell[1];
+      s.hit = true;
+      s.contact = true;
+      s.subHit = true;
+      s.ship = sub.key;
+      s.shipName = (B.fleetDef(sub.key) || {}).name || '潜艇';
+      s.damage = Math.max(1, Number(s.base) || 1);
+      s.dmg = s.damage;
+      sub.hp = (Number(sub.hp) || 1) - s.damage;
+      if (sub.hp <= 0) {
+        s.sunk = true;
+        s.allSunk = true;
+        killed = true;
+        S.subs[foeSide] = null;
+        S.game.subs[foeSide] = null;
+      }
+    });
+    return killed;
+  }
+
   function attackSubmarine(side, r, c, weaponSkill) {
     const foeSide = side === 'host' ? 'guest' : 'host';
     const enemySub = S.subs[foeSide];
@@ -4863,6 +4898,7 @@
       return true;
     }
     const enemySide = me === 'host' ? 'guest' : 'host';
+    applySubHitsToShots(shots, me);
     shots.forEach(function (s) {
       // 开炮舰自身永远不会被自己的炮火误伤。
       if (s.hit && s.ship === active.key) {
@@ -4947,7 +4983,8 @@
       }
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
-      built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
+      applySubHitsToShots(built.shots, 'host');
+    built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       refreshCooldowns('host');
@@ -4991,7 +5028,8 @@
         S.game.stun.guest = true;
         scheduleDoolittleSkip('guest');
       }
-      shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
+      applySubHitsToShots(shots, 'host');
+    shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       refreshCooldowns('host');
@@ -5026,7 +5064,8 @@
       S.skillBranch = '';
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
-      shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
+      applySubHitsToShots(shots, 'host');
+    shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       refreshCooldowns('host');
@@ -7238,7 +7277,8 @@
     if (actionUsed(res.by, shots[0].action) && !res.freeAction) return;
     const next = cloneGame(S.game);
     if (!alreadyApplied) {
-      shots.forEach(function (s) { next.shots.push(s); });
+      applySubHitsToShots(shots, msg.by);
+    shots.forEach(function (s) { next.shots.push(s); });
     } else {
       shots.forEach(function (s) {
         const idx = next.shots.findIndex(function (x) {
@@ -7664,7 +7704,6 @@
         redeployGhost(r, c);
         return;
       }
-      if (tryDepthCharge(r, c)) return;
       if (S.armedSkill) {
         selfFire(r, c);
         return;
