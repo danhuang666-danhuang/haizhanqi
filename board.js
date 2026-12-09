@@ -31,7 +31,7 @@
     essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'essexTorpedoBomber', 'airScout'] },
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
-    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3'] },
+    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
     northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'northcarolina', skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar'] },
@@ -230,6 +230,11 @@
     },
     heavyArmor: {
       name: '重甲', desc: '被动：受到炮击伤害时，50% 不减伤，50% 伤害 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    fragileHull: {
+      name: '舰体脆弱', desc: '被动：受到炸弹伤害时，50% 伤害 +0，50% 伤害 +1',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -758,6 +763,13 @@
       const targetDef = fleetDef(ship.key);
       if (targetDef && targetDef.skills.indexOf('heavyArmor') >= 0) {
         if (Math.random() < 0.5) dealt = Math.max(0, dealt - 1);
+      }
+    }
+    const bombSkills = ['yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
+    if (skillKey && bombSkills.indexOf(skillKey) >= 0) {
+      const targetDef = fleetDef(ship.key);
+      if (targetDef && targetDef.skills.indexOf('fragileHull') >= 0) {
+        if (Math.random() < 0.5) dealt += 1;
       }
     }
 
