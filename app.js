@@ -1981,7 +1981,9 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const durationMs = reduceMotion ? 0 : 8500;
+      const durationMs = reduceMotion ? 0 : 8200;
+      const settlePauseMs = reduceMotion ? 0 : 180;
+      const snapMs = reduceMotion ? 0 : 320;
       function makeGachaCard(def, index) {
         const card = document.createElement('div');
         card.className = 'gacha-card rarity-frame-' + (def.rarity || 1);
@@ -2045,10 +2047,14 @@
         return card.offsetLeft + card.offsetWidth / 2 - viewWidth / 2;
       }
       const targetOffset = cardOffset(target);
+      const cardWidth = target ? target.offsetWidth : 166;
+      const settleShift = (Math.random() < 0.5 ? -1 : 1) *
+        cardWidth * (0.20 + Math.random() * 0.24);
+      const settleOffset = targetOffset + settleShift;
       void track.offsetWidth;
       track.style.transition = 'transform ' + durationMs +
         'ms cubic-bezier(0.06, 0.68, 0.12, 1)';
-      track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+      track.style.transform = 'translateX(' + (-settleOffset) + 'px)';
       roundEl.textContent = (index + 1) + ' / ' + slots.length +
         ' · ' + (B.SHIP_CATEGORIES.find(function (c) { return c.key === category; }) || {}).name;
 
@@ -2072,7 +2078,12 @@
         });
       }
       skipCurrent = finishRound;
-      gachaTimers.push(setTimeout(finishRound, durationMs + 50));
+      gachaTimers.push(setTimeout(function () {
+        if (!gachaActive) return;
+        track.style.transition = 'transform ' + snapMs + 'ms cubic-bezier(0.2, 0.85, 0.2, 1)';
+        track.style.transform = 'translateX(' + (-targetOffset) + 'px)';
+        gachaTimers.push(setTimeout(finishRound, snapMs + 40));
+      }, durationMs + settlePauseMs));
     }
 
     const skip = $('#btnSkipGacha');
