@@ -4748,53 +4748,44 @@
     if (S.mode === 'online' && S.role === 'guest') {
       // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
-    let res = B.resolveShot(S.board || [], r, c, S.game.shots || [], skillKey, 1);
-    let shotR = r;
-    let shotC = c;
-    let splash = false;
-    if (!res.hit) {
-      const near = [];
-      (S.fleet || []).forEach(function (def) {
-        const ship = (S.board || []).find(function (s) { return s.key === def.key && !s.ghost; });
-        if (!ship) return;
-        B.cellsOfShip(ship).forEach(function (p) {
-          if (Math.abs(p[0] - r) <= 1 && Math.abs(p[1] - c) <= 1) {
-            near.push({ ship: ship, r: p[0], c: p[1] });
-          }
-        });
-      });
-      if (near.length && Math.random() < 0.5) {
-        const f = near[Math.floor(Math.random() * near.length)];
-        shotR = f.r;
-        shotC = f.c;
-        res = B.resolveShot(S.board || [], shotR, shotC, S.game.shots || [], skillKey, 1);
-        splash = !!res.hit;
+    const prior = S.game.shots.filter(function (s) { return s.by === me; });
+    const gunSkills = ['fletcherGun', 'gearingGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun',
+      'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'doolittleRaid'];
+    const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo'];
+    let shots = [];
+    if (gunSkills.indexOf(skillKey) >= 0) {
+      shots = buildFletcherGunShots(S.board, [r, c], prior, active.key, active.name, skillKey, me);
+    } else if (torpedoSkills.indexOf(skillKey) >= 0) {
+      const built = buildTorpedoShots(S.board, skillKey, S.skillBranch || '', [r, c], prior,
+        active.key, active.name, me);
+      if (built && built.invalid) {
+        toast('当前海域无法按该技能结算', true);
+        return true;
       }
+      shots = (built && built.shots) || [];
+    }
+    if (!shots.length) {
+      toast('该技能不能对己方海域使用', true);
+      return true;
     }
     const enemySide = me === 'host' ? 'guest' : 'host';
-    const shot = {
-      by: enemySide, r: shotR, c: shotC, hit: !!res.hit, contact: !!res.contact,
-      selfFire: true, friendlyFire: !!res.hit, splash: splash, sunk: !!res.sunk,
-      ship: res.ship || '', shipName: res.shipName || '',
-      cells: res.cells || null, allSunk: false,
-      damage: Number(res.damage) || 0, dmg: Number(res.dmg) || 0,
-      hp: Number(res.hp) || 0, maxHp: Number(res.maxHp) || 0,
-      skill: skillKey, action: 'skill', attacker: active.key,
-      attackerName: active.name, primary: true,
-    };
-    S.game.shots.push(shot);
+    shots.forEach(function (s) {
+      s.by = enemySide;
+      s.selfFire = true;
+      s.friendlyFire = !!s.hit;
+    });
+    S.game.shots.push.apply(S.game.shots, shots);
     S.game.seq = S.game.shots.length;
-    S.lastShot = shot;
+    S.lastShot = shots[shots.length - 1];
     S.armedSkill = null;
     S.armedSkillId = '';
     S.skillBranch = '';
     markAction(me, 'skill');
     addCooldown(me, active.key, skillKey);
-    if (res.hit && res.shipName) {
-      addLog((splash ? '炮火落点过近，误伤友军 ' : '你向己方海域开火，命中 ') +
-        res.shipName + '，按正常伤害结算 -' + (Number(res.dmg) || 1) + ' HP', 'is-alert');
-    } else {
-      addLog('你向己方海域开火，未命中舰船', 'is-system');
+    shots.forEach(logShot);
+    if (shots.some(function (s) { return s.allSunk; })) {
+      S.game.phase = 'over';
+      S.game.winner = enemySide;
     }
     if (S.mode === 'solo') {
       switchAfterSkill('host');
@@ -4803,7 +4794,7 @@
     } else if (S.net) {
       S.net.publishShot(targetId(), {
         action: 'guestLocal', kind: 'selfFire', by: 'guest',
-        shots: [shot], ship: active.key, skill: skillKey,
+        shots: shots, ship: active.key, skill: skillKey,
       });
       switchAfterSkill('guest');
     }
