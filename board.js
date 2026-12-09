@@ -213,8 +213,8 @@
       resolve: function () { return { damage: 1 }; },
     },
     coloradoGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–4 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
-      uses: Infinity, cooldown: 1, shells: 4, spread: 4, damageMin: 2, damageMax: 3, gun: true,
+      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
+      uses: Infinity, cooldown: 1, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     iowaGun: {
