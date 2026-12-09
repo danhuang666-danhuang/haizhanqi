@@ -45,6 +45,7 @@
       guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
     radarWarning: { host: null, guest: null },
+    depthCharges: { host: [], guest: [] },
       stun: { host: false, guest: false },
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
@@ -3597,11 +3598,6 @@
 
   function placeDepthCharge(r, c) {
     if (!S.depthMode) return false;
-    if (S.mode === 'online' && S.role !== 'host') {
-      toast('客机端暂不支持投放深水炸弹', true);
-      S.depthMode = false;
-      return true;
-    }
     const side = mySide();
     const def = B.fleetDef(S.depthShip);
     const ship = (S.board || []).find(function (s) { return s.key === S.depthShip && !s.ghost; });
@@ -3616,21 +3612,28 @@
     }
     if (!S.game.depthCharges) S.game.depthCharges = { host: [], guest: [] };
     S.game.depthCharges[side].push({ r: r, c: c });
-    S.game.shots.push({
+    const chargeShot = {
       by: side, r: r, c: c, hit: false, contact: false,
       skill: 'depthCharge', action: 'skill', attacker: S.depthShip,
       attackerName: def.name, primary: true, depth: true,
-    });
+    };
+    S.game.shots.push(chargeShot);
     S.game.seq = S.game.shots.length;
     S.depthMode = false;
     S.depthShip = '';
     markAction(side, 'skill');
     addLog('基林级在 ' + B.coord(r, c) + ' 投放深水炸弹', 'is-system');
-    checkDepthCharges(side);
+    const killed = checkDepthCharges(side);
     if (S.mode === 'solo') {
       switchAfterSkill('host');
-    } else {
+    } else if (S.role === 'host') {
       hostAfterAction('host');
+    } else if (S.net) {
+      S.net.publishShot(targetId(), {
+        action: 'guestLocal', kind: 'depthCharge', by: 'guest',
+        charge: { r: r, c: c }, shots: [chargeShot], killed: killed,
+      });
+      switchAfterSkill('guest');
     }
     return true;
   }
@@ -3925,6 +3928,7 @@
       guardUses: { host: [], guest: [] },
       exposed: { host: [], guest: [] },
     radarWarning: { host: null, guest: null },
+    depthCharges: { host: [], guest: [] },
       stun: { host: false, guest: false },
       refused: { host: false, guest: false },
       refusedHealed: { host: false, guest: false },
@@ -4684,8 +4688,7 @@
       return true;
     }
     if (S.mode === 'online' && S.role === 'guest') {
-      toast('联机客机暂不支持向己方海域开火', true);
-      return true;
+      // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
     const res = B.resolveShot(S.board || [], r, c, S.game.shots || [], skillKey, 1);
     const enemySide = me === 'host' ? 'guest' : 'host';
@@ -4715,8 +4718,14 @@
     }
     if (S.mode === 'solo') {
       switchAfterSkill('host');
-    } else {
+    } else if (S.role === 'host') {
       hostAfterAction('host');
+    } else if (S.net) {
+      S.net.publishShot(targetId(), {
+        action: 'guestLocal', kind: 'selfFire', by: 'guest',
+        shots: [shot], ship: active.key, skill: skillKey,
+      });
+      switchAfterSkill('guest');
     }
     return true;
   }
@@ -5063,10 +5072,6 @@
 
   function useWoundedCharge(shipKey) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-    if (S.mode === 'online' && S.role !== 'host') {
-      toast('客机端暂不支持负伤冲锋', true);
-      return;
-    }
     const side = mySide();
     const def = B.fleetDef(shipKey);
     const ship = (S.board || []).find(function (s) { return s.key === shipKey && !s.ghost; });
@@ -5107,8 +5112,14 @@
     addLog('哥伦比亚号负伤冲锋，抵达敌我海域交界中点', 'is-system');
     if (S.mode === 'solo') {
       switchAfterSkill('host');
-    } else {
+    } else if (S.role === 'host') {
       hostAfterAction('host');
+    } else if (S.net) {
+      S.net.publishShot(targetId(), {
+        action: 'guestLocal', kind: 'woundedCharge', by: 'guest',
+        ship: { r: ship.r, c: ship.c, dir: ship.dir }, shipKey: shipKey,
+      });
+      switchAfterSkill('guest');
     }
   }
 
@@ -5555,6 +5566,7 @@
         host: cleanRadarWarning(g && g.radarWarning && g.radarWarning.host),
         guest: cleanRadarWarning(g && g.radarWarning && g.radarWarning.guest),
       },
+      depthCharges: cleanDepthCharges(g && g.depthCharges),
       stun: { host: !!(g && g.stun && g.stun.host), guest: !!(g && g.stun && g.stun.guest) },
       refused: { host: !!(g && g.refused && g.refused.host), guest: !!(g && g.refused && g.refused.guest) },
       refusedHealed: { host: !!(g && g.refusedHealed && g.refusedHealed.host), guest: !!(g && g.refusedHealed && g.refusedHealed.guest) },
@@ -5647,6 +5659,21 @@
     return { r: r, c: c };
   }
 
+  function cleanDepthCharges(d) {
+    const out = { host: [], guest: [] };
+    ['host', 'guest'].forEach(function (side) {
+      const list = d && Array.isArray(d[side]) ? d[side] : [];
+      list.forEach(function (ch) {
+        const r = Number(ch && ch.r);
+        const c = Number(ch && ch.c);
+        if (Number.isInteger(r) && Number.isInteger(c) && B.inBounds(r, c)) {
+          out[side].push({ r: r, c: c });
+        }
+      });
+    });
+    return out;
+  }
+
   function cleanActions(a) {
     const out = { host: { recon: false, skill: false }, guest: { recon: false, skill: false } };
     ['host', 'guest'].forEach(function (side) {
@@ -5719,6 +5746,7 @@
       host: cleanRadarWarning(g.radarWarning && g.radarWarning.host),
       guest: cleanRadarWarning(g.radarWarning && g.radarWarning.guest),
     },
+    depthCharges: cleanDepthCharges(g.depthCharges),
       turnCount: g.turnCount || 0,
     };
   }
@@ -6538,6 +6566,35 @@
 
   async function onShotMessage(msg) {
     if (S.mode !== 'online') return;
+    if (msg.action === 'guestLocal') {
+      if (S.role !== 'host') return;
+      const shots = (msg.shots || []).map(cleanShot).filter(Boolean);
+      shots.forEach(function (s) { S.game.shots.push(s); });
+      if (!S.game.depthCharges) S.game.depthCharges = { host: [], guest: [] };
+      if (msg.kind === 'depthCharge' && msg.charge) {
+        S.game.depthCharges.guest.push({ r: Number(msg.charge.r), c: Number(msg.charge.c) });
+        if (msg.killed) {
+          S.subs.host = null;
+          S.game.subs.host = null;
+          addLog('深水炸弹命中：对方潜艇被击沉', 'is-sunk');
+        }
+      }
+      if (msg.kind === 'woundedCharge') {
+        if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
+        S.game.columbiaActive.guest = true;
+        addCooldown('guest', msg.shipKey, 'woundedCharge');
+      } else if (msg.ship && msg.skill) {
+        addCooldown('guest', msg.ship, msg.skill);
+      }
+      S.game.seq = S.game.shots.length;
+      S.game.ts = Date.now();
+      markAction('guest', 'skill');
+      switchAfterSkill('guest');
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderAll();
+      return;
+    }
     if (msg.action === 'lobbyReady') {
       if (S.role === 'host') {
         S.guestLobbyReadyAck = true;
