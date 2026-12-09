@@ -1748,6 +1748,12 @@
     return g;
   }
 
+  function guardBlocksTarget(side, r, c) {
+    const g = guardState(side);
+    if (!g || !g.cells || !g.cells.length) return false;
+    return !g.cells.some(function (p) { return p[0] === r && p[1] === c; });
+  }
+
   function guardCell(side) {
     const g = guardState(side);
     if (!g) return null;
@@ -5394,6 +5400,10 @@
       toast('该舰已沉没，无法发动技能', true);
       return;
     }
+    if (action === 'skill' && guardBlocksTarget('guest', r, c)) {
+      toast('约翰斯顿号正在死战，必须攻击它', true);
+      return;
+    }
     const colCharge = active.key === 'columbia' && S.game.columbiaActive && S.game.columbiaActive.host;
     if (colCharge && action === 'skill' &&
       !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === 'host'; }), r, c, 'host') &&
@@ -7222,6 +7232,10 @@
     }
     if (skill && !shipCanUseSkills(active.key, skill)) {
       toast('该舰已沉没，无法发动技能', true);
+      return;
+    }
+    if (action === 'skill' && guardBlocksTarget(otherSide(), r, c)) {
+      toast('约翰斯顿号正在死战，必须攻击它', true);
       return;
     }
     if (action === 'skill' && skill === 'essexTorpedoBomber' &&
