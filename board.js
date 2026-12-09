@@ -249,9 +249,9 @@
     },
     doolittleRaid: {
       name: '杜立特空袭',
-      desc: '一次性：朝一个海域释放 3 架轰炸机，散布 0–2，每架 1 伤；无论是否命中，对方下回合无法使用技能，只能空过',
-      uses: 1, cooldown: 0, shells: 3, spread: 2, damageMin: 1, damageMax: 1, air: true,
-      resolve: function () { return { damage: 1 }; },
+      desc: '一次性：朝一个海域释放 3 架轰炸机，散布 0–2，每架 3 伤；无论是否命中，对方下回合无法使用技能，只能空过',
+      uses: 1, cooldown: 0, shells: 3, spread: 2, damageMin: 3, damageMax: 3, air: true,
+      resolve: function () { return { damage: 3 }; },
     },
     refuseToSink: {
       name: '拒绝沉没',
@@ -326,14 +326,14 @@
       resolve: function () { return {}; },
     },
     yorktownBomb: {
-      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 回合',
-      uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 2, damageMax: 2,
-      resolve: function () { return { damage: 2 }; },
+      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 回合',
+      uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3,
+      resolve: function () { return { damage: 3 }; },
     },
     essexBomb: {
-      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 回合',
-      uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2,
-      resolve: function () { return { damage: 2 }; },
+      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 回合',
+      uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 3, damageMax: 3,
+      resolve: function () { return { damage: 3 }; },
     },
     airScout: {
       name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 回合',
