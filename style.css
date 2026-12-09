@@ -1207,8 +1207,8 @@ main {
 .ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png?v=20261209balt2"); }
 .ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png?v=20261209cvdeck"); }
 .ship-sprite[data-ship="essex"] .ship-art { background-image: url("assets/ships/essex.png?v=20261209cvdeck"); }
-.ship-sprite[data-ship="longisland"] .ship-art { background-image: url("assets/ships/longisland.png?v=20261209torp"); }
-.ship-sprite[data-ship="casablanca"] .ship-art { background-image: url("assets/ships/casablanca.png?v=20261209torp"); }
+.ship-sprite[data-ship="longisland"] .ship-art { background-image: url("assets/ships/longisland.png?v=20261209torp2"); }
+.ship-sprite[data-ship="casablanca"] .ship-art { background-image: url("assets/ships/casablanca.png?v=20261209torp2"); }
 .ship-sprite[data-ship="colorado"] .ship-art { background-image: url("assets/ships/colorado.png"); }
 .ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png?v=20261209iowa1"); }
 

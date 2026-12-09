@@ -2604,7 +2604,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209torp';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261209torp2';
   }
 
   function codexGroups() {
@@ -3533,10 +3533,6 @@
     if (!sub) return;
     if (!sub.canMove) {
       toast('潜艇已暴露或已失去移动能力', true);
-      return;
-    }
-    if (isSkillCooling(mySide(), sub.key, 'singleTorpedo')) {
-      toast('鱼雷冷却中，潜艇暂时无法行动', true);
       return;
     }
     S.subMoveMode = true;
@@ -4644,7 +4640,6 @@
       }
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
-      if (skillKey === 'singleTorpedo') addCooldown('host', active.key, 'dive');
       built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
@@ -5006,10 +5001,6 @@
     const def = B.fleetDef(shipKey);
     if (!def) return;
     if (isSkillCooling(mySide(), def.key, 'dive') || isDiving(mySide(), def.key)) return;
-    if (isSkillCooling(mySide(), def.key, 'singleTorpedo')) {
-      toast('鱼雷冷却中，暂时无法下潜', true);
-      return;
-    }
     if (skillLeft(mySide(), def, 'dive') <= 0) return;
     const sub = S.subs[mySide()];
     if (!sub || !sub.exposed) {
