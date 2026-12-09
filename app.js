@@ -4476,6 +4476,14 @@
   function isDiscoveredTargetCell(prior, r, c, side) {
     const radar = autoRadarCell(side === undefined ? mySide() : side, r, c);
     if (radar && radar.contact) return true;
+    const attacker = side === undefined ? mySide() : side;
+    const defender = attacker === 'host' ? 'guest' : 'host';
+    const exposed = (S.game && S.game.exposed && S.game.exposed[defender]) || [];
+    if (exposed.some(function (x) {
+      return Array.isArray(x.cells) && x.cells.some(function (p) {
+        return Array.isArray(p) && p[0] === r && p[1] === c;
+      });
+    })) return true;
     return (prior || []).some(function (s) {
       if (!s) return false;
       if (Array.isArray(s.cells) && s.cells.some(function (p) {
