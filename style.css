@@ -1,7 +1,6 @@
 /* =============================================================
- * 海战棋 · 样式
- * 深海蓝 + 黄铜金 + 信号青；棋盘是全部视觉的中心。
- * ============================================================= */
+ * 娴锋垬妫?路 鏍峰紡
+ * 娣辨捣钃?+ 榛勯摐閲?+ 淇″彿闈掞紱妫嬬洏鏄叏閮ㄨ瑙夌殑涓績銆? * ============================================================= */
 
 :root {
   --bg: #06111c;
@@ -57,7 +56,7 @@ a { color: var(--cyan); }
 
 ::selection { background: rgba(95, 210, 232, 0.3); }
 
-/* ---------------- 背景 ---------------- */
+/* ---------------- 鑳屾櫙 ---------------- */
 
 .sea-bg {
   position: fixed;
@@ -93,7 +92,7 @@ a { color: var(--cyan); }
   -webkit-mask-image: radial-gradient(80% 70% at 50% 40%, #000 20%, transparent 100%);
 }
 
-/* ---------------- 顶栏 ---------------- */
+/* ---------------- 椤舵爮 ---------------- */
 
 .topbar {
   position: sticky;
@@ -158,7 +157,7 @@ a { color: var(--cyan); }
   gap: 8px;
 }
 
-/* ---------------- 按钮 ---------------- */
+/* ---------------- 鎸夐挳 ---------------- */
 
 .btn {
   position: relative;
@@ -222,7 +221,7 @@ kbd {
   color: var(--muted);
 }
 
-/* ---------------- 连接状态 ---------------- */
+/* ---------------- 杩炴帴鐘舵€?---------------- */
 
 .badge {
   display: inline-flex;
@@ -257,7 +256,7 @@ kbd {
   100% { box-shadow: 0 0 0 0 rgba(99, 216, 164, 0); }
 }
 
-/* ---------------- 主区域 / 屏幕 ---------------- */
+/* ---------------- 涓诲尯鍩?/ 灞忓箷 ---------------- */
 
 main {
   flex: 1;
@@ -275,7 +274,7 @@ main {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---------------- 首页 ---------------- */
+/* ---------------- 棣栭〉 ---------------- */
 
 .screen-home {
   display: none;
@@ -339,7 +338,7 @@ main {
 
 .dot { color: var(--faint); }
 
-/* ---------------- 房间条 ---------------- */
+/* ---------------- 鎴块棿鏉?---------------- */
 
 .room-bar {
   display: flex;
@@ -409,7 +408,7 @@ main {
 .player.is-you { color: var(--cyan); }
 .player.is-offline::before { background: var(--faint); }
 .player.is-host::after {
-  content: "房主";
+  content: "鎴夸富";
   margin-left: 2px;
   padding: 0 5px;
   border-radius: 3px;
@@ -418,7 +417,7 @@ main {
   font-size: 9px;
 }
 
-/* ---------------- 布局 ---------------- */
+/* ---------------- 甯冨眬 ---------------- */
 
 .place-lobby {
   display: flex;
@@ -490,7 +489,7 @@ main {
 
 .board-column { width: fit-content; min-width: 0; }
 
-/* 联机固定主机在左、客机在右；客机视角把自己的棋盘拍到右侧。 */
+/* 鑱旀満鍥哄畾涓绘満鍦ㄥ乏銆佸鏈哄湪鍙筹紱瀹㈡満瑙嗚鎶婅嚜宸辩殑妫嬬洏鎷嶅埌鍙充晶銆?*/
 #screen-battle.guest-perspective .own-board { order: 2; }
 #screen-battle.guest-perspective .enemy-board { order: 1; }
 #screen-battle.guest-perspective .log-panel { order: 3; }
@@ -515,7 +514,7 @@ main {
 
 .board-hint { color: var(--faint); font-size: 11px; }
 
-/* ---------------- 舰队血条 ---------------- */
+/* ---------------- 鑸伴槦琛€鏉?---------------- */
 
 .fleet-bars {
   display: grid;
@@ -596,7 +595,7 @@ main {
   background: rgba(95, 210, 232, 0.06);
 }
 
-/* ---------------- 舰艇技能 ---------------- */
+/* ---------------- 鑸拌墖鎶€鑳?---------------- */
 
 .skill-panel {
   width: min(100%, 980px);
@@ -797,7 +796,7 @@ main {
   font-size: 10px;
 }
 
-/* ---------------- 棋盘（像素风） ---------------- */
+/* ---------------- 妫嬬洏锛堝儚绱犻锛?---------------- */
 
 .board-shell {
   position: relative;
@@ -1002,7 +1001,7 @@ main {
   box-shadow: inset 0 0 0 2px var(--gold);
 }
 
-/* 命中 / 打空 / 已沉：颜色区分 */
+/* 鍛戒腑 / 鎵撶┖ / 宸叉矇锛氶鑹插尯鍒?*/
 .cell.miss { background: rgba(125, 138, 146, 0.38); }
 .cell.hit {
   background: rgba(240, 203, 117, 0.42);
@@ -1038,7 +1037,7 @@ main {
   background: linear-gradient(180deg, rgba(255, 209, 102, 0.8), rgba(255, 209, 102, 0));
 }
 
-/* ---------------- 舰载机动画 ---------------- */
+/* ---------------- 鑸拌浇鏈哄姩鐢?---------------- */
 .air-layer {
   position: fixed;
   inset: 0;
@@ -1148,7 +1147,7 @@ main {
 }
 
 .cell.sunk::after {
-  content: "×";
+  content: "脳";
   color: #ffd0c8;
   font-size: min(12px, calc(var(--cell) * 0.5));
   font-weight: 700;
@@ -1175,9 +1174,8 @@ main {
   box-shadow: inset 0 0 0 2px var(--cyan);
 }
 
-/* ---------------- 像素舰船贴图 ----------------
- * 图片在 assets/ships/，横向、船头朝右、透明背景。
- * 竖放时由 .dir-v 自动旋转 90°；替换同名文件即可换船。 */
+/* ---------------- 鍍忕礌鑸拌埞璐村浘 ----------------
+ * 鍥剧墖鍦?assets/ships/锛屾í鍚戙€佽埞澶存湞鍙炽€侀€忔槑鑳屾櫙銆? * 绔栨斁鏃剁敱 .dir-v 鑷姩鏃嬭浆 90掳锛涙浛鎹㈠悓鍚嶆枃浠跺嵆鍙崲鑸广€?*/
 
 .ship-sprite {
   position: absolute;
@@ -1295,7 +1293,7 @@ main {
   .test-slots { grid-template-columns: 1fr; }
 }
 
-/* ---------------- 侧栏 ---------------- */
+/* ---------------- 渚ф爮 ---------------- */
 
 .side-panel {
   padding: 16px;
@@ -1339,7 +1337,7 @@ main {
 .fleet-item.is-selected { border-color: rgba(230, 194, 122, 0.65); background: var(--gold-dim); color: var(--text); }
 .fleet-item.is-placed { color: var(--text); }
 .fleet-item.is-placed .fleet-name::after {
-  content: "✓";
+  content: "鉁?;
   margin-left: 5px;
   color: var(--green);
   font-size: 10px;
@@ -1347,7 +1345,7 @@ main {
 }
 .fleet-item.is-sunk .fleet-name { color: var(--red); text-decoration: line-through; }
 .fleet-item.is-sunk .fleet-name::after {
-  content: "已击沉";
+  content: "宸插嚮娌?;
   margin-left: 8px;
   color: var(--red);
   font-size: 9px;
@@ -1387,7 +1385,7 @@ main {
   text-align: center;
 }
 
-/* ---------------- 对战 ---------------- */
+/* ---------------- 瀵规垬 ---------------- */
 
 .turn-banner {
   flex: 1 1 220px;
@@ -1477,7 +1475,7 @@ main {
   to { opacity: 1; transform: translateX(0); }
 }
 
-/* ---------------- 弹窗 ---------------- */
+/* ---------------- 寮圭獥 ---------------- */
 
 .dialog {
   width: min(460px, calc(100vw - 32px));
@@ -1621,7 +1619,7 @@ main {
   background: var(--cyan);
 }
 
-/* ---------------- 图鉴 ---------------- */
+/* ---------------- 鍥鹃壌 ---------------- */
 
 .dialog-codex {
   width: min(1120px, calc(100vw - 32px));
@@ -2001,7 +1999,7 @@ main {
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.is-error { border-color: rgba(255, 107, 107, 0.5); color: #ffc0c0; }
 
-/* ---------------- 页脚 ---------------- */
+/* ---------------- 椤佃剼 ---------------- */
 
 #buildTag {
   position: fixed;
@@ -2057,7 +2055,7 @@ main {
   letter-spacing: 0.1em;
 }
 
-/* ---------------- 响应式 ---------------- */
+/* ---------------- 鍝嶅簲寮?---------------- */
 
 @media (max-width: 980px) {
   .place-layout {
@@ -2133,7 +2131,7 @@ main {
   }
 }
 
-/* ---------------- 开局抽卡 ---------------- */
+/* ---------------- 寮€灞€鎶藉崱 ---------------- */
 .gacha-overlay {
   position: fixed;
   inset: 0;
@@ -2418,7 +2416,7 @@ main {
   .gacha-track { top: 15px; }
 }
 
-/* 抽卡卡片外圈：按稀有度给明显的彩色边框 */
+/* 鎶藉崱鍗＄墖澶栧湀锛氭寜绋€鏈夊害缁欐槑鏄剧殑褰╄壊杈规 */
 .gacha-card {
   border-width: 2px;
   border-style: solid;
@@ -2444,7 +2442,7 @@ main {
   box-shadow: 0 0 0 2px rgba(255, 93, 93, 0.82), 0 0 20px rgba(255, 93, 93, 0.65);
 }
 
-/* 手机横屏：两块棋盘并排，压缩顶部与侧栏，优先保证操作区域。 */
+/* 鎵嬫満妯睆锛氫袱鍧楁鐩樺苟鎺掞紝鍘嬬缉椤堕儴涓庝晶鏍忥紝浼樺厛淇濊瘉鎿嶄綔鍖哄煙銆?*/
 @media (orientation: landscape) and (max-height: 600px) {
   body { overflow-x: hidden; }
   #buildTag { display: none; }
@@ -2477,10 +2475,10 @@ main {
   .hero p { margin: 6px 0 12px; font-size: 12px; }
 }
 
-/* 竖屏提示：仍允许操作，但提示旋转到横屏。 */
+/* 绔栧睆鎻愮ず锛氫粛鍏佽鎿嶄綔锛屼絾鎻愮ず鏃嬭浆鍒版í灞忋€?*/
 @media (orientation: portrait) and (max-width: 900px) {
   body::after {
-    content: "↻ 建议横屏操作";
+    content: "鈫?寤鸿妯睆鎿嶄綔";
     position: fixed;
     right: 8px;
     bottom: 8px;
@@ -2503,3 +2501,59 @@ main {
 @media (max-width: 1100px) {
   .landscape-btn { display: inline-flex; }
 }
+
+/* 鎵嬫満妯睆鍥鹃壌锛氫袱鏍忕揣鍑戝竷灞€锛岄伩鍏嶆寜閽繃澶у拰鍐呭婧㈠嚭銆?*/
+@media (orientation: landscape) and (max-width: 1100px) {
+  .dialog-codex[open] {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    padding: 4px 6px;
+    overflow: hidden;
+  }
+  .dialog-codex .dialog-head { padding: 2px 0 4px; gap: 6px; }
+  .dialog-codex .dialog-head h2 { font-size: 14px; }
+  .dialog-codex .dialog-note { display: none; }
+  .codex-layout {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .codex-classes {
+    display: block;
+    overflow: auto;
+    padding: 0 4px 4px 0;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .codex-category-group { margin-bottom: 3px; }
+  .codex-category-item { padding: 3px 4px; gap: 3px; }
+  .codex-category-name { font-size: 10px; }
+  .codex-category-group .codex-class-item { margin-left: 3px; width: calc(100% - 3px); }
+  .codex-class-item { padding: 3px 4px; gap: 3px; white-space: normal; }
+  .codex-class-name { font-size: 10px; }
+  .codex-class-meta { font-size: 9px; }
+  .codex-category-group .codex-ship-list { margin-left: 8px; }
+  .codex-ship-item { padding: 2px 3px; font-size: 9px; }
+  .codex-detail { overflow: auto; padding-right: 4px; }
+  .codex-class-head { gap: 6px; align-items: flex-start; }
+  .codex-art { width: 110px; min-width: 110px; }
+  .codex-class-title h3 { font-size: 14px; }
+  .codex-badge { font-size: 9px; padding: 1px 4px; }
+  .codex-class-desc { font-size: 9px; margin: 3px 0; }
+  .codex-stats { gap: 4px; margin: 4px 0; }
+  .codex-stat { padding: 2px 4px; font-size: 9px; }
+  .codex-skill-box { margin-top: 4px; padding: 4px; }
+  .codex-skill-row { padding: 3px 0; }
+  .codex-skill-name { font-size: 11px; }
+  .codex-skill-desc { font-size: 9px; line-height: 1.35; }
+  .codex-passive-box { padding: 4px; }
+  .codex-passive-name { font-size: 10px; }
+  .codex-passive-desc { font-size: 9px; }
+  .codex-ship-grid { gap: 3px; }
+  .codex-ship-card { padding: 3px; font-size: 9px; }
+}
+
