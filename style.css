@@ -1168,7 +1168,7 @@ main {
 .ship-sprite[data-ship="longisland"] .ship-art { background-image: url("assets/ships/longisland.png"); }
 .ship-sprite[data-ship="casablanca"] .ship-art { background-image: url("assets/ships/casablanca.png"); }
 .ship-sprite[data-ship="colorado"] .ship-art { background-image: url("assets/ships/colorado.png"); }
-.ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png"); }
+.ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png?v=20261209iowa1"); }
 
 .ship-sprite.is-sunk {
   filter: grayscale(1) brightness(0.55) drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
