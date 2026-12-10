@@ -506,7 +506,7 @@
         if (S.net) S.net.publishState(S.game);
       } else if (S.mode === 'online' && S.role === 'guest' && S.net) {
         S.net.publishShot(targetId(), {
-          action: 'guestLocal', kind: 'radarCounter', by: 'guest',
+          action: 'guestLocal', local: 'radarCounter', by: 'guest',
           shots: shots, ship: cle.key, skill: 'radarCounter',
         });
       }
@@ -514,6 +514,9 @@
     }
 
     // 没有已发现敌舰：给出一次黄色警示格，然后永久失去雷达反击。
+    // 敌方布阵只有单机演习里本机才知道（S.aiBoard）；联机时双方都看不到对方布阵，
+    // 拿不到坐标就跳过警示格，绝不能抛异常——否则会中断整条快照同步流程。
+    const attackerBoard = S.aiBoard || [];
     const enemyShips = (attackerFleet || []).filter(function (def) {
       return !enemySunk.has(def.key);
     });
@@ -1133,6 +1136,45 @@
     return def ? battleShipName(def) : (fallback || '');
   }
 
+  /* 灰色幽灵的卡片：企业号被击沉后，原位置改成复活倒计时，倒计时结束变成可点击的“可重新放置”。 */
+  function ghostFleetBar(def, ghost) {
+    const remain = Math.max(0, Math.ceil((Number(ghost.readyAt) - Number(S.game.turnCount || 0)) / 2));
+    const ready = remain <= 0;
+    const bar = document.createElement('div');
+    bar.className = 'fleet-bar is-ghost' + (ready ? ' is-ghost-ready' : '');
+    bar.dataset.ship = def.key;
+    bar.title = 'CV-6 企业号 · 灰色幽灵' + (ready
+      ? '：已就绪，点击卡片后在我方海域选位置'
+      : '：还需 ' + remain + ' 个自己的回合');
+
+    const klass = document.createElement('div');
+    klass.className = 'fleet-bar-class';
+    klass.textContent = 'CV-6 企业号';
+    bar.appendChild(klass);
+
+    const top = document.createElement('div');
+    top.className = 'fleet-bar-top';
+    const name = document.createElement('span');
+    name.className = 'fleet-bar-name';
+    name.textContent = ready ? '可重新放置' : '复活倒计时';
+    const hp = document.createElement('span');
+    hp.className = 'fleet-bar-hp';
+    hp.textContent = ready ? '就绪' : remain + ' 回合';
+    top.appendChild(name);
+    top.appendChild(hp);
+    bar.appendChild(top);
+
+    const track = document.createElement('div');
+    track.className = 'fleet-bar-track';
+    const fill = document.createElement('i');
+    fill.className = 'fleet-bar-fill is-ghost' + (ready ? ' is-ready' : '');
+    fill.style.width = (ready ? 100 : Math.max(0,
+      Math.round((GHOST_REVIVE_TURNS - remain) / GHOST_REVIVE_TURNS * 100))) + '%';
+    track.appendChild(fill);
+    bar.appendChild(track);
+    return bar;
+  }
+
   function renderFleetBars(el, fleet, damage, activeKey, selectable, coolSet) {
     if (!el) return;
     const dmg = damage || {};
@@ -1140,7 +1182,11 @@
     const ghost = S.game && S.game.ghost && S.game.ghost[mySide()];
     const myRaider = S.game && S.game.raiders && S.game.raiders[mySide()];
     (fleet || []).forEach(function (def) {
-      if (ghost && ghost.ship === def.key) return;
+      // 灰色幽灵：企业号被击沉后，原位换成复活倒计时卡片，而不是整张卡片消失。
+      if (ghost && ghost.ship === def.key) {
+        el.appendChild(ghostFleetBar(def, ghost));
+        return;
+      }
       let maxHp = def.hp || def.len;
       let taken = Math.min(maxHp, Math.max(0, Number(dmg[def.key]) || 0));
       let remain = maxHp - taken;
@@ -1462,9 +1508,11 @@
     if (ghostBtn) {
       const ghost = S.game && S.game.ghost && S.game.ghost[mySide()];
       const hasGhost = !!(ghost && ghost.ship === 'enterprise');
+      // 就绪后按钮要一直可用：checkGhostReady 会预先置好 S.redeployShip，
+      // 以前这里加了 !S.redeployShip，导致按钮永远停在“整备中 0 回合”且点不动。
       const ghostReady = !!(hasGhost &&
         Number(S.game.turnCount) >= Number(ghost.readyAt) &&
-        S.game.turn === mySide() && !S.redeployShip);
+        S.game.turn === mySide());
       ghostBtn.hidden = !hasGhost;
       ghostBtn.disabled = !ghostReady;
       if (hasGhost) {
@@ -2081,6 +2129,11 @@
     switchAfterSkill(side);
   }
 
+  /* ---------------- 企业号·灰色幽灵 ----------------
+   * turnCount 每换手一次 +1，一个自己的回合 = 2 点，所以 8 个自己的回合 = 16 点。 */
+  const GHOST_REVIVE_TURNS = 8;
+  const GHOST_REVIVE_SPAN = GHOST_REVIVE_TURNS * 2;
+
   function autoRedeployGhost() {
     const ship = (S.board || []).find(function (s) { return s.key === 'enterprise'; });
     if (!ship) return false;
@@ -2110,6 +2163,23 @@
     S.redeployShip = 'enterprise';
     addLog('CV-6 企业号·灰色幽灵冷却完成：点击己方海域重新放置', 'is-system');
     toast('企业号灰色幽灵已就绪：点击己方海域重新放置');
+  }
+
+  /* 倒计时结束后点单位卡片 / “复活企业号”按钮都走这里：进入手动选位模式。 */
+  function startGhostPlacement() {
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return false;
+    const ghost = S.game.ghost && S.game.ghost[mySide()];
+    if (!ghost || ghost.ship !== 'enterprise') return false;
+    if (Number(S.game.turnCount) < Number(ghost.readyAt)) return false;
+    S.redeployShip = 'enterprise';
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    S.subMoveMode = false;
+    S.depthMode = false;
+    toast('在我方海域点击一个空位放置 CV-6 企业号');
+    renderBattle();
+    return true;
   }
 
   function redeployGhost(r, c) {
@@ -4019,7 +4089,7 @@
       hostAfterAction('host');
     } else if (S.net) {
       S.net.publishShot(targetId(), {
-        action: 'guestLocal', kind: 'depthCharge', by: 'guest',
+        action: 'guestLocal', local: 'depthCharge', by: 'guest',
         charge: { r: r, c: c }, shots: [chargeShot], killed: killed,
       });
       switchAfterSkill('guest');
@@ -5021,7 +5091,7 @@
     res.hp = 0;
     S.game.ghost[defSide] = {
       ship: 'enterprise',
-      readyAt: (Number(S.game.turnCount) || 0) + 16,
+      readyAt: (Number(S.game.turnCount) || 0) + GHOST_REVIVE_SPAN,
       used: true,
     };
     S.game.ghostUsed[defSide] = true;
@@ -5276,11 +5346,25 @@
     else if (S.role === 'host') hostAfterAction('host');
     else if (S.net) {
       S.net.publishShot(targetId(), {
-        action: 'guestLocal', kind: 'cabotPatrol', by: 'guest',
+        action: 'guestLocal', local: 'cabotPatrol', by: 'guest',
         ship: def.key, skill: 'cabotPatrol', until: S.game.cabotPatrol[me],
       });
       switchAfterSkill('guest');
     }
+  }
+
+  /* ---------------- 主动声呐浮标 ----------------
+   * 寿命：6 个自己的回合（投放当回合算第 1 个）。
+   * turnCount 每换手一次 +1，所以一个自己的回合 = 2 点；
+   * 记成绝对时刻 until，到期条件统一用 turnCount < until（until 那一刻起失效）。 */
+  const BUOY_OWN_TURNS = 6;
+  const BUOY_LIFETIME = BUOY_OWN_TURNS * 2;
+
+  function buoyAlive(b) {
+    if (!b) return false;
+    const until = Number(b.until);
+    if (!Number.isFinite(until)) return false;
+    return (Number(S.game && S.game.turnCount) || 0) < until;
   }
 
   function refreshBuoys() {
@@ -5288,18 +5372,17 @@
     if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
     ['host', 'guest'].forEach(function (side) {
       const list = S.game.buoys[side] || [];
-      const kept = list.filter(function (b) {
-        return Number(b.until) >= (Number(S.game.turnCount) || 0);
-      });
+      const kept = list.filter(buoyAlive);
       if (kept.length !== list.length) {
-        addLog('主动声呐浮标到期失效，已从海域消失', 'is-system');
+        // 只提示自己的浮标到期，避免把对手的浮标位置/寿命当情报播出来。
+        if (side === mySide()) addLog('主动声呐浮标到期失效，已从海域消失', 'is-system');
+        S.game.buoys[side] = kept;
       }
-      S.game.buoys[side] = kept;
       const foe = side === 'host' ? 'guest' : 'host';
       const sub = S.subs[foe];
       if (!sub) return;
       const cells = subShapeCells(sub);
-      S.game.buoys[side].forEach(function (b) {
+      kept.forEach(function (b) {
         const hit = cells.some(function (p) {
           return Math.max(Math.abs(p[0] - b.r), Math.abs(p[1] - b.c)) <= 2;
         });
@@ -5307,7 +5390,9 @@
           sub.exposed = true;
           if (!b.detected) {
             b.detected = true;
-            addLog('反潜浮标在 ' + B.coord(b.r, b.c) + ' 范围内发现敌方潜艇', 'is-alert');
+            if (side === mySide()) {
+              addLog('反潜浮标在 ' + B.coord(b.r, b.c) + ' 范围内发现敌方潜艇', 'is-alert');
+            }
           }
         }
       });
@@ -5347,7 +5432,7 @@
     if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
     S.game.aswMarks[me].push({ r: r, c: c, marked: marked });
     if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
-    S.game.buoys[me].push({ r: r, c: c, until: (S.game.turnCount || 0) + 5 });
+    S.game.buoys[me].push({ r: r, c: c, until: (S.game.turnCount || 0) + BUOY_LIFETIME });
     markAction(me, 'skill');
     addCooldown(me, active.key, 'aswBeacon');
     S.armedSkill = null;
@@ -5357,7 +5442,7 @@
     else if (S.role === 'host') hostAfterAction('host');
     else if (S.net) {
       S.net.publishShot(targetId(), {
-        action: 'guestLocal', kind: 'aswBeacon', by: 'guest',
+        action: 'guestLocal', local: 'aswBeacon', by: 'guest',
         mark: { r: r, c: c, marked: marked }, buoy: S.game.buoys[me][S.game.buoys[me].length - 1],
         ship: active.key, skill: 'aswBeacon',
       });
@@ -5465,7 +5550,7 @@
       hostAfterAction('host');
     } else if (S.net) {
       S.net.publishShot(targetId(), {
-        action: 'guestLocal', kind: 'selfFire', by: 'guest',
+        action: 'guestLocal', local: 'selfFire', by: 'guest',
         shots: shots, ship: active.key, skill: skillKey,
       });
       switchAfterSkill('guest');
@@ -5696,6 +5781,7 @@
       S.game.turnCount = (S.game.turnCount || 0) + 1;
       resetActions();
     }
+    refreshBuoys(); // 换手后先剔除到期浮标，再广播，避免把到期项发回给客人
     S.game.ts = Date.now();
     saveHostGame();
     if (S.net) {
@@ -5889,7 +5975,7 @@
       hostAfterAction('host');
     } else if (S.net) {
       S.net.publishShot(targetId(), {
-        action: 'guestLocal', kind: 'woundedCharge', by: 'guest',
+        action: 'guestLocal', local: 'woundedCharge', by: 'guest',
         raider: S.game.raiders[side], shipKey: shipKey,
       });
       switchAfterSkill('guest');
@@ -6023,6 +6109,7 @@
       refreshCooldowns('host');
       refreshCooldowns('guest');
       resetActions();
+      refreshBuoys();
       S.game.ts = Date.now();
       saveHostGame();
       if (S.net) {
@@ -6427,6 +6514,11 @@
         host: cleanRaider(g && g.raiders && g.raiders.host),
         guest: cleanRaider(g && g.raiders && g.raiders.guest),
       },
+      // 哥伦比亚号负伤冲锋后的突入状态：客人触发、房主记录，必须随快照同步。
+      columbiaActive: {
+        host: !!(g && g.columbiaActive && g.columbiaActive.host),
+        guest: !!(g && g.columbiaActive && g.columbiaActive.guest),
+      },
       buoys: {
         host: cleanBuoys(g && g.buoys && g.buoys.host),
         guest: cleanBuoys(g && g.buoys && g.buoys.guest),
@@ -6576,6 +6668,11 @@
     return out;
   }
 
+  /* 复制一份用于结算/广播的对局状态。
+   * 注意：这里是一份手写字段清单，必须跟 normalizeGame 的字段保持一致；
+   * 之前漏了 buoys / cabotPatrol / raiders / staleRecon 等，房主每次结算
+   * （hostCommitResult → cloneGame → applyGame）都会把它们无声抹掉，
+   * 浮标贴图因此会提前消失或残留。新增状态字段时记得两边一起加。 */
   function cloneGame(g) {
     return {
       phase: g.phase, epoch: g.epoch, turn: g.turn, seq: g.seq,
@@ -6612,6 +6709,62 @@
     },
     depthCharges: cleanDepthCharges(g.depthCharges),
       turnCount: g.turnCount || 0,
+      // —— 以下是以前漏掉的字段，和 normalizeGame 对齐 ——
+      stun: { host: !!(g.stun && g.stun.host), guest: !!(g.stun && g.stun.guest) },
+      refused: { host: !!(g.refused && g.refused.host), guest: !!(g.refused && g.refused.guest) },
+      refusedHealed: {
+        host: !!(g.refusedHealed && g.refusedHealed.host),
+        guest: !!(g.refusedHealed && g.refusedHealed.guest),
+      },
+      subs: cleanSubs(g.subs),
+      subSunk: {
+        host: !!(g.subSunk && g.subSunk.host),
+        guest: !!(g.subSunk && g.subSunk.guest),
+      },
+      cabotPatrol: {
+        host: Math.max(0, Number(g.cabotPatrol && g.cabotPatrol.host) || 0),
+        guest: Math.max(0, Number(g.cabotPatrol && g.cabotPatrol.guest) || 0),
+      },
+      raiders: {
+        host: cleanRaider(g.raiders && g.raiders.host),
+        guest: cleanRaider(g.raiders && g.raiders.guest),
+      },
+      columbiaActive: {
+        host: !!(g.columbiaActive && g.columbiaActive.host),
+        guest: !!(g.columbiaActive && g.columbiaActive.guest),
+      },
+      buoys: {
+        host: cleanBuoys(g.buoys && g.buoys.host),
+        guest: cleanBuoys(g.buoys && g.buoys.guest),
+      },
+      staleRecon: {
+        host: Array.isArray(g.staleRecon && g.staleRecon.host) ? g.staleRecon.host : [],
+        guest: Array.isArray(g.staleRecon && g.staleRecon.guest) ? g.staleRecon.guest : [],
+      },
+      airPatrolUses: {
+        host: Math.max(0, Number(g.airPatrolUses && g.airPatrolUses.host) || 0),
+        guest: Math.max(0, Number(g.airPatrolUses && g.airPatrolUses.guest) || 0),
+      },
+      ghost: {
+        host: cleanGhost(g.ghost && g.ghost.host),
+        guest: cleanGhost(g.ghost && g.ghost.guest),
+      },
+      ghostUsed: {
+        host: !!(g.ghostUsed && g.ghostUsed.host),
+        guest: !!(g.ghostUsed && g.ghostUsed.guest),
+      },
+      fightMary: {
+        host: !!(g.fightMary && g.fightMary.host),
+        guest: !!(g.fightMary && g.fightMary.guest),
+      },
+      disabled: {
+        host: cleanDisabled(g.disabled && g.disabled.host),
+        guest: cleanDisabled(g.disabled && g.disabled.guest),
+      },
+      finalDeclarationUsed: {
+        host: !!(g.finalDeclarationUsed && g.finalDeclarationUsed.host),
+        guest: !!(g.finalDeclarationUsed && g.finalDeclarationUsed.guest),
+      },
     };
   }
 
@@ -7482,10 +7635,13 @@
     }
     if (msg.action === 'guestLocal') {
       if (S.role !== 'host') return;
+      // 注意：传输层会把 kind 固定写成 'shot'（net.js publishShot），
+      // 所以业务类型必须放在 local 字段里，不能用 kind。
+      const local = msg.local || '';
       const shots = (msg.shots || []).map(cleanShot).filter(Boolean);
       shots.forEach(function (s) { S.game.shots.push(s); });
       if (!S.game.depthCharges) S.game.depthCharges = { host: [], guest: [] };
-      if (msg.kind === 'depthCharge' && msg.charge) {
+      if (local === 'depthCharge' && msg.charge) {
         S.game.depthCharges.guest.push({ r: Number(msg.charge.r), c: Number(msg.charge.c) });
         if (msg.killed) {
           S.subs.host = null;
@@ -7493,7 +7649,7 @@
           addLog('深水炸弹命中：对方潜艇被击沉', 'is-sunk');
         }
       }
-      if (msg.kind === 'woundedCharge') {
+      if (local === 'woundedCharge') {
         if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
         S.game.columbiaActive.guest = true;
         if (msg.raider) {
@@ -7501,15 +7657,16 @@
           S.game.raiders.guest = cleanRaider(msg.raider);
         }
         addCooldown('guest', msg.shipKey, 'woundedCharge');
-      } else if (msg.kind === 'cabotPatrol') {
+      } else if (local === 'cabotPatrol') {
         if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
         S.game.cabotPatrol.guest = Number(msg.until) || ((S.game.turnCount || 0) + 5);
         addCooldown('guest', msg.ship, 'cabotPatrol');
-      } else if (msg.kind === 'aswBeacon') {
+      } else if (local === 'aswBeacon') {
         if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
         S.game.aswMarks.guest.push(msg.mark);
         if (!S.game.buoys) S.game.buoys = { host: [], guest: [] };
-        if (msg.buoy) S.game.buoys.guest.push(cleanBuoys([msg.buoy])[0]);
+        const buoy = msg.buoy ? cleanBuoys([msg.buoy])[0] : null;
+        if (buoy) S.game.buoys.guest.push(buoy);
         if (msg.mark && msg.mark.marked && S.subs.host) S.subs.host.exposed = true;
         addCooldown('guest', msg.ship, 'aswBeacon');
       } else if (msg.ship && msg.skill) {
@@ -7712,6 +7869,7 @@
         S.game.turn = msg.by === 'host' ? 'guest' : 'host';
         S.game.turnCount = (S.game.turnCount || 0) + 1;
         resetActions();
+        refreshBuoys();
       } else if (msg.action === 'guard') {
         if (actionUsed(msg.by, 'skill')) return;
         ensureGuardState();
@@ -7747,6 +7905,7 @@
         if (S.net) S.net.publishShot(msg.from, { action: 'diveReady', by: msg.by });
         // 不切换回合，等客机完成下潜后的那一次移动。
       }
+      refreshBuoys();
       S.game.ts = Date.now();
       saveHostGame();
       if (S.net) {
@@ -7998,6 +8157,7 @@
       S.game.turnCount = (S.game.turnCount || 0) + 1;
       resetActions();
     }
+    refreshBuoys(); // 房主结算完再广播：保证快照里不会留下已到期的浮标
     S.game.ts = Date.now();
     saveHostGame();
     if (S.net) {
@@ -8008,6 +8168,9 @@
         ready: true,
       });
     }
+    // 结算里可能已经换手（turn/turnCount 变了），必须重绘：
+    // 否则房主的回合条、结束回合按钮和浮标贴图都会停在上一手。
+    renderAll();
   }
 
   /* ---------------- 联机：快照同步 ---------------- */
@@ -8380,7 +8543,15 @@
 
     $('#ownFleetBars').addEventListener('click', function (e) {
       const bar = e.target.closest('.fleet-bar');
-      if (!bar || !bar.dataset.ship || !bar.classList.contains('is-selectable')) return;
+      if (!bar || !bar.dataset.ship) return;
+      // 灰色幽灵倒计时结束：点卡片进入“选位置”模式（自动放置仍可用右上角按钮）。
+      if (bar.classList.contains('is-ghost-ready')) {
+        if (!startGhostPlacement()) {
+          if (S.game && S.game.turn !== mySide()) toast('等你的回合再放置企业号');
+        }
+        return;
+      }
+      if (!bar.classList.contains('is-selectable')) return;
       if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
       if (S.pending || S.actionPending || opponentOffline()) return;
       const def = B.fleetDef(bar.dataset.ship);

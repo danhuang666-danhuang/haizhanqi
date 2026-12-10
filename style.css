@@ -595,6 +595,24 @@ main {
   background: rgba(95, 210, 232, 0.06);
 }
 
+/* 企业号·灰色幽灵：原位显示复活倒计时，就绪后可点击选位置 */
+.fleet-bar.is-ghost {
+  border-style: dashed;
+  border-color: rgba(150, 170, 190, 0.45);
+  background: rgba(10, 22, 32, 0.55);
+  opacity: 0.9;
+}
+.fleet-bar.is-ghost .fleet-bar-name { color: var(--muted); }
+.fleet-bar.is-ghost .fleet-bar-hp { color: var(--gold); }
+.fleet-bar.is-ghost-ready {
+  cursor: pointer;
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px rgba(216, 178, 106, 0.45);
+}
+.fleet-bar.is-ghost-ready:hover { background: rgba(216, 178, 106, 0.08); }
+.fleet-bar-fill.is-ghost { background: var(--muted); }
+.fleet-bar-fill.is-ghost.is-ready { background: var(--gold); }
+
 /* ---------------- 鑸拌墖鎶€鑳?---------------- */
 
 .skill-panel {
