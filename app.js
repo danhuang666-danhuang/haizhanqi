@@ -490,6 +490,9 @@
         '克利夫兰号', 'clevelandGun', defenderSide);
       if (!shots.length) return;
       shots.forEach(function (s) {
+        // 雷达反击是“防守方”打的齐射：必须标上 by，否则 by 为空会被当成对手的炮弹，
+        // 渲染到自己海域，出现“自己海域对应坐标冒出黄色命中”的现象。
+        s.by = defenderSide;
         s.radarCounter = true;
         s.skill = 'radarCounter';
         s.attacker = cle.key;
