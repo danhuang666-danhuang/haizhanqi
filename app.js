@@ -5064,8 +5064,12 @@
 
   function applyIowaPassives(res, attacker) {
     if (!res || !res.hit || attacker !== 'iowa' || !res.maxHp) return res;
-    const hpBefore = Math.max(0, Number(res.hp) || 0) + Math.max(0, Number(res.damage) || 0);
-    const ratio = hpBefore / Number(res.maxHp || 1);
+    // res.damage 是累计伤害、res.dmg 是这一发的伤害，所以命中前的剩余血量 =
+    // maxHp - (damage - dmg)。（不能直接用 hp + damage，那样恒等于 maxHp。）
+    const maxHp = Math.max(1, Number(res.maxHp) || 1);
+    const prior = Math.max(0, (Number(res.damage) || 0) - (Number(res.dmg) || 0));
+    const hpBefore = Math.max(0, maxHp - prior);
+    const ratio = hpBefore / maxHp;
     const bonus = ratio <= 0.25 ? 2 : (ratio <= 0.5 ? 1 : 0);
     if (bonus > 0) {
       res.damage = (Number(res.damage) || 0) + bonus;
