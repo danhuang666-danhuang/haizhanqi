@@ -7734,6 +7734,9 @@
         if (msg.killed) {
           S.subs.host = null;
           S.game.subs.host = null;
+          // 必须同时记 subSunk，否则 applyGame 会从 prevSubs 把潜艇“复活”回来。
+          if (!S.game.subSunk) S.game.subSunk = { host: false, guest: false };
+          S.game.subSunk.host = true;
           addLog('深水炸弹命中：对方潜艇被击沉', 'is-sunk');
         }
       }
@@ -7930,6 +7933,8 @@
       if (!sub || !sub.exposed) return;
       S.subs[targetSide] = null;
       S.game.subs[targetSide] = null;
+      if (!S.game.subSunk) S.game.subSunk = { host: false, guest: false };
+      S.game.subSunk[targetSide] = true;
       markAction(msg.by, 'skill');
       addLog('反潜成功：击沉暴露的敌方潜艇', 'is-sunk');
       switchAfterSkill(msg.by);
