@@ -5084,7 +5084,9 @@
   function applyFixedBattery(res, board, defSide) {
     if (!res || !res.sunk || !res.ship) return res;
     const def = B.fleetDef(res.ship);
-    if (!def || def.key !== 'colorado') return res;
+    // 固定炮台是“BB-45 科罗拉多号”的功勋舰技能；普通科罗拉多级型号舰没有这个技能，
+    // 之前只判断 def.key === 'colorado'，会把普通型号舰也标成固定炮台。
+    if (!def || def.key !== 'colorado' || (def.skills || []).indexOf('fixedBattery') < 0) return res;
     const ship = (board || []).find(function (s) { return s.key === 'colorado'; });
     if (ship) ship.fixed = true;
     res.fixed = true;
