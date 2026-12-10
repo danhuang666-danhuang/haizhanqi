@@ -4069,6 +4069,9 @@
       if (hit) {
         S.subs[foe] = null;
         S.game.subs[foe] = null;
+        // 与深弹/反潜击杀保持一致：必须写 subSunk，否则对面 applyGame 会从 prevSubs 复活潜艇。
+        if (!S.game.subSunk) S.game.subSunk = { host: false, guest: false };
+        S.game.subSunk[foe] = true;
         addLog('深水炸弹命中：敌方潜艇被直接击沉', 'is-sunk');
         renderBattle();
         return true;
