@@ -717,24 +717,29 @@
     const el = document.createElement('div');
     const dir = ship.dir === 'v' || ship.dir === 'u' || ship.dir === 'l' ? ship.dir : 'h';
     el.className = 'ship-sprite dir-' + dir + (sunk ? ' is-sunk' : '');
-    el.dataset.ship = def.art || ship.key;
+    // 潜艇模型只认潜艇贴图/2 格体量：即使状态里的 key/art/len 被带错，也不要画成驱逐舰。
+    const subArt = ship.model === '潜艇';
+    const shipLen = subArt ? Math.max(1, Math.min(2, Number(ship.len) || 2)) : ship.len;
+    el.dataset.ship = subArt
+      ? ((ship.art === 'shark' || ship.art === 'whitefish' || ship.art === 'submarine') ? ship.art : 'submarine')
+      : (def.art || ship.key);
     if (dir === 'l') {
-      el.style.left = ((ship.c + 1 - ship.len) * cellPct) + '%';
+      el.style.left = ((ship.c + 1 - shipLen) * cellPct) + '%';
       el.style.top = ((ship.r + 1) * cellPct) + '%';
     } else if (dir === 'u') {
       el.style.left = ((ship.c + 1) * cellPct) + '%';
-      el.style.top = ((ship.r + 1 - ship.len) * cellPct) + '%';
+      el.style.top = ((ship.r + 1 - shipLen) * cellPct) + '%';
     } else {
       el.style.left = ((ship.c + 1) * cellPct) + '%';
       el.style.top = ((ship.r + 1) * cellPct) + '%';
     }
     if (dir === 'v' || dir === 'u') {
       el.style.width = (w * cellPct) + '%';
-      el.style.height = (ship.len * cellPct) + '%';
-      el.style.setProperty('--art-w', (ship.len * 100 / w) + '%');
-      el.style.setProperty('--art-h', (w * 100 / ship.len) + '%');
+      el.style.height = (shipLen * cellPct) + '%';
+      el.style.setProperty('--art-w', (shipLen * 100 / w) + '%');
+      el.style.setProperty('--art-h', (w * 100 / shipLen) + '%');
     } else {
-      el.style.width = (ship.len * cellPct) + '%';
+      el.style.width = (shipLen * cellPct) + '%';
       el.style.height = (w * cellPct) + '%';
     }
     const art = document.createElement('span');
@@ -3854,7 +3859,7 @@
   }
 
   function makeSubState(def, owner, boardSide) {
-    if (!def) return null;
+    if (!def || def.category !== 'submarine') return null;
     return {
       key: def.key,
       name: def.name,
@@ -6620,13 +6625,18 @@
       const s = subs && subs[side];
       if (!s || typeof s.key !== 'string' || !B.inBounds(Number(s.r), Number(s.c))) return;
       const def = B.fleetDef(s.key);
+      // 潜艇状态只允许是潜艇体量：如果某个 key 被错误解析成驱逐舰/水面舰，
+      // 不能把它的 len/art 带进来，否则会出现“3 格的弗莱彻潜艇”。
+      const subDef = def && def.category === 'submarine' ? def : null;
+      const subArt = (subDef && subDef.art) ||
+        ('shark,whitefish,submarine'.split(',').indexOf(s.art) >= 0 ? s.art : 'submarine');
       out[side] = {
         key: s.key,
         name: typeof s.name === 'string' ? s.name : '',
         className: typeof s.className === 'string' ? s.className : '',
-        art: typeof s.art === 'string' ? s.art : 'submarine',
-        len: Math.max(1, (def && Number(def.len)) || Number(s.len) || 2),
-        width: Math.max(1, (def && Number(def.width)) || Number(s.width) || 1),
+        art: subArt,
+        len: subDef ? Math.max(1, Number(subDef.len) || 2) : Math.max(1, Math.min(2, Number(s.len) || 2)),
+        width: subDef ? Math.max(1, Number(subDef.width) || 1) : 1,
         hp: 1,
         owner: s.owner === 'guest' ? 'guest' : 'host',
         boardSide: s.boardSide === 'guest' ? 'guest' : 'host',
