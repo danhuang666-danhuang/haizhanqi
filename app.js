@@ -1375,6 +1375,7 @@
           return;
         }
         if (skillKey === 'finalDeclaration') {
+          closeDialog('skillDialog');
           activateFinalDeclaration();
           return;
         }
@@ -2100,8 +2101,12 @@
     }
     if (S.role !== 'host' && S.mode === 'online') {
       if (!S.net) return;
+      if (S.game.finalDeclarationUsed && S.game.finalDeclarationUsed[mySide()]) return;
+      // 客机这条分支以前既不看次数也不置“本回合已用”，技能框还不关，导致能连点多次。
+      markAction(mySide(), 'skill');
       S.net.publishShot(targetId(), { action: 'finalDeclare', by: 'guest' });
       toast('终战宣告已发送');
+      renderBattle();
       return;
     }
     const side = mySide();
@@ -7805,6 +7810,8 @@
     if (S.game.phase !== 'battle') return;
     if (msg.action === 'finalDeclare') {
       if (S.role !== 'host' || S.game.turn !== 'guest') return;
+      // 防重复：同一条终战宣告即使被重发/连点，也只结算一次。
+      if (S.game.finalDeclarationUsed && S.game.finalDeclarationUsed.guest) return;
       const side = 'guest';
       const foe = 'host';
       const enemySunk = {};
