@@ -1308,6 +1308,10 @@
 
   function openShipSkills(def, x, y) {
     if (!def) return;
+    if (stunnedNow()) {
+      toast('被杜立特空袭压制，本回合空过', true);
+      return;
+    }
     if (!shipCanUseSkills(def.key, 'coloradoGun')) {
       toast('该舰已沉没，无法发动技能', true);
       return;
@@ -1426,7 +1430,8 @@
     const active = (S.armedSkill && B.fleetDef(S.armedSkill)) || ensureActiveShip();
     const skillDone = actionUsed(mySide(), 'skill');
     const canUse = S.mode && S.game.phase === 'battle' &&
-      S.game.turn === mySide() && !S.pending && !S.actionPending && !opponentOffline();
+      S.game.turn === mySide() && !S.pending && !S.actionPending &&
+      !opponentOffline() && !stunnedNow();
 
     if (S.armedSkill) {
       const armedDef = B.fleetDef(S.armedSkill);
@@ -2028,6 +2033,10 @@
     addLog((side === mySide() ? '你' : '对方') + ' 被杜立特空袭压制，本回合无法使用技能，空过', 'is-system');
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
+    // 必须刷新 ts：客机用 (epoch, seq, ts, phase) 去重，空过回合只改了 turn/turnCount，
+    // 不换 ts 的话这份快照会被客机当成重复消息丢掉，客机停留在“被压制”的回合，
+    // 之后房主的开火指令会被客机以“不是我的回合”丢弃，双方卡在等回执。
+    S.game.ts = Date.now();
     resetActions();
     if (S.mode === 'solo') {
       renderAll();
@@ -2214,6 +2223,11 @@
 
   function actionUsed(side, type) {
     return !!(S.game.actions && S.game.actions[side] && S.game.actions[side][type]);
+  }
+
+  /** 本机是否正被杜立特空袭压制（空过回合里不允许任何操作） */
+  function stunnedNow() {
+    return !!(S.game && S.game.stun && S.game.stun[mySide()]);
   }
 
   function markAction(side, type) {
@@ -6088,6 +6102,10 @@
   function doEndTurn() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending) return;
+    if (stunnedNow()) {
+      toast('被杜立特空袭压制，本回合空过', true);
+      return;
+    }
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
     if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
@@ -7449,6 +7467,10 @@
   function fireOnline(r, c, action) {
     if (S.mode !== 'online' || !S.net) return;
     if (S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (stunnedNow()) {
+      toast('被杜立特空袭压制，本回合空过', true);
+      return;
+    }
     if (S.pending || S.actionPending) {
       toast('上一发还在等对手回执');
       return;
@@ -8195,8 +8217,11 @@
       beginDraft(true);
       return;
     }
+    // 去重必须把“回合/回合数”也算进来：像杜立特空袭跳过一个回合这种只有
+    // turn/turnCount 变化的快照，不能因为 ts 相同就被当成重复消息丢掉。
     if (next.epoch === S.game.epoch && next.seq === S.game.seq &&
-      next.ts === S.game.ts && next.phase === S.game.phase) return;
+      next.ts === S.game.ts && next.phase === S.game.phase &&
+      next.turn === S.game.turn && next.turnCount === S.game.turnCount) return;
 
     if (S.role === 'host') {
       if (next.hostId !== S.selfId) return;
