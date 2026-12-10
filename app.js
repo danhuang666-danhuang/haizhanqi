@@ -4798,6 +4798,7 @@
     });
     sub.approx = true;
     S.game.subs[attackerSide] = sub;
+    capRefusedVolleyShots(shots, board, prior, attackerSide === 'host' ? 'guest' : 'host');
     return { invalid: false, shots: shots };
   }
 
@@ -4969,6 +4970,7 @@
         shots.forEach(function (s) { s.allSunk = allSunk; });
       }
     }
+    capRefusedVolleyShots(shots, board, prior, attackerSide === 'host' ? 'guest' : 'host');
     return { invalid: false, shots: shots };
   }
 
@@ -5085,6 +5087,23 @@
       S.game.fightMary[defSide] = true;
     }
     res = applyFixedBattery(res, board, defSide);
+    // 拒绝沉没：炮击/炸弹/鱼雷/鱼雷机/潜艇鱼雷都从这里过，单发命中就截断到 1 血。
+    // 同一轮多发齐射的“后续炮弹”由 capRefusedVolleyShots 再兜一次。
+    if (res && res.sunk && res.ship && !S.game.refused[defSide]) {
+      const rd = B.fleetDef(res.ship);
+      if (rd && (rd.skills || []).indexOf('refuseToSink') >= 0) {
+        const maxHp = Math.max(1, Number(rd.hp) || 1);
+        const total = Number(res.damage) || 0;
+        const over = Math.max(0, total - (maxHp - 1));
+        res.damage = Math.max(0, total - over);
+        res.dmg = Math.max(0, (Number(res.dmg) || 0) - over);
+        res.hp = 1;
+        res.sunk = false;
+        res.allSunk = false;
+        res.refused = true;
+        S.game.refused[defSide] = true;
+      }
+    }
     if (!res || !res.sunk || !res.ship) return res;
     const def = B.fleetDef(res.ship);
     if (!def || def.key !== 'enterprise') return res;
@@ -5110,6 +5129,49 @@
     };
     S.game.ghostUsed[defSide] = true;
     return res;
+  }
+
+  /* 同一轮多发齐射里，第一发触发“拒绝沉没”后，把整轮对该舰的累计伤害压到 maxHp-1。
+   * 也兜住“首秀”这种在循环后才追加致命伤害、绕过单发判定的情况。 */
+  function capRefusedVolleyShots(shots, board, prior, defSide) {
+    if (!Array.isArray(shots) || !shots.length || !S.game || !S.game.refused) return;
+    const side = defSide || mySide();
+    const candidates = {};
+    shots.forEach(function (s) {
+      if (s && s.hit && s.ship && !s.ghost) candidates[s.ship] = true;
+    });
+    Object.keys(candidates).forEach(function (shipKey) {
+      const def = B.fleetDef(shipKey);
+      if (!def || (def.skills || []).indexOf('refuseToSink') < 0) return;
+      const usedBefore = !!S.game.refused[side];
+      const usedThisVolley = shots.some(function (s) { return s && s.ship === shipKey && s.refused; });
+      // 上一轮已经用过“拒绝沉没”的船，这一轮可以被正常打死。
+      if (usedBefore && !usedThisVolley) return;
+      const maxHp = Math.max(1, Number(def.hp) || 1);
+      let acc = Math.max(0, B.damageByShip(board || [], prior || [])[shipKey] || 0);
+      let total = acc;
+      shots.forEach(function (s) {
+        if (s && s.ship === shipKey && s.hit) total += Math.max(0, Number(s.dmg) || 0);
+      });
+      if (total < maxHp) return;
+      shots.forEach(function (s) {
+        if (!s || s.ship !== shipKey || !s.hit) return;
+        const d = Math.max(0, Number(s.dmg) || 0);
+        const take = Math.min(d, Math.max(0, maxHp - 1 - acc));
+        if (take < d) {
+          s.dmg = take;
+          s.refused = true;
+          s.sunk = false;
+          s.debutSink = false;
+          s.hp = Math.max(1, Number(s.hp) || 1);
+          if (Number(s.damage) > maxHp - 1) s.damage = maxHp - 1;
+        }
+        acc += take;
+      });
+      // 船没沉，整轮就不可能“全灭”。
+      shots.forEach(function (s) { s.allSunk = false; });
+      S.game.refused[side] = true;
+    });
   }
 
   function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
@@ -5184,6 +5246,7 @@
         path: hitPath,
       });
     }
+    capRefusedVolleyShots(shots, board, prior, defenderSide);
     return shots;
   }
 
@@ -5255,18 +5318,6 @@
       res = applyIowaPassives(res, attacker);
       res = applyGrayGhost(res, board, defSide);
       res = applyDiveToResult(res, board, defSide, r, c);
-      if (res.sunk && targetDef && (targetDef.skills || []).indexOf('refuseToSink') >= 0 &&
-        !S.game.refused[defSide]) {
-        const maxHp = Number(targetDef.hp) || 1;
-        const priorDmg = priorDamage[res.ship] || 0;
-        res.damage = Math.max(0, maxHp - 1);
-        res.dmg = Math.max(0, res.damage - priorDmg);
-        res.hp = 1;
-        res.sunk = false;
-        res.allSunk = false;
-        res.refused = true;
-        S.game.refused[defSide] = true;
-      }
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
         sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
@@ -5278,6 +5329,7 @@
         primary: i === 0, actionId: actionId,
       });
     }
+    // 同一轮里被“拒绝沉没”救下的船，剩余炮弹的累计伤害压到 maxHp-1，保证这轮打不沉。
     if (key === 'iowaGun' && attacker === 'iowa') {
       const firstAttack = !(prior || []).some(function (s) {
         return s && s.attacker === 'iowa' && s.skill === 'iowaGun' && s.primary !== false;
@@ -5306,6 +5358,8 @@
         shots.forEach(function (s) { s.allSunk = allSunk; });
       }
     }
+    // 拒绝沉没：整轮齐射（含多枚炮弹、首秀追加伤害）都结算完后再统一封顶。
+    capRefusedVolleyShots(shots, board, prior, defSide);
     return shots;
   }
 
@@ -7457,8 +7511,11 @@
     if (!S.game.exposed[side]) S.game.exposed[side] = [];
     const sub = S.subs[side];
     if (sub && sub.key === shipKey) {
+      // 潜艇在敌方海域，坐标属于对方棋盘；exposed[side] 存的是“本方棋盘上的暴露格”，
+      // 不能把潜艇塞进去（否则会点亮自己海域的对应坐标）。对手靠 sub.exposed 看到潜艇本体。
       sub.exposed = true;
-      cells = subShapeCells(sub);
+      S.game.exposed[side] = S.game.exposed[side].filter(function (x) { return x.ship !== shipKey; });
+      return;
     }
     S.game.exposed[side] = S.game.exposed[side].filter(function (x) { return x.ship !== shipKey; });
     if (cells && cells.length) S.game.exposed[side].push({ ship: shipKey, cells: cells });
