@@ -7614,7 +7614,13 @@
       S.game.fightMary[otherSide()] = true;
     }
     if (msg.ghost && msg.ghostState) {
+      if (!S.game.ghost) S.game.ghost = { host: null, guest: null };
       S.game.ghost[otherSide()] = msg.ghostState;
+    }
+    // 灰色幽灵整局只能用一次；客人打出来的标记要在这里并进房主快照。
+    if (msg.ghostUsed) {
+      if (!S.game.ghostUsed) S.game.ghostUsed = { host: false, guest: false };
+      S.game.ghostUsed[otherSide()] = true;
     }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
@@ -7984,6 +7990,9 @@
         ghost: shots.some(function (s) { return s.ghost; }),
         fightMary: shots.some(function (s) { return s.fightMary; }),
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
+        // 灰色幽灵只能用一次：这个标记必须跟结果一起回给房主，否则房主的快照会把客机的
+        // ghostUsed 重置成 false，企业号第二次被击沉时又会触发复活。
+        ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
         freeAction: !!msg.freeAction,
       };
       if (result.stun) {
@@ -8053,6 +8062,7 @@
         ghost: built.shots.some(function (s) { return s.ghost; }),
         fightMary: built.shots.some(function (s) { return s.fightMary; }),
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
+        ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
         freeAction: !!msg.freeAction,
       };
       S.results[msg.seq] = result;
@@ -8080,6 +8090,7 @@
       guardBlocked: !!filtered.guardBlocked,
       attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || msg.attackerName || '',
       ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
+      ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
       base: base,
     };
     S.results[msg.seq] = result;
