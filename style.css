@@ -1000,6 +1000,14 @@ main {
   opacity: 1;
   filter: drop-shadow(0 0 5px rgba(112, 208, 190, 0.8));
 }
+.ship-sprite.is-raider {
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.85));
+}
+.ship-sprite.is-raider:hover {
+  filter: drop-shadow(0 0 8px rgba(242, 193, 78, 1));
+}
 .ship-sprite.is-enemy-sub { filter: drop-shadow(0 0 4px rgba(235, 108, 92, 0.75)); }
 
 .cell.has-ship { background: transparent; }

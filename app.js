@@ -1083,7 +1083,12 @@
     const ownGrid = $('#ownGrid');
     const enemyGrid = $('#enemyGrid');
     const targetGrid = last.selfFire ? ownGrid : enemyGrid;
-    const start = shipCenter(ownGrid, ship);
+    let start = ship ? shipCenter(ownGrid, ship) : null;
+    if (!start) {
+      // 负伤冲锋后的哥伦比亚号是“突入舰”，不在 S.board 里，炮击动画要从它在敌方海域的位置起飞。
+      const raider = S.game && S.game.raiders && S.game.raiders[mySide()];
+      if (raider && raider.key === last.attacker) start = cellCenter(enemyGrid, raider.r, raider.c);
+    }
     if (!start || !targetGrid) return;
 
     group.forEach(function (shot, i) {
@@ -3303,6 +3308,8 @@
     const subMoves = (S.subMoveMode && mySub && mySub.canMove)
       ? (S.mode === 'solo' ? subLegalMoves(subBoardFor(mySub.owner), mySub) : subMoveCandidates(mySub))
       : {};
+    const raiderMoveCells = (S.columbiaMoveMode && S.columbiaRaiderMode &&
+      g.raiders && g.raiders[me]) ? raiderMoves(g.raiders[me]) : {};
     const myTrail = {};
     const myPath = {};
     const myTrailAction = myShots.length ? myShots[myShots.length - 1].actionId : '';
@@ -3522,6 +3529,9 @@
       } else if (subMoves[key]) {
         cls += ' sub-move';
         mark = '◎';
+      } else if (raiderMoveCells[key]) {
+        cls += ' sub-move';
+        mark = '◎';
       } else if (subSonarMap[key]) {
         const sonar = subSonarMap[key];
         if (sonar.contact) { cls += ' contact'; mark = '?'; }
@@ -3577,7 +3587,10 @@
       const el = makeShipSprite(Object.assign({}, raider, {
         len: def ? def.len : 4, width: def ? (def.width || 1) : 1,
       }), false);
-      if (el) grid.appendChild(el);
+      if (el) {
+        el.classList.add('is-raider');
+        grid.appendChild(el);
+      }
     }
     appendRaider(enemyGrid, g.raiders && g.raiders[me]);
     appendRaider(ownGrid, g.raiders && g.raiders[otherSide()]);
@@ -4192,9 +4205,48 @@
     return out;
   }
 
+  function raiderMoves(raider) {
+    const out = {};
+    if (!raider) return out;
+    for (let r = raider.r - 4; r <= raider.r + 4; r++) {
+      for (let c = raider.c - 4; c <= raider.c + 4; c++) {
+        if (Math.abs(r - raider.r) + Math.abs(c - raider.c) > 4) continue;
+        if (r === raider.r && c === raider.c) continue;
+        const ok = B.cellsOfShip({ key: raider.key, r: r, c: c, dir: raider.dir || 'v' })
+          .every(function (p) { return B.inBounds(p[0], p[1]); });
+        if (ok) out[r + ',' + c] = true;
+      }
+    }
+    return out;
+  }
+
   function enterColumbiaMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
+    if (S.columbiaMoveMode) {
+      S.columbiaMoveMode = false;
+      S.columbiaRaiderMode = false;
+      renderBattle();
+      toast('已取消哥伦比亚号移动');
+      return;
+    }
+    const raider = S.game.raiders && S.game.raiders[mySide()];
+    if (raider) {
+      if (actionUsed(mySide(), 'skill')) {
+        toast('本回合已经使用过技能', true);
+        return;
+      }
+      S.columbiaMoveMode = true;
+      S.columbiaRaiderMode = true;
+      S.subMoveMode = false;
+      S.activeShip = raider.key;
+      S.armedSkill = null;
+      S.armedSkillId = '';
+      S.skillBranch = '';
+      toast('点击敌方海域，移动哥伦比亚号（最远 4 格）');
+      renderBattle();
+      return;
+    }
     const ship = (S.board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
     if (!ship) return;
     if (actionUsed(mySide(), 'skill')) {
@@ -4208,6 +4260,41 @@
     S.skillBranch = '';
     toast('点击己方海域，移动哥伦比亚号（最远 4 格，R 旋转）');
     renderBattle();
+  }
+
+  function moveColumbiaRaider(r, c) {
+    if (!S.columbiaMoveMode || !S.columbiaRaiderMode) return;
+    const side = mySide();
+    const raider = S.game.raiders && S.game.raiders[side];
+    if (!raider) {
+      S.columbiaMoveMode = false;
+      S.columbiaRaiderMode = false;
+      return;
+    }
+    if (!raiderMoves(raider)[r + ',' + c]) {
+      toast('哥伦比亚号只能移动到 4 格内可容纳舰体的位置', true);
+      return;
+    }
+    raider.r = r;
+    raider.c = c;
+    S.columbiaMoveMode = false;
+    S.columbiaRaiderMode = false;
+    markAction(side, 'skill');
+    addLog('哥伦比亚号移动到 ' + B.coord(r, c), 'is-system');
+    if (S.mode === 'solo') {
+      switchAfterSkill('host');
+      return;
+    }
+    if (S.role === 'host') {
+      switchAfterSkill('host');
+      return;
+    }
+    if (S.net) {
+      S.net.publishShot(targetId(), {
+        action: 'guestLocal', local: 'columbiaMove', by: 'guest', r: r, c: c,
+      });
+    }
+    switchAfterSkill('guest');
   }
 
   function moveColumbiaTo(r, c) {
@@ -4639,6 +4726,11 @@
   function columbiaVisionCovers(side, r, c) {
     const active = S.game && S.game.columbiaActive && S.game.columbiaActive[side];
     if (!active) return false;
+    // 冲锋后哥伦比亚号是突入舰（不在 S.board 里），视野改为它周围的格子。
+    const raider = S.game.raiders && S.game.raiders[side];
+    if (raider && raider.key === 'columbia') {
+      return Math.abs(r - Number(raider.r)) <= 2 && Math.abs(c - Number(raider.c)) <= 2;
+    }
     const board = side === 'host' ? S.board : S.aiBoard;
     const ship = (board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
     if (!ship) return false;
@@ -6053,7 +6145,7 @@
     S.skillBranch = '';
     markAction(side, 'skill');
     addCooldown(side, shipKey, 'woundedCharge');
-    addLog('哥伦比亚号负伤冲锋，突入敌方海域', 'is-system');
+    addLog('哥伦比亚号负伤冲锋，突入敌方海域（点击突入的舰体可移动，最远 4 格）', 'is-system');
     if (S.mode === 'solo') {
       switchAfterSkill('host');
     } else if (S.role === 'host') {
@@ -7591,6 +7683,8 @@
     const freeFight = skill === 'coloradoGun' && active.key === 'maryland' &&
       S.game.fightMary && S.game.fightMary[mySide()];
     if (actionUsed(mySide(), action) && !freeFight) return;
+    S.columbiaMoveMode = false;
+    S.columbiaRaiderMode = false;
     const skillData = B.SKILLS[skill] || {};
     const expose = skillData.selfExpose
       ? [{ ship: active.key, cells: ownShipCells(active.key) }]
@@ -7762,6 +7856,24 @@
           S.game.raiders.guest = cleanRaider(msg.raider);
         }
         addCooldown('guest', msg.shipKey, 'woundedCharge');
+      } else if (local === 'columbiaMove') {
+        // 客机的哥伦比亚号在房主海域移动：房主更新 raider 坐标并同步。
+        if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
+        const rd = S.game.raiders.guest;
+        if (rd) {
+          const nr = Math.max(0, Math.min(B.SIZE - 1, Number(msg.r)));
+          const nc = Math.max(0, Math.min(B.SIZE - 1, Number(msg.c)));
+          rd.r = nr;
+          rd.c = nc;
+        }
+        markAction('guest', 'skill');
+        addLog('哥伦比亚号移动到 ' + B.coord(msg.r, msg.c), 'is-system');
+        S.game.ts = Date.now();
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+        switchAfterSkill('guest');
+        renderBattle();
+        return;
       } else if (local === 'cabotPatrol') {
         if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
         S.game.cabotPatrol.guest = Number(msg.until) || ((S.game.turnCount || 0) + 5);
@@ -8722,6 +8834,15 @@
     $('#btnEndTurn').addEventListener('click', doEndTurn);
 
     $('#enemyGrid').addEventListener('click', function (e) {
+      const raiderSprite = e.target.closest('.ship-sprite.is-raider');
+      if (raiderSprite) {
+        if (S.game && S.game.phase === 'battle' && S.game.turn === mySide() &&
+          S.game.raiders && S.game.raiders[mySide()] &&
+          S.game.raiders[mySide()].key === 'columbia') {
+          enterColumbiaMove();
+        }
+        return;
+      }
       const subSprite = e.target.closest('.ship-sprite.is-own-sub');
       if (subSprite) {
         if (S.game && S.game.phase === 'battle' && S.game.turn === mySide()) {
@@ -8752,6 +8873,17 @@
 
       const targetR = Number(cell.dataset.r);
       const targetC = Number(cell.dataset.c);
+      if (S.columbiaMoveMode && S.columbiaRaiderMode) {
+        const rd = S.game.raiders && S.game.raiders[mySide()];
+        if (rd && raiderMoves(rd)[targetR + ',' + targetC]) {
+          moveColumbiaRaider(targetR, targetC);
+          return;
+        }
+        // 点到不可移动的格子就退出移动模式，继续走正常开火/点击流程
+        S.columbiaMoveMode = false;
+        S.columbiaRaiderMode = false;
+        renderBattle();
+      }
       if (S.subMoveMode) {
         moveSubTo(targetR, targetC);
         return;
