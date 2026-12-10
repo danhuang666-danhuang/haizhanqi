@@ -19,6 +19,63 @@
   let ATTACKER_CONTEXT = '';
   function setAttackContext(key) { ATTACKER_CONTEXT = key || ''; }
 
+  /* ---------------- 舰炮射程档位 ----------------
+   * 舰炮只能打到敌方靠交界线的一段纵深；单位为“格”，从两军交界线往里数。
+   * 这里写死格数而不是按地图比例算：以后换更大的地图，射程保持不变。
+   *   1 档 7 格（≈1/3）  2 档 10 格（≈1/2）  3 档 14 格（≈2/3）  4 档全图
+   * 开火舰如果前压到自己海域靠敌方的 1/3 区域（7 格）内，档位 +1（最高 4 档）：
+   *   1 档 → 2 档 10 格　2 档 → 3 档 14 格　3 档 → 4 档全图　4 档仍全图
+   * 注意：只作用于舰炮（gun: true），鱼雷和舰载机不受限。
+   */
+  const GUN_TIER_RANGE = { 1: 7, 2: 10, 3: 14, 4: Infinity };
+  const GUN_FORWARD_TIER_BONUS = 1;
+  const GUN_FORWARD_DEPTH = 7;
+
+  /** 目标格离两军交界线的纵深：0 = 紧贴交界线。主机在左，客机在右。 */
+  function gunSeamDepth(attackerSide, c) {
+    return attackerSide === 'guest' ? (SIZE - 1 - c) : c;
+  }
+
+  /** 目标列是否在这门炮的射程内。 */
+  function gunInReach(attackerSide, c, range) {
+    if (range === Infinity) return true;
+    const n = Number(range);
+    if (!Number.isFinite(n)) return true;
+    return gunSeamDepth(attackerSide, c) < n;
+  }
+
+  /** 这门舰炮的档位：舰船覆盖 > 技能默认 > 4 档。 */
+  function gunTier(def, skillKey) {
+    const shipTier = Number(def && def.gunTier);
+    if (Number.isFinite(shipTier) && shipTier >= 1) return Math.min(4, Math.floor(shipTier));
+    const skillTier = Number((SKILLS[skillKey] || {}).gunTier);
+    if (Number.isFinite(skillTier) && skillTier >= 1) return Math.min(4, Math.floor(skillTier));
+    return 4;
+  }
+
+  /**
+   * 这艘舰这门炮的实际档位：前压时 +1，最高 4 档。
+   */
+  function gunEffectiveTier(def, skillKey, forward) {
+    const tier = gunTier(def, skillKey);
+    if (!forward) return tier;
+    return Math.min(4, tier + GUN_FORWARD_TIER_BONUS);
+  }
+
+  /**
+   * 实际射程（格）。
+   * 自定义格数（gunRange）是绝对值，不吃档位加成；否则按（前压后的）档位查表。
+   */
+  function gunRange(def, skillKey, forward) {
+    const sk = SKILLS[skillKey] || {};
+    const customShip = Number(def && def.gunRange);
+    const customSkill = Number(sk.gunRange);
+    if (Number.isFinite(customShip) && customShip > 0) return customShip;
+    if (Number.isFinite(customSkill) && customSkill > 0) return customSkill;
+    return GUN_TIER_RANGE[gunEffectiveTier(def, skillKey, forward)];
+  }
+
+
   // 型号：长度、血量、普通伤害、默认贴图。功勋号继承型号，可单独覆盖。
   const SHIP_CATEGORIES = [
     { key: 'carrier', name: '航空母舰' },
@@ -34,15 +91,16 @@
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', skills: ['coloradoGun', 'airScout3', 'calibratedRadar'] },
-    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar'] },
-    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'northcarolina', skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 7, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
+    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
+    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'northcarolina', secondaryShells: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
     gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', rarity: 5, category: 'destroyer', len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', rarity: 3, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', rarity: 4, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
+    omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', rarity: 1, category: 'cruiser', len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 15, skills: ['omahaGun', 'fletcherTorpedo'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -102,6 +160,13 @@
       hp: cls.hp,
       damage: cls.damage,
       art: cls.art,
+      // 鱼雷射程：型号可单独设定，功勋号可再覆盖；null 表示用默认值。
+      torpedoRange: Number.isFinite(Number(cls.torpedoRange)) ? Number(cls.torpedoRange) : null,
+      // 舰炮档位（1–4）/ 自定义格数：同上，null 表示用技能默认值。
+      gunTier: Number.isFinite(Number(cls.gunTier)) ? Number(cls.gunTier) : null,
+      gunRange: Number.isFinite(Number(cls.gunRange)) ? Number(cls.gunRange) : null,
+      // 副炮每轮追加的发数；0 表示没有副炮。
+      secondaryShells: Math.max(0, Number(cls.secondaryShells) || 0),
       rarity: Math.max(1, Math.min(5, Number(cls.rarity) || 1)),
       skill: (cls.skills && cls.skills[0]) || cls.key,
       skills: (cls.skills || []).slice(),
@@ -140,6 +205,16 @@
       hp: num(meta.hp, cls.hp),
       damage: num(meta.damage, cls.damage),
       art: meta.art || cls.art,
+      // 功勋号优先用自己的鱼雷射程，其次型号，最后 null 走默认值。
+      torpedoRange: num(meta.torpedoRange,
+        Number.isFinite(Number(cls.torpedoRange)) ? Number(cls.torpedoRange) : null),
+      // 舰炮档位 / 自定义格数，覆盖顺序同上。
+      gunTier: num(meta.gunTier,
+        Number.isFinite(Number(cls.gunTier)) ? Number(cls.gunTier) : null),
+      gunRange: num(meta.gunRange,
+        Number.isFinite(Number(cls.gunRange)) ? Number(cls.gunRange) : null),
+      // 副炮发数：功勋号可覆盖型号。
+      secondaryShells: Math.max(0, num(meta.secondaryShells, Number(cls.secondaryShells) || 0)),
       skill: skills[0],
       skills: skills,
       rarity: Math.max(1, Math.min(5, Number(meta.rarity || cls.rarity) || 1)),
@@ -202,34 +277,40 @@
         return { damage: SUBMARINE_CLASS_KEYS[ctx.target.classKey] ? 3 : 2 };
       },
     },
+    secondaryBattery: {
+      name: '副炮射击',
+      desc: '被动：主炮射击的目标若在副炮射程内，主炮齐射后额外追加数发炮弹，散布 0–3 格，每发 0–1 伤；次数无限',
+      passive: true, gun: true, gunTier: 1, spread: 3, damageMin: 0, damageMax: 1,
+      resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
+    },
     fletcherGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 0–1 伤',
-      uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true,
+      uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
     },
     baltimoreGun: {
       name: '火炮齐射', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 1–2 伤',
-      uses: Infinity, cooldown: 0, shells: 5, spread: 2, damageMin: 1, damageMax: 2, gun: true,
+      uses: Infinity, cooldown: 0, shells: 5, spread: 2, damageMin: 1, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
     },
     clevelandGun: {
       name: '火炮齐射', desc: '5 发炮弹，散布 0–3 格；命中后每发造成 1 伤',
-      uses: Infinity, cooldown: 0, shells: 5, spread: 3, damageMin: 1, damageMax: 1, gun: true,
+      uses: Infinity, cooldown: 0, shells: 5, spread: 3, damageMin: 1, damageMax: 1, gun: true, gunTier: 2,
       resolve: function () { return { damage: 1 }; },
     },
     coloradoGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
-      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true,
+      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     iowaGun: {
       name: '炮击', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
-      uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true,
+      uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     northcarolinaGun: {
       name: '炮击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
-      uses: Infinity, cooldown: 1, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true,
+      uses: Infinity, cooldown: 1, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     heavyArmor: {
@@ -376,7 +457,7 @@
       resolve: function () { return { damage: 3 }; },
     },
     essexTorpedoBomber: {
-      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各释放 1 枚鱼雷，3 伤，散布 0–1；冷却 3 个自己的回合',
+      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷，3 伤，散布 0–1；命中后有 1/3 概率是哑弹；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
@@ -432,8 +513,13 @@
     },
     gearingGun: {
       name: '主炮齐射', desc: '6 发炮弹，散布 0–2 格；每发命中造成 0–1 伤',
-      uses: Infinity, cooldown: 0, shells: 6, spread: 2, damageMin: 0, damageMax: 1, gun: true,
+      uses: Infinity, cooldown: 0, shells: 6, spread: 2, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
+    },
+    omahaGun: {
+      name: '主炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 1 伤',
+      uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 1, damageMax: 1, gun: true, gunTier: 2,
+      resolve: function () { return { damage: 1 }; },
     },
     depthCharge: {
       name: '深水炸弹', desc: '5 次：向自身 4 格内投放深水炸弹，覆盖目标及周围共 9 格；敌方潜艇进入即被击沉',
@@ -451,8 +537,9 @@
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
-      name: '鱼雷齐射', desc: '潜艇向指定目标点发射 3 枚鱼雷，每枚落点散布 0–2 格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
-      uses: 1, cooldown: 0, torpedo: true, selfExpose: true, spread: 2,
+      name: '鱼雷齐射',
+      desc: '潜艇沿点击方向成扇形发射 3 枚鱼雷，落点在射程尽头相邻三格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
+      uses: 1, cooldown: 0, torpedo: true, selfExpose: true, spread: 1, fan: true,
       resolve: function () { return { damage: 3 }; },
     },
     precise: {
@@ -900,6 +987,14 @@
   return {
     SIZE: SIZE,
     FLEET: FLEET,
+    GUN_TIER_RANGE: GUN_TIER_RANGE,
+    GUN_FORWARD_TIER_BONUS: GUN_FORWARD_TIER_BONUS,
+    GUN_FORWARD_DEPTH: GUN_FORWARD_DEPTH,
+    gunSeamDepth: gunSeamDepth,
+    gunInReach: gunInReach,
+    gunTier: gunTier,
+    gunEffectiveTier: gunEffectiveTier,
+    gunRange: gunRange,
     SHIP_CLASSES: SHIP_CLASSES,
     SHIP_CATEGORIES: SHIP_CATEGORIES,
     SHIPS: SHIPS,

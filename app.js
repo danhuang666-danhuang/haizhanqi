@@ -1033,7 +1033,7 @@
   function animateIncomingGun(shots) {
     if (!shots || !shots.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const gunSkills = { fletcherGun: 1, gearingGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, secondaryBattery: 1 };
     const incoming = shots.filter(function (s) {
       return s && !s.selfFire && s.by !== mySide() && gunSkills[s.skill];
     });
@@ -1075,7 +1075,7 @@
     if (!own.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const last = own[own.length - 1];
-    const gunSkills = { fletcherGun: 1, gearingGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, secondaryBattery: 1 };
     if (!gunSkills[last.skill]) return;
     const aid = last.actionId || ('legacy-' + own.length + '-' + last.r + '-' + last.c);
     if (S.animatedActions && S.animatedActions[aid]) return;
@@ -1547,9 +1547,17 @@
         hint.textContent = '';
       } else if (S.armedSkill && B.SKILLS[S.armedSkillId || (B.fleetDef(S.armedSkill) || {}).skill]) {
         const def = B.fleetDef(S.armedSkill);
-        const sk = B.SKILLS[S.armedSkillId || def.skill || def.key];
+        const skKey = S.armedSkillId || def.skill || def.key;
+        const sk = B.SKILLS[skKey];
+        let reachText = '';
+        if (sk && sk.gun) {
+          const fwd = gunForwardDeployed(mySide(), def.key);
+          const tier = B.gunEffectiveTier(B.fleetDef(def.key), skKey, fwd);
+          reachText = '【' + tier + ' 档 · ' + gunRangeText(gunRangeOf(def.key, skKey, fwd)) +
+            (fwd ? ' · 已前压' : '') + '】';
+        }
         hint.textContent = '已选择 ' + (def ? def.name : '') + '·' + sk.name +
-          '：点击敌方海域释放；' + sk.desc;
+          '：点击敌方海域释放；' + reachText + sk.desc;
       } else if (S.pending || S.actionPending) {
         hint.textContent = '等待对手回执…';
       } else if (S.game.turn !== mySide()) {
@@ -3502,11 +3510,21 @@
       }
     });
 
+    // 舰炮射程：装填的是舰炮时，把超出射程的列标出来（鱼雷/舰载机不受限）
+    const armedDef = S.armedSkill ? B.fleetDef(S.armedSkill) : null;
+    const armedSkillKey = S.armedSkillId || (armedDef && armedDef.skill) || '';
+    const armedSkillDef = armedSkillKey ? B.SKILLS[armedSkillKey] : null;
+    let gunReach = null;
+    if (armedDef && armedSkillDef && armedSkillDef.gun) {
+      gunReach = gunRangeOf(armedDef.key, armedSkillKey, gunForwardDeployed(me, armedDef.key));
+    }
+
     eachCell(enemyGrid, function (cell, r, c) {
       const key = r + ',' + c;
       const shot = myMap[key];
       let cls = 'cell';
       let mark = '';
+      if (gunReach !== null && !gunDepthOk(me, c, gunReach)) cls += ' out-of-reach';
       if (enemySunkCells[key] || (shot && shot.sunk)) {
         cls += (shot && shot.hit) ? ' sunk' : ' sunk-ship';
       } else if (shot) {
@@ -4809,8 +4827,99 @@
     return [r, c];
   }
 
+  /** 从 from 朝 toward 方向前进 dist 格（用于己方海域的鱼雷：从舰船出发）。 */
+  function advancePoint(from, toward, dist) {
+    const dr = toward[0] - from[0];
+    const dc = toward[1] - from[1];
+    const len = Math.max(1, Math.sqrt(dr * dr + dc * dc));
+    const reach = Math.max(1, Math.floor(Number(dist) || 1));
+    const r = Math.round(from[0] + (dr / len) * reach);
+    const c = Math.round(from[1] + (dc / len) * reach);
+    return [Math.max(0, Math.min(B.SIZE - 1, r)), Math.max(0, Math.min(B.SIZE - 1, c))];
+  }
+
+  /** 一组格子里离 point 最近的那一格（鱼雷从本舰朝目标最近的舷侧出膛）。 */
+  function nearestCellOf(cells, point) {
+    if (!cells || !cells.length) return null;
+    let best = null;
+    let bestD = Infinity;
+    cells.forEach(function (p) {
+      const d = Math.abs(p[0] - point[0]) + Math.abs(p[1] - point[1]);
+      if (d < bestD) { bestD = d; best = p; }
+    });
+    return best;
+  }
+
   function isSubTorpedoSkill(key) {
     return key === 'torpedo' || key === 'singleTorpedo' || key === 'precise';
+  }
+
+  /**
+   * 这艘舰这一发鱼雷的射程。
+   * 优先用型号/功勋号上的 torpedoRange，没配就按默认：潜艇 10 格、水面舰 20 格。
+   */
+  function torpedoRangeOf(attackerKey, skillKey) {
+    const def = B.fleetDef(attackerKey);
+    const configured = Number(def && def.torpedoRange);
+    if (Number.isFinite(configured) && configured > 0) return Math.floor(configured);
+    return isSubTorpedoSkill(skillKey) ? 10 : 20;
+  }
+
+  /* ---------------- 舰炮射程 ----------------
+   * 只作用于舰炮（skill.gun === true）；鱼雷和舰载机不受这个限制。
+   * 射程单位是“格”，从两军交界线往敌方纵深数，与地图大小无关。
+   */
+
+  /** 目标格离两军交界线的纵深：0 = 紧贴交界线。 */
+  function gunSeamDepth(attackerSide, c) {
+    return B.gunSeamDepth(attackerSide, c);
+  }
+
+  /** 某方自己的布阵。对手的布阵本地并不存在，返回 null。 */
+  function boardOfSide(side) {
+    if (S.mode === 'solo') return side === 'host' ? S.board : S.aiBoard;
+    return side === mySide() ? S.board : null;
+  }
+
+  /** 开火舰是否前压到自己海域靠敌方的 1/3 区域（舰体任意一格进入即算）。 */
+  function gunForwardDeployed(side, shipKey) {
+    const board = boardOfSide(side);
+    if (!board) return false;
+    const ship = board.find(function (s) { return s.key === shipKey; });
+    if (!ship) return false;
+    return B.cellsOfShip(ship).some(function (p) {
+      const depth = side === 'host' ? (B.SIZE - 1 - p[1]) : p[1];
+      return depth < B.GUN_FORWARD_DEPTH;
+    });
+  }
+
+  /** 这门舰炮的档位（规则层算，见 board.js）。 */
+  function gunTierOf(attackerKey, skillKey) {
+    return B.gunTier(B.fleetDef(attackerKey), skillKey);
+  }
+
+  /** 实际射程（格），含前压加成；4 档恒为全图。 */
+  function gunRangeOf(attackerKey, skillKey, forward) {
+    return B.gunRange(B.fleetDef(attackerKey), skillKey, !!forward);
+  }
+
+  /** 目标列是否在这门炮的射程内。 */
+  function gunDepthOk(attackerSide, c, range) {
+    return B.gunInReach(attackerSide, c, range);
+  }
+
+  /** 越界时把目标列夹回射程内（联机房主侧的兜底，正常客户端不会走到）。 */
+  function clampGunColumn(attackerSide, c, range) {
+    if (range === Infinity) return c;
+    if (gunSeamDepth(attackerSide, c) < range) return c;
+    const maxDepth = Math.max(0, Math.floor(range) - 1);
+    return attackerSide === 'guest' ? (B.SIZE - 1 - maxDepth) : maxDepth;
+  }
+
+  /** 射程的人类可读描述，用于提示与日志。最深只能到第 19 格，≥20 格即全图。 */
+  function gunRangeText(range) {
+    if (range === Infinity || range >= B.SIZE) return '全图';
+    return range + ' 格';
   }
 
   function buildSubTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide) {
@@ -4822,7 +4931,12 @@
     const tr = Number(target[0]);
     const tc = Number(target[1]);
     const dist = Math.abs(tr - sub.r) + Math.abs(tc - sub.c);
+    // 射程按开火舰配置（型号/功勋号可单独设定），潜艇默认 10 格。
+    const range = torpedoRangeOf(attacker, skillKey);
     if (!B.inBounds(tr, tc) || dist < 1) {
+      return { invalid: true, range: true, shots: [] };
+    }
+    if (skillKey === 'precise' && dist > range) {
       return { invalid: true, range: true, shots: [] };
     }
     if (skillKey === 'precise' && !isScoutedCell(prior, tr, tc, attackerSide)) {
@@ -4834,17 +4948,13 @@
     const len = Math.max(1, Math.sqrt(vr * vr + vc * vc));
     const pr = Math.round(-vc / len);
     const pc = Math.round(vr / len);
-    const offsets = isSalvo
-      ? [0, 1, 2].map(function () {
-        const mag = Math.floor(Math.random() * 3);
-        return Math.random() < 0.5 ? -mag : mag;
-      })
-      : [0];
+    // 齐射：三枚以垂直方向 ±1 格等距展开，落点在射程尽头形成扇形；单发/精准：正前方一枚。
+    const offsets = isSalvo ? [-1, 0, 1] : [0];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const sunkNow = B.sunkKeys(board, prior || []);
     offsets.forEach(function (off) {
-      const reach = skillKey === 'precise' ? dist : 10;
+      const reach = skillKey === 'precise' ? Math.min(dist, range) : range;
       let er = Math.round(sub.r + (vr / len) * reach + pr * off);
       let ec = Math.round(sub.c + (vc / len) * reach + pc * off);
       er = Math.max(0, Math.min(B.SIZE - 1, er));
@@ -4852,7 +4962,7 @@
       const path = B.linePath(sub.r, sub.c, er, ec);
       let hitShot = null;
       for (let j = 0; j < path.length; j++) {
-        if (j > 10) break;
+        if (j > range) break;
         const r = path[j][0];
         const c = path[j][1];
         if (r === sub.r && c === sub.c) continue;
@@ -4889,7 +4999,7 @@
         }
       }
       if (!hitShot) {
-        const stop = Math.min(path.length - 1, 10);
+        const stop = Math.min(path.length - 1, range);
         const trail = path.slice(0, stop + 1);
         const r = trail[trail.length - 1][0];
         const c = trail[trail.length - 1][1];
@@ -4923,6 +5033,20 @@
     const isFletcher = skillKey === 'fletcherTorpedo';
     const isSingle = skillKey === 'singleTorpedo';
     if (!isBase && !isPrecise && !isFletcher && !isSingle) return shots;
+
+    // 射程按开火舰配置（型号/功勋号可单独设定），水面舰默认 20 格。
+    const range = torpedoRangeOf(attacker, skillKey);
+    // 朝自己海域开火：鱼雷从本舰出发（与潜艇一致），不再从两图交界线入水。
+    const boardOwner = board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : '');
+    const ownSea = !!boardOwner && boardOwner === attackerSide;
+    let ownCells = [];
+    const ownCellSet = {};
+    if (ownSea) {
+      const self = (board || []).find(function (s) { return s.key === attacker; });
+      if (!self) return { invalid: true, shots: [] };
+      ownCells = B.cellsOfShip(self);
+      ownCells.forEach(function (p) { ownCellSet[p[0] + ',' + p[1]] = true; });
+    }
 
     const taunt = guardTauntPoint(mySide());
     if ((isPrecise || isFletcher || isSingle) && taunt) target = [taunt[0], taunt[1]];
@@ -4972,15 +5096,23 @@
       }
     }
 
-    // 只从两张地图相接的内侧边进入：主机打客机用客机棋盘左边缘，
-    // 客机打主机用主机棋盘右边缘。
+    // 敌方海域：鱼雷从两张地图相接的内侧边进入（主机打客机用客机棋盘左边缘，
+    // 客机打主机用主机棋盘右边缘）。己方海域：从本舰出发，朝点击方向推进射程距离。
     const side = attackerSide === 'guest' ? 3 : 2;
     for (let i = 0; i < targets.length; i++) {
-      const entry = randomEdgePoint(side);
       const impact = isPrecise && i === 0
         ? torpedoErrorPoint(targets[i][0], targets[i][1], 2)
         : torpedoErrorPoint(targets[i][0], targets[i][1], targets[i][2]);
-      const endpoint = extendToEdge(entry, impact);
+      let entry;
+      let endpoint;
+      if (ownSea) {
+        entry = nearestCellOf(ownCells, impact);
+        if (!entry) return { invalid: true, shots: [] };
+        endpoint = advancePoint(entry, impact, range);
+      } else {
+        entry = randomEdgePoint(side);
+        endpoint = extendToEdge(entry, impact);
+      }
       let path = B.linePath(entry[0], entry[1], endpoint[0], endpoint[1]);
       const sunkBefore = B.sunkKeys(board, prior || []);
       const allPrior = (prior || []).concat(shots);
@@ -4990,6 +5122,8 @@
       let stopAt = path.length - 1;
       let hitIdx = -1;
       for (let p = 0; p < path.length; p++) {
+        // 己方海域开火时不能炸到发射舰自己，直接跳过它的舰体格。
+        if (ownCellSet[path[p][0] + ',' + path[p][1]]) continue;
         const idx = B.shipAt(board, path[p][0], path[p][1]);
         if (idx >= 0 && !sunkBefore.has(board[idx].key)) {
           hitIdx = p;
@@ -4998,9 +5132,9 @@
           break;
         }
         if (p > 0) {
-          if (p > 20) {
+          if (p > range) {
             exploded = true;
-            stopAt = Math.min(p, 20);
+            stopAt = Math.min(p, range);
             break;
           }
           if (p >= 7) {
@@ -5364,7 +5498,7 @@
     return shots;
   }
 
-  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol) {
+  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol, forward) {
     B.setAttackContext(attacker);
     if (skillKey === 'essexTorpedoBomber') {
       return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide);
@@ -5442,6 +5576,52 @@
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
         primary: i === 0, actionId: actionId,
       });
+    }
+    // 副炮射击（被动）：主炮打的目标落在副炮（1 档炮）射程内时，同一轮追加几发 0–1 伤的炮弹。
+    // 朝自己海域开火（误伤）时不触发。
+    const secShells = Math.max(0, Number(atkDef && atkDef.secondaryShells) || 0);
+    const hasSecondary = !!(atkDef && (atkDef.skills || []).indexOf('secondaryBattery') >= 0);
+    const mainIsGun = !!(B.SKILLS[key] || {}).gun;
+    const attackerSide = defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : '');
+    const boardOwner = board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : '');
+    if (secShells > 0 && hasSecondary && mainIsGun && attackerSide && boardOwner !== attackerSide) {
+      const secRange = B.gunRange(atkDef, 'secondaryBattery', !!forward);
+      if (B.gunInReach(attackerSide, center[1], secRange)) {
+        const secSkill = 'secondaryBattery';
+        for (let i = 0; i < secShells; i++) {
+          const point = spreadPoint(center[0], center[1], 3);
+          const r = point[0];
+          const c = point[1];
+          const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
+          const vtHit = vtCover && Math.random() < 0.10;
+          if (airHit || vtHit) {
+            shots.push({
+              by: '', r: r, c: c, hit: false, contact: false,
+              intercepted: true, interceptBy: airHit ? 'airPatrol' : 'vt',
+              sunk: false, ship: '', shipName: '', cells: null,
+              allSunk: false, damage: 0, hp: 0, maxHp: 0,
+              skill: secSkill, dmg: 0, scan: null, radar: null,
+              action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
+              primary: false, secondary: true, actionId: actionId,
+            });
+            continue;
+          }
+          let res = B.resolveShot(board, r, c, (prior || []).concat(shots), secSkill, 1);
+          res = applyIowaPassives(res, attacker);
+          res = applyGrayGhost(res, board, defSide);
+          res = applyDiveToResult(res, board, defSide, r, c);
+          shots.push({
+            by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
+            sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
+            fightMary: res.hit && res.ship === 'maryland',
+            ship: res.ship, shipName: res.shipName, cells: res.cells,
+            allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
+            skill: secSkill, dmg: res.dmg, scan: res.scan, radar: res.radar,
+            action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
+            primary: false, secondary: true, actionId: actionId,
+          });
+        }
+      }
     }
     // 同一轮里被“拒绝沉没”救下的船，剩余炮弹的累计伤害压到 maxHp-1，保证这轮打不沉。
     if (key === 'iowaGun' && attacker === 'iowa') {
@@ -5670,7 +5850,7 @@
       // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
     const prior = S.game.shots.filter(function (s) { return s.by === me; });
-    const gunSkills = ['fletcherGun', 'gearingGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun',
+    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun',
       'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
     const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo'];
     let shots = [];
@@ -5776,7 +5956,7 @@
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, 'host');
       if (built.invalid) {
-        toast(built.range ? '潜艇鱼雷射程为 7–10 格' :
+        toast(built.range ? ('目标超出鱼雷射程（' + torpedoRangeOf(active.key, skillKey) + ' 格）') :
           (built.tbd ? '找不到潜艇或鱼雷不可用' : '精准射击只能打已经侦察过的格子'), true);
         return;
       }
@@ -5822,14 +6002,25 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
+      // 舰炮射程：只限舰炮，鱼雷/舰载机不受影响
+      if ((B.SKILLS[skillKey] || {}).gun) {
+        const forward = gunForwardDeployed('host', active.key);
+        const range = gunRangeOf(active.key, skillKey, forward);
+        if (!gunDepthOk('host', c, range)) {
+          toast('射程不够：这门炮只能打敌方前 ' + gunRangeText(range) + '，' +
+            (forward ? '' : '把开火舰前压到靠敌方的 1/3 区域可让射程 +1 档'), true);
+          return;
+        }
+      }
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       if (skillKey === 'essexTorpedoBomber' && !isDiscoveredTargetCell(prior, r, c, 'host')) {
         toast('鱼雷机只能攻击已发现的目标', true);
         return;
       }
-      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest');
+      const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest',
+        undefined, gunForwardDeployed('host', active.key));
       if (!shots.length) return;
       S.armedSkill = null;
       S.armedSkillId = '';
@@ -6310,20 +6501,24 @@
     renderBattle();
   }
 
-  function aiPick() {
+  function aiPick(accept) {
+    const ok = typeof accept === 'function' ? accept : null;
     const shots = S.game.shots.filter(function (s) { return s.by === 'guest'; });
     const tried = new Set(shots.map(function (s) { return s.r + ',' + s.c; }));
     while (S.aiQueue.length) {
       const p = S.aiQueue.shift();
-      if (B.inBounds(p[0], p[1]) && !tried.has(p[0] + ',' + p[1])) return p;
+      if (B.inBounds(p[0], p[1]) && !tried.has(p[0] + ',' + p[1]) &&
+        (!ok || ok(p[0], p[1]))) return p;
     }
     const free = [];
     for (let r = 0; r < B.SIZE; r++) {
       for (let c = 0; c < B.SIZE; c++) {
-        if (!tried.has(r + ',' + c)) free.push([r, c]);
+        if (tried.has(r + ',' + c)) continue;
+        if (ok && !ok(r, c)) continue;
+        free.push([r, c]);
       }
     }
-    if (!free.length) return [0, 0];
+    if (!free.length) return ok ? null : [0, 0];
     return free[Math.floor(Math.random() * free.length)];
   }
 
@@ -6459,9 +6654,17 @@
     let skillResult = null;
     if (usable.length) {
       const ship = usable[Math.floor(Math.random() * usable.length)];
-      const pick = isBombSkill(ship.skill)
+      let pick = isBombSkill(ship.skill)
         ? discovered[Math.floor(Math.random() * discovered.length)]
         : (guardTauntPoint('host') || aiPick());
+      // 舰炮射程：电脑也只能打射程内的列，越界就换一个射程内的格子
+      if ((B.SKILLS[ship.skill] || {}).gun) {
+        const aiRange = gunRangeOf(ship.key, ship.skill, gunForwardDeployed('guest', ship.key));
+        if (!gunDepthOk('guest', pick[1], aiRange)) {
+          const alt = aiPick(function (rr, cc) { return gunDepthOk('guest', cc, aiRange); });
+          if (alt) pick = alt;
+        }
+      }
       const targetIdx = B.shipAt(S.board, pick[0], pick[1]);
       const targetKey = targetIdx >= 0 ? S.board[targetIdx].key : '';
       const aiPriorDamage = B.damageByShip(S.board, prior);
@@ -7693,9 +7896,20 @@
     const freeFight = skill === 'coloradoGun' && active.key === 'maryland' &&
       S.game.fightMary && S.game.fightMary[mySide()];
     if (actionUsed(mySide(), action) && !freeFight) return;
+    // 舰炮射程：只限舰炮，鱼雷/舰载机不受影响
+    const skillData = B.SKILLS[skill] || {};
+    let forwardBonus = false;
+    if (action === 'skill' && skillData.gun) {
+      forwardBonus = gunForwardDeployed(mySide(), active.key);
+      const range = gunRangeOf(active.key, skill, forwardBonus);
+      if (!gunDepthOk(mySide(), c, range)) {
+        toast('射程不够：这门炮只能打敌方前 ' + gunRangeText(range) + '，' +
+          (forwardBonus ? '' : '把开火舰前压到靠敌方的 1/3 区域可让射程 +1 档'), true);
+        return;
+      }
+    }
     S.columbiaMoveMode = false;
     S.columbiaRaiderMode = false;
-    const skillData = B.SKILLS[skill] || {};
     const expose = skillData.selfExpose
       ? [{ ship: active.key, cells: ownShipCells(active.key) }]
       : [];
@@ -7703,7 +7917,7 @@
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
       base: active.damage || 1, attempts: 0, timer: 0, freeAction: freeFight,
-      sub: S.subs[mySide()] || null,
+      sub: S.subs[mySide()] || null, forward: forwardBonus,
     };
     S.armedSkill = null;
     S.armedSkillId = '';
@@ -7732,6 +7946,7 @@
       attackerName: S.pending.attackerName || '',
       base: S.pending.base || 1,
       freeAction: !!S.pending.freeAction,
+      forward: !!S.pending.forward,
       sub: S.pending.sub || null,
     });
   }
@@ -8160,7 +8375,7 @@
     if (msg.seq !== S.game.seq) return;
 
     const r = Number(msg.r);
-    const c = Number(msg.c);
+    let c = Number(msg.c);
     const action = msg.action === 'recon' ? 'recon' : 'skill';
     if (action === 'recon') {
       const res = B.resolveRecon(S.board, r, c);
@@ -8192,10 +8407,16 @@
     }
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid') {
+    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid') {
+      // 舰炮射程兜底：客人已经本地校验过，这里只防越界（越界就把目标列夹回射程内）
+      if ((B.SKILLS[skill] || {}).gun) {
+        const range = gunRangeOf(msg.attacker || '', skill, !!msg.forward);
+        c = clampGunColumn(msg.by, c, range);
+      }
       const patrol = await askAirPatrolAsync(mySide(), skill);
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol);
+        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol,
+        !!msg.forward);
       shots.forEach(function (s) {
         s.by = msg.by;
         const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
@@ -8997,6 +9218,11 @@
       battleShipName: battleShipName,
       applyGrayGhost: applyGrayGhost,
       buildSubTorpedoShots: buildSubTorpedoShots,
+      buildTorpedoShots: buildTorpedoShots,
+      buildTorpedoBomberShots: buildTorpedoBomberShots,
+      buildFletcherGunShots: buildFletcherGunShots,
+      advancePoint: advancePoint,
+      nearestCellOf: nearestCellOf,
       checkGhostReady: checkGhostReady,
       redeployGhost: redeployGhost,
     },

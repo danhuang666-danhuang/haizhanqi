@@ -1200,6 +1200,15 @@ main {
   box-shadow: inset 0 0 0 2px var(--cyan);
 }
 
+/* 舰炮射程外：压暗并禁止开火（点击会给出射程提示） */
+.grid-enemy .cell.out-of-reach {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+.grid-enemy .cell.out-of-reach.playable {
+  cursor: not-allowed;
+}
+
 /* ---------------- 鍍忕礌鑸拌埞璐村浘 ----------------
  * 鍥剧墖鍦?assets/ships/锛屾í鍚戙€佽埞澶存湞鍙炽€侀€忔槑鑳屾櫙銆? * 绔栨斁鏃剁敱 .dir-v 鑷姩鏃嬭浆 90掳锛涙浛鎹㈠悓鍚嶆枃浠跺嵆鍙崲鑸广€?*/
 
@@ -1254,6 +1263,7 @@ main {
 .ship-sprite[data-ship="gearing"] .ship-art { background-image: url("assets/ships/gearing.png?v=20261210gearing4"); }
 .ship-sprite[data-ship="cleveland"] .ship-art { background-image: url("assets/ships/cleveland.png"); }
 .ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png?v=20261209balt2"); }
+.ship-sprite[data-ship="omaha"] .ship-art { background-image: url("assets/ships/omaha.png?v=20261210omaha1"); }
 .ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png?v=20261209cvdeck"); }
 .ship-sprite[data-ship="essex"] .ship-art { background-image: url("assets/ships/essex.png?v=20261209cvdeck"); }
 .ship-sprite[data-ship="longisland"] .ship-art { background-image: url("assets/ships/longisland.png?v=20261209final1"); }
