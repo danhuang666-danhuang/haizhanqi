@@ -1872,6 +1872,11 @@
     if (skillKey === 'finalDeclaration') {
       return S.game && S.game.finalDeclarationUsed && S.game.finalDeclarationUsed[side] ? 0 : 1;
     }
+    if (skillKey === 'cabotPatrol') {
+      // 空中巡逻不发射炮弹，没有可计数的 shot；只要这一侧的巡逻已经登记过就算用掉了。
+      const until = Number(S.game && S.game.cabotPatrol && S.game.cabotPatrol[side]) || 0;
+      return until > 0 ? 0 : 1;
+    }
     if (skillKey === 'dive') {
       ensureDiveState();
       const used = (S.game.diveUses[side] || []).filter(function (k) { return k === def.key; }).length;
