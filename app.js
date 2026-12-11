@@ -4170,8 +4170,15 @@
     if (S.mode === 'online') {
       const target = radarTargetId();
       if (!target || !S.net) { toast('对手尚未连接', true); return; }
+      // 走 pending 机制：回执丢了会自动重发，期间锁定其他操作，避免回合错位
       S.subMoveMode = false;
-      S.net.publishShot(target, { action: 'subMove', by: mySide(), r: r, c: c });
+      S.pending = {
+        seq: S.game.seq, r: r, c: c, action: 'subMove', skill: 'subMove',
+        attacker: '', attackerName: '', base: 0, attempts: 0, timer: 0, subMove: true,
+        branch: '', expose: [], freeAction: false, forward: false, sub: null,
+      };
+      resendShot();
+      armPendingTimer();
       toast('潜艇移动指令已下达，等待对方确认');
       renderBattle();
       return;
@@ -8000,12 +8007,19 @@
     if (S.mode !== 'online') return;
     if (msg.by !== mySide()) return;
     if (msg.action === 'subResult') {
+      const wasSubMove = !!(S.pending && S.pending.subMove);
+      if (wasSubMove) clearPending();
       if (msg.invalid) {
-        toast('潜艇移动目标不合法，指令已取消', true);
+        const why = msg.reason === 'cell' ? '目标位置不合法'
+          : msg.reason === 'turn' ? '回合已切换'
+            : msg.reason === 'sub' ? '潜艇已不可移动' : '指令被拒绝';
+        toast('潜艇移动未执行：' + why, true);
         renderBattle();
         return;
       }
       if (S.role !== 'host' || !msg.sub) return;
+      // 重发机制会产生重复回执：已经换过手就忽略，避免多翻一次回合
+      if (!wasSubMove && S.game.turn !== 'host') return;
       S.subs.host = msg.sub;
       S.game.subs.host = msg.sub;
       markAction('host', 'skill');
@@ -8251,16 +8265,19 @@
       return;
     }
     if (msg.action === 'subMove') {
-      if (S.game.turn !== msg.by) return;
+      // 无论能不能执行都要回执，否则发起方会一直卡在“等待对方确认”
+      const replySub = function (extra) {
+        if (!S.net || !msg.from) return;
+        S.net.publishResult(msg.from, Object.assign({ action: 'subResult', by: msg.by }, extra));
+      };
+      if (S.game.turn !== msg.by) { replySub({ invalid: true, reason: 'turn' }); return; }
       const sub = S.subs[msg.by];
-      if (!sub || !sub.canMove) return;
+      if (!sub || !sub.canMove) { replySub({ invalid: true, reason: 'sub' }); return; }
       const r = Number(msg.r);
       const c = Number(msg.c);
       const legal = subLegalMoves(S.board, sub);
       if (!legal[r + ',' + c]) {
-        if (S.net) {
-          S.net.publishResult(msg.from, { action: 'subResult', by: msg.by, invalid: true, sub: sub });
-        }
+        replySub({ invalid: true, reason: 'cell', sub: sub });
         return;
       }
         const travel = subTravelPath(S.board, sub, r, c, msg.by);
@@ -8282,7 +8299,7 @@
         switchAfterSkill(msg.by);
       } else {
         S.subs[msg.by] = sub;
-        S.net.publishResult(msg.from, { action: 'subResult', by: msg.by, sub: sub });
+        replySub({ sub: sub });
         renderBattle();
       }
       return;
