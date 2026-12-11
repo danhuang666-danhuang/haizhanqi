@@ -2631,3 +2631,20 @@ main {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
   z-index: 3;
 }
+
+/* 手机端胜利/败北弹窗兜底 */
+@media (max-width: 900px) {
+  #overDialog {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    width: calc(100vw - 20px);
+    max-width: 440px;
+    max-height: calc(100dvh - 20px);
+    margin: auto;
+    overflow-y: auto;
+  }
+  #overDialog[open] {
+    display: block;
+  }
+}

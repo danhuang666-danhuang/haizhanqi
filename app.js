@@ -351,6 +351,7 @@
     if (d && !d.open) {
       try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
     }
+    if (d) d.style.display = 'block';
   }
 
   function closeDialog(id) {
@@ -362,6 +363,7 @@
     if (d && d.open) {
       try { d.close(); } catch (e) { d.removeAttribute('open'); }
     }
+    if (d) d.style.display = '';
   }
 
   let skillPopoverPoint = { x: 0, y: 0 };
@@ -7312,6 +7314,7 @@
       again.disabled = false;
     }
     openDialog('overDialog');
+    toast(win ? '胜利！' : '败北', !win);
   }
 
   function resetForNextGame() {
