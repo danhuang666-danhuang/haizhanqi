@@ -59,6 +59,7 @@
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
+      fakeSunk: { host: [], guest: [] },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
@@ -597,7 +598,7 @@
 
     if (shot.intercepted) {
       addLog(tag + who + (mine ? '你' : '对方') + ' 的舰载机在 ' + place +
-        (shot.interceptBy === 'airPatrol' ? ' 被制空权拦截' : ' 被 VT 防空拦截'), 'is-system');
+        (shot.interceptBy === 'airPatrol' ? ' 被制空权拦截' : (shot.interceptBy === 'aaNet' ? ' 被防空网击落' : ' 被 VT 防空拦截')), 'is-system');
       return;
     }
     if (shot.dud) {
@@ -990,7 +991,9 @@
           const origin = role === 'defender'
             ? (shot.interceptBy === 'airPatrol'
               ? airInterceptorOrigin(ownGrid, 'hornet12', boundary)
-              : airInterceptorOrigin(ownGrid, 'cleveland', boundary))
+              : (shot.interceptBy === 'aaNet'
+                ? airInterceptorOrigin(ownGrid, 'northcarolina', boundary)
+                : airInterceptorOrigin(ownGrid, 'cleveland', boundary)))
             : boundary;
           if (shot.interceptBy === 'airPatrol') {
             const fighter = airPlane(layer, origin, 0.75);
@@ -1001,7 +1004,8 @@
             removeLater(fighter, 1200);
           }
           for (let b = 0; b < 3; b++) {
-            airBullet(layer, origin, end, 100 + b * 55, shot.interceptBy === 'vt' ? 'vt' : '');
+            airBullet(layer, origin, end, 100 + b * 55,
+              (shot.interceptBy === 'vt' || shot.interceptBy === 'aaNet') ? 'vt' : '');
           }
           airBurst(layer, end);
           plane.animate([
@@ -3508,6 +3512,13 @@
         if (s.cells) s.cells.forEach(function (p) { enemySunkCells[p[0] + ',' + p[1]] = true; });
       }
     });
+    // 虚假战损：这些船其实还活着，但对方视角里显示为已沉。
+    const fakeEnemyKeys = new Set();
+    ((S.game.fakeSunk && S.game.fakeSunk[otherSide()]) || []).forEach(function (x) {
+      if (!x || !x.ship) return;
+      fakeEnemyKeys.add(x.ship);
+      (x.cells || []).forEach(function (p) { enemySunkCells[p[0] + ',' + p[1]] = true; });
+    });
     const revealedEnemyCells = {};
     myShots.forEach(function (s) {
       if (s.scout && Array.isArray(s.cells)) {
@@ -3644,8 +3655,10 @@
       $('#ownFleetStatus').textContent = '布阵记录缺失';
     }
     const enemySubSunk = !!(g.subSunk && g.subSunk[otherSide()]);
+    let fakeEnemyCount = 0;
+    fakeEnemyKeys.forEach(function (k) { if (!enemySunkKeys.has(k)) fakeEnemyCount++; });
     $('#enemyFleetStatus').textContent = '已击沉 ' +
-      (enemySunkKeys.size + (enemySubSunk ? 1 : 0)) + ' / ' + S.enemyFleet.length + ' 艘';
+      (enemySunkKeys.size + fakeEnemyCount + (enemySubSunk ? 1 : 0)) + ' / ' + S.enemyFleet.length + ' 艘';
 
     renderLog();
     const selfFireShots = g.shots.filter(function (s) { return s.selfFire && s.by !== me; });
@@ -4610,6 +4623,7 @@
       ghost: { host: null, guest: null },
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
+      fakeSunk: { host: [], guest: [] },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
@@ -5237,7 +5251,9 @@
 
   function cabotPatrolActive(side) {
     if (!S.game || !S.game.cabotPatrol) return false;
-    return Number(S.game.cabotPatrol[side]) >= (Number(S.game.turnCount) || 0);
+    const until = Number(S.game.cabotPatrol[side]) || 0;
+    // 0 是“从未使用”的初始值；不先排除 0 的话，turnCount=0 时 0>=0 会让巡逻在开局就生效。
+    return until > 0 && until >= (Number(S.game.turnCount) || 0);
   }
 
   function airPatrolAvailable(side) {
@@ -5366,6 +5382,25 @@
         S.game.refused[defSide] = true;
       }
     }
+    // 虚假战损：血量 ≤3 且这一发打伤没打死时，25% 让本舰在对方视角里显示为被击沉。
+    if (res && res.hit && !res.sunk && res.ship && Number(res.dmg) > 0 &&
+      Number(res.maxHp) > 0 && Number(res.hp) <= 3 && Number(res.hp) < Number(res.maxHp)) {
+      const fd = B.fleetDef(res.ship);
+      if (fd && (fd.skills || []).indexOf('fakeDamage') >= 0) {
+        if (!S.game.fakeSunk) S.game.fakeSunk = { host: [], guest: [] };
+        const flist = S.game.fakeSunk[defSide] ||
+          (S.game.fakeSunk[defSide] = []);
+        if (!flist.some(function (x) { return x.ship === res.ship; }) && Math.random() < 0.25) {
+          const fship = (board || []).find(function (s) { return s.key === res.ship; });
+          const fcells = fship ? B.cellsOfShip(fship) : [];
+          flist.push({
+            ship: res.ship,
+            cells: fcells.map(function (p) { return [p[0], p[1]]; }),
+          });
+          res.fakeSunk = true;
+        }
+      }
+    }
     if (!res || !res.sunk || !res.ship) return res;
     const def = B.fleetDef(res.ship);
     if (!def || def.key !== 'enterprise') return res;
@@ -5454,10 +5489,16 @@
     const pc = ur;
     const shots = [];
     const sunkNow = B.sunkKeys(board, prior || []);
+    const aaIdx = B.shipAt(board, tr, tc);
+    const aaDef = aaIdx >= 0 ? B.fleetDef(board[aaIdx].key) : null;
+    const aaTarget = !!(aaDef && (aaDef.skills || []).indexOf('aaNet') >= 0);
     for (let i = 0; i < 2; i++) {
       const releaseDist = 3 + Math.floor(Math.random() * 3);
       const runDist = 4 + Math.floor(Math.random() * 3);
-      const spread = Math.random() < 0.5 ? -1 : (Math.random() < 0.5 ? 0 : 1);
+      // 防空网：攻击本舰时横向散布 +1
+      const spread = aaTarget
+        ? (Math.floor(Math.random() * 5) - 2)
+        : (Math.random() < 0.5 ? -1 : (Math.random() < 0.5 ? 0 : 1));
       const releaseR = Math.max(0, Math.min(B.SIZE - 1, Math.round(tr - ur * releaseDist)));
       const releaseC = Math.max(0, Math.min(B.SIZE - 1, Math.round(tc - uc * releaseDist)));
       const endR = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseR + ur * runDist + pr * spread)));
@@ -5489,19 +5530,23 @@
           board, defenderSide);
       }
       const dud = !blockedByPatrol && !!res.hit && Math.random() < 1 / 3;
+      // 防空网：每架鱼雷机 20% 被击落（拦截后不计命中/沉没）
+      const aaHit = aaTarget && !blockedByPatrol && Math.random() < 0.20;
+      const neutral = blockedByPatrol || aaHit;
       shots.push({
-        by: '', r: hitR, c: hitC, hit: blockedByPatrol ? false : !!res.hit,
-        contact: blockedByPatrol ? false : !!res.contact,
+        by: '', r: hitR, c: hitC, hit: neutral ? false : !!res.hit,
+        contact: neutral ? false : !!res.contact,
         ghost: !!res.ghost, refused: !!res.refused,
         dud: dud,
-        sunk: blockedByPatrol || dud ? false : !!res.sunk,
-        ship: blockedByPatrol ? '' : (res.ship || ''),
-        shipName: blockedByPatrol ? '' : (res.shipName || ''),
-        cells: blockedByPatrol ? null : (res.cells || null),
-        allSunk: blockedByPatrol || dud ? false : res.allSunk,
-        damage: blockedByPatrol || dud ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
-        intercepted: blockedByPatrol,
-        skill: skillKey, dmg: blockedByPatrol || dud ? 0 : res.dmg, scan: null, radar: null,
+        sunk: neutral || dud ? false : !!res.sunk,
+        ship: neutral ? '' : (res.ship || ''),
+        shipName: neutral ? '' : (res.shipName || ''),
+        cells: neutral ? null : (res.cells || null),
+        allSunk: neutral || dud ? false : res.allSunk,
+        damage: neutral || dud ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
+        intercepted: neutral,
+        interceptBy: blockedByPatrol ? '' : (aaHit ? 'aaNet' : ''),
+        skill: skillKey, dmg: neutral || dud ? 0 : res.dmg, scan: null, radar: null,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 3,
         primary: i === 0, actionId: actionId, torpedoBomber: true,
         release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC },
@@ -5552,10 +5597,13 @@
       return d.classKey === 'cleveland' && d.key !== targetKey &&
         (priorDamage[d.key] || 0) < d.hp;
     });
+    // 北卡罗来纳号·防空网：轰炸“本舰”时散布 +1，且每架飞机 20% 被击落。
+    const aaTarget = isBomb && !!(targetDef && (targetDef.skills || []).indexOf('aaNet') >= 0);
     let spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
     if (attacker === 'columbia' && S.game.columbiaActive &&
       (S.game.columbiaActive.host || S.game.columbiaActive.guest)) spread = 0;
     if (vtCover) spread += 1;
+    if (aaTarget) spread += 1;
     if (luckyE) spread += 1;
     const shots = [];
     for (let i = 0; i < shells; i++) {
@@ -5564,10 +5612,11 @@
       const c = point[1];
       const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
       const vtHit = vtCover && Math.random() < 0.10;
-      if (airHit || vtHit) {
+      const aaHit = aaTarget && Math.random() < 0.20;
+      if (airHit || vtHit || aaHit) {
         shots.push({
           by: '', r: r, c: c, hit: false, contact: false,
-          intercepted: true, interceptBy: airHit ? 'airPatrol' : 'vt',
+          intercepted: true, interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : 'aaNet'),
           sunk: false, ship: '', shipName: '', cells: null,
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: key, dmg: 0, scan: null, radar: null,
@@ -6686,12 +6735,16 @@
         return d.classKey === 'cleveland' && d.key !== targetKey &&
           (aiPriorDamage[d.key] || 0) < d.hp;
       });
+      const aaDef = targetKey ? B.fleetDef(targetKey) : null;
+      const aaTarget = isBombSkill(ship.skill) && !!(aaDef && (aaDef.skills || []).indexOf('aaNet') >= 0);
       const patrol = await askAirPatrolAsync('host', ship.skill);
       const airHit = patrol && Math.random() < 0.5;
-      if (airHit || (vtCover && Math.random() < 0.10)) {
+      const vtHit = vtCover && Math.random() < 0.10;
+      const aaHit = aaTarget && Math.random() < 0.20;
+      if (airHit || vtHit || aaHit) {
         skillResult = {
           hit: false, contact: false, intercepted: true,
-          interceptBy: airHit ? 'airPatrol' : 'vt', sunk: false,
+          interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : 'aaNet'), sunk: false,
           ship: '', shipName: '', cells: null, allSunk: false,
           damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
           skill: ship.skill,
@@ -6785,7 +6838,7 @@
       torpedo: !!s.torpedo,
       exploded: !!s.exploded,
       intercepted: !!s.intercepted,
-      interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
+      interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : (s.interceptBy === 'aaNet' ? 'aaNet' : '')),
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
       scout: !!s.scout,
@@ -6872,6 +6925,19 @@
     return out;
   }
 
+  function cleanFakeSunk(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function (x) {
+      if (!x || typeof x.ship !== 'string') return;
+      if (out.some(function (y) { return y.ship === x.ship; })) return;
+      const cells = Array.isArray(x.cells) ? x.cells.filter(function (p) {
+        return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
+      }).map(function (p) { return [Number(p[0]), Number(p[1])]; }) : [];
+      out.push({ ship: x.ship, cells: cells });
+    });
+    return out;
+  }
+
   function normalizeGame(g) {
     const shots = [];
     if (g && Array.isArray(g.shots)) {
@@ -6950,6 +7016,10 @@
       fightMary: {
         host: !!(g && g.fightMary && g.fightMary.host),
         guest: !!(g && g.fightMary && g.fightMary.guest),
+      },
+      fakeSunk: {
+        host: cleanFakeSunk(g && g.fakeSunk && g.fakeSunk.host),
+        guest: cleanFakeSunk(g && g.fakeSunk && g.fakeSunk.guest),
       },
       disabled: {
         host: cleanDisabled(g && g.disabled && g.disabled.host),
@@ -7097,7 +7167,7 @@
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
           friendlyFire: s.friendlyFire, selfFire: s.selfFire,
-          interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : ''),
+          interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : (s.interceptBy === 'aaNet' ? 'aaNet' : '')),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
           actionId: s.actionId,
@@ -7164,6 +7234,14 @@
       fightMary: {
         host: !!(g.fightMary && g.fightMary.host),
         guest: !!(g.fightMary && g.fightMary.guest),
+      },
+      fakeSunk: {
+        host: (g.fakeSunk && g.fakeSunk.host || []).map(function (x) {
+          return { ship: x.ship, cells: (x.cells || []).map(function (p) { return [p[0], p[1]]; }) };
+        }),
+        guest: (g.fakeSunk && g.fakeSunk.guest || []).map(function (x) {
+          return { ship: x.ship, cells: (x.cells || []).map(function (p) { return [p[0], p[1]]; }) };
+        }),
       },
       disabled: {
         host: cleanDisabled(g.disabled && g.disabled.host),
@@ -8059,6 +8137,11 @@
       if (!S.game.ghostUsed) S.game.ghostUsed = { host: false, guest: false };
       S.game.ghostUsed[otherSide()] = true;
     }
+    // 虚假战损：防守方（对方）打出的“我方视角已沉”列表，房主并进快照。
+    if (Array.isArray(msg.fakeSunk)) {
+      if (!S.game.fakeSunk) S.game.fakeSunk = { host: [], guest: [] };
+      S.game.fakeSunk[otherSide()] = msg.fakeSunk;
+    }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -8464,6 +8547,7 @@
         // 灰色幽灵只能用一次：这个标记必须跟结果一起回给房主，否则房主的快照会把客机的
         // ghostUsed 重置成 false，企业号第二次被击沉时又会触发复活。
         ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
+        fakeSunk: (S.game.fakeSunk && S.game.fakeSunk[mySide()]) || [],
         freeAction: !!msg.freeAction,
       };
       if (result.stun) {
@@ -8534,6 +8618,7 @@
         fightMary: built.shots.some(function (s) { return s.fightMary; }),
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
         ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
+        fakeSunk: (S.game.fakeSunk && S.game.fakeSunk[mySide()]) || [],
         freeAction: !!msg.freeAction,
       };
       S.results[msg.seq] = result;
@@ -9298,3 +9383,5 @@
     init();
   }
 })();
+
+

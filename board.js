@@ -137,6 +137,7 @@
     missouri: { key: 'missouri', name: 'BB-63 密苏里号', classKey: 'iowa', rarity: 5, honored: true, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'surrender', 'finalDeclaration'] },
     longisland: { key: 'longisland', name: 'CVE-1 长岛号', classKey: 'longisland', rarity: 1, honored: true, art: 'longisland' },
     casablanca: { key: 'casablanca', name: 'CVE-55 卡萨布兰卡号', classKey: 'casablanca', rarity: 1, honored: true, art: 'casablanca' },
+    northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
     belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'weakPointStrike'] },
     cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'cabotPatrol'] },
   };
@@ -341,6 +342,18 @@
     vtAntiAir: {
       name: 'VT防空',
       desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1；每架飞机有 10% 概率被独立拦截',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    aaNet: {
+      name: '防空网',
+      desc: '被动：攻击本舰的舰载机轰炸散布 +1，且每架飞机有 20% 概率被击落',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    fakeDamage: {
+      name: '虚假战损',
+      desc: '被动：血量降到 3 及以下后，受到伤害且未沉没时，有 25% 概率让本舰在对方视角中显示为被击沉（把血量打到 3 及以下的那一次也会触发）',
       passive: true,
       resolve: function () { return {}; },
     },
