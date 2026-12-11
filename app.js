@@ -4884,6 +4884,56 @@
     return spreadPoint(r, c, radius);
   }
 
+  /* ---------------- 鱼雷线杀伤：角度误差 ----------------
+   * 每枚鱼雷的航向 = 瞄准方向 ± 技能的角度误差（度，均匀分布）。
+   * 弗莱彻 12.5°、哥伦比亚突入 3°、射水鱼 3°、小鲨齐射 -15/0/+15、鱼雷机 12.5°。 */
+  function torpedoAngleOf(attackerKey, skillKey) {
+    if (attackerKey === 'columbia' && S.game.columbiaActive &&
+      (S.game.columbiaActive.host || S.game.columbiaActive.guest)) return 3;
+    const sk = B.SKILLS[skillKey] || {};
+    const a = Number(sk.angleError);
+    return Number.isFinite(a) && a > 0 ? a : 0;
+  }
+
+  function randTorpedoAngle(maxDeg) {
+    const m = Math.max(0, Number(maxDeg) || 0);
+    return m ? (Math.random() * 2 - 1) * m : 0;
+  }
+
+  function torpedoDir(from, toward, angleDeg) {
+    const dr = toward[0] - from[0];
+    const dc = toward[1] - from[1];
+    const len = Math.max(1e-6, Math.sqrt(dr * dr + dc * dc));
+    const a = (Number(angleDeg) || 0) * Math.PI / 180;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    return { r: (dr / len) * ca - (dc / len) * sa, c: (dr / len) * sa + (dc / len) * ca };
+  }
+
+  function torpedoEnd(from, dir, dist) {
+    const reach = Math.max(1, Number(dist) || 1);
+    return [
+      Math.max(0, Math.min(B.SIZE - 1, Math.round(from[0] + dir.r * reach))),
+      Math.max(0, Math.min(B.SIZE - 1, Math.round(from[1] + dir.c * reach))),
+    ];
+  }
+
+  function rayToEdgePoint(from, dir) {
+    let rr = from[0];
+    let cc = from[1];
+    for (let k = 0; k < B.SIZE * 4; k++) {
+      const nr = rr + dir.r;
+      const nc = cc + dir.c;
+      if (!B.inBounds(Math.round(nr), Math.round(nc))) break;
+      rr = nr;
+      cc = nc;
+    }
+    return [
+      Math.max(0, Math.min(B.SIZE - 1, Math.round(rr))),
+      Math.max(0, Math.min(B.SIZE - 1, Math.round(cc))),
+    ];
+  }
+
   function exposedEnemyShipKeys(board, prior) {
     const keys = new Set();
     (prior || []).forEach(function (s) {
@@ -5024,22 +5074,19 @@
       return { invalid: true, range: false, shots: [] };
     }
     const isSalvo = skillKey === 'torpedo';
-    const vr = tr - sub.r;
-    const vc = tc - sub.c;
-    const len = Math.max(1, Math.sqrt(vr * vr + vc * vc));
-    const pr = Math.round(-vc / len);
-    const pc = Math.round(vr / len);
     // 齐射：三枚以垂直方向 ±1 格等距展开，落点在射程尽头形成扇形；单发/精准：正前方一枚。
-    const offsets = isSalvo ? [-1, 0, 1] : [0];
+    // 鱼雷线杀伤：齐射三枚角度 -X/0/+X，单发/精准沿点击方向 ±X。
+    const baseAngle = torpedoAngleOf(attacker, skillKey);
+    const angles = isSalvo ? [-baseAngle, 0, baseAngle] : [randTorpedoAngle(baseAngle)];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];
     const sunkNow = B.sunkKeys(board, prior || []);
-    offsets.forEach(function (off) {
+    angles.forEach(function (ang) {
       const reach = skillKey === 'precise' ? Math.min(dist, range) : range;
-      let er = Math.round(sub.r + (vr / len) * reach + pr * off);
-      let ec = Math.round(sub.c + (vc / len) * reach + pc * off);
-      er = Math.max(0, Math.min(B.SIZE - 1, er));
-      ec = Math.max(0, Math.min(B.SIZE - 1, ec));
+      const dir = torpedoDir([sub.r, sub.c], [tr, tc], ang);
+      const pt = torpedoEnd([sub.r, sub.c], dir, reach);
+      const er = pt[0];
+      const ec = pt[1];
       const path = B.linePath(sub.r, sub.c, er, ec);
       let hitShot = null;
       for (let j = 0; j < path.length; j++) {
@@ -5062,7 +5109,7 @@
             allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
             skill: skillKey, dmg: res.dmg, scan: null, radar: null,
             action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-            primary: off === 0, actionId: actionId, path: hitPath,
+            primary: !isSalvo || ang === 0, actionId: actionId, path: hitPath,
           };
           break;
         }
@@ -5073,7 +5120,7 @@
             sunk: false, ship: '', shipName: '', cells: null,
             allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0,
             skill: skillKey, action: 'skill', attacker: attacker,
-            attackerName: attackerName, base: 1, primary: off === 0,
+            attackerName: attackerName, base: 1, primary: !isSalvo || ang === 0,
             actionId: actionId, path: hitPath,
           };
           break;
@@ -5090,7 +5137,7 @@
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: skillKey, dmg: 0, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-          primary: off === 0, actionId: actionId, path: trail,
+          primary: !isSalvo || ang === 0, actionId: actionId, path: trail,
         };
       }
       shots.push(hitShot);
@@ -5180,19 +5227,20 @@
     // 敌方海域：鱼雷从两张地图相接的内侧边进入（主机打客机用客机棋盘左边缘，
     // 客机打主机用主机棋盘右边缘）。己方海域：从本舰出发，朝点击方向推进射程距离。
     const side = attackerSide === 'guest' ? 3 : 2;
+    const baseAngle = torpedoAngleOf(attacker, skillKey);
     for (let i = 0; i < targets.length; i++) {
-      const impact = isPrecise && i === 0
-        ? torpedoErrorPoint(targets[i][0], targets[i][1], 2)
-        : torpedoErrorPoint(targets[i][0], targets[i][1], targets[i][2]);
+      // 鱼雷线杀伤：从入水点看向目标的航向 ± 角度误差
+      const ang = randTorpedoAngle(baseAngle);
+      const aim = [targets[i][0], targets[i][1]];
       let entry;
       let endpoint;
       if (ownSea) {
-        entry = nearestCellOf(ownCells, impact);
+        entry = nearestCellOf(ownCells, aim);
         if (!entry) return { invalid: true, shots: [] };
-        endpoint = advancePoint(entry, impact, range);
+        endpoint = torpedoEnd(entry, torpedoDir(entry, aim, ang), range);
       } else {
         entry = randomEdgePoint(side);
-        endpoint = extendToEdge(entry, impact);
+        endpoint = rayToEdgePoint(entry, torpedoDir(entry, aim, ang));
       }
       let path = B.linePath(entry[0], entry[1], endpoint[0], endpoint[1]);
       const sunkBefore = B.sunkKeys(board, prior || []);
@@ -5544,7 +5592,7 @@
     });
   }
 
-  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide) {
+  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread) {
     B.setAttackContext(attacker);
     const blockedByPatrol = cabotPatrolActive(defenderSide);
     const actionId = 'tb' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
@@ -5568,14 +5616,13 @@
     for (let i = 0; i < 2; i++) {
       const releaseDist = 3 + Math.floor(Math.random() * 3);
       const runDist = 4 + Math.floor(Math.random() * 3);
-      // 防空网：攻击本舰时横向散布 +1
-      const spread = aaTarget
-        ? (Math.floor(Math.random() * 5) - 2)
-        : (Math.random() < 0.5 ? -1 : (Math.random() < 0.5 ? 0 : 1));
+      // 鱼雷机是线杀伤：航向 ± 角度误差（12.5°），稳定支援不影响鱼雷。
       const releaseR = Math.max(0, Math.min(B.SIZE - 1, Math.round(tr - ur * releaseDist)));
       const releaseC = Math.max(0, Math.min(B.SIZE - 1, Math.round(tc - uc * releaseDist)));
-      const endR = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseR + ur * runDist + pr * spread)));
-      const endC = Math.max(0, Math.min(B.SIZE - 1, Math.round(releaseC + uc * runDist + pc * spread)));
+      const planeAngle = randTorpedoAngle(torpedoAngleOf(attacker, skillKey));
+      const dropEnd = torpedoEnd([releaseR, releaseC], torpedoDir([releaseR, releaseC], [tr, tc], planeAngle), runDist);
+      const endR = dropEnd[0];
+      const endC = dropEnd[1];
       const path = B.linePath(releaseR, releaseC, endR, endC);
       let hitR = endR;
       let hitC = endC;
@@ -5633,7 +5680,7 @@
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol, forward, supportSpread) {
     B.setAttackContext(attacker);
     if (skillKey === 'essexTorpedoBomber') {
-      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide);
+      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread);
     }
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
@@ -5729,8 +5776,10 @@
       const secRange = B.gunRange(atkDef, 'secondaryBattery', !!forward);
       if (B.gunInReach(attackerSide, center[1], secRange)) {
         const secSkill = 'secondaryBattery';
+        // 副炮也是单格打击：稳定支援同样 -1 格
+        const secSpread = Math.max(0, 3 - (supportSpread ? 1 : 0));
         for (let i = 0; i < secShells; i++) {
-          const point = spreadPoint(center[0], center[1], 3);
+          const point = spreadPoint(center[0], center[1], secSpread);
           const r = point[0];
           const c = point[1];
           const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
@@ -9559,6 +9608,10 @@
     init();
   }
 })();
+
+
+
+
 
 
 

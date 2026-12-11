@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -287,6 +287,12 @@
       passive: true, gun: true, gunTier: 1, spread: 3, damageMin: 0, damageMax: 1,
       resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
     },
+    /* 武器误差统一口径（两类）：
+     * 1) 单格打击：炮击/舰载机轰炸/杜立特空袭/副炮 —— 用“散布 0–N 格”，
+     *    落点相对瞄准点最大偏移 N 格（切比雪夫距离，0 = 瞄准格本身）。
+     * 2) 鱼雷线杀伤：弗莱彻鱼雷/潜艇单发/精准/齐射/鱼雷轰炸机 —— 用“落点误差/横向误差 ±N 格”描述航路落点偏移，
+     *    自爆、哑弹单独说明。
+     * 修饰统一写“散布/落点误差 ±N 格”并标注作用对象；稳定支援只作用于单格打击，不影响鱼雷线杀伤。 */
     fletcherGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 0–1 伤',
       uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
@@ -338,19 +344,19 @@
       resolve: function () { return {}; },
     },
     calibratedRadar: {
-      name: '火控雷达', desc: '被动：攻击已发现目标所在的海域时，火炮散布 -1',
+      name: '火控雷达', desc: '被动：攻击已发现目标所在的海域时，火炮（单格打击）散布 -1 格',
       passive: true,
       resolve: function () { return {}; },
     },
     vtAntiAir: {
       name: 'VT防空',
-      desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1；每架飞机有 10% 概率被独立拦截',
+      desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1 格；每架飞机有 10% 概率被独立拦截',
       passive: true,
       resolve: function () { return {}; },
     },
     aaNet: {
       name: '防空网',
-      desc: '被动：攻击本舰的舰载机轰炸散布 +1，且每架飞机有 20% 概率被击落',
+      desc: '被动：攻击本舰的舰载机轰炸散布 +1 格，且每架飞机有 20% 概率被击落',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -362,13 +368,13 @@
     },
     behead: {
       name: '斩首',
-      desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮齐射散布 -1，且该次火炮齐射冷却 -1',
+      desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮（单格打击）散布 -1 格，且该次火炮齐射冷却 -1',
       passive: true,
       resolve: function () { return {}; },
     },
     steadySupport: {
       name: '稳定支援',
-      desc: '被动：距离本舰 3 格及以内的友方舰船，其火炮散布 -1',
+      desc: '被动：距离本舰 3 格及以内的友方舰船，其单格打击（炮击/舰载机轰炸/杜立特空袭）散布 -1 格；不影响鱼雷线杀伤',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -393,7 +399,7 @@
     },
     woundedCharge: {
       name: '负伤冲锋',
-      desc: '主动：受伤后可用，移动到敌我海域交界中点；之后炮击散布 0、鱼雷散布 -2，只打已发现目标；一次性',
+      desc: '主动：受伤后可用，移动到敌我海域交界中点；之后炮击（单格打击）散布 0 格、鱼雷落点误差 -2 格，只打已发现目标；一次性',
       uses: 1, cooldown: 0, charge: true,
       resolve: function () { return {}; },
     },
@@ -411,7 +417,7 @@
     },
     doolittleRaid: {
       name: '杜立特空袭',
-      desc: '一次性：朝一个海域释放 3 架轰炸机，散布 0–2，每架 3 伤；无论是否命中，对方下一个自己的回合无法使用技能，只能空过',
+      desc: '一次性：朝一个海域释放 3 架轰炸机，散布 0–2 格，每架 3 伤；无论是否命中，对方下一个自己的回合无法使用技能，只能空过',
       uses: 1, cooldown: 0, shells: 3, spread: 2, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
@@ -429,7 +435,7 @@
     },
     luckyE: {
       name: '幸运E',
-      desc: '被动：所有向企业号发动的攻击散布 +1',
+      desc: '被动：所有向企业号发动的单格打击散布 +1 格',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -498,8 +504,8 @@
       resolve: function () { return { damage: 3 }; },
     },
     essexTorpedoBomber: {
-      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷，3 伤，散布 0–1；命中后有 1/3 概率是哑弹；冷却 3 个自己的回合',
-      uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷（线杀伤），鱼雷沿航路命中第一艘敌舰，角度误差 ±12.5°，3 伤；命中后有 1/3 概率是哑弹；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true, angleError: 12.5,
       resolve: function () { return { damage: 3 }; },
     },
     escortBomb: {
@@ -548,8 +554,8 @@
       resolve: function () { return {}; },
     },
     fletcherTorpedo: {
-      name: '鱼雷', desc: '向指定目标发射 1 枚鱼雷，3 伤，落点散布 0–3 格，从两图相接的内侧边进入；冷却 1 个自己的回合',
-      uses: 3, cooldown: 1, torpedo: true,
+      name: '鱼雷', desc: '向指定目标发射 1 枚鱼雷（线杀伤），3 伤；从两图相接的内侧边进入，沿航路命中第一艘敌舰，角度误差 ±12.5°；冷却 1 个自己的回合',
+      uses: 3, cooldown: 1, torpedo: true, angleError: 12.5,
       resolve: function () { return { damage: 3 }; },
     },
     gearingGun: {
@@ -573,19 +579,19 @@
       resolve: function () { return {}; },
     },
     singleTorpedo: {
-      name: '单发鱼雷', desc: '潜艇发射 1 枚鱼雷，航程 7–10 格，7 格起有概率自爆；命中敌舰即爆炸，3 伤；冷却 1 个自己的回合',
-      uses: 3, cooldown: 1, torpedo: true,
+      name: '单发鱼雷', desc: '潜艇发射 1 枚鱼雷（线杀伤），航程 7–10 格，沿点击方向前进，命中航路第一艘敌舰，角度误差 ±3°；7 格起每格 18% 概率自爆；命中即爆炸，3 伤；冷却 1 个自己的回合',
+      uses: 3, cooldown: 1, torpedo: true, angleError: 3,
       resolve: function () { return { damage: 3 }; },
     },
     torpedo: {
       name: '鱼雷齐射',
-      desc: '潜艇沿点击方向成扇形发射 3 枚鱼雷，落点在射程尽头相邻三格；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
-      uses: 1, cooldown: 0, torpedo: true, selfExpose: true, spread: 1, fan: true,
+      desc: '潜艇沿点击方向成扇形发射 3 枚鱼雷（线杀伤），三枚角度为 -15°/0°/+15°；每枚 3 伤；暴露大致位置，但可再次移动隐藏',
+      uses: 1, cooldown: 0, torpedo: true, selfExpose: true, spread: 1, fan: true, angleError: 15,
       resolve: function () { return { damage: 3 }; },
     },
     precise: {
-      name: '精准射击', desc: '潜艇从自身位置发射 1 枚鱼雷，射程 7–10 格；只能打已侦察格；3 伤；暴露大致位置，但可再次移动隐藏；冷却 1 个自己的回合',
-      uses: 3, cooldown: 1, torpedo: true, precise: true,
+      name: '精准射击', desc: '潜艇从自身位置发射 1 枚鱼雷（线杀伤），沿点击方向前进到目标距离，命中航路第一艘敌舰，角度误差 ±3°；只能打已侦察格；3 伤；暴露大致位置，但可再次移动隐藏；冷却 1 个自己的回合',
+      uses: 3, cooldown: 1, torpedo: true, precise: true, angleError: 3,
       resolve: function () { return { damage: 3 }; },
     },
     dive: {
@@ -1068,3 +1074,8 @@
     coord: coord,
   };
 });
+
+
+
+
+
