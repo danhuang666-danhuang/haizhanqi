@@ -128,7 +128,9 @@
     hornet: { key: 'hornet', name: 'CV-8 大黄蜂号', classKey: 'yorktown', rarity: 3, honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
     essex: { key: 'essex', name: 'CV-9 埃塞克斯号', classKey: 'essex', rarity: 5, honored: true, skills: ['essexBomb', 'essexTorpedoBomber', 'airScout', 'battleStar'] },
     hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', rarity: 4, honored: true, art: 'essex', skills: ['airPatrol'] },
-    baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true },
+    baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true, skills: ['steadySupport'] },
+    boston: { key: 'boston', name: 'CA-69 波士顿号', classKey: 'baltimore', rarity: 4, honored: true, skills: ['homeBombard'] },
+    omaha: { key: 'omaha', name: 'CL-4 奥马哈号', classKey: 'omaha', rarity: 1, honored: true, skills: ['supplyBlockade'] },
     cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 4, honored: true, skills: ['clevelandGun', 'vtAntiAir', 'radarCounter'] },
     columbia: { key: 'columbia', name: 'CL-56 哥伦比亚号', classKey: 'cleveland', rarity: 5, honored: true, skills: ['clevelandGun', 'fletcherTorpedo', 'vtAntiAir', 'woundedCharge'] },
     colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 3, honored: true, skills: ['fixedBattery'] },
@@ -138,6 +140,7 @@
     longisland: { key: 'longisland', name: 'CVE-1 长岛号', classKey: 'longisland', rarity: 1, honored: true, art: 'longisland' },
     casablanca: { key: 'casablanca', name: 'CVE-55 卡萨布兰卡号', classKey: 'casablanca', rarity: 1, honored: true, art: 'casablanca' },
     northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
+    washington: { key: 'washington', name: 'BB-56 华盛顿号', classKey: 'northcarolina', rarity: 4, honored: true, skills: ['behead'] },
     belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'weakPointStrike'] },
     cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'cabotPatrol'] },
   };
@@ -354,6 +357,31 @@
     fakeDamage: {
       name: '虚假战损',
       desc: '被动：血量降到 3 及以下后，受到伤害且未沉没时，有 25% 概率让本舰在对方视角中显示为被击沉（把血量打到 3 及以下的那一次也会触发）',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    behead: {
+      name: '斩首',
+      desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮齐射散布 -1，且该次火炮齐射冷却 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    steadySupport: {
+      name: '稳定支援',
+      desc: '被动：距离本舰 3 格及以内的友方舰船，其火炮散布 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    homeBombard: {
+      name: '本土轰炸',
+      desc: '主动：向地图外开炮，随机使敌方一艘幸存战舰无法行动，持续 3 个敌方回合；2 次',
+      uses: 2, cooldown: 0, bombard: true,
+      resolve: function () { return {}; },
+    },
+    // 补给船机制尚未实现：先只落描述，后续在补给船结算处判断 supplyBlockade 是否生效。
+    supplyBlockade: {
+      name: '补给封锁',
+      desc: '被动：本舰存活时，对方的补给船效果无法触发（补给船机制待实现）',
       passive: true,
       resolve: function () { return {}; },
     },

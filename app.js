@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -60,6 +60,8 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      shipStun: { host: {}, guest: {} },
+      bombardUses: { host: 0, guest: 0 },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
@@ -1220,13 +1222,16 @@
       const isActive = activeKey === def.key;
       const isCooling = !!(coolSet && coolSet.has(def.key));
       const isFixed = (S.board || []).some(function (s) { return s.key === def.key && s.fixed; });
+      const isStunned = shipStunned(mySide(), def.key);
       bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '') +
         (isActive ? ' is-active' : '') +
         (isCooling ? ' is-cooling' : '') +
+        (isStunned ? ' is-stunned' : '') +
         ((selectable && remain > 0) || isFixed ? ' is-selectable' : '');
       bar.dataset.ship = def.key;
       bar.title = battleShipName(def) + '（' + def.className + '） HP ' + remain + '/' + maxHp +
         (isCooling ? ' · 冷却中' : '') +
+        (isStunned ? ' · 被本土轰炸压制' : '') +
         ((selectable && remain > 0) || isFixed ? ' · 点击查看技能' : '');
 
       const klass = document.createElement('div');
@@ -1315,6 +1320,7 @@
   function shipCanUseSkills(shipKey, skillKey) {
     const def = B.fleetDef(shipKey);
     if (!def) return false;
+    if (shipStunned(mySide(), shipKey)) return false;
     if (def.category === 'submarine' && S.game && S.game.subSunk && S.game.subSunk[mySide()]) return false;
     if (S.game && S.game.raiders && S.game.raiders[mySide()] &&
       S.game.raiders[mySide()].key === shipKey) return true;
@@ -1329,6 +1335,10 @@
     if (!def) return;
     if (stunnedNow()) {
       toast('被杜立特空袭压制，本回合空过', true);
+      return;
+    }
+    if (shipStunned(mySide(), def.key)) {
+      toast('该舰被本土轰炸压制，本回合无法行动', true);
       return;
     }
     if (!shipCanUseSkills(def.key, 'coloradoGun')) {
@@ -1388,6 +1398,11 @@
         if (skillKey === 'cabotPatrol') {
           closeDialog('skillDialog');
           useCabotPatrol(def.key);
+          return;
+        }
+        if (skillKey === 'homeBombard') {
+          closeDialog('skillDialog');
+          useHomeBombard(def.key);
           return;
         }
         if (skillKey === 'finalDeclaration') {
@@ -1883,6 +1898,11 @@
       const until = Number(S.game && S.game.cabotPatrol && S.game.cabotPatrol[side]) || 0;
       return until > 0 ? 0 : 1;
     }
+    if (skillKey === 'homeBombard') {
+      // 本土轰炸同样不发射炮弹，用 bombardUses 计次。
+      const used = Math.max(0, Number(S.game && S.game.bombardUses && S.game.bombardUses[side]) || 0);
+      return Math.max(0, B.skillUses(skillKey) - used);
+    }
     if (skillKey === 'dive') {
       ensureDiveState();
       const used = (S.game.diveUses[side] || []).filter(function (k) { return k === def.key; }).length;
@@ -1976,6 +1996,14 @@
     all[side][mapKey] = Number(S.game.turnCount || 0) + (turns * 2 + 1);
     if (!S.game.cooldowns) S.game.cooldowns = { host: [], guest: [] };
     refreshCooldowns(side);
+  }
+
+  function addGunCooldown(side, shipKey, skillKey, shots) {
+    // 华盛顿号·斩首：打体积 ≥8 格的目标时，这次火炮齐射冷却 -1。
+    const sk = B.SKILLS[skillKey] || {};
+    const base = Number(sk.cooldown) || 0;
+    const behead = (shots || []).some(function (s) { return s && s.behead; });
+    addCooldown(side, shipKey, skillKey, behead ? Math.max(0, base - 1) : undefined);
   }
 
   function damageShotsAgainst(side, shipKey) {
@@ -4273,6 +4301,7 @@
   function enterColumbiaMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
+    if (shipStunned(mySide(), 'columbia')) { toast('哥伦比亚号被本土轰炸压制，本回合无法行动', true); return; }
     if (S.columbiaMoveMode) {
       S.columbiaMoveMode = false;
       S.columbiaRaiderMode = false;
@@ -4624,6 +4653,8 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      shipStun: { host: {}, guest: {} },
+      bombardUses: { host: 0, guest: 0 },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
@@ -4788,6 +4819,28 @@
     if (Math.abs(r - ship.r) > 2) return false;
     // 哥伦比亚号在己方靠交界一侧，视野覆盖敌方棋盘最靠近交界的 3 列。
     return side === 'host' ? c <= 2 : c >= B.SIZE - 3;
+  }
+
+  /* 巴尔的摩号·稳定支援：本舰 3 格内有一艘带 steadySupport 的友方舰（通常就是巴尔的摩号）时，
+   * 火炮齐射散布 -1。只对“开火舰”生效，巴尔的摩号自己开火不吃自己的光环。 */
+  function steadySupportFor(shipKey) {
+    const ships = S.board || [];
+    const self = ships.find(function (s) { return s.key === shipKey; });
+    if (!self || self.ghost) return false;
+    const foeShots = ((S.game && S.game.shots) || []).filter(function (s) { return s.by !== mySide(); });
+    const sunk = B.sunkKeys(ships, foeShots);
+    const selfCells = B.cellsOfShip(self);
+    return ships.some(function (h) {
+      if (h === self || h.ghost || sunk.has(h.key)) return false;
+      const hd = B.fleetDef(h.key);
+      if (!hd || (hd.skills || []).indexOf('steadySupport') < 0) return false;
+      const hc = B.cellsOfShip(h);
+      return selfCells.some(function (a) {
+        return hc.some(function (b) {
+          return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= 3;
+        });
+      });
+    });
   }
 
   function randomEdgePoint(side) {
@@ -5256,6 +5309,26 @@
     return until > 0 && until >= (Number(S.game.turnCount) || 0);
   }
 
+  function ensureShipStun() {
+    if (!S.game.shipStun || typeof S.game.shipStun !== 'object') S.game.shipStun = { host: {}, guest: {} };
+    if (!S.game.shipStun.host) S.game.shipStun.host = {};
+    if (!S.game.shipStun.guest) S.game.shipStun.guest = {};
+    if (!S.game.bombardUses || typeof S.game.bombardUses !== 'object') S.game.bombardUses = { host: 0, guest: 0 };
+    return S.game.shipStun;
+  }
+
+  /* 波士顿号·本土轰炸：被压制的舰船在 until（turnCount）之前无法行动。 */
+  function shipStunned(side, shipKey) {
+    const map = S.game && S.game.shipStun && S.game.shipStun[side];
+    const until = map && Number(map[shipKey]);
+    return Number.isFinite(until) && until > 0 && (Number(S.game.turnCount) || 0) < until;
+  }
+
+  function isBostonKey(shipKey) {
+    const d = B.fleetDef(shipKey);
+    return !!(d && (d.skills || []).indexOf('homeBombard') >= 0);
+  }
+
   function airPatrolAvailable(side) {
     if (!S.game || !airPatrolShip(side)) return false;
     const used = Number(S.game.airPatrolUses && S.game.airPatrolUses[side]) || 0;
@@ -5557,7 +5630,7 @@
     return shots;
   }
 
-  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol, forward) {
+  function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol, forward, supportSpread) {
     B.setAttackContext(attacker);
     if (skillKey === 'essexTorpedoBomber') {
       return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide);
@@ -5599,12 +5672,17 @@
     });
     // 北卡罗来纳号·防空网：轰炸“本舰”时散布 +1，且每架飞机 20% 被击落。
     const aaTarget = isBomb && !!(targetDef && (targetDef.skills || []).indexOf('aaNet') >= 0);
+    // 华盛顿号·斩首：攻击体积 ≥8 格（len×width）的敌舰时，火炮散布 -1、该次齐射冷却 -1。
+    const behead = !!sk.gun && !!(atkDef && (atkDef.skills || []).indexOf('behead') >= 0) &&
+      !!(targetDef && (Number(targetDef.len) || 1) * Math.max(1, Number(targetDef.width) || 1) >= 8);
     let spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
     if (attacker === 'columbia' && S.game.columbiaActive &&
       (S.game.columbiaActive.host || S.game.columbiaActive.guest)) spread = 0;
     if (vtCover) spread += 1;
     if (aaTarget) spread += 1;
     if (luckyE) spread += 1;
+    if (behead) spread = Math.max(0, spread - 1);
+    if (supportSpread) spread = Math.max(0, spread - 1);
     const shots = [];
     for (let i = 0; i < shells; i++) {
       const point = spreadPoint(center[0], center[1], spread);
@@ -5621,7 +5699,7 @@
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: key, dmg: 0, scan: null, radar: null,
           action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
-          primary: i === 0, actionId: actionId,
+          primary: i === 0, actionId: actionId, behead: behead,
         });
         continue;
       }
@@ -5637,7 +5715,7 @@
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
         skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
-        primary: i === 0, actionId: actionId,
+        primary: i === 0, actionId: actionId, behead: behead,
       });
     }
     // 副炮射击（被动）：主炮打的目标落在副炮（1 档炮）射程内时，同一轮追加几发 0–1 伤的炮弹。
@@ -5773,6 +5851,56 @@
       S.net.publishShot(targetId(), {
         action: 'guestLocal', local: 'cabotPatrol', by: 'guest',
         ship: def.key, skill: 'cabotPatrol', until: S.game.cabotPatrol[me],
+      });
+      switchAfterSkill('guest');
+    }
+  }
+
+  /* 波士顿号·本土轰炸：向地图外开炮，随机让敌方一艘幸存战舰 3 个敌方回合无法行动。 */
+  function useHomeBombard(shipKey) {
+    const me = mySide();
+    const def = B.fleetDef(shipKey);
+    if (!def || !isBostonKey(shipKey)) return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
+    if (S.pending || S.actionPending || actionUsed(me, 'skill')) return;
+    if (isSkillCooling(me, def.key, 'homeBombard') || skillLeft(me, def, 'homeBombard') <= 0) return;
+    const foe = otherSide();
+    ensureShipStun();
+    // 用本机已知的击沉记录筛掉已沉敌舰（对手棋盘不可见，只能这样判断幸存）。
+    const sunk = {};
+    (S.game.shots || []).forEach(function (s) {
+      if (s && s.by === me && s.sunk && s.ship) sunk[s.ship] = true;
+    });
+    const pool = (S.enemyFleet || []).filter(function (d) {
+      return d && d.category !== 'submarine' && !sunk[d.key];
+    });
+    if (!pool.length) {
+      toast('对方已经没有可压制的战舰', true);
+      return;
+    }
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const until = (Number(S.game.turnCount) || 0) + 6;
+    S.game.shipStun[foe][target.key] = until;
+    S.game.bombardUses[me] = (Number(S.game.bombardUses[me]) || 0) + 1;
+    S.activeShip = def.key;
+    S.armedSkill = null;
+    S.armedSkillId = '';
+    S.skillBranch = '';
+    markAction(me, 'skill');
+    addCooldown(me, def.key, 'homeBombard');
+    addLog('波士顿号·本土轰炸：向地图外开炮，对方 ' + target.name + ' 接下来 3 个回合无法行动', 'is-hit');
+    if (S.mode === 'solo') {
+      switchAfterSkill('host');
+      return;
+    }
+    if (S.role === 'host') {
+      hostAfterAction('host');
+      return;
+    }
+    if (S.net) {
+      S.net.publishShot(targetId(), {
+        action: 'guestLocal', local: 'homeBombard', by: 'guest',
+        target: target.key, ship: def.key, until: until,
       });
       switchAfterSkill('guest');
     }
@@ -5963,7 +6091,7 @@
     S.armedSkillId = '';
     S.skillBranch = '';
     markAction(me, 'skill');
-    addCooldown(me, active.key, skillKey);
+    addGunCooldown(me, active.key, skillKey, shots);
     shots.forEach(logShot);
     if (shots.some(function (s) { return s.allSunk; })) {
       S.game.phase = 'over';
@@ -5991,6 +6119,10 @@
     const branch = S.skillBranch || '';
     if (isSkillDisabled('host', active.key, skillKey)) {
       toast('该技能已被终战宣告永久禁用', true);
+      return;
+    }
+    if (shipStunned('host', active.key)) {
+      toast('该舰被本土轰炸压制，本回合无法行动', true);
       return;
     }
     if (!shipCanUseSkills(active.key, skillKey)) {
@@ -6083,7 +6215,7 @@
         return;
       }
       const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey, 'guest',
-        undefined, gunForwardDeployed('host', active.key));
+        undefined, gunForwardDeployed('host', active.key), steadySupportFor(active.key));
       if (!shots.length) return;
       S.armedSkill = null;
       S.armedSkillId = '';
@@ -6665,7 +6797,7 @@
       const d = B.fleetDef(s.key);
       return d && d.classKey === 'gearing' && !s.ghost && !aiSunk.has(s.key);
     });
-    if (aiGearing && S.subs.host && Math.random() < 0.35) {
+    if (aiGearing && !shipStunned('guest', aiGearing.key) && S.subs.host && Math.random() < 0.35) {
       const gDef = B.fleetDef(aiGearing.key);
       if (gDef && skillLeft('guest', gDef, 'depthCharge') > 0) {
         const cells = [];
@@ -6709,7 +6841,8 @@
     });
     const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid'; };
     const usable = aiAlive.filter(function (d) {
-      return !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
+      return !shipStunned('guest', d.key) &&
+        !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
         !isSkillDisabled('guest', d.key, d.skill) &&
         (!isBombSkill(d.skill) || discovered.length > 0);
     });
@@ -6813,6 +6946,7 @@
       r: Number(s.r), c: Number(s.c),
       hit: !!s.hit, sunk: !!s.sunk,
       refused: !!s.refused, ghost: !!s.ghost, fightMary: !!s.fightMary,
+      behead: !!s.behead,
       friendlyFire: !!s.friendlyFire,
       selfFire: !!s.selfFire,
       dud: !!s.dud,
@@ -6938,6 +7072,15 @@
     return out;
   }
 
+  function cleanShipStun(obj) {
+    const out = {};
+    Object.keys(obj || {}).forEach(function (k) {
+      const v = Number(obj[k]);
+      if (typeof k === 'string' && Number.isFinite(v) && v > 0) out[k] = v;
+    });
+    return out;
+  }
+
   function normalizeGame(g) {
     const shots = [];
     if (g && Array.isArray(g.shots)) {
@@ -7020,6 +7163,14 @@
       fakeSunk: {
         host: cleanFakeSunk(g && g.fakeSunk && g.fakeSunk.host),
         guest: cleanFakeSunk(g && g.fakeSunk && g.fakeSunk.guest),
+      },
+      shipStun: {
+        host: cleanShipStun(g && g.shipStun && g.shipStun.host),
+        guest: cleanShipStun(g && g.shipStun && g.shipStun.guest),
+      },
+      bombardUses: {
+        host: Math.max(0, Number(g && g.bombardUses && g.bombardUses.host) || 0),
+        guest: Math.max(0, Number(g && g.bombardUses && g.bombardUses.guest) || 0),
       },
       disabled: {
         host: cleanDisabled(g && g.disabled && g.disabled.host),
@@ -7167,6 +7318,7 @@
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
           friendlyFire: s.friendlyFire, selfFire: s.selfFire,
+          behead: !!s.behead,
           interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : (s.interceptBy === 'aaNet' ? 'aaNet' : '')),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
@@ -7242,6 +7394,14 @@
         guest: (g.fakeSunk && g.fakeSunk.guest || []).map(function (x) {
           return { ship: x.ship, cells: (x.cells || []).map(function (p) { return [p[0], p[1]]; }) };
         }),
+      },
+      shipStun: {
+        host: cleanShipStun(g.shipStun && g.shipStun.host),
+        guest: cleanShipStun(g.shipStun && g.shipStun.guest),
+      },
+      bombardUses: {
+        host: Math.max(0, Number(g.bombardUses && g.bombardUses.host) || 0),
+        guest: Math.max(0, Number(g.bombardUses && g.bombardUses.guest) || 0),
       },
       disabled: {
         host: cleanDisabled(g.disabled && g.disabled.host),
@@ -7965,6 +8125,10 @@
       toast('该技能已被终战宣告永久禁用', true);
       return;
     }
+    if (shipStunned(mySide(), active.key)) {
+      toast('该舰被本土轰炸压制，本回合无法行动', true);
+      return;
+    }
     if (skill && !shipCanUseSkills(active.key, skill)) {
       toast('该舰已沉没，无法发动技能', true);
       return;
@@ -8010,6 +8174,7 @@
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
       base: active.damage || 1, attempts: 0, timer: 0, freeAction: freeFight,
+      supportSpread: steadySupportFor(active.key),
       sub: S.subs[mySide()] || null, forward: forwardBonus,
     };
     S.armedSkill = null;
@@ -8040,6 +8205,7 @@
       base: S.pending.base || 1,
       freeAction: !!S.pending.freeAction,
       forward: !!S.pending.forward,
+      supportSpread: !!S.pending.supportSpread,
       sub: S.pending.sub || null,
     });
   }
@@ -8208,6 +8374,16 @@
         if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
         S.game.cabotPatrol.guest = Number(msg.until) || ((S.game.turnCount || 0) + 5);
         addCooldown('guest', msg.ship, 'cabotPatrol');
+      } else if (local === 'homeBombard') {
+        ensureShipStun();
+        const targetKey = String(msg.target || '');
+        const targetDef = (S.fleet || []).find(function (d) { return d.key === targetKey; });
+        if (targetDef) {
+          S.game.shipStun.host[targetKey] = Number(msg.until) || ((Number(S.game.turnCount) || 0) + 6);
+          S.game.bombardUses.guest = (Number(S.game.bombardUses.guest) || 0) + 1;
+          addLog('波士顿号·本土轰炸：向地图外开炮，我方 ' + targetDef.name + ' 接下来 3 个回合无法行动', 'is-hit');
+        }
+        addCooldown('guest', msg.ship, 'homeBombard');
       } else if (local === 'aswBeacon') {
         if (!S.game.aswMarks) S.game.aswMarks = { host: [], guest: [] };
         S.game.aswMarks.guest.push(msg.mark);
@@ -8524,7 +8700,7 @@
       const patrol = await askAirPatrolAsync(mySide(), skill);
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol,
-        !!msg.forward);
+        !!msg.forward, !!msg.supportSpread);
       shots.forEach(function (s) {
         s.by = msg.by;
         const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
@@ -8710,7 +8886,7 @@
     } else {
       markAction(res.by, shots[0].action);
     }
-    if (shots[0].action === 'skill' && shots[0].attacker) addCooldown(res.by, shots[0].attacker, shots[0].skill);
+    if (shots[0].action === 'skill' && shots[0].attacker) addGunCooldown(res.by, shots[0].attacker, shots[0].skill, shots);
     const surrendered = checkMissouriSurrender();
     if (res.guardDamage) addGuardDamage(res.by === 'host' ? 'guest' : 'host', res.guardDamage);
     if (res.expose && res.expose.length) {
@@ -9383,5 +9559,9 @@
     init();
   }
 })();
+
+
+
+
 
 
