@@ -100,7 +100,7 @@
     essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', nation: 'us', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'essexTorpedoBomber', 'airScout'] },
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
-    taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['escortBomb', 'airScout4'] },
+    taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
@@ -554,6 +554,17 @@
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
+    taiyoBomb: {
+      name: '舰载机轰炸', desc: '1 枚炸弹，散布 0–2 格；命中造成 2 伤；只能轰炸已发现目标；冷却 4 个自己的回合',
+      uses: Infinity, cooldown: 4, shells: 1, spread: 2, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
+    reserveForce: {
+      name: '预备役',
+      desc: '被动：本舰舰载机散布 +1；用本舰击沉一艘敌舰后永久失效',
+      passive: true,
+      resolve: function () { return {}; },
+    },
     aswBeacon: {
       name: '反潜机', desc: '向己方海域指定位置投掷反潜信标，半径 2 格（25 格）内的敌方潜艇会被标记；3 次',
       uses: 3, cooldown: 0, asw: true,
@@ -567,6 +578,11 @@
     airScout3: {
       name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 个自己的回合',
       uses: 2, cooldown: 2, scout: true,
+      resolve: function () { return {}; },
+    },
+    airScout3cd3: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；3 次；冷却 3 个自己的回合',
+      uses: 3, cooldown: 3, scout: true,
       resolve: function () { return {}; },
     },
     airScout6: {
