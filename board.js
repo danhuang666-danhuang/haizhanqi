@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -125,7 +125,7 @@
     johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', rarity: 4, skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: 'CV-5 约克城号', classKey: 'yorktown', rarity: 3, honored: true, skills: ['rapidRepair'] },
     enterprise: { key: 'enterprise', name: 'CV-6 企业号', classKey: 'yorktown', rarity: 5, honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
-    hornet: { key: 'hornet', name: 'CV-8 大黄蜂号', classKey: 'yorktown', rarity: 3, honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
+    hornet: { key: 'hornet', name: 'CV-8 大黄蜂号', classKey: 'yorktown', rarity: 4, honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
     essex: { key: 'essex', name: 'CV-9 埃塞克斯号', classKey: 'essex', rarity: 5, honored: true, skills: ['essexBomb', 'essexTorpedoBomber', 'airScout', 'battleStar'] },
     hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', rarity: 4, honored: true, art: 'essex', skills: ['airPatrol'] },
     baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true, skills: ['steadySupport'] },
