@@ -629,6 +629,9 @@
       } else {
         addLog(tag + who + (mine ? '你' : '对方') + ' 打空了 ' + place, mine ? 'is-you' : 'is-system');
       }
+    } else if (shot.evaded) {
+      addLog(tag + who + (mine ? '你 命中 敌方 ' : '对方 命中 你的 ') + (shot.shipName || 'DD-445 弗莱彻号') +
+        '，但被高速规避，未造成伤害（' + place + '）', 'is-system');
     } else if (shot.ghost) {
       addLog((mine ? '你 命中 敌方 CV-6 企业号，触发灰色幽灵撤回' : '对方 命中 你的 CV-6 企业号，触发灰色幽灵撤回') +
         '（' + place + '）', 'is-hit');
@@ -5491,6 +5494,24 @@
       S.game.fightMary[defSide] = true;
     }
     res = applyFixedBattery(res, board, defSide);
+    // 弗莱彻号·高速规避：被 1 级舰炮（不含位置加成）击中时，75% 概率不受伤害。
+    // 判定放在拒绝沉没之前：闪避掉了就既不扣血也不触发别的保命被动。
+    if (res && res.hit && res.ship) {
+      const evDef = B.fleetDef(res.ship);
+      const evTier = Number((B.SKILLS[res.skill] || {}).gunTier) || 0;
+      if (evDef && (evDef.skills || []).indexOf('evadeGun') >= 0 && evTier === 1 &&
+        Math.random() < 0.75) {
+        const origDmg = Math.max(0, Number(res.dmg) || 0);
+        const priorTotal = Math.max(0, (Number(res.damage) || 0) - origDmg);
+        res.damage = priorTotal;
+        res.dmg = 0;
+        res.hp = Math.max(1, (Number(res.maxHp) || 1) - priorTotal);
+        res.sunk = false;
+        res.cells = null;
+        res.allSunk = false;
+        res.evaded = true;
+      }
+    }
     // 拒绝沉没：炮击/炸弹/鱼雷/鱼雷机/潜艇鱼雷都从这里过，单发命中就截断到 1 血。
     // 同一轮多发齐射的“后续炮弹”由 capRefusedVolleyShots 再兜一次。
     if (res && res.sunk && res.ship && !S.game.refused[defSide]) {
@@ -7000,7 +7021,7 @@
       r: Number(s.r), c: Number(s.c),
       hit: !!s.hit, sunk: !!s.sunk,
       refused: !!s.refused, ghost: !!s.ghost, fightMary: !!s.fightMary,
-      behead: !!s.behead,
+      behead: !!s.behead, evaded: !!s.evaded,
       friendlyFire: !!s.friendlyFire,
       selfFire: !!s.selfFire,
       dud: !!s.dud,
@@ -7372,7 +7393,7 @@
           primary: s.primary, torpedo: s.torpedo, exploded: s.exploded, selfExpose: s.selfExpose,
           intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
           friendlyFire: s.friendlyFire, selfFire: s.selfFire,
-          behead: !!s.behead,
+          behead: !!s.behead, evaded: !!s.evaded,
           interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : (s.interceptBy === 'aaNet' ? 'aaNet' : '')),
           guardBlocked: s.guardBlocked,
           scout: s.scout,
@@ -9613,6 +9634,7 @@
     init();
   }
 })();
+
 
 
 

@@ -121,7 +121,7 @@
       },
     },
     archerfish: { key: 'archerfish', name: 'SS-311 射水鱼号', classKey: 'balao', rarity: 4, skills: ['singleTorpedo', 'dive', 'precise'] },
-    fletcher: { key: 'fletcher', name: 'DD-445 弗莱彻号', classKey: 'fletcher', rarity: 1, honored: true },
+    fletcher: { key: 'fletcher', name: 'DD-445 弗莱彻号', classKey: 'fletcher', rarity: 3, honored: true, skills: ['evadeGun'] },
     johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', rarity: 4, skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: 'CV-5 约克城号', classKey: 'yorktown', rarity: 3, honored: true, skills: ['rapidRepair'] },
     enterprise: { key: 'enterprise', name: 'CV-6 企业号', classKey: 'yorktown', rarity: 5, honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
@@ -369,6 +369,12 @@
     behead: {
       name: '斩首',
       desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮（单格打击）散布 -1 格，且该次火炮齐射冷却 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    evadeGun: {
+      name: '高速规避',
+      desc: '被动：被 1 级舰炮（不含位置加成）击中时，有 75% 概率不受伤害',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -1074,6 +1080,7 @@
     coord: coord,
   };
 });
+
 
 
 
