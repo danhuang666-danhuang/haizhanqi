@@ -9893,6 +9893,7 @@
       askSanshikiAsync: askSanshikiAsync,
       isDeterred: isDeterred,
       lastStandPenalty: lastStandPenalty,
+      skillCooldownLeft: skillCooldownLeft,
       addCooldown: addCooldown,
       sanshikiActive: sanshikiActive,
       advancePoint: advancePoint,
