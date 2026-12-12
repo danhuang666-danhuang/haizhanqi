@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -9223,7 +9223,6 @@
 
   $('#btnCodex').addEventListener('click', function () { openCodex(); });
   $('#btnLandscape').addEventListener('click', enterLandscapeMode);
-    $('#btnRules').addEventListener('click', function () { openDialog('rulesDialog'); });
     $('#btnHome').addEventListener('click', function () { goHome(false); });
     $('#codexClasses').addEventListener('click', function (e) {
       const catBtn = e.target.closest('.codex-category-item');
