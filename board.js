@@ -578,7 +578,7 @@
     },
     lastStand: {
       name: '决战底牌',
-      desc: '被动（负面）：本舰沉没时，友方所有舰船所有技能的冷却时间各延长 1 个自己的回合（变慢）',
+      desc: '被动：本舰沉没时，友方所有舰船的各项技能冷却 +1',
       passive: true,
       resolve: function () { return {}; },
     },
