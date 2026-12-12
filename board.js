@@ -122,7 +122,7 @@
     },
     archerfish: { key: 'archerfish', name: 'SS-311 射水鱼号', classKey: 'balao', rarity: 4, skills: ['singleTorpedo', 'dive', 'precise'] },
     fletcher: { key: 'fletcher', name: 'DD-445 弗莱彻号', classKey: 'fletcher', rarity: 1, honored: true },
-    johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', rarity: 2, skills: ['johnston'] },
+    johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', rarity: 4, skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: 'CV-5 约克城号', classKey: 'yorktown', rarity: 3, honored: true, skills: ['rapidRepair'] },
     enterprise: { key: 'enterprise', name: 'CV-6 企业号', classKey: 'yorktown', rarity: 5, honored: true, art: 'yorktown', skills: ['veteranDamageControl', 'luckyE', 'grayGhost'] },
     hornet: { key: 'hornet', name: 'CV-8 大黄蜂号', classKey: 'yorktown', rarity: 3, honored: true, art: 'yorktown', skills: ['doolittleRaid', 'refuseToSink'] },
@@ -1074,6 +1074,7 @@
     coord: coord,
   };
 });
+
 
 
 
