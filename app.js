@@ -3342,6 +3342,7 @@
     const me = mySide();
     checkGhostReady();
     if (g.phase === 'battle') checkGuardExpiry();
+    if (g.phase === 'battle') checkRaiderGrace();
     if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
     if (g.phase === 'battle' && S.mode === 'online') setTimeout(ensureOnlineSubPlacement, 220);
     if (g.phase === 'battle' && g.turn === me) setTimeout(applyTurnHeals, 120);
@@ -3659,7 +3660,7 @@
       if (el) { el.classList.add('is-own-sub'); enemyGrid.appendChild(el); }
     }
     function appendRaider(grid, raider) {
-      if (!grid || !raider) return;
+      if (!grid || !raider || raider.expired) return;
       const def = B.fleetDef(raider.key);
       const el = makeShipSprite(Object.assign({}, raider, {
         len: def ? def.len : 4, width: def ? (def.width || 1) : 1,
@@ -4306,6 +4307,73 @@
     return out;
   }
 
+  /* ---------------- 哥伦比亚号·突入舰 ----------------
+   * 突入舰不在 S.board 里，需要单独结算被命中的伤害。
+   * 血量降到 0 及以下时不会立刻沉：再存活 2 个友方回合（turnCount + 4），到期才沉。 */
+  function raiderAtCell(defSide, r, c) {
+    const raid = S.game.raiders && S.game.raiders[defSide];
+    if (!raid || raid.expired) return null;
+    const cells = B.cellsOfShip({ key: raid.key, r: raid.r, c: raid.c, dir: raid.dir || 'v' });
+    return cells.some(function (p) { return p[0] === r && p[1] === c; }) ? raid : null;
+  }
+
+  function rollWeaponDamage(sk) {
+    const min = Number(sk && sk.damageMin);
+    const max = Number(sk && sk.damageMax);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return 1;
+    return Math.max(0, min + Math.floor(Math.random() * (max - min + 1)));
+  }
+
+  function resolveRaiderShot(defSide, r, c, skillKey) {
+    const raid = raiderAtCell(defSide, r, c);
+    if (!raid) return null;
+    const dmg = rollWeaponDamage(B.SKILLS[skillKey]);
+    const before = Math.max(0, Number(raid.hp) || 0);
+    const after = Math.max(0, before - dmg);
+    raid.hp = after;
+    if (after <= 0 && !raid.dying) {
+      raid.dying = true;
+      raid.until = (Number(S.game.turnCount) || 0) + 4; // 2 个友方回合
+      addLog('哥伦比亚号突入舰血量见底，仍能支撑 2 个友方回合', 'is-alert');
+    }
+    return {
+      hit: true, contact: true, sunk: false, ship: raid.key,
+      shipName: 'DD-661 哥伦比亚号', cells: null, allSunk: false,
+      damage: Math.max(0, (Number(raid.maxHp) || 5) - after),
+      hp: after, maxHp: Number(raid.maxHp) || 5, dmg: dmg,
+      skill: skillKey, scan: null, radar: null,
+    };
+  }
+
+  /* 濒死突入舰存活 2 个友方回合后沉没。 */
+  function checkRaiderGrace() {
+    if (!S.game || !S.game.raiders) return;
+    if (S.mode !== 'solo' && !(S.mode === 'online' && S.role === 'host')) return;
+    let changed = false;
+    ['host', 'guest'].forEach(function (side) {
+      const raid = S.game.raiders[side];
+      if (!raid || !raid.dying || raid.expired) return;
+      if ((Number(S.game.turnCount) || 0) < Number(raid.until)) return;
+      const cells = B.cellsOfShip({ key: raid.key, r: raid.r, c: raid.c, dir: raid.dir || 'v' });
+      raid.expired = true;
+      S.game.shots.push({
+        by: side === 'host' ? 'guest' : 'host', r: raid.r, c: raid.c,
+        hit: true, contact: true, sunk: true, ship: raid.key,
+        shipName: 'DD-661 哥伦比亚号', cells: cells, allSunk: false,
+        damage: Number(raid.maxHp) || 5, hp: 0, maxHp: Number(raid.maxHp) || 5,
+        dmg: 0, skill: '', action: 'skill', attacker: '', attackerName: '',
+        base: 1, primary: true, actionId: 'raider-sunk-' + Date.now(),
+      });
+      S.game.seq = S.game.shots.length;
+      addLog('哥伦比亚号突入舰撑过 2 个友方回合后沉没', 'is-sunk');
+      changed = true;
+    });
+    if (changed && S.role === 'host' && S.net) {
+      S.game.ts = Date.now();
+      S.net.publishState(S.game);
+    }
+  }
+
   function enterColumbiaMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
@@ -4318,7 +4386,7 @@
       return;
     }
     const raider = S.game.raiders && S.game.raiders[mySide()];
-    if (raider) {
+    if (raider && !raider.expired) {
       if (actionUsed(mySide(), 'skill')) {
         toast('本回合已经使用过技能', true);
         return;
@@ -4353,7 +4421,7 @@
     if (!S.columbiaMoveMode || !S.columbiaRaiderMode) return;
     const side = mySide();
     const raider = S.game.raiders && S.game.raiders[side];
-    if (!raider) {
+    if (!raider || raider.expired) {
       S.columbiaMoveMode = false;
       S.columbiaRaiderMode = false;
       return;
@@ -4443,6 +4511,14 @@
     if (!board || !board.length || !fleet || !fleet.length) return false;
     const shots = (S.game.shots || []).filter(function (s) { return s.by === attacker; });
     const sunk = B.sunkKeys(board, shots);
+    // 哥伦比亚号负伤冲锋后不在 board 里：突入舰还活着（含濒死 2 回合）就不算被击沉，
+    // 突入舰到期沉没后才把哥伦比亚号计入已沉。
+    const colRaider = S.game.columbiaActive && S.game.columbiaActive[defenderSide]
+      ? (S.game.raiders && S.game.raiders[defenderSide]) : null;
+    if (colRaider) {
+      if (!colRaider.expired) return false;
+      sunk.add('columbia');
+    }
     const surface = fleet.filter(function (d) { return d.category !== 'submarine'; });
     if (!surface.length || !surface.every(function (d) { return sunk.has(d.key); })) return false;
     return !S.subs[defenderSide] && !S.game.subs[defenderSide];
@@ -5802,10 +5878,13 @@
         });
         continue;
       }
-      let res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
-      res = applyIowaPassives(res, attacker);
-      res = applyGrayGhost(res, board, defSide);
-      res = applyDiveToResult(res, board, defSide, r, c);
+      let res = resolveRaiderShot(defSide, r, c, key);
+      if (!res) {
+        res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
+        res = applyIowaPassives(res, attacker);
+        res = applyGrayGhost(res, board, defSide);
+        res = applyDiveToResult(res, board, defSide, r, c);
+      }
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
         sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
@@ -5848,10 +5927,13 @@
             });
             continue;
           }
-          let res = B.resolveShot(board, r, c, (prior || []).concat(shots), secSkill, 1);
-          res = applyIowaPassives(res, attacker);
-          res = applyGrayGhost(res, board, defSide);
-          res = applyDiveToResult(res, board, defSide, r, c);
+          let res = resolveRaiderShot(defSide, r, c, secSkill);
+          if (!res) {
+            res = B.resolveShot(board, r, c, (prior || []).concat(shots), secSkill, 1);
+            res = applyIowaPassives(res, attacker);
+            res = applyGrayGhost(res, board, defSide);
+            res = applyDiveToResult(res, board, defSide, r, c);
+          }
           shots.push({
             by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
             sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
@@ -6984,11 +7066,14 @@
           skill: ship.skill,
         };
       } else {
-        skillResult = applyGrayGhost(
-          B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1),
-          S.board, 'host');
-        skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
-        skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
+        skillResult = resolveRaiderShot('host', pick[0], pick[1], ship.skill);
+        if (!skillResult) {
+          skillResult = applyGrayGhost(
+            B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1),
+            S.board, 'host');
+          skillResult = applyDiveToResult(skillResult, S.board, 'host', pick[0], pick[1]);
+          skillResult = applyGuardToResult(skillResult, 'host', pick[0], pick[1]);
+        }
       }
       const shot = {
         by: 'guest', r: pick[0], c: pick[1], hit: skillResult.hit, contact: !!skillResult.contact,
@@ -9661,6 +9746,8 @@
     init();
   }
 })();
+
+
 
 
 
