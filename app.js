@@ -1860,6 +1860,11 @@
     return !!(d && d.ship === shipKey && Number(d.until) > Number(S.game.turnCount));
   }
 
+  /* 约翰斯顿号·死战：持续 3 个自己的回合内不会沉没。
+   * turnCount 每换手一次 +1，一个自己的回合 = 2 点，所以 3 个自己的回合 = +6。 */
+  const GUARD_OWN_TURNS = 3;
+  const GUARD_SPAN = GUARD_OWN_TURNS * 2;
+
   function ensureGuardState() {
     if (!S.game.guard) S.game.guard = { host: null, guest: null };
     if (!S.game.guardUses) S.game.guardUses = { host: [], guest: [] };
@@ -6670,7 +6675,7 @@
     if (S.mode === 'solo') {
       markAction('host', 'skill');
       S.game.guardUses.host.push(def.key);
-      S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells };
+      S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + GUARD_SPAN, damage: 0, cells: cells };
       exposeShip('host', def.key, cells);
       addCooldown('host', def.key, 'johnston');
       addLog(def.name + ' 发动死战，位置暴露', 'is-system');
@@ -6687,7 +6692,7 @@
     if (S.role === 'host') {
       markAction('host', 'skill');
       S.game.guardUses.host.push(def.key);
-      S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells };
+      S.game.guard.host = { ship: def.key, until: (S.game.turnCount || 0) + GUARD_SPAN, damage: 0, cells: cells };
       exposeShip('host', def.key, cells);
       addCooldown('host', def.key, 'johnston');
       addLog(def.name + ' 发动死战，位置暴露', 'is-system');
@@ -8658,7 +8663,7 @@
         S.game.guardUses[msg.by].push(def.key);
         const cells = (msg.expose && msg.expose[0] && msg.expose[0].cells) || [];
         S.game.guard[msg.by] = {
-          ship: def.key, until: (S.game.turnCount || 0) + 4, damage: 0, cells: cells,
+          ship: def.key, until: (S.game.turnCount || 0) + GUARD_SPAN, damage: 0, cells: cells,
         };
         exposeShip(msg.by, def.key, cells);
         addCooldown(msg.by, def.key, 'johnston');
@@ -9608,6 +9613,7 @@
     init();
   }
 })();
+
 
 
 

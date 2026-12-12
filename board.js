@@ -600,7 +600,7 @@
       resolve: function () { return {}; },
     },
     johnston: {
-      name: '死战', desc: '主动暴露自身；持续 2 个自己的回合内不会沉没；敌方单体技能优先打向本舰，分配类技能也优先分配本舰',
+      name: '死战', desc: '主动暴露自身；持续 3 个自己的回合内不会沉没；敌方单体技能优先打向本舰，分配类技能也优先分配本舰',
       uses: 1, cooldown: 0, guard: true,
       resolve: function () { return {}; },
     },
@@ -1074,6 +1074,7 @@
     coord: coord,
   };
 });
+
 
 
 
