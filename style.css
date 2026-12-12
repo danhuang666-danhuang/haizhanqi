@@ -1264,7 +1264,7 @@ main {
 .ship-sprite[data-ship="submarine"] .ship-art { background-image: url("assets/ships/submarine.svg"); }
 .ship-sprite[data-ship="destroyer"] .ship-art { background-image: url("assets/ships/destroyer.svg"); }
 .ship-sprite[data-ship="shark"] .ship-art { background-image: url("assets/ships/shark.png"); }
-.ship-sprite[data-ship="whitefish"] .ship-art { background-image: url("assets/ships/whitefish.png?v=navy1"); }
+.ship-sprite[data-ship="whitefish"] .ship-art { background-image: url("assets/ships/whitefish.png?v=20261212whitefish2"); }
 .ship-sprite[data-ship="fletcher"] .ship-art { background-image: url("assets/ships/fletcher.png?v=20261209fletcher3"); }
 .ship-sprite[data-ship="gearing"] .ship-art { background-image: url("assets/ships/gearing.png?v=20261210gearing4"); }
 .ship-sprite[data-ship="cleveland"] .ship-art { background-image: url("assets/ships/cleveland.png"); }
@@ -2675,4 +2675,4 @@ main {
   height: 16px;
   margin-right: 8px;
 }
-.ship-sprite[data-ship="taiyo"] .ship-art { background-image: url("assets/ships/taiyo.png?v=20261212taiyo1"); }
+.ship-sprite[data-ship="taiyo"] .ship-art { background-image: url("assets/ships/taiyo.png?v=20261212taiyo2"); }
