@@ -2677,3 +2677,28 @@ main {
 }
 .ship-sprite[data-ship="taiyo"] .ship-art { background-image: url("assets/ships/taiyo.png?v=20261212taiyo2"); }
 .ship-sprite[data-ship="yamato"] .ship-art { background-image: url("assets/ships/yamato.png?v=20261213yamato3"); }
+
+/* 大和竖向直接使用竖版素材，避免旋转方向反 */
+.ship-sprite[data-ship="yamato"].dir-v .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  background-image: url("assets/ships/yamato-vertical.png?v=20261213yamato5");
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="yamato"].dir-u .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg);
+  transform-origin: center;
+  background-image: url("assets/ships/yamato-vertical.png?v=20261213yamato5");
+  background-size: 100% 100%;
+}
