@@ -1966,7 +1966,9 @@
     const raw = skillCooldownRaw(side, shipKey, skillKey);
     if (raw <= 0) return 0;
     const sk = B.SKILLS[skillKey] || {};
-    const turns = Math.max(1, Number(sk.cooldown) || 1);
+    // 震慑会让冷却 +1，显示的上限也要跟着放宽，否则会少显示一回合
+    const turns = Math.max(1, Number(sk.cooldown) || 1) +
+      (isDeterred(side, shipKey) ? 1 : 0) + (lastStandPenalty(side) ? 1 : 0);
     return Math.min(turns, Math.ceil(raw / 2));
   }
 
@@ -2004,6 +2006,35 @@
     });
   }
 
+  /**
+   * 该舰是否被大和级（震慑）攻击过：决定它的技能冷却是否永久 +1。
+   * 直接从炮弹记录推导，刷新/重连都不会丢状态。
+   */
+  function isDeterred(side, shipKey) {
+    if (!shipKey || !S.game || !Array.isArray(S.game.shots)) return false;
+    return S.game.shots.some(function (s) {
+      if (!s || !s.hit || s.ship !== shipKey || s.by === side) return false;
+      const def = B.fleetDef(s.attacker);
+      return !!(def && (def.skills || []).indexOf('deterrence') >= 0);
+    });
+  }
+
+  /**
+   * 决战底牌（大和级）：本方大和沉没后，本方所有舰船技能冷却 +1。
+   * 沉没事件从炮弹记录的 sunk 标记推导，联机两边都能算出来。
+   */
+  function lastStandPenalty(side) {
+    if (!S.game || !Array.isArray(S.game.shots)) return false;
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    const yamato = (fleet || []).find(function (d) {
+      return (d.skills || []).indexOf('lastStand') >= 0;
+    });
+    if (!yamato) return false;
+    return S.game.shots.some(function (s) {
+      return s && s.sunk && s.ship === yamato.key && s.by !== side;
+    });
+  }
+
   function addCooldown(side, shipKey, skillKey, forceTurns) {
     if (!shipKey || !skillKey) return;
     const all = ensureSkillCooldowns();
@@ -2012,6 +2043,10 @@
       ? Number(sk.cooldown)
       : Number(forceTurns);
     if (!Number.isFinite(turns)) turns = 1;
+    // 震慑（大和级）：被其攻击过的舰船，所有技能冷却永久 +1
+    // “是否被大和打过”直接从炮弹记录推导，不再新增存档字段。
+    if (isDeterred(side, shipKey)) turns += 1;
+    if (lastStandPenalty(side)) turns += 1;
     const mapKey = skillCooldownKey(shipKey, skillKey);
     if (turns <= 0) {
       delete all[side][mapKey];
@@ -5559,7 +5594,7 @@
     if (!S.game.sanshiki) S.game.sanshiki = { host: false, guest: false };
     S.game.sanshiki[side] = true;
     S.game.ts = Date.now();
-    addLog('三式防空弹已装填：每架敌机 20% 被拦截、敌方轰炸散布 +1（本舰主炮散布 +1，直到本舰沉没）', 'is-system');
+    addLog('三式防空弹已装填：每架敌机 20% 被拦截、敌方轰炸散布 +2（本舰主炮散布 +1，直到本舰沉没）', 'is-system');
     if (S.mode === 'solo' || S.role === 'host') {
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
@@ -5584,7 +5619,7 @@
     const oldYes = yes.textContent;
     const oldNo = no.textContent;
     if (title) title.textContent = '敌方舰载机来袭 · 三式防空弹';
-    if (note) note.textContent = '是否装填三式防空弹？装填后每架敌机 20% 被拦截、敌方轰炸散布 +1，但本舰主炮散布 +1，直到本舰沉没。';
+    if (note) note.textContent = '是否装填三式防空弹？装填后每架敌机 20% 被拦截、敌方轰炸散布 +2，但本舰主炮散布 +1，直到本舰沉没。';
     yes.textContent = '装填三式弹';
     no.textContent = '不装填';
     return new Promise(function (resolve) {
@@ -5983,8 +6018,8 @@
     }
     if (aaTarget) spread += 1;
     if (luckyE) spread += 1;
-    // 三式防空弹生效期间：敌方舰载机轰炸散布 +1，本舰主炮散布 +1
-    if (isBomb && sanshikiActive(defSide)) spread += 1;
+    // 三式防空弹生效期间：敌方舰载机轰炸散布 +2，本舰主炮散布 +1
+    if (isBomb && sanshikiActive(defSide)) spread += 2;
     if (!isBomb && atkDef && (atkDef.skills || []).indexOf('sanshikiAA') >= 0 &&
       sanshikiActive(defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()))) spread += 1;
     if (behead) spread = Math.max(0, spread - 1);
@@ -9856,6 +9891,9 @@
       buildTorpedoBomberShots: buildTorpedoBomberShots,
       buildFletcherGunShots: buildFletcherGunShots,
       askSanshikiAsync: askSanshikiAsync,
+      isDeterred: isDeterred,
+      lastStandPenalty: lastStandPenalty,
+      addCooldown: addCooldown,
       sanshikiActive: sanshikiActive,
       advancePoint: advancePoint,
       nearestCellOf: nearestCellOf,
