@@ -104,7 +104,7 @@
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
-    yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'yamato', skills: [] },
+    yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'yamato', secondaryShells: 10, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence'] },
     northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 6, radarCells: 10, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
@@ -560,6 +560,28 @@
       uses: Infinity, cooldown: 4, shells: 1, spread: 2, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
+    yamatoGun: {
+      name: '主炮齐射', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 3 伤；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 5, spread: 2, damageMin: 3, damageMax: 3, gun: true, gunTier: 4,
+      resolve: function () { return { damage: 3 }; },
+    },
+    armorPlate: {
+      name: '重甲', desc: '被动：每次受到炮击伤害时，该次伤害 -1（最低 0）',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    sanshikiAA: {
+      name: '三式防空弹',
+      desc: '主动反应：敌方舰载机来袭时询问是否使用；使用后每架敌机 20% 概率被拦截、敌方轰炸散布 +1，但本舰主炮散布 +1；效果持续到大和级沉没或对局结束，之后不再询问',
+      reaction: true, uses: 1, cooldown: 0,
+      resolve: function () { return {}; },
+    },
+    deterrence: {
+      name: '震慑',
+      desc: '被动：敌方每艘舰首次被本舰击中时，被压制 3 个敌方回合，期间无法使用技能（被动不受影响）',
+      passive: true,
+      resolve: function () { return {}; },
+    },
     reserveForce: {
       name: '预备役',
       desc: '被动：本舰舰载机散布 +1；用本舰击沉一艘敌舰后永久失效',
@@ -953,6 +975,7 @@
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
     if (skillKey && SKILLS[skillKey].gun) {
       const targetDef = fleetDef(ship.key);
+      if (targetDef && targetDef.skills.indexOf('armorPlate') >= 0) dealt = Math.max(0, dealt - 1);
       if (targetDef && targetDef.skills.indexOf('heavyArmor') >= 0) {
         if (Math.random() < 0.5) dealt = Math.max(0, dealt - 1);
       }

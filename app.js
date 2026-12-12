@@ -61,6 +61,7 @@
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
       shipStun: { host: {}, guest: {} },
+      sanshiki: { host: false, guest: false },
       bombardUses: { host: 0, guest: 0 },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
@@ -1234,7 +1235,7 @@
       bar.dataset.ship = def.key;
       bar.title = battleShipName(def) + '（' + def.className + '） HP ' + remain + '/' + maxHp +
         (isCooling ? ' · 冷却中' : '') +
-        (isStunned ? ' · 被本土轰炸压制' : '') +
+        (isStunned ? ' · 被压制' : '') +
         ((selectable && remain > 0) || isFixed ? ' · 点击查看技能' : '');
 
       const klass = document.createElement('div');
@@ -1341,7 +1342,7 @@
       return;
     }
     if (shipStunned(mySide(), def.key)) {
-      toast('该舰被本土轰炸压制，本回合无法行动', true);
+      toast('该舰被压制，本回合无法使用技能', true);
       return;
     }
     if (!shipCanUseSkills(def.key, 'coloradoGun')) {
@@ -4400,7 +4401,7 @@
   function enterColumbiaMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
-    if (shipStunned(mySide(), 'columbia')) { toast('哥伦比亚号被本土轰炸压制，本回合无法行动', true); return; }
+    if (shipStunned(mySide(), 'columbia')) { toast('哥伦比亚号被压制，本回合无法使用技能', true); return; }
     if (S.columbiaMoveMode) {
       S.columbiaMoveMode = false;
       S.columbiaRaiderMode = false;
@@ -4761,6 +4762,7 @@
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
       shipStun: { host: {}, guest: {} },
+      sanshiki: { host: false, guest: false },
       bombardUses: { host: 0, guest: 0 },
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
@@ -5502,7 +5504,7 @@
     return S.game.shipStun;
   }
 
-  /* 波士顿号·本土轰炸：被压制的舰船在 until（turnCount）之前无法行动。 */
+  /* 按舰压制（波士顿号本土轰炸、大和级震慑共用）：until（turnCount）之前该舰无法使用技能。 */
   function shipStunned(side, shipKey) {
     const map = S.game && S.game.shipStun && S.game.shipStun[side];
     const until = map && Number(map[shipKey]);
@@ -5512,6 +5514,98 @@
   function isBostonKey(shipKey) {
     const d = B.fleetDef(shipKey);
     return !!(d && (d.skills || []).indexOf('homeBombard') >= 0);
+  }
+
+  /* ---------------- 大和级：三式防空弹 ---------------- */
+
+  function isBombSkillKey(key) {
+    return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' ||
+      key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' ||
+      key === 'doolittleRaid' || key === 'taiyoBomb';
+  }
+
+  /** 某方舰队里带三式防空弹的舰（大和级）。 */
+  function sanshikiShip(side) {
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    return (fleet || []).find(function (d) { return (d.skills || []).indexOf('sanshikiAA') >= 0; }) || null;
+  }
+
+  function sanshikiActive(side) {
+    if (!S.game || !S.game.sanshiki || !S.game.sanshiki[side]) return false;
+    // 本舰沉没后效果结束
+    if (side === mySide() && S.board) {
+      const ship = sanshikiShip(side);
+      if (ship) {
+        const sunk = B.sunkKeys(S.board, (S.game.shots || []).filter(function (s) { return s.by !== side; }));
+        if (sunk.has(ship.key)) return false;
+      }
+    }
+    return true;
+  }
+
+  /** 还能不能问：有大和级、未启用、且本舰没沉。 */
+  function sanshikiAvailable(side) {
+    const ship = sanshikiShip(side);
+    if (!ship || sanshikiActive(side)) return false;
+    const board = side === mySide() ? S.board : null;
+    if (board) {
+      const sunk = B.sunkKeys(board, (S.game.shots || []).filter(function (s) { return s.by !== side; }));
+      if (sunk.has(ship.key)) return false;
+    }
+    return true;
+  }
+
+  function activateSanshiki(side) {
+    if (!S.game.sanshiki) S.game.sanshiki = { host: false, guest: false };
+    S.game.sanshiki[side] = true;
+    S.game.ts = Date.now();
+    addLog('三式防空弹已装填：每架敌机 20% 被拦截、敌方轰炸散布 +1（本舰主炮散布 +1，直到本舰沉没）', 'is-system');
+    if (S.mode === 'solo' || S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+    }
+    renderBattle();
+  }
+
+  /** 敌方舰载机来袭时询问是否装填三式防空弹；返回是否处于生效状态。 */
+  function askSanshikiAsync(side, skill) {
+    if (!isBombSkillKey(skill)) return Promise.resolve(false);
+    if (sanshikiActive(side)) return Promise.resolve(true);
+    if (!sanshikiAvailable(side)) return Promise.resolve(false);
+    if (S.mode === 'solo' && side !== mySide()) return Promise.resolve(false);
+    const dlg = $('#airPatrolDialog');
+    const yes = $('#airPatrolYes');
+    const no = $('#airPatrolNo');
+    if (!dlg || !yes || !no) return Promise.resolve(false);
+    const title = dlg.querySelector('h2');
+    const note = dlg.querySelector('.dialog-note');
+    const oldTitle = title ? title.textContent : '';
+    const oldNote = note ? note.textContent : '';
+    const oldYes = yes.textContent;
+    const oldNo = no.textContent;
+    if (title) title.textContent = '敌方舰载机来袭 · 三式防空弹';
+    if (note) note.textContent = '是否装填三式防空弹？装填后每架敌机 20% 被拦截、敌方轰炸散布 +1，但本舰主炮散布 +1，直到本舰沉没。';
+    yes.textContent = '装填三式弹';
+    no.textContent = '不装填';
+    return new Promise(function (resolve) {
+      let done = false;
+      function finish(use) {
+        if (done) return;
+        done = true;
+        dlg.oncancel = null;
+        closeDialog('airPatrolDialog');
+        if (title) title.textContent = oldTitle;
+        if (note) note.textContent = oldNote;
+        yes.textContent = oldYes;
+        no.textContent = oldNo;
+        if (use) activateSanshiki(side);
+        resolve(!!use);
+      }
+      yes.onclick = function () { finish(true); };
+      no.onclick = function () { finish(false); };
+      dlg.oncancel = function (e) { if (e) e.preventDefault(); finish(false); };
+      openDialog('airPatrolDialog');
+    });
   }
 
   function airPatrolAvailable(side) {
@@ -5889,6 +5983,10 @@
     }
     if (aaTarget) spread += 1;
     if (luckyE) spread += 1;
+    // 三式防空弹生效期间：敌方舰载机轰炸散布 +1，本舰主炮散布 +1
+    if (isBomb && sanshikiActive(defSide)) spread += 1;
+    if (!isBomb && atkDef && (atkDef.skills || []).indexOf('sanshikiAA') >= 0 &&
+      sanshikiActive(defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()))) spread += 1;
     if (behead) spread = Math.max(0, spread - 1);
     if (supportSpread) spread = Math.max(0, spread - 1);
     const shots = [];
@@ -5899,10 +5997,11 @@
       const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
       const vtHit = vtCover && Math.random() < 0.10;
       const aaHit = aaTarget && Math.random() < 0.20;
-      if (airHit || vtHit || aaHit) {
+      const sanshikiHit = isBomb && sanshikiActive(defSide) && Math.random() < 0.20;
+      if (airHit || vtHit || aaHit || sanshikiHit) {
         shots.push({
           by: '', r: r, c: c, hit: false, contact: false,
-          intercepted: true, interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : 'aaNet'),
+          intercepted: true, interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : (aaHit ? 'aaNet' : 'sanshiki')),
           sunk: false, ship: '', shipName: '', cells: null,
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: key, dmg: 0, scan: null, radar: null,
@@ -6010,6 +6109,24 @@
       }
     }
     // 拒绝沉没：整轮齐射（含多枚炮弹、首秀追加伤害）都结算完后再统一封顶。
+    // 震慑（大和级）：敌方每艘舰首次被本舰击中 → 压制 3 个敌方回合（turnCount 每行动 +1，3 个敌方回合 = +6）
+    if (atkDef && (atkDef.skills || []).indexOf('deterrence') >= 0) {
+      // 被压制的舰船属于“被攻击方”，所以压制记在 defSide 名下
+      const foe = defSide === 'host' ? 'host' : (defSide === 'guest' ? 'guest' : '');
+      if (foe) {
+        ensureShipStun();
+        shots.forEach(function (s) {
+          if (!s.hit || !s.ship) return;
+          const first = !(prior || []).some(function (p) {
+            return p && p.attacker === attacker && p.hit && p.ship === s.ship;
+          });
+          if (!first) return;
+          const until = (S.game.turnCount || 0) + 6;
+          const cur = Number(S.game.shipStun[foe][s.ship]) || 0;
+          if (until > cur) S.game.shipStun[foe][s.ship] = until;
+        });
+      }
+    }
     capRefusedVolleyShots(shots, board, prior, defSide);
     return shots;
   }
@@ -6338,7 +6455,7 @@
       return;
     }
     if (shipStunned('host', active.key)) {
-      toast('该舰被本土轰炸压制，本回合无法行动', true);
+      toast('该舰被压制，本回合无法使用技能', true);
       return;
     }
     if (!shipCanUseSkills(active.key, skillKey)) {
@@ -7087,13 +7204,15 @@
       const aaDef = targetKey ? B.fleetDef(targetKey) : null;
       const aaTarget = isBombSkill(ship.skill) && !!(aaDef && (aaDef.skills || []).indexOf('aaNet') >= 0);
       const patrol = await askAirPatrolAsync('host', ship.skill);
+      const sanshiki = await askSanshikiAsync('host', ship.skill);
       const airHit = patrol && Math.random() < 0.5;
+      const sanshikiHit2 = (sanshiki || sanshikiActive('host')) && Math.random() < 0.20;
       const vtHit = vtCover && Math.random() < 0.10;
       const aaHit = aaTarget && Math.random() < 0.20;
-      if (airHit || vtHit || aaHit) {
+      if (airHit || vtHit || aaHit || sanshikiHit2) {
         skillResult = {
           hit: false, contact: false, intercepted: true,
-          interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : 'aaNet'), sunk: false,
+          interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : (aaHit ? 'aaNet' : 'sanshiki')), sunk: false,
           ship: '', shipName: '', cells: null, allSunk: false,
           damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
           skill: ship.skill,
@@ -7387,6 +7506,10 @@
         host: cleanShipStun(g && g.shipStun && g.shipStun.host),
         guest: cleanShipStun(g && g.shipStun && g.shipStun.guest),
       },
+      sanshiki: {
+        host: !!(g && g.sanshiki && g.sanshiki.host),
+        guest: !!(g && g.sanshiki && g.sanshiki.guest),
+      },
       bombardUses: {
         host: Math.max(0, Number(g && g.bombardUses && g.bombardUses.host) || 0),
         guest: Math.max(0, Number(g && g.bombardUses && g.bombardUses.guest) || 0),
@@ -7617,6 +7740,10 @@
       shipStun: {
         host: cleanShipStun(g.shipStun && g.shipStun.host),
         guest: cleanShipStun(g.shipStun && g.shipStun.guest),
+      },
+      sanshiki: {
+        host: !!(g.sanshiki && g.sanshiki.host),
+        guest: !!(g.sanshiki && g.sanshiki.guest),
       },
       bombardUses: {
         host: Math.max(0, Number(g.bombardUses && g.bombardUses.host) || 0),
@@ -8345,7 +8472,7 @@
       return;
     }
     if (shipStunned(mySide(), active.key)) {
-      toast('该舰被本土轰炸压制，本回合无法行动', true);
+      toast('该舰被压制，本回合无法使用技能', true);
       return;
     }
     if (skill && !shipCanUseSkills(active.key, skill)) {
@@ -8919,6 +9046,7 @@
         c = clampGunColumn(msg.by, c, range);
       }
       const patrol = await askAirPatrolAsync(mySide(), skill);
+      await askSanshikiAsync(mySide(), skill);
       const shots = buildFletcherGunShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill, mySide(), patrol,
         !!msg.forward, !!msg.supportSpread);
@@ -9727,6 +9855,8 @@
       buildTorpedoShots: buildTorpedoShots,
       buildTorpedoBomberShots: buildTorpedoBomberShots,
       buildFletcherGunShots: buildFletcherGunShots,
+      askSanshikiAsync: askSanshikiAsync,
+      sanshikiActive: sanshikiActive,
       advancePoint: advancePoint,
       nearestCellOf: nearestCellOf,
       checkGhostReady: checkGhostReady,
