@@ -2654,3 +2654,24 @@ main {
     display: block;
   }
 }
+
+.codex-flag {
+  width: 21px;
+  height: 14px;
+  margin-right: 6px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  vertical-align: -1px;
+  flex: 0 0 auto;
+}
+.codex-ship-item .codex-flag {
+  width: 18px;
+  height: 12px;
+  margin-right: 5px;
+}
+.codex-class-title h3 .codex-flag {
+  width: 24px;
+  height: 16px;
+  margin-right: 8px;
+}

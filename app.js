@@ -1698,6 +1698,23 @@
     return el;
   }
 
+  function nationMeta(def) {
+    const key = (def && def.nation) || 'us';
+    return (B.NATIONS && (B.NATIONS[key] || B.NATIONS.us)) || null;
+  }
+
+  function nationFlag(def, extraClass) {
+    const meta = nationMeta(def);
+    if (!meta) return null;
+    const img = document.createElement('img');
+    img.className = 'codex-flag' + (extraClass ? ' ' + extraClass : '');
+    img.src = meta.flag;
+    img.alt = meta.name;
+    img.title = meta.name;
+    img.loading = 'lazy';
+    return img;
+  }
+
   const GACHA_SLOTS = ['carrier', 'battleship', 'cruiser', 'cruiser', 'destroyer', 'destroyer', 'submarine'];
   let baseUnitSeq = 0;
 
@@ -3141,6 +3158,8 @@
           const name = document.createElement('span');
           name.className = 'codex-class-name';
           name.textContent = cls.name;
+          const clsFlag = nationFlag(cls);
+          if (clsFlag) name.insertBefore(clsFlag, name.firstChild);
           name.appendChild(rarityStars(cls.rarity, 'codex-class-stars'));
           const meta = document.createElement('span');
           meta.className = 'codex-class-meta';
@@ -3166,6 +3185,8 @@
               item.dataset.ship = def.key;
               const itemName = document.createElement('span');
               itemName.textContent = def.name;
+              const itemFlag = nationFlag(def);
+              if (itemFlag) itemName.insertBefore(itemFlag, itemName.firstChild);
               item.appendChild(itemName);
               item.appendChild(rarityStars(def.rarity, 'codex-ship-stars'));
               list.appendChild(item);
@@ -3205,6 +3226,8 @@
     title.className = 'codex-class-title';
     const h3 = document.createElement('h3');
     h3.textContent = model.name;
+    const modelFlag = nationFlag(shipDef || cls);
+    if (modelFlag) h3.insertBefore(modelFlag, h3.firstChild);
     h3.appendChild(rarityStars(model.rarity, 'codex-model-stars'));
     if (!shipDef) {
       const badge = document.createElement('span');

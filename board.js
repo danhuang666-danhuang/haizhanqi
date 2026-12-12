@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -16,6 +16,16 @@
   'use strict';
 
   const SIZE = 20;
+  const NATIONS = {
+    us: { key: 'us', name: '美国', flag: 'assets/flags/us.svg' },
+    jp: { key: 'jp', name: '日本', flag: 'assets/flags/jp.svg' },
+    gb: { key: 'gb', name: '英国', flag: 'assets/flags/gb.svg' },
+    de: { key: 'de', name: '德国', flag: 'assets/flags/de.svg' },
+    it: { key: 'it', name: '意大利', flag: 'assets/flags/it.svg' },
+    fr: { key: 'fr', name: '法国', flag: 'assets/flags/fr.svg' },
+    cn: { key: 'cn', name: '中国', flag: 'assets/flags/cn.svg' },
+    su: { key: 'su', name: '苏联', flag: 'assets/flags/su.svg' },
+  };
   let ATTACKER_CONTEXT = '';
   function setAttackContext(key) { ATTACKER_CONTEXT = key || ''; }
 
@@ -86,21 +96,21 @@
   ];
 
   const SHIP_CLASSES = {
-    yorktown: { key: 'yorktown', name: '约克城级', hull: 'CV-5', rarity: 3, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout', 'aswBeacon'] },
-    essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'essexTorpedoBomber', 'airScout'] },
-    longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
-    casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
-    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
-    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
-    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 6, radarCells: 10, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
-    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
-    balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
-    fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
-    gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', rarity: 5, category: 'destroyer', len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar'] },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', rarity: 3, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', rarity: 4, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
-    omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', rarity: 1, category: 'cruiser', len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 14, skills: ['omahaGun', 'fletcherTorpedo'] },
+    yorktown: { key: 'yorktown', name: '约克城级', hull: 'CV-5', nation: 'us', rarity: 3, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'yorktown', skills: ['yorktownBomb', 'airScout', 'aswBeacon'] },
+    essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', nation: 'us', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'essexTorpedoBomber', 'airScout'] },
+    longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
+    casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
+    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
+    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
+    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
+    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 6, radarCells: 10, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
+    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
+    balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
+    fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
+    gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', nation: 'us', rarity: 5, category: 'destroyer', len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar'] },
+    cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
+    omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 14, skills: ['omahaGun', 'fletcherTorpedo'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -159,6 +169,7 @@
       classKey: cls.key,
       className: cls.name,
       category: cls.category,
+      nation: cls.nation || 'us',
       len: cls.len,
       width: Math.max(1, Number(cls.width) || 1),
       hp: cls.hp,
@@ -206,6 +217,7 @@
       classKey: cls.key,
       className: cls.name,
       category: cls.category,
+      nation: meta.nation || cls.nation || 'us',
       len: num(meta.len, cls.len),
       width: Math.max(1, num(meta.width, num(cls.width, 1))),
       hp: num(meta.hp, cls.hp),
@@ -1047,6 +1059,7 @@
   return {
     SIZE: SIZE,
     FLEET: FLEET,
+    NATIONS: NATIONS,
     GUN_TIER_RANGE: GUN_TIER_RANGE,
     GUN_FORWARD_TIER_BONUS: GUN_FORWARD_TIER_BONUS,
     GUN_FORWARD_DEPTH: GUN_FORWARD_DEPTH,
