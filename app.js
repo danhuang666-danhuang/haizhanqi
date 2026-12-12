@@ -5185,7 +5185,11 @@
     }
     const isSalvo = skillKey === 'torpedo';
     // 鱼雷是线杀伤：偏移用角度而不是格子。齐射三枚 -θ/0/+θ，单发/精准在 ±θ 内取一个角度。
-    const baseAngle = torpedoAngleOf(attacker, skillKey);
+    // 射水鱼号·精准射击（被动）：单发鱼雷攻击已发现的目标时角度误差为 0°。
+    const atkDef = B.fleetDef(attacker);
+    const trueAim = !!(atkDef && (atkDef.skills || []).indexOf('trueAim') >= 0) &&
+      skillKey === 'singleTorpedo' && isDiscoveredTargetCell(prior || [], tr, tc, attackerSide);
+    const baseAngle = trueAim ? 0 : torpedoAngleOf(attacker, skillKey);
     const angles = isSalvo ? [-baseAngle, 0, baseAngle] : [randTorpedoAngle(baseAngle)];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const shots = [];

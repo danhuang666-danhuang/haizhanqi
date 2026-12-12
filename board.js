@@ -120,7 +120,7 @@
         advanced: '哈德号进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
-    archerfish: { key: 'archerfish', name: 'SS-311 射水鱼号', classKey: 'balao', rarity: 4, skills: ['singleTorpedo', 'dive', 'precise'] },
+    archerfish: { key: 'archerfish', name: 'SS-311 射水鱼号', classKey: 'balao', rarity: 4, skills: ['singleTorpedo', 'dive', 'trueAim'] },
     fletcher: { key: 'fletcher', name: 'DD-445 弗莱彻号', classKey: 'fletcher', rarity: 3, honored: true, skills: ['evadeGun'] },
     johnston: { key: 'johnston', name: 'DD-557 约翰斯顿号', classKey: 'fletcher', rarity: 4, skills: ['johnston'] },
     yorktown: { key: 'yorktown', name: 'CV-5 约克城号', classKey: 'yorktown', rarity: 3, honored: true, skills: ['rapidRepair'] },
@@ -377,6 +377,12 @@
       passive: true,
       resolve: function () { return {}; },
     },
+    trueAim: {
+      name: '精准射击',
+      desc: '被动：单发鱼雷攻击已发现的目标时，角度误差为 0°',
+      passive: true,
+      resolve: function () { return {}; },
+    },
     evadeGun: {
       name: '高速规避',
       desc: '被动：被 1 级舰炮（不含位置加成）击中时，有 75% 概率不受伤害',
@@ -600,11 +606,7 @@
       uses: 1, cooldown: 0, torpedo: true, selfExpose: true, spread: 1, fan: true, angleError: 15,
       resolve: function () { return { damage: 3 }; },
     },
-    precise: {
-      name: '精准射击', desc: '潜艇从自身位置发射 1 枚鱼雷（线杀伤），沿点击方向前进到目标距离，命中航路第一艘敌舰，角度误差 ±3°；只能打已侦察格；3 伤；暴露大致位置，但可再次移动隐藏；冷却 1 个自己的回合',
-      uses: 3, cooldown: 1, torpedo: true, precise: true, angleError: 3,
-      resolve: function () { return { damage: 3 }; },
-    },
+
     dive: {
       name: '下潜', desc: '主动：仅在潜艇暴露后可用，重新隐藏并立即转移到 4 格内的安全位置；一次性',
       uses: 1, cooldown: 0, dive: true,
@@ -1085,6 +1087,7 @@
     coord: coord,
   };
 });
+
 
 
 
