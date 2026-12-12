@@ -2675,3 +2675,4 @@ main {
   height: 16px;
   margin-right: 8px;
 }
+.ship-sprite[data-ship="taiyo"] .ship-art { background-image: url("assets/ships/taiyo.png?v=20261212taiyo1"); }
