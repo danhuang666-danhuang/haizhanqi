@@ -100,7 +100,7 @@
     gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', rarity: 5, category: 'destroyer', len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', rarity: 3, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
     baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', rarity: 4, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
-    omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', rarity: 1, category: 'cruiser', len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 15, skills: ['omahaGun', 'fletcherTorpedo'] },
+    omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', rarity: 1, category: 'cruiser', len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 14, skills: ['omahaGun', 'fletcherTorpedo'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。

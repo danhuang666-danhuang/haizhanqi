@@ -5018,6 +5018,17 @@
     return isSubTorpedoSkill(skillKey) ? 10 : 20;
   }
 
+  /**
+   * 鱼雷从第几格开始可能自爆（射程描述里的前一个数，默认 7）。
+   * 例如“射程 7–14” = 第 7 格起有自爆风险、最远推进 14 格。
+   */
+  function torpedoSelfDestructOf(attackerKey) {
+    const def = B.fleetDef(attackerKey);
+    const n = Number(def && def.torpedoSelfDestructAt);
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+    return 7;
+  }
+
   /* ---------------- 舰炮射程 ----------------
    * 只作用于舰炮（skill.gun === true）；鱼雷和舰载机不受这个限制。
    * 射程单位是“格”，从两军交界线往敌方纵深数，与地图大小无关。
@@ -5086,6 +5097,7 @@
     const dist = Math.abs(tr - sub.r) + Math.abs(tc - sub.c);
     // 射程按开火舰配置（型号/功勋号可单独设定），潜艇默认 10 格。
     const range = torpedoRangeOf(attacker, skillKey);
+    const selfAt = torpedoSelfDestructOf(attacker);
     if (!B.inBounds(tr, tc) || dist < 1) {
       return { invalid: true, range: true, shots: [] };
     }
@@ -5096,8 +5108,7 @@
       return { invalid: true, range: false, shots: [] };
     }
     const isSalvo = skillKey === 'torpedo';
-    // 齐射：三枚以垂直方向 ±1 格等距展开，落点在射程尽头形成扇形；单发/精准：正前方一枚。
-    // 鱼雷线杀伤：齐射三枚角度 -X/0/+X，单发/精准沿点击方向 ±X。
+    // 鱼雷是线杀伤：偏移用角度而不是格子。齐射三枚 -θ/0/+θ，单发/精准在 ±θ 内取一个角度。
     const baseAngle = torpedoAngleOf(attacker, skillKey);
     const angles = isSalvo ? [-baseAngle, 0, baseAngle] : [randTorpedoAngle(baseAngle)];
     const actionId = 's' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
@@ -5135,7 +5146,7 @@
           };
           break;
         }
-        if (j >= 7 && Math.random() < 0.18) {
+        if (j >= selfAt && Math.random() < 0.18) {
           const hitPath = path.slice(0, j + 1);
           hitShot = {
             by: '', r: r, c: c, hit: false, contact: false, selfDestruct: true,
@@ -5186,6 +5197,7 @@
 
     // 射程按开火舰配置（型号/功勋号可单独设定），水面舰默认 20 格。
     const range = torpedoRangeOf(attacker, skillKey);
+    const selfAt = torpedoSelfDestructOf(attacker);
     // 朝自己海域开火：鱼雷从本舰出发（与潜艇一致），不再从两图交界线入水。
     const boardOwner = board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : '');
     const ownSea = !!boardOwner && boardOwner === attackerSide;
@@ -5288,8 +5300,8 @@
             stopAt = Math.min(p, range);
             break;
           }
-          if (p >= 7) {
-            const chance = 0.10 + (p - 7) * 0.05;
+          if (p >= selfAt) {
+            const chance = 0.10 + (p - selfAt) * 0.05;
             if (Math.random() < chance) {
               exploded = true;
               stopAt = p;
