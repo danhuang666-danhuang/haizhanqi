@@ -4735,24 +4735,38 @@
     }).filter(Boolean);
   }
 
+  /** 某方舰队里带“对海搜索雷达”的那艘船（没有就返回 null）。 */
+  function radarShipOf(side) {
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    return (fleet || []).find(function (d) {
+      return (d.skills || []).indexOf('surfaceRadar') >= 0;
+    }) || null;
+  }
+
+  /** 这艘船的雷达开局点亮几格：按舰型配置，未配置默认 15。 */
+  function radarCountOf(ship) {
+    const n = Number(ship && ship.radarCells);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 15;
+  }
+
   function triggerAutoRadar(side) {
     if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
     resetAutoRadarForEpoch();
     if (S.autoRadarSent[side]) return;
-    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
-    const hasIowa = (fleet || []).some(function (d) { return d.classKey === 'iowa'; });
-    if (!hasIowa) {
+    const radarShip = radarShipOf(side);
+    if (!radarShip) {
       S.autoRadarSent[side] = true;
       return;
     }
-    const cells = pickRadarCells(15);
+    const radarCount = radarCountOf(radarShip);
+    const cells = pickRadarCells(radarCount);
     S.autoRadarSent[side] = true;
 
     if (S.mode === 'solo') {
       const board = side === 'guest' ? S.board : S.aiBoard;
       if (board) S.autoRadar[side] = resolveRadarCells(board, cells);
       if (side === mySide()) {
-        addLog('对海搜索雷达启动：随机点亮敌方 15 个格子', 'is-system');
+        addLog('对海搜索雷达启动：随机点亮敌方 ' + radarCount + ' 个格子', 'is-system');
         renderBattle();
       }
       return;
@@ -8347,10 +8361,11 @@
     }
     if (msg.action === 'autoRadar') {
       if (!Array.isArray(msg.radarResults)) return;
+      const cap = radarCountOf(radarShipOf(mySide()));
       S.autoRadar[mySide()] = msg.radarResults.filter(function (x) {
         return x && B.inBounds(Number(x.r), Number(x.c));
-      }).slice(0, 15);
-      addLog('对海搜索雷达：随机点亮敌方 15 个格子', 'is-system');
+      }).slice(0, cap);
+      addLog('对海搜索雷达：随机点亮敌方 ' + S.autoRadar[mySide()].length + ' 个格子', 'is-system');
       renderBattle();
       return;
     }
@@ -8654,9 +8669,10 @@
     }
     if (msg.action === 'autoRadar') {
       if (!S.board || !Array.isArray(msg.cells)) return;
+      const cap = radarCountOf(radarShipOf(otherSide()));
       const cells = msg.cells.filter(function (p) {
         return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
-      }).slice(0, 15);
+      }).slice(0, cap);
       const result = {
         seq: Number(msg.seq) || 0,
         by: msg.by,

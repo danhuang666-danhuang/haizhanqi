@@ -92,8 +92,8 @@
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', rarity: 1, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
-    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
-    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
+    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
+    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', rarity: 4, category: 'battleship', len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 6, radarCells: 10, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', rarity: 3, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', rarity: 4, category: 'submarine', len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -171,6 +171,8 @@
       gunRange: Number.isFinite(Number(cls.gunRange)) ? Number(cls.gunRange) : null,
       // 副炮每轮追加的发数；0 表示没有副炮。
       secondaryShells: Math.max(0, Number(cls.secondaryShells) || 0),
+      // 对海搜索雷达开局点亮的格数；null 表示用默认值（15）。
+      radarCells: Number.isFinite(Number(cls.radarCells)) ? Number(cls.radarCells) : null,
       rarity: Math.max(1, Math.min(5, Number(cls.rarity) || 1)),
       skill: (cls.skills && cls.skills[0]) || cls.key,
       skills: (cls.skills || []).slice(),
@@ -219,6 +221,9 @@
         Number.isFinite(Number(cls.gunRange)) ? Number(cls.gunRange) : null),
       // 副炮发数：功勋号可覆盖型号。
       secondaryShells: Math.max(0, num(meta.secondaryShells, Number(cls.secondaryShells) || 0)),
+      // 对海搜索雷达格数：功勋号可覆盖型号。
+      radarCells: num(meta.radarCells,
+        Number.isFinite(Number(cls.radarCells)) ? Number(cls.radarCells) : null),
       skill: skills[0],
       skills: skills,
       rarity: Math.max(1, Math.min(5, Number(meta.rarity || cls.rarity) || 1)),
@@ -411,7 +416,7 @@
     },
     surfaceRadar: {
       name: '对海搜索雷达',
-      desc: '开局自动使用，不占用技能机会，随机点亮对方海域的 15 个格子',
+      desc: '开局自动使用，不占用技能机会，随机点亮对方海域的若干格子（北卡罗来纳 10 格 / 衣阿华 15 格）',
       auto: true,
       resolve: function () { return {}; },
     },
