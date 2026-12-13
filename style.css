@@ -2895,3 +2895,7 @@ main {
 .codex-model-art img.codex-art-vertical.codex-art-hiryu {
   transform: none !important;
 }
+.pinch-zoom-surface {
+  touch-action: pan-x pan-y;
+  transform-origin: center center;
+}

@@ -10350,6 +10350,79 @@
     renderAll();
   }
 
+  function installPinchZoom(el) {
+    if (!el || el.dataset.pinchZoom === '1') return;
+    el.dataset.pinchZoom = '1';
+    el.classList.add('pinch-zoom-surface');
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let startScale = 1;
+    let startDist = 0;
+    let startMid = null;
+    let startTx = 0;
+    let startTy = 0;
+
+    function distance(touches) {
+      const dx = touches[0].clientX - touches[1].clientX;
+      const dy = touches[0].clientY - touches[1].clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function midpoint(touches) {
+      return {
+        x: (touches[0].clientX + touches[1].clientX) / 2,
+        y: (touches[0].clientY + touches[1].clientY) / 2,
+      };
+    }
+    function apply() {
+      if (Math.abs(scale - 1) < 0.01 && Math.abs(tx) < 1 && Math.abs(ty) < 1) {
+        el.style.transform = '';
+        el.style.transformOrigin = '';
+      } else {
+        el.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+      }
+    }
+    function reset() {
+      scale = 1; tx = 0; ty = 0; apply();
+    }
+
+    el.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 2) return;
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const mid = midpoint(e.touches);
+      startScale = scale;
+      startDist = Math.max(1, distance(e.touches));
+      startMid = mid;
+      startTx = tx;
+      startTy = ty;
+      el.style.transformOrigin = (mid.x - rect.left + tx) + 'px ' + (mid.y - rect.top + ty) + 'px';
+    }, { passive: false });
+
+    el.addEventListener('touchmove', function (e) {
+      if (e.touches.length !== 2 || !startDist || !startMid) return;
+      e.preventDefault();
+      const mid = midpoint(e.touches);
+      scale = Math.max(0.65, Math.min(2.5, startScale * distance(e.touches) / startDist));
+      tx = startTx + (mid.x - startMid.x);
+      ty = startTy + (mid.y - startMid.y);
+      apply();
+    }, { passive: false });
+
+    function endPinch(e) {
+      if (e.touches && e.touches.length >= 2) return;
+      startDist = 0;
+      startMid = null;
+      if (scale < 0.95) reset();
+      else apply();
+    }
+    el.addEventListener('touchend', endPinch);
+    el.addEventListener('touchcancel', endPinch);
+  }
+
+  installPinchZoom(document.querySelector('.battle-layout'));
+  installPinchZoom(document.querySelector('.codex-layout'));
+
   $('#btnCodex').addEventListener('click', function () { openCodex(); });
   $('#btnLandscape').addEventListener('click', enterLandscapeMode);
     $('#btnHome').addEventListener('click', function () { goHome(false); });
