@@ -60,6 +60,9 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      scoutBonus: { host: {}, guest: {} },
+      attackBonus: { host: {}, guest: {} },
+      sinkPassives: { host: {}, guest: {} },
       shipStun: { host: {}, guest: {} },
       sanshiki: { host: false, guest: false },
       bombardUses: { host: 0, guest: 0 },
@@ -1939,7 +1942,12 @@
       const used = (S.game.guardUses[side] || []).filter(function (k) { return k === def.key; }).length;
       return Math.max(0, B.skillUses(skillKey) - used);
     }
-    return Math.max(0, B.skillUses(skillKey) - skillUsedCount(side, def.key, skillKey));
+    let left = Math.max(0, B.skillUses(skillKey) - skillUsedCount(side, def.key, skillKey));
+    // 大鹰号·侦察机补充：被击沉后给指定友舰的侦察技能 +2 次。
+    if (/^airScout/.test(skillKey)) {
+      left += Number((S.game.scoutBonus && S.game.scoutBonus[side] && S.game.scoutBonus[side][def.key]) || 0);
+    }
+    return left;
   }
 
   function ensureSkillCooldowns() {
@@ -4433,6 +4441,46 @@
     }
   }
 
+  /* 大鹰号·侦察机补充 / 冲鹰号·首沉之誓：被击沉时触发。 */
+  function triggerSinkPassives(defSide, shipKey) {
+    const def = B.fleetDef(shipKey);
+    if (!def) return;
+    const skills = def.skills || [];
+    const hasScout = skills.indexOf('scoutRefill') >= 0;
+    const hasBlood = skills.indexOf('firstBlood') >= 0;
+    if (!hasScout && !hasBlood) return;
+    if (!S.game.sinkPassives) S.game.sinkPassives = { host: {}, guest: {} };
+    if (!S.game.sinkPassives[defSide]) S.game.sinkPassives[defSide] = {};
+    if (S.game.sinkPassives[defSide][shipKey]) return;
+    S.game.sinkPassives[defSide][shipKey] = true;
+    const board = defSide === 'host' ? S.board : S.aiBoard;
+    const fleet = defSide === 'host' ? S.fleet : S.enemyFleet;
+    const attacker = defSide === 'host' ? 'guest' : 'host';
+    const shots = (S.game.shots || []).filter(function (s) { return s.by === attacker; });
+    const sunk = (board && board.length) ? B.sunkKeys(board, shots) : new Set();
+    const alive = (fleet || []).filter(function (d) {
+      return d && d.key !== shipKey && !sunk.has(d.key);
+    });
+    if (hasScout) {
+      const scouts = alive.filter(function (d) {
+        return (d.skills || []).some(function (k) { return /^airScout/.test(k); });
+      });
+      if (scouts.length) {
+        const pick = scouts[Math.floor(Math.random() * scouts.length)];
+        if (!S.game.scoutBonus) S.game.scoutBonus = { host: {}, guest: {} };
+        S.game.scoutBonus[defSide][pick.key] = (Number(S.game.scoutBonus[defSide][pick.key]) || 0) + 2;
+        addLog(def.name + ' 被击沉：侦察机补充，' + pick.name + ' 侦察次数 +2', 'is-system');
+      } else {
+        addLog(def.name + ' 被击沉：没有可补充的侦察机，技能作废', 'is-system');
+      }
+    }
+    if (hasBlood) {
+      if (!S.game.attackBonus) S.game.attackBonus = { host: {}, guest: {} };
+      alive.forEach(function (d) { S.game.attackBonus[defSide][d.key] = 1; });
+      addLog(def.name + ' 被击沉：首沉之誓，所有存活友舰各自下一次攻击 +1', 'is-system');
+    }
+  }
+
   function enterColumbiaMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
@@ -4796,6 +4844,9 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      scoutBonus: { host: {}, guest: {} },
+      attackBonus: { host: {}, guest: {} },
+      sinkPassives: { host: {}, guest: {} },
       shipStun: { host: {}, guest: {} },
       sanshiki: { host: false, guest: false },
       bombardUses: { host: 0, guest: 0 },
@@ -5806,6 +5857,7 @@
         }
       }
     }
+    if (res && res.sunk && res.ship && !res.refused && !res.ghost) triggerSinkPassives(defSide, res.ship);
     if (!res || !res.sunk || !res.ship) return res;
     const def = B.fleetDef(res.ship);
     if (!def || def.key !== 'enterprise') return res;
@@ -6052,6 +6104,17 @@
         res = applyGrayGhost(res, board, defSide);
         res = applyDiveToResult(res, board, defSide, r, c);
       }
+      // 冲鹰号·首沉之誓：该舰下一次攻击的第一发命中 +1（每艘船各自一次）。
+      if (res && res.hit && Number(res.dmg) > 0) {
+        const atkSide = defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : '');
+        const ab = atkSide && S.game.attackBonus && S.game.attackBonus[atkSide];
+        if (ab && ab[attacker] && !shots.some(function (s) { return s.bonusUsed; })) {
+          res.dmg = Number(res.dmg) + 1;
+          res.damage = Number(res.damage) + 1;
+          res.bonusUsed = true;
+          delete ab[attacker];
+        }
+      }
       shots.push({
         by: '', r: r, c: c, hit: res.hit, contact: !!res.hit,
         sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
@@ -6061,6 +6124,7 @@
         skill: key, dmg: res.dmg, scan: res.scan, radar: res.radar,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 1,
         primary: i === 0, actionId: actionId, behead: behead,
+        bonusUsed: !!res.bonusUsed,
       });
     }
     // 副炮射击（被动）：主炮打的目标落在副炮（1 档炮）射程内时，同一轮追加几发 0–1 伤的炮弹。
@@ -7541,6 +7605,18 @@
         host: cleanShipStun(g && g.shipStun && g.shipStun.host),
         guest: cleanShipStun(g && g.shipStun && g.shipStun.guest),
       },
+      scoutBonus: {
+        host: cleanShipStun(g && g.scoutBonus && g.scoutBonus.host),
+        guest: cleanShipStun(g && g.scoutBonus && g.scoutBonus.guest),
+      },
+      attackBonus: {
+        host: cleanShipStun(g && g.attackBonus && g.attackBonus.host),
+        guest: cleanShipStun(g && g.attackBonus && g.attackBonus.guest),
+      },
+      sinkPassives: {
+        host: cleanShipStun(g && g.sinkPassives && g.sinkPassives.host),
+        guest: cleanShipStun(g && g.sinkPassives && g.sinkPassives.guest),
+      },
       sanshiki: {
         host: !!(g && g.sanshiki && g.sanshiki.host),
         guest: !!(g && g.sanshiki && g.sanshiki.guest),
@@ -7775,6 +7851,18 @@
       shipStun: {
         host: cleanShipStun(g.shipStun && g.shipStun.host),
         guest: cleanShipStun(g.shipStun && g.shipStun.guest),
+      },
+      scoutBonus: {
+        host: cleanShipStun(g.scoutBonus && g.scoutBonus.host),
+        guest: cleanShipStun(g.scoutBonus && g.scoutBonus.guest),
+      },
+      attackBonus: {
+        host: cleanShipStun(g.attackBonus && g.attackBonus.host),
+        guest: cleanShipStun(g.attackBonus && g.attackBonus.guest),
+      },
+      sinkPassives: {
+        host: cleanShipStun(g.sinkPassives && g.sinkPassives.host),
+        guest: cleanShipStun(g.sinkPassives && g.sinkPassives.guest),
       },
       sanshiki: {
         host: !!(g.sanshiki && g.sanshiki.host),
@@ -9948,6 +10036,8 @@
     init();
   }
 })();
+
+
 
 
 

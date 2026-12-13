@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -151,7 +151,8 @@
     missouri: { key: 'missouri', name: 'BB-63 密苏里号', classKey: 'iowa', rarity: 5, honored: true, art: 'iowa', skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'surrender', 'finalDeclaration'] },
     longisland: { key: 'longisland', name: 'CVE-1 长岛号', classKey: 'longisland', rarity: 1, honored: true, art: 'longisland' },
     casablanca: { key: 'casablanca', name: 'CVE-55 卡萨布兰卡号', classKey: 'casablanca', rarity: 1, honored: true, art: 'casablanca' },
-    taiyo: { key: 'taiyo', name: '大鹰号', classKey: 'taiyo', rarity: 1, honored: true, art: 'taiyo' },
+    taiyo: { key: 'taiyo', name: '大鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['scoutRefill'] },
+    chuyo: { key: 'chuyo', name: '冲鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['firstBlood'] },
     northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
     washington: { key: 'washington', name: 'BB-56 华盛顿号', classKey: 'northcarolina', rarity: 4, honored: true, skills: ['behead'] },
     belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'weakPointStrike'] },
@@ -389,6 +390,18 @@
     behead: {
       name: '斩首',
       desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮（单格打击）散布 -1 格，且该次火炮齐射冷却 -1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    scoutRefill: {
+      name: '侦察机补充',
+      desc: '被动：本舰被击沉后，若友军还有单位拥有侦察机侦察技能，随机一个单位侦察次数 +2；没有则不作数',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    firstBlood: {
+      name: '首沉之誓',
+      desc: '被动：本舰被击沉后，所有存活友方舰船各自的下一次攻击 +1（每艘船各一次，命中后消耗）',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -1159,6 +1172,7 @@
     coord: coord,
   };
 });
+
 
 
 
