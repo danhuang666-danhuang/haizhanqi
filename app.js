@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -4729,6 +4729,31 @@
   function rotateColumbia() {
     if (S.screen !== 'battle' || !S.game || S.game.phase !== 'battle') return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
+    // 冲锋后的突入舰也能旋转：直接改突入舰方向并同步。
+    const raid = S.game.raiders && S.game.raiders[mySide()];
+    if (raid && !raid.expired) {
+      const order = ['h', 'v', 'l', 'u'];
+      const next = order[(Math.max(0, order.indexOf(raid.dir || 'v')) + 1) % 4];
+      const cells = B.cellsOfShip({ key: raid.key, r: raid.r, c: raid.c, dir: next });
+      if (!cells.every(function (p) { return B.inBounds(p[0], p[1]); })) {
+        toast('这个方向放不下哥伦比亚号', true);
+        return;
+      }
+      raid.dir = next;
+      if (S.mode === 'solo') { renderBattle(); return; }
+      if (S.role === 'host') {
+        S.game.ts = Date.now();
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+        renderBattle();
+        return;
+      }
+      if (S.net) {
+        S.net.publishShot(targetId(), { action: 'guestLocal', local: 'columbiaRotate', by: 'guest', dir: next });
+      }
+      renderBattle();
+      return;
+    }
     const ship = (S.board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
     if (!ship) return;
     const order = ['h', 'v', 'l', 'u'];
@@ -6661,6 +6686,40 @@
     if (B.shipAt(S.board || [], r, c) >= 0) {
       toast('不能直接攻击己方舰船，只能点击空海域', true);
       return true;
+    }
+    // 敌方哥伦比亚号的突入舰停在我方海域：点它的格子可以正常打它（它不算己方舰船）。
+    const foeRaid = S.game.raiders && S.game.raiders[otherSide()];
+    if (foeRaid && !foeRaid.expired) {
+      const foeCells = B.cellsOfShip({ key: foeRaid.key, r: foeRaid.r, c: foeRaid.c, dir: foeRaid.dir || 'v' });
+      if (foeCells.some(function (p) { return p[0] === r && p[1] === c; })) {
+        const raidRes = resolveRaiderShot(otherSide(), r, c, skillKey);
+        if (raidRes) {
+          const raidShot = Object.assign({}, raidRes, {
+            by: me, r: r, c: c, skill: skillKey, action: 'skill',
+            attacker: active.key, attackerName: active.name, base: 1, primary: true,
+            actionId: 'self-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          });
+          S.game.shots.push(raidShot);
+          S.game.seq = S.game.shots.length;
+          S.lastShot = raidShot;
+          S.armedSkill = null;
+          S.armedSkillId = '';
+          S.skillBranch = '';
+          markAction(me, 'skill');
+          addCooldown(me, active.key, skillKey);
+          addLog(active.name + ' 命中哥伦比亚号突入舰，造成 ' + raidRes.dmg + ' 伤害', 'is-hit');
+          if (S.mode === 'solo') { switchAfterSkill(me); return true; }
+          if (S.role === 'host') { hostAfterAction('host'); return true; }
+          if (S.net) {
+            S.net.publishShot(targetId(), {
+              action: 'guestLocal', local: 'columbiaHit', by: 'guest',
+              ship: active.key, skill: skillKey, r: r, c: c, hp: raidRes.hp, dmg: raidRes.dmg,
+            });
+            switchAfterSkill('guest');
+          }
+          return true;
+        }
+      }
     }
     if (S.mode === 'online' && S.role === 'guest') {
       // 客机在本地结算后把结果交给房主并入正式对局状态。
@@ -9169,6 +9228,24 @@
         S.activeShip = msg.ship;
         S.game.lastCraneUses.guest = (Number(S.game.lastCraneUses.guest) || 0) + 1;
         addCooldown('guest', msg.ship, 'lastCrane');
+      } else if (local === 'columbiaRotate') {
+        if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
+        const rotRaid = S.game.raiders.guest;
+        if (rotRaid && !rotRaid.expired && ['h', 'v', 'l', 'u'].indexOf(String(msg.dir)) >= 0) rotRaid.dir = String(msg.dir);
+      } else if (local === 'columbiaHit') {
+        if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
+        const hitRaid = S.game.raiders.host;
+        if (hitRaid && !hitRaid.expired) {
+          hitRaid.hp = Math.max(0, Number(msg.hp) || 0);
+          if (hitRaid.hp <= 0 && !hitRaid.dying) {
+            hitRaid.dying = true;
+            hitRaid.until = (Number(S.game.turnCount) || 0) + 4;
+            addLog('哥伦比亚号突入舰血量见底，仍能支撑 2 个友方回合', 'is-alert');
+          }
+          S.game.shots.push({ by: 'guest', r: Number(msg.r) || 0, c: Number(msg.c) || 0, hit: true, contact: true, sunk: false, ship: hitRaid.key, shipName: 'DD-661 哥伦比亚号', cells: null, allSunk: false, damage: (Number(hitRaid.maxHp) || 5) - hitRaid.hp, hp: hitRaid.hp, maxHp: Number(hitRaid.maxHp) || 5, dmg: Math.max(0, Number(msg.dmg) || 0), skill: msg.skill || '', action: 'skill', attacker: msg.ship || '', attackerName: '', base: 1, primary: true, actionId: 'raid-' + Date.now() });
+          S.game.seq = S.game.shots.length;
+        }
+        addCooldown('guest', msg.ship, msg.skill || '');
       } else if (local === 'homeBombard') {
         ensureShipStun();
         const targetKey = String(msg.target || '');
@@ -10370,6 +10447,8 @@
     init();
   }
 })();
+
+
 
 
 
