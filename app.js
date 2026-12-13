@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -4515,6 +4515,9 @@
         if (!b || b.tickedAt === tc) return;
         b.tickedAt = tc;
         if (tc >= Number(b.until)) { b.done = true; return; }
+        // 约翰斯顿号死战期间不会沉没：燃烧伤害同样被吸收，不扣血。
+        const guardNow = S.game.guard && S.game.guard[side];
+        if (guardNow && guardNow.ship === b.ship && Number(guardNow.until) > tc) return;
         // 燃烧伤害必须落在该舰的真实格子上，否则 damageByShip 按格子归属会统计不到。
         const burnBoard = side === 'host' ? S.board : S.aiBoard;
         const burningShip = (burnBoard || []).find(function (s) { return s.key === b.ship; });
