@@ -6239,7 +6239,19 @@
         continue;
       }
       if (luckNull) {
-        shots.push({ by: '', r: r, c: c, hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null, allSunk: false, damage: 0, hp: 0, maxHp: 0, skill: key, dmg: 0, scan: null, radar: null, action: 'skill', attacker: attacker, attackerName: attackerName, base: 0, primary: i === 0, actionId: actionId });
+        // 幸运之舰：把这一发挪到一片空海域，落点保证不在任何舰体格子上（散布再小也一样）。
+        let nr = r;
+        let nc = c;
+        for (let t = 0; t < 40; t++) {
+          const tr = Math.floor(Math.random() * B.SIZE);
+          const tc = Math.floor(Math.random() * B.SIZE);
+          if (B.shipAt(board, tr, tc) >= 0) continue;
+          if (tr === r && tc === c) continue;
+          nr = tr;
+          nc = tc;
+          break;
+        }
+        shots.push({ by: '', r: nr, c: nc, hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null, allSunk: false, damage: 0, hp: 0, maxHp: 0, skill: key, dmg: 0, scan: null, radar: null, action: 'skill', attacker: attacker, attackerName: attackerName, base: 0, primary: i === 0, actionId: actionId });
         continue;
       }
       let res = resolveRaiderShot(defSide, r, c, key);
@@ -7466,7 +7478,28 @@
           skill: ship.skill,
         };
       } else {
-        skillResult = resolveRaiderShot('host', pick[0], pick[1], ship.skill);
+        // 瑞鹤号·幸运之舰（玩家方）：AI 的下一次点杀伤同样被挪到空海域。
+        const aiSk = B.SKILLS[ship.skill] || {};
+        const aiPoint = !!aiSk.gun || (!!aiSk.air && ship.skill !== 'essexTorpedoBomber');
+        const aiLucky = aiPoint ? (Number(S.game.luckyShip && S.game.luckyShip.host) || 0) : 0;
+        if (aiLucky > 0) {
+          S.game.luckyShip.host = aiLucky - 1;
+          let lr = pick[0];
+          let lc2 = pick[1];
+          for (let t = 0; t < 40; t++) {
+            const tr = Math.floor(Math.random() * B.SIZE);
+            const tc = Math.floor(Math.random() * B.SIZE);
+            if (B.shipAt(S.board, tr, tc) >= 0) continue;
+            lr = tr;
+            lc2 = tc;
+            break;
+          }
+          pick[0] = lr;
+          pick[1] = lc2;
+          skillResult = { hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null, allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, skill: ship.skill, scan: null, radar: null };
+        } else {
+          skillResult = resolveRaiderShot('host', pick[0], pick[1], ship.skill);
+        }
         if (!skillResult) {
           skillResult = applyGrayGhost(
             B.resolveShot(S.board, pick[0], pick[1], prior, ship.skill, ship.damage || 1),
