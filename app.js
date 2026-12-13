@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -4527,7 +4527,9 @@
         const burnMax = burnDef ? Math.max(1, Number(burnDef.hp) || 1) : 1;
         const burnPrior = B.damageByShip(burnBoard || [], (S.game.shots || []).filter(function (s) { return s.by !== side; }))[b.ship] || 0;
         const burnSink = burnPrior + 1 >= burnMax;
-        S.game.shots.push({ by: side === 'host' ? 'guest' : 'host', r: burnAt[0], c: burnAt[1], hit: true, contact: true, ship: b.ship, shipName: burnDef ? burnDef.name : '', cells: burnSink ? burnCells : null, allSunk: false, damage: burnPrior + 1, hp: Math.max(0, burnMax - burnPrior - 1), maxHp: burnMax, dmg: 1, sunk: burnSink, skill: 'burn', scan: null, radar: null, action: 'skill', attacker: '', attackerName: '列克星敦之火', base: 1, primary: true, actionId: 'burn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) });
+        const burnShot = { by: side === 'host' ? 'guest' : 'host', r: burnAt[0], c: burnAt[1], hit: true, contact: true, ship: b.ship, shipName: burnDef ? burnDef.name : '', cells: burnSink ? burnCells : null, allSunk: false, damage: burnPrior + 1, hp: Math.max(0, burnMax - burnPrior - 1), maxHp: burnMax, dmg: 1, sunk: burnSink, skill: 'burn', scan: null, radar: null, action: 'skill', attacker: '', attackerName: '列克星敦之火', base: 1, primary: true, actionId: 'burn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) };
+        S.game.shots.push(burnShot);
+        logShot(burnShot);
         burnChanged = true;
       });
       S.game.burns[side] = list.filter(function (b) { return b && !b.done; });
@@ -8330,7 +8332,11 @@
       }
     }
 
-    for (let i = S.loggedSeq; i < next.shots.length; i++) logShot(next.shots[i]);
+    for (let i = S.loggedSeq; i < next.shots.length; i++) {
+      const logItem = next.shots[i];
+      if (S.role === 'host' && logItem && logItem.skill === 'burn') continue;
+      logShot(logItem);
+    }
     S.loggedSeq = next.shots.length;
 
     if (next.shots.length > prevLen) S.lastShot = next.shots[next.shots.length - 1];
@@ -10483,6 +10489,7 @@
     init();
   }
 })();
+
 
 
 
