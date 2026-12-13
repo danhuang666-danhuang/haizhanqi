@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -9094,11 +9094,15 @@
         addCooldown('guest', msg.ship, 'cabotPatrol');
       } else if (local === 'luckyShip') {
         if (!S.game.luckyShip) S.game.luckyShip = { host: 0, guest: 0 };
+        if (!S.game.luckyUses) S.game.luckyUses = { host: 0, guest: 0 };
         S.game.luckyShip.guest = (Number(S.game.luckyShip.guest) || 0) + 1;
+        S.game.luckyUses.guest = (Number(S.game.luckyUses.guest) || 0) + 1;
         addCooldown('guest', msg.ship, 'luckyShip');
       } else if (local === 'lastCrane') {
         if (!S.game.lastCrane) S.game.lastCrane = { host: null, guest: null };
+        if (!S.game.lastCraneUses) S.game.lastCraneUses = { host: 0, guest: 0 };
         S.game.lastCrane.guest = { ship: msg.ship, ready: (Number(S.game.turnCount) || 0) + 2 };
+        S.game.lastCraneUses.guest = (Number(S.game.lastCraneUses.guest) || 0) + 1;
         addCooldown('guest', msg.ship, 'lastCrane');
       } else if (local === 'homeBombard') {
         ensureShipStun();
