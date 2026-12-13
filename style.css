@@ -2702,4 +2702,4 @@ main {
   background-image: url("assets/ships/yamato-vertical.png?v=20261213yamato5");
   background-size: 100% 100%;
 }
-.ship-sprite[data-ship="shokaku"] .ship-art { background-image: url("assets/ships/shokaku.png?v=20261213shokaku1"); }
+.ship-sprite[data-ship="shokaku"] .ship-art { background-image: url("assets/ships/shokaku.png?v=20261213shokaku2"); }
