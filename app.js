@@ -3804,12 +3804,23 @@
 
   /* ---------------- 单人演习 ---------------- */
 
+  // 测试模式只保留“还没手动验收”的功勋舰，方便集中测试；验收完把对应 key 删掉即可。
+  const TEST_ONLY = {
+    northcarolina: 1, washington: 1, baltimore: 1, boston: 1, omaha: 1,
+    fletcher: 1, johnston: 1, columbia: 1, taiyo: 1, chuyo: 1,
+    shokaku: 1, zuikaku: 1, archerfish: 1,
+  };
+
   function testSurfacePool() {
-    return (B.FLEET || []).filter(function (d) { return d.category !== 'submarine'; });
+    return (B.FLEET || []).filter(function (d) {
+      return d.category !== 'submarine' && !!TEST_ONLY[d.key];
+    });
   }
 
   function testSubPool() {
-    return (B.FLEET || []).filter(function (d) { return d.category === 'submarine'; });
+    return (B.FLEET || []).filter(function (d) {
+      return d.category === 'submarine' && !!TEST_ONLY[d.key];
+    });
   }
 
   function fillTestSelect(select, pool, selectedKey) {
