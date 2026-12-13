@@ -2834,7 +2834,7 @@ main {
   background-size: 100% 100%;
 }
 
-.ship-sprite[data-ship="hiryu"] .ship-art { background-image: url("assets/ships/hiryu.png?v=20261213hiryu1"); }
+.ship-sprite[data-ship="hiryu"] .ship-art { background-image: url("assets/ships/hiryu.png?v=20261213hiryu2"); }
 .ship-sprite[data-ship="hiryu"].dir-v .ship-art {
   left: 0;
   top: 0;
@@ -2843,7 +2843,7 @@ main {
   width: 100%;
   height: 100%;
   transform: none;
-  background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu1");
+  background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu2");
   background-size: 100% 100%;
 }
 .ship-sprite[data-ship="hiryu"].dir-u .ship-art {
@@ -2855,6 +2855,6 @@ main {
   height: 100%;
   transform: rotate(180deg);
   transform-origin: center;
-  background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu1");
+  background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu2");
   background-size: 100% 100%;
 }
