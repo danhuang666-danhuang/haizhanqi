@@ -3428,7 +3428,7 @@
     const verticalCodexArt = ['shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
       img.src = 'assets/ships/' + artKey + '-vertical.png?v=20261213codex1';
-      img.className = 'codex-art-vertical';
+      img.className = 'codex-art-vertical codex-art-' + artKey;
     } else {
       img.src = shipArtPath(artKey);
     }

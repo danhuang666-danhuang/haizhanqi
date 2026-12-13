@@ -2883,3 +2883,15 @@ main {
   object-fit: contain;
   transform: rotate(180deg) !important;
 }
+
+/* 祥凤、苍龙、飞龙使用原始竖版方向；龙凤/翔鹤保持翻转 */
+.ship-sprite[data-ship="shoho"].dir-v .ship-art,
+.ship-sprite[data-ship="soryu"].dir-v .ship-art,
+.ship-sprite[data-ship="hiryu"].dir-v .ship-art {
+  transform: none !important;
+}
+.codex-model-art img.codex-art-vertical.codex-art-shoho,
+.codex-model-art img.codex-art-vertical.codex-art-soryu,
+.codex-model-art img.codex-art-vertical.codex-art-hiryu {
+  transform: none !important;
+}
