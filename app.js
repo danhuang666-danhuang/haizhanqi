@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -6296,17 +6296,44 @@
         continue;
       }
       if (luckNull) {
-        // 幸运之舰：把这一发挪到一片空海域，落点保证不在任何舰体格子上（散布再小也一样）。
+        // 幸运之舰：落点挪到空海域，但位移不超过该武器原本的散布（散布 0 时至少挪 1 格，避免仍落在船格）。
+        const luckRadius = Math.max(1, Math.floor(Number(spread) || 0));
+        const luckEmpties = [];
+        for (let dr = -luckRadius; dr <= luckRadius; dr++) {
+          for (let dc = -luckRadius; dc <= luckRadius; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const rr = r + dr;
+            const cc = c + dc;
+            if (!B.inBounds(rr, cc)) continue;
+            if (B.shipAt(board, rr, cc) >= 0) continue;
+            luckEmpties.push([rr, cc]);
+          }
+        }
         let nr = r;
         let nc = c;
-        for (let t = 0; t < 40; t++) {
-          const tr = Math.floor(Math.random() * B.SIZE);
-          const tc = Math.floor(Math.random() * B.SIZE);
-          if (B.shipAt(board, tr, tc) >= 0) continue;
-          if (tr === r && tc === c) continue;
-          nr = tr;
-          nc = tc;
-          break;
+        if (luckEmpties.length) {
+          const luckPick = luckEmpties[Math.floor(Math.random() * luckEmpties.length)];
+          nr = luckPick[0];
+          nc = luckPick[1];
+        } else {
+          for (let rad = luckRadius + 1; rad <= luckRadius + 6; rad++) {
+            const ring = [];
+            for (let dr = -rad; dr <= rad; dr++) {
+              for (let dc = -rad; dc <= rad; dc++) {
+                const rr = r + dr;
+                const cc = c + dc;
+                if (!B.inBounds(rr, cc)) continue;
+                if (B.shipAt(board, rr, cc) >= 0) continue;
+                ring.push([rr, cc]);
+              }
+            }
+            if (ring.length) {
+              const luckPick = ring[Math.floor(Math.random() * ring.length)];
+              nr = luckPick[0];
+              nc = luckPick[1];
+              break;
+            }
+          }
         }
         shots.push({ by: '', r: nr, c: nc, hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null, allSunk: false, damage: 0, hp: 0, maxHp: 0, skill: key, dmg: 0, scan: null, radar: null, action: 'skill', attacker: attacker, attackerName: attackerName, base: 0, primary: i === 0, actionId: actionId });
         continue;
@@ -7618,13 +7645,22 @@
           S.game.luckyShip.host = aiLucky - 1;
           let lr = pick[0];
           let lc2 = pick[1];
-          for (let t = 0; t < 40; t++) {
-            const tr = Math.floor(Math.random() * B.SIZE);
-            const tc = Math.floor(Math.random() * B.SIZE);
-            if (B.shipAt(S.board, tr, tc) >= 0) continue;
-            lr = tr;
-            lc2 = tc;
-            break;
+          const aiRadius = Math.max(1, Math.floor(Number((B.SKILLS[ship.skill] || {}).spread) || 0));
+          const aiEmpties = [];
+          for (let dr = -aiRadius; dr <= aiRadius; dr++) {
+            for (let dc = -aiRadius; dc <= aiRadius; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const rr = pick[0] + dr;
+              const cc2 = pick[1] + dc;
+              if (!B.inBounds(rr, cc2)) continue;
+              if (B.shipAt(S.board, rr, cc2) >= 0) continue;
+              aiEmpties.push([rr, cc2]);
+            }
+          }
+          if (aiEmpties.length) {
+            const aiPick = aiEmpties[Math.floor(Math.random() * aiEmpties.length)];
+            lr = aiPick[0];
+            lc2 = aiPick[1];
           }
           pick[0] = lr;
           pick[1] = lc2;
