@@ -7166,6 +7166,34 @@
       key: ship.key, r: 8, c: edgeC, dir: 'v',
       hp: raiderHp, maxHp: Number(def.hp) || 1,
     };
+    // 交界中点若有敌方舰体（本地可见的敌方棋盘或已侦察到的格子），向上/下挪开避免重叠。
+    (function avoidRaiderOverlap() {
+      const known = {};
+      const foeBoard = S.mode === 'solo' ? S.aiBoard : null;
+      (foeBoard || []).forEach(function (s) {
+        if (!s || s.ghost) return;
+        B.cellsOfShip(s).forEach(function (p) { known[p[0] + ',' + p[1]] = true; });
+      });
+      (S.game.shots || []).forEach(function (s) {
+        if (!s || s.by !== side) return;
+        if (Array.isArray(s.cells)) s.cells.forEach(function (p) { known[p[0] + ',' + p[1]] = true; });
+        if (s.hit || s.contact) known[Number(s.r) + ',' + Number(s.c)] = true;
+      });
+      const raid = S.game.raiders[side];
+      const cellsOf = function (rr) { return B.cellsOfShip({ key: raid.key, r: rr, c: raid.c, dir: raid.dir }); };
+      if (!cellsOf(raid.r).some(function (p) { return known[p[0] + ',' + p[1]]; })) return;
+      for (let dr = 1; dr <= 12; dr++) {
+        for (let k = 0; k < 2; k++) {
+          const nr = raid.r + (k === 0 ? -dr : dr);
+          if (nr < 0 || nr > B.SIZE - 1) continue;
+          const cells = cellsOf(nr);
+          if (cells.every(function (p) { return B.inBounds(p[0], p[1]) && !known[p[0] + ',' + p[1]]; })) {
+            raid.r = nr;
+            return;
+          }
+        }
+      }
+    })();
     if (!S.game.columbiaActive) S.game.columbiaActive = { host: false, guest: false };
     S.game.columbiaActive[side] = true;
     S.activeShip = shipKey;
@@ -10079,6 +10107,12 @@
       if (S.screen !== 'battle' || S.mode !== 'solo' && S.mode !== 'online') return;
       if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
       if (S.pending || S.actionPending || opponentOffline()) return;
+      // 点舰船贴图也能弹技能框（贴图覆盖在格子上，之前 only 单位牌可点）
+      const sprite = e.target.closest('.ship-sprite[data-ship]');
+      if (sprite && sprite.dataset.ship && !S.armedSkill && !S.columbiaMoveMode) {
+        const sdef = B.fleetDef(sprite.dataset.ship);
+        if (sdef) { openShipSkills(sdef, e.clientX, e.clientY); return; }
+      }
       const cell = e.target.closest('.cell[data-r]');
       if (!cell || !S.board) return;
       const r = Number(cell.dataset.r);
