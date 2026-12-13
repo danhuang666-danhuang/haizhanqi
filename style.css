@@ -587,6 +587,15 @@ main {
   box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.35);
 }
 .fleet-bar.is-stunned .fleet-bar-name { color: #f2c14e; }
+.fleet-bar.is-actionable {
+  border-color: #f2c14e;
+  box-shadow: 0 0 0 2px #f2c14e, 0 0 14px rgba(242, 193, 78, 0.65);
+  animation: actionable-pulse 1.6s ease-in-out infinite;
+}
+@keyframes actionable-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #f2c14e, 0 0 10px rgba(242, 193, 78, 0.5); }
+  50% { box-shadow: 0 0 0 2px #f2c14e, 0 0 18px rgba(242, 193, 78, 0.85); }
+}
 
 .fleet-bar.is-active {
   border-color: var(--gold);

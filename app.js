@@ -1242,10 +1242,14 @@
       const isCooling = !!(coolSet && coolSet.has(def.key));
       const isFixed = (S.board || []).some(function (s) { return s.key === def.key && s.fixed; });
       const isStunned = shipStunned(mySide(), def.key);
+      const actNow = (S.game && S.game.phase === 'battle' && S.game.turn === mySide() && S.screen === 'battle')
+        ? actionableShipKeys(mySide()) : [];
+      const isActionable = actNow.length === 1 && actNow[0] === def.key;
       bar.className = 'fleet-bar' + (remain <= 0 ? ' is-sunk' : '') +
         (isActive ? ' is-active' : '') +
         (isCooling ? ' is-cooling' : '') +
         (isStunned ? ' is-stunned' : '') +
+        (isActionable ? ' is-actionable' : '') +
         ((selectable && remain > 0) || isFixed ? ' is-selectable' : '');
       bar.dataset.ship = def.key;
       bar.title = battleShipName(def) + '（' + def.className + '） HP ' + remain + '/' + maxHp +
@@ -1358,6 +1362,10 @@
     }
     if (shipStunned(mySide(), def.key)) {
       toast('该舰被压制，本回合无法使用技能', true);
+      return;
+    }
+    if (S.game && S.game.phase === 'battle' && S.game.turn === mySide() && actedShips(mySide())[def.key]) {
+      toast('该舰本回合已经行动过', true);
       return;
     }
     if (!shipCanUseSkills(def.key, 'coloradoGun')) {
@@ -2406,8 +2414,45 @@
     return actionUsed(side, 'skill');
   }
 
+  /* 新回合模型：一次行动不再自动换手，同方可以继续用其他舰船行动，
+   * 直到没有可行动单位或玩家手动结束回合。 */
+  function actedShips(side) {
+    if (!S.game.shipActed) S.game.shipActed = { host: {}, guest: {} };
+    if (!S.game.shipActed[side]) S.game.shipActed[side] = {};
+    return S.game.shipActed[side];
+  }
+
+  function sunkShipKeys(side) {
+    const out = {};
+    (S.game.shots || []).forEach(function (s) {
+      if (s && s.sunk && s.ship && s.by !== side) out[s.ship] = true;
+    });
+    return out;
+  }
+
+  function actionableShipKeys(side) {
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    const acted = actedShips(side);
+    const sunk = sunkShipKeys(side);
+    const out = [];
+    (fleet || []).forEach(function (d) {
+      if (!d || sunk[d.key] || acted[d.key]) return;
+      if (d.category === 'submarine' && S.game.subSunk && S.game.subSunk[side]) return;
+      if (shipStunned(side, d.key)) return;
+      if (isSkillDisabled(side, d.key, d.skill || '')) return;
+      out.push(d.key);
+    });
+    return out;
+  }
+
+  function markShipActed(side, key) {
+    if (!key) return;
+    actedShips(side)[key] = true;
+  }
+
   function resetActions() {
     S.game.actions = { host: { recon: false, skill: false }, guest: { recon: false, skill: false } };
+    S.game.shipActed = { host: {}, guest: {} };
   }
 
   function saveBoard() {
@@ -4237,6 +4282,25 @@
   }
 
   function switchAfterSkill(side) {
+    // 新回合模型：本分还有可行动舰船时不结束回合；最后之鹤让同一艘船额外行动一次。
+    const actingNow = (S.lastShot && S.lastShot.attacker) || S.activeShip || '';
+    const lcNow = S.game.lastCrane && S.game.lastCrane[side];
+    const lcApplies = !!(lcNow && lcNow.ship && !lcNow.used && lcNow.ship === actingNow &&
+      (Number(S.game.turnCount) || 0) >= Number(lcNow.ready));
+    if (lcApplies) lcNow.used = true;
+    else markShipActed(side, actingNow);
+    const humanSide = S.mode === 'solo' ? 'host' : side;
+    if (side === humanSide && (lcApplies || actionableShipKeys(side).length > 0)) {
+      if (S.game.actions && S.game.actions[side]) {
+        S.game.actions[side].skill = false;
+        S.game.actions[side].recon = false;
+      }
+      S.game.ts = Date.now();
+      if (S.mode === 'solo') { renderAll(); return; }
+      if (S.role === 'host') { saveHostGame(); if (S.net) S.net.publishState(S.game); renderAll(); return; }
+      renderBattle();
+      return;
+    }
     // 瑞鹤号·最后之鹤：到点的首次行动免行动机会（不结束回合，允许再行动一次）。
     const lc = S.game.lastCrane && S.game.lastCrane[side];
     if (lc && lc.ship && !lc.used &&
@@ -7085,12 +7149,14 @@
   function hostAfterAction(side) {
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
-    // 瑞鹤号·最后之鹤：首次行动免行动机会，不切换行动方。
+    // 新回合模型：行动后若本分还有可行动舰船，不换手，允许继续行动。
+    const actingNow = (S.lastShot && S.lastShot.attacker) || S.activeShip || '';
     const lcFree = S.game.lastCrane && S.game.lastCrane[side];
-    if (lcFree && lcFree.ship && !lcFree.used &&
-      (lcFree.ship === S.activeShip || lcFree.ship === (S.lastShot && S.lastShot.attacker) || lcFree.ship === lastSideShotAttacker(side)) &&
-      (Number(S.game.turnCount) || 0) >= Number(lcFree.ready)) {
-      lcFree.used = true;
+    const lcApplies = !!(lcFree && lcFree.ship && !lcFree.used && lcFree.ship === actingNow &&
+      (Number(S.game.turnCount) || 0) >= Number(lcFree.ready));
+    if (lcApplies) lcFree.used = true;
+    else markShipActed(side, actingNow);
+    if (lcApplies || actionableShipKeys(side).length > 0) {
       if (S.game.actions && S.game.actions[side]) { S.game.actions[side].skill = false; S.game.actions[side].recon = false; }
       S.game.ts = Date.now();
       saveHostGame();
@@ -8008,6 +8074,10 @@
         host: cleanShipStun(g && g.sinkPassives && g.sinkPassives.host),
         guest: cleanShipStun(g && g.sinkPassives && g.sinkPassives.guest),
       },
+      shipActed: {
+        host: cleanShipStun(g && g.shipActed && g.shipActed.host),
+        guest: cleanShipStun(g && g.shipActed && g.shipActed.guest),
+      },
       burns: {
         host: cleanBurnList(g && g.burns && g.burns.host),
         guest: cleanBurnList(g && g.burns && g.burns.guest),
@@ -8274,6 +8344,10 @@
       sinkPassives: {
         host: cleanShipStun(g.sinkPassives && g.sinkPassives.host),
         guest: cleanShipStun(g.sinkPassives && g.sinkPassives.guest),
+      },
+      shipActed: {
+        host: cleanShipStun(g.shipActed && g.shipActed.host),
+        guest: cleanShipStun(g.shipActed && g.shipActed.guest),
       },
       burns: {
         host: cleanBurnList(g.burns && g.burns.host),
