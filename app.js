@@ -619,7 +619,7 @@
     }
     if (shot.skill === 'burn') {
       addLog('列克星敦之火：' + (shot.ship && B.fleetDef(shot.ship) ? B.fleetDef(shot.ship).name : '目标') +
-        ' 燃烧受到 1 点伤害', 'is-hit');
+        ' 燃烧受到 1 点伤害' + (shot.sunk ? '，沉没' : ''), shot.sunk ? 'is-sunk' : 'is-hit');
       return;
     }
 
@@ -4504,7 +4504,16 @@
         if (!b || b.tickedAt === tc) return;
         b.tickedAt = tc;
         if (tc >= Number(b.until)) { b.done = true; return; }
-        S.game.shots.push({ by: side === 'host' ? 'guest' : 'host', r: 0, c: 0, hit: true, contact: true, ship: b.ship, shipName: '', cells: null, allSunk: false, damage: 1, hp: 0, maxHp: 0, dmg: 1, skill: 'burn', scan: null, radar: null, action: 'skill', attacker: '', attackerName: '列克星敦之火', base: 1, primary: true, actionId: 'burn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) });
+        // 燃烧伤害必须落在该舰的真实格子上，否则 damageByShip 按格子归属会统计不到。
+        const burnBoard = side === 'host' ? S.board : S.aiBoard;
+        const burningShip = (burnBoard || []).find(function (s) { return s.key === b.ship; });
+        const burnCells = burningShip ? B.cellsOfShip(burningShip) : [];
+        const burnAt = burnCells[0] || [0, 0];
+        const burnDef = B.fleetDef(b.ship);
+        const burnMax = burnDef ? Math.max(1, Number(burnDef.hp) || 1) : 1;
+        const burnPrior = B.damageByShip(burnBoard || [], (S.game.shots || []).filter(function (s) { return s.by !== side; }))[b.ship] || 0;
+        const burnSink = burnPrior + 1 >= burnMax;
+        S.game.shots.push({ by: side === 'host' ? 'guest' : 'host', r: burnAt[0], c: burnAt[1], hit: true, contact: true, ship: b.ship, shipName: burnDef ? burnDef.name : '', cells: burnSink ? burnCells : null, allSunk: false, damage: burnPrior + 1, hp: Math.max(0, burnMax - burnPrior - 1), maxHp: burnMax, dmg: 1, sunk: burnSink, skill: 'burn', scan: null, radar: null, action: 'skill', attacker: '', attackerName: '列克星敦之火', base: 1, primary: true, actionId: 'burn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) });
         burnChanged = true;
       });
       S.game.burns[side] = list.filter(function (b) { return b && !b.done; });
@@ -10286,6 +10295,7 @@
     init();
   }
 })();
+
 
 
 
