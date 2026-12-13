@@ -2744,4 +2744,4 @@ main {
   .codex-tier-group { margin-left: 3px; }
   .codex-tier-group .codex-class-item { margin-left: 6px; width: calc(100% - 6px); }
 }
-.ship-sprite[data-ship="shoho"] .ship-art { background-image: url("assets/ships/shoho.png?v=20261213shoho1"); }
+.ship-sprite[data-ship="shoho"] .ship-art { background-image: url("assets/ships/shoho.png?v=20261213shoho2"); }
