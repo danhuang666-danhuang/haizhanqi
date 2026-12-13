@@ -6366,6 +6366,10 @@
     if (isBomb && sanshikiActive(defSide)) spread += 2;
     if (!isBomb && atkDef && (atkDef.skills || []).indexOf('sanshikiAA') >= 0 &&
       sanshikiActive(defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()))) spread += 1;
+    // 缓慢（大鹰级）：被点杀伤（炮击/轰炸）攻击时，对方散布 -1
+    if (targetDef && (targetDef.skills || []).indexOf('slowTarget') >= 0) {
+      spread = Math.max(0, spread - 1);
+    }
     if (behead) spread = Math.max(0, spread - 1);
     if (supportSpread) spread = Math.max(0, spread - 1);
     const shots = [];
