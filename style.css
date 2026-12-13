@@ -2833,3 +2833,28 @@ main {
   background-image: url("assets/ships/soryu-vertical.png?v=20261213soryu2");
   background-size: 100% 100%;
 }
+
+.ship-sprite[data-ship="hiryu"] .ship-art { background-image: url("assets/ships/hiryu.png?v=20261213hiryu1"); }
+.ship-sprite[data-ship="hiryu"].dir-v .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu1");
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="hiryu"].dir-u .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg);
+  transform-origin: center;
+  background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu1");
+  background-size: 100% 100%;
+}
