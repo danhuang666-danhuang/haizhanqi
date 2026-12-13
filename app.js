@@ -3425,7 +3425,7 @@
     art.className = 'codex-art codex-model-art';
     const img = document.createElement('img');
     img.alt = model.name;
-    const verticalCodexArt = ['shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu'].indexOf(artKey) >= 0;
+    const verticalCodexArt = ['shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
       img.src = 'assets/ships/' + artKey + '-vertical.png?v=20261213codex1';
       img.className = 'codex-art-vertical codex-art-' + artKey;

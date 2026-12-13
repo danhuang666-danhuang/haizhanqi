@@ -2899,3 +2899,31 @@ main {
   touch-action: pan-x pan-y;
   transform-origin: center center;
 }
+
+/* 塞班级竖版直接使用原竖图 */
+.ship-sprite[data-ship="sable"].dir-v .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: none !important;
+  background-image: url("assets/ships/sable-vertical.png?v=20261213sable5");
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="sable"].dir-u .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg) !important;
+  transform-origin: center;
+  background-image: url("assets/ships/sable-vertical.png?v=20261213sable5");
+  background-size: 100% 100%;
+}
+.codex-model-art img.codex-art-vertical.codex-art-sable {
+  transform: none !important;
+}
