@@ -6837,7 +6837,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'airScout' || skillKey === 'airScout3' || skillKey === 'airScout4' || skillKey === 'airScout5' || skillKey === 'airScout6')) {
+    if (action === 'skill' && (B.SKILLS[skillKey] || {}).scout) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = buildAirScoutShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
@@ -9416,7 +9416,7 @@
       return;
     }
 
-    if (skill === 'airScout' || skill === 'airScout3' || skill === 'airScout4' || skill === 'airScout5' || skill === 'airScout6') {
+    if ((B.SKILLS[skill] || {}).scout) {
       const shots = buildAirScoutShots(S.board, [r, c], prior,
         msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
       shots.forEach(function (s) {
@@ -10186,6 +10186,7 @@
       buildTorpedoShots: buildTorpedoShots,
       buildTorpedoBomberShots: buildTorpedoBomberShots,
       buildFletcherGunShots: buildFletcherGunShots,
+      buildAirScoutShots: buildAirScoutShots,
       askSanshikiAsync: askSanshikiAsync,
       isDeterred: isDeterred,
       lastStandPenalty: lastStandPenalty,
