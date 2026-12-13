@@ -101,12 +101,12 @@
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', kamikazeUses: 2, skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable', 'slowTarget', 'kamikaze'] },
-    shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', kamikazeUses: 4, skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout', 'kamikaze'] },
+    shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', kamikazeUses: 5, skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout', 'kamikaze'] },
     shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', kamikazeUses: 3, skills: ['shohoBomb', 'airScout5cd3', 'kamikaze'] },
     ryuho: { key: 'ryuho', name: '龙凤级', hull: '龙凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'ryuho', kamikazeUses: 3, skills: ['ryuhoBomb', 'airScout5cd3', 'kamikaze'] },
     sable: { key: 'sable', name: '塞班级', hull: 'IX-81', nation: 'us', rarity: 2, category: 'carrier', len: 4, width: 2, hp: 5, damage: 0, art: 'sable', skills: ['sableBomb', 'airScout4'] },
-    soryu: { key: 'soryu', name: '苍龙级', hull: '苍龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'soryu', skills: [] },
-    hiryu: { key: 'hiryu', name: '飞龙级', hull: '飞龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'hiryu', skills: [] },
+    soryu: { key: 'soryu', name: '苍龙级', hull: '苍龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'soryu', kamikazeUses: 4, skills: ['soryuBomb', 'airScout', 'weakHull', 'kamikaze'] },
+    hiryu: { key: 'hiryu', name: '飞龙级', hull: '飞龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'hiryu', kamikazeUses: 4, skills: ['hiryuBomb', 'airScout', 'kamikaze'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout6cd2', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
@@ -362,6 +362,12 @@
       passive: true,
       resolve: function () { return {}; },
     },
+    weakHull: {
+      name: '舰体脆弱',
+      desc: '被动：受到任何伤害时，该次伤害 50% 不变、50% +1',
+      passive: true,
+      resolve: function () { return {}; },
+    },
     fragileHull: {
       name: '舰体脆弱', desc: '被动：受到炸弹伤害时，50% 伤害 +0，50% 伤害 +1',
       passive: true,
@@ -611,6 +617,16 @@
       name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
+    },
+    soryuBomb: {
+      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
+    hiryuBomb: {
+      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
     },
     ryuhoBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
@@ -1116,6 +1132,11 @@
       }
     }
 
+    // 舰体脆弱（苍龙级）：任何来源的伤害都有 50% 概率 +1
+    if (ship.key) {
+      const weakDef = fleetDef(ship.key);
+      if (weakDef && (weakDef.skills || []).indexOf('weakHull') >= 0 && Math.random() < 0.5) dealt += 1;
+    }
     dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];
     const sunk = damage >= maxHp;
