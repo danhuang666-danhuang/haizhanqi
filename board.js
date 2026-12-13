@@ -142,7 +142,7 @@
     essex: { key: 'essex', name: 'CV-9 埃塞克斯号', classKey: 'essex', rarity: 5, honored: true, skills: ['essexBomb', 'essexTorpedoBomber', 'airScout', 'battleStar'] },
     hornet12: { key: 'hornet12', name: 'CV-12 大黄蜂号', classKey: 'essex', rarity: 4, honored: true, art: 'essex', skills: ['airPatrol'] },
     baltimore: { key: 'baltimore', name: 'CA-68 巴尔的摩号', classKey: 'baltimore', rarity: 3, honored: true, skills: ['steadySupport'] },
-    boston: { key: 'boston', name: 'CA-69 波士顿号', classKey: 'baltimore', rarity: 4, honored: true, skills: ['homeBombard'] },
+    boston: { key: 'boston', name: 'CA-69 波士顿号', classKey: 'baltimore', rarity: 5, honored: true, skills: ['homeBombard'] },
     omaha: { key: 'omaha', name: 'CL-4 奥马哈号', classKey: 'omaha', rarity: 1, honored: true, skills: ['supplyBlockade'] },
     cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 4, honored: true, skills: ['clevelandGun', 'vtAntiAir', 'radarCounter'] },
     columbia: { key: 'columbia', name: 'CL-56 哥伦比亚号', classKey: 'cleveland', rarity: 5, honored: true, skills: ['clevelandGun', 'fletcherTorpedo', 'vtAntiAir', 'woundedCharge'] },
@@ -1205,6 +1205,7 @@
     coord: coord,
   };
 });
+
 
 
 
