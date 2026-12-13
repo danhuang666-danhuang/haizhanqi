@@ -103,8 +103,8 @@
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', kamikazeUses: 2, skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable', 'slowTarget', 'kamikaze'] },
     shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', kamikazeUses: 4, skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout', 'kamikaze'] },
     shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', kamikazeUses: 3, skills: ['shohoBomb', 'airScout5cd3', 'kamikaze'] },
-    ryuho: { key: 'ryuho', name: '龙凤级', hull: '龙凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'ryuho', skills: [] },
-    sable: { key: 'sable', name: '塞班级', hull: 'IX-81', nation: 'us', rarity: 2, category: 'carrier', len: 4, width: 2, hp: 5, damage: 0, art: 'sable', skills: [] },
+    ryuho: { key: 'ryuho', name: '龙凤级', hull: '龙凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'ryuho', kamikazeUses: 3, skills: ['ryuhoBomb', 'airScout5cd3', 'kamikaze'] },
+    sable: { key: 'sable', name: '塞班级', hull: 'IX-81', nation: 'us', rarity: 2, category: 'carrier', len: 4, width: 2, hp: 5, damage: 0, art: 'sable', skills: ['sableBomb', 'airScout4'] },
     soryu: { key: 'soryu', name: '苍龙级', hull: '苍龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'soryu', skills: [] },
     hiryu: { key: 'hiryu', name: '飞龙级', hull: '飞龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'hiryu', skills: [] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout6cd2', 'fragileHull'] },
@@ -610,6 +610,16 @@
     independenceBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      resolve: function () { return { damage: 3 }; },
+    },
+    ryuhoBomb: {
+      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
+    sableBomb: {
+      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     kamikaze: {
