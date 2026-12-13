@@ -129,6 +129,7 @@
     autoRadar: { host: [], guest: [] },
     autoRadarSent: { host: false, guest: false },
     autoRadarEpoch: -1,
+    rejections: [],
     subs: { host: null, guest: null },
     subSunk: { host: false, guest: false },
     cabotPatrol: { host: 0, guest: 0 },
@@ -10460,7 +10461,32 @@
     },
   };
 
+  /* 未捕获的 Promise 异常留档：控制台打出完整栈，最近 20 条也存进 S.rejections，
+   * 下次冒烟再遇到就能直接看到出错行，不用猜。 */
+  function installRejectionLog() {
+    if (typeof window === 'undefined' || window.__SEA_REJECTION_LOG__) return;
+    window.__SEA_REJECTION_LOG__ = true;
+    window.addEventListener('unhandledrejection', function (ev) {
+      try {
+        const r = ev && ev.reason;
+        const rec = {
+          msg: String((r && r.message) || r || ''),
+          stack: String((r && r.stack) || ''),
+          at: Date.now(),
+        };
+        S.rejections.push(rec);
+        if (S.rejections.length > 20) S.rejections.shift();
+        if (window.console && console.warn) {
+          console.warn('[未捕获的 Promise 异常]', rec.msg, '\n' + rec.stack);
+        }
+      } catch (e) {
+        /* 记录本身不能再抛错 */
+      }
+    });
+  }
+
   function init() {
+    installRejectionLog();
     S.selfId = ensureSelfId();
     S.name = cleanName(loadName());
     S.brokerId = loadBrokerId();
