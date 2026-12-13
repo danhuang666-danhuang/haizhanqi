@@ -60,6 +60,11 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      burns: { host: [], guest: [] },
+      luckyShip: { host: 0, guest: 0 },
+      luckyUses: { host: 0, guest: 0 },
+      lastCrane: { host: null, guest: null },
+      lastCraneUses: { host: 0, guest: 0 },
       scoutBonus: { host: {}, guest: {} },
       attackBonus: { host: {}, guest: {} },
       sinkPassives: { host: {}, guest: {} },
@@ -610,6 +615,11 @@
     if (shot.dud) {
       addLog(tag + who + (mine ? '你' : '对方') + ' 的鱼雷命中 ' + place +
         ' 后是哑弹，未造成伤害', 'is-system');
+      return;
+    }
+    if (shot.skill === 'burn') {
+      addLog('列克星敦之火：' + (shot.ship && B.fleetDef(shot.ship) ? B.fleetDef(shot.ship).name : '目标') +
+        ' 燃烧受到 1 点伤害', 'is-hit');
       return;
     }
 
@@ -1412,6 +1422,16 @@
           useHomeBombard(def.key);
           return;
         }
+        if (skillKey === 'luckyShip') {
+          closeDialog('skillDialog');
+          useLuckyShip(def.key);
+          return;
+        }
+        if (skillKey === 'lastCrane') {
+          closeDialog('skillDialog');
+          useLastCrane(def.key);
+          return;
+        }
         if (skillKey === 'finalDeclaration') {
           closeDialog('skillDialog');
           activateFinalDeclaration();
@@ -1930,6 +1950,14 @@
     if (skillKey === 'homeBombard') {
       // 本土轰炸同样不发射炮弹，用 bombardUses 计次。
       const used = Math.max(0, Number(S.game && S.game.bombardUses && S.game.bombardUses[side]) || 0);
+      return Math.max(0, B.skillUses(skillKey) - used);
+    }
+    if (skillKey === 'luckyShip') {
+      const used = Math.max(0, Number(S.game && S.game.luckyUses && S.game.luckyUses[side]) || 0);
+      return Math.max(0, B.skillUses(skillKey) - used);
+    }
+    if (skillKey === 'lastCrane') {
+      const used = Math.max(0, Number(S.game && S.game.lastCraneUses && S.game.lastCraneUses[side]) || 0);
       return Math.max(0, B.skillUses(skillKey) - used);
     }
     if (skillKey === 'dive') {
@@ -4160,6 +4188,21 @@
   }
 
   function switchAfterSkill(side) {
+    // 瑞鹤号·最后之鹤：到点的首次行动免行动机会（不结束回合，允许再行动一次）。
+    const lc = S.game.lastCrane && S.game.lastCrane[side];
+    if (lc && lc.ship && !lc.used && S.activeShip === lc.ship &&
+      (Number(S.game.turnCount) || 0) >= Number(lc.ready)) {
+      lc.used = true;
+      if (S.game.actions && S.game.actions[side]) {
+        S.game.actions[side].skill = false;
+        S.game.actions[side].recon = false;
+      }
+      S.game.ts = Date.now();
+      if (S.mode === 'solo') { renderAll(); return; }
+      if (S.role === 'host') { saveHostGame(); if (S.net) S.net.publishState(S.game); renderAll(); return; }
+      renderBattle();
+      return;
+    }
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
     refreshBuoys();
@@ -4439,6 +4482,26 @@
       S.game.ts = Date.now();
       S.net.publishState(S.game);
     }
+    // 列克星敦之火：燃烧层在该舰所有者回合开始各跳 1 伤，2 个回合后清除。
+    if (!S.game.burns) S.game.burns = { host: [], guest: [] };
+    let burnChanged = false;
+    ['host', 'guest'].forEach(function (side) {
+      if (S.game.turn !== side) return;
+      const list = S.game.burns[side] || [];
+      const tc = Number(S.game.turnCount) || 0;
+      list.forEach(function (b) {
+        if (!b || b.tickedAt === tc) return;
+        b.tickedAt = tc;
+        if (tc >= Number(b.until)) { b.done = true; return; }
+        S.game.shots.push({ by: side === 'host' ? 'guest' : 'host', r: 0, c: 0, hit: true, contact: true, ship: b.ship, shipName: '', cells: null, allSunk: false, damage: 1, hp: 0, maxHp: 0, dmg: 1, skill: 'burn', scan: null, radar: null, action: 'skill', attacker: '', attackerName: '列克星敦之火', base: 1, primary: true, actionId: 'burn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) });
+        burnChanged = true;
+      });
+      S.game.burns[side] = list.filter(function (b) { return b && !b.done; });
+    });
+    if (burnChanged) {
+      S.game.seq = S.game.shots.length;
+      if (S.role === 'host' && S.net) { S.game.ts = Date.now(); S.net.publishState(S.game); }
+    }
   }
 
   /* 大鹰号·侦察机补充 / 冲鹰号·首沉之誓：被击沉时触发。 */
@@ -4478,6 +4541,59 @@
       if (!S.game.attackBonus) S.game.attackBonus = { host: {}, guest: {} };
       alive.forEach(function (d) { S.game.attackBonus[defSide][d.key] = 1; });
       addLog(def.name + ' 被击沉：首沉之誓，所有存活友舰各自下一次攻击 +1', 'is-system');
+    }
+  }
+
+  /* 瑞鹤号·幸运之舰：下一次敌方点杀伤必定落空。 */
+  function useLuckyShip(shipKey) {
+    const me = mySide();
+    const def = B.fleetDef(shipKey);
+    if (!def || (def.skills || []).indexOf('luckyShip') < 0) return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
+    if (actionUsed(me, 'skill') || isSkillCooling(me, def.key, 'luckyShip') || skillLeft(me, def, 'luckyShip') <= 0) return;
+    if (!S.game.luckyShip) S.game.luckyShip = { host: 0, guest: 0 };
+    if (!S.game.luckyUses) S.game.luckyUses = { host: 0, guest: 0 };
+    S.game.luckyShip[me] = (Number(S.game.luckyShip[me]) || 0) + 1;
+    S.game.luckyUses[me] = (Number(S.game.luckyUses[me]) || 0) + 1;
+    S.activeShip = def.key;
+    S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = '';
+    markAction(me, 'skill');
+    addCooldown(me, def.key, 'luckyShip');
+    addLog('瑞鹤号发动幸运之舰：下一次敌方点杀伤攻击将落入空海域', 'is-system');
+    if (S.mode === 'solo') { switchAfterSkill('host'); return; }
+    if (S.role === 'host') { hostAfterAction('host'); return; }
+    if (S.net) {
+      S.net.publishShot(targetId(), { action: 'guestLocal', local: 'luckyShip', by: 'guest', ship: def.key });
+      switchAfterSkill('guest');
+    }
+  }
+
+  /* 瑞鹤号·最后之鹤：下个友方回合瑞鹤号自己首次行动不消耗行动机会。 */
+  function useLastCrane(shipKey) {
+    const me = mySide();
+    const def = B.fleetDef(shipKey);
+    if (!def || (def.skills || []).indexOf('lastCrane') < 0) return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
+    if (actionUsed(me, 'skill') || isSkillCooling(me, def.key, 'lastCrane') || skillLeft(me, def, 'lastCrane') <= 0) return;
+    const others = myAliveShips().filter(function (d) { return d.key !== def.key && d.category !== 'submarine'; });
+    if (!others.length) {
+      toast('没有其他存活友军，最后之鹤不消耗使用次数', true);
+      return;
+    }
+    if (!S.game.lastCrane) S.game.lastCrane = { host: null, guest: null };
+    if (!S.game.lastCraneUses) S.game.lastCraneUses = { host: 0, guest: 0 };
+    S.game.lastCrane[me] = { ship: def.key, ready: (Number(S.game.turnCount) || 0) + 2 };
+    S.game.lastCraneUses[me] = (Number(S.game.lastCraneUses[me]) || 0) + 1;
+    S.activeShip = def.key;
+    S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = '';
+    markAction(me, 'skill');
+    addCooldown(me, def.key, 'lastCrane');
+    addLog('瑞鹤号发动最后之鹤：下个友方回合首次行动不消耗行动机会', 'is-system');
+    if (S.mode === 'solo') { switchAfterSkill('host'); return; }
+    if (S.role === 'host') { hostAfterAction('host'); return; }
+    if (S.net) {
+      S.net.publishShot(targetId(), { action: 'guestLocal', local: 'lastCrane', by: 'guest', ship: def.key });
+      switchAfterSkill('guest');
     }
   }
 
@@ -4844,6 +4960,11 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      burns: { host: [], guest: [] },
+      luckyShip: { host: 0, guest: 0 },
+      luckyUses: { host: 0, guest: 0 },
+      lastCrane: { host: null, guest: null },
+      lastCraneUses: { host: 0, guest: 0 },
       scoutBonus: { host: {}, guest: {} },
       attackBonus: { host: {}, guest: {} },
       sinkPassives: { host: {}, guest: {} },
@@ -5606,7 +5727,7 @@
 
   function isBombSkillKey(key) {
     return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' ||
-      key === 'shokakuBomb' || key === 'shokakuTorpedoBomber' ||
+      key === 'shokakuBomb' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire' ||
       key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' ||
       key === 'doolittleRaid' || key === 'taiyoBomb';
   }
@@ -5708,7 +5829,7 @@
   }
 
   function askAirPatrolAsync(side, skill) {
-    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'essexTorpedoBomber' && skill !== 'shokakuBomb' && skill !== 'shokakuTorpedoBomber' && skill !== 'escortBomb' && skill !== 'longislandBomb' && skill !== 'independenceBomb' && skill !== 'doolittleRaid' && skill !== 'taiyoBomb') {
+    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'essexTorpedoBomber' && skill !== 'shokakuBomb' && skill !== 'shokakuTorpedoBomber' && skill !== 'lexingtonFire' && skill !== 'escortBomb' && skill !== 'longislandBomb' && skill !== 'independenceBomb' && skill !== 'doolittleRaid' && skill !== 'taiyoBomb') {
       return Promise.resolve(false);
     }
     if (!airPatrolAvailable(side)) return Promise.resolve(false);
@@ -6037,7 +6158,7 @@
     const calibrated = !!sk.gun && hasCalibratedRadar &&
       isDiscoveredTargetCell(prior, center[0], center[1],
         defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()));
-    const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shokakuTorpedoBomber';
+    const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire';
     const cabotBlock = isBomb && cabotPatrolActive(defSide);
     let useAirPatrol = !!airPatrol;
     if (!useAirPatrol && isBomb && S.mode === 'solo' && defSide === 'guest' &&
@@ -6058,6 +6179,12 @@
     });
     // 北卡罗来纳号·防空网：轰炸“本舰”时散布 +1，且每架飞机 20% 被击落。
     const aaTarget = isBomb && !!(targetDef && (targetDef.skills || []).indexOf('aaNet') >= 0);
+    // 瑞鹤号·幸运之舰：防守方还有“必落空”时，本次点杀伤全部落入空海域并消耗一次。
+    const skx = B.SKILLS[key] || {};
+    const pointStrike = !!skx.gun || (!!skx.air && key !== 'essexTorpedoBomber');
+    const luckyLeft = Number((S.game && S.game.luckyShip && S.game.luckyShip[defSide]) || 0);
+    const luckNull = !!(pointStrike && luckyLeft > 0);
+    if (luckNull) S.game.luckyShip[defSide] = luckyLeft - 1;
     // 华盛顿号·斩首：攻击体积 ≥8 格（len×width）的敌舰时，火炮散布 -1、该次齐射冷却 -1。
     const behead = !!sk.gun && !!(atkDef && (atkDef.skills || []).indexOf('behead') >= 0) &&
       !!(targetDef && (Number(targetDef.len) || 1) * Math.max(1, Number(targetDef.width) || 1) >= 8);
@@ -6100,6 +6227,10 @@
         });
         continue;
       }
+      if (luckNull) {
+        shots.push({ by: '', r: r, c: c, hit: false, contact: false, sunk: false, ship: '', shipName: '', cells: null, allSunk: false, damage: 0, hp: 0, maxHp: 0, skill: key, dmg: 0, scan: null, radar: null, action: 'skill', attacker: attacker, attackerName: attackerName, base: 0, primary: i === 0, actionId: actionId });
+        continue;
+      }
       let res = resolveRaiderShot(defSide, r, c, key);
       if (!res) {
         res = B.resolveShot(board, r, c, (prior || []).concat(shots), key, 1);
@@ -6129,6 +6260,10 @@
         primary: i === 0, actionId: actionId, behead: behead,
         bonusUsed: !!res.bonusUsed,
       });
+      if (key === 'lexingtonFire' && res.hit && res.ship) {
+        if (!S.game.burns) S.game.burns = { host: [], guest: [] };
+        S.game.burns[defSide].push({ ship: res.ship, until: (Number(S.game.turnCount) || 0) + 4 });
+      }
     }
     // 副炮射击（被动）：主炮打的目标落在副炮（1 档炮）射程内时，同一轮追加几发 0–1 伤的炮弹。
     // 朝自己海域开火（误伤）时不触发。
@@ -6476,8 +6611,8 @@
       // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
     const prior = S.game.shots.filter(function (s) { return s.by === me; });
-    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun',
-      'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid', 'taiyoBomb', 'shokakuBomb', 'shokakuTorpedoBomber'];
+    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun', 'lexingtonFire',
+      'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid', 'taiyoBomb', 'shokakuBomb', 'shokakuTorpedoBomber', 'lexingtonFire'];
     const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo'];
     let shots = [];
     if (gunSkills.indexOf(skillKey) >= 0) {
@@ -6632,7 +6767,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'shokakuBomb' || skillKey === 'shokakuTorpedoBomber')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'shokakuBomb' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       // 舰炮射程：只限舰炮，鱼雷/舰载机不受影响
       if ((B.SKILLS[skillKey] || {}).gun) {
@@ -6645,7 +6780,7 @@
         }
       }
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      if ((skillKey === 'essexTorpedoBomber' || skillKey === 'shokakuTorpedoBomber') && !isDiscoveredTargetCell(prior, r, c, 'host')) {
+      if ((skillKey === 'essexTorpedoBomber' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire') && !isDiscoveredTargetCell(prior, r, c, 'host')) {
         toast('鱼雷机只能攻击已发现的目标', true);
         return;
       }
@@ -7274,7 +7409,7 @@
       if (s.contact || s.hit) discovered.push([s.r, s.c]);
       if (Array.isArray(s.cells)) s.cells.forEach(function (p) { discovered.push([p[0], p[1]]); });
     });
-    const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shokakuTorpedoBomber'; };
+    const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire'; };
     const usable = aiAlive.filter(function (d) {
       return !shipStunned('guest', d.key) &&
         !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
@@ -7521,6 +7656,17 @@
     return out;
   }
 
+  function cleanBurnList(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function (b) {
+      if (!b || typeof b.ship !== 'string') return;
+      const until = Number(b.until);
+      if (!Number.isFinite(until) || until <= 0) return;
+      out.push({ ship: b.ship, until: until, tickedAt: Number(b.tickedAt) || 0 });
+    });
+    return out;
+  }
+
   function normalizeGame(g) {
     const shots = [];
     if (g && Array.isArray(g.shots)) {
@@ -7619,6 +7765,26 @@
       sinkPassives: {
         host: cleanShipStun(g && g.sinkPassives && g.sinkPassives.host),
         guest: cleanShipStun(g && g.sinkPassives && g.sinkPassives.guest),
+      },
+      burns: {
+        host: cleanBurnList(g && g.burns && g.burns.host),
+        guest: cleanBurnList(g && g.burns && g.burns.guest),
+      },
+      luckyShip: {
+        host: Math.max(0, Number(g && g.luckyShip && g.luckyShip.host) || 0),
+        guest: Math.max(0, Number(g && g.luckyShip && g.luckyShip.guest) || 0),
+      },
+      luckyUses: {
+        host: Math.max(0, Number(g && g.luckyUses && g.luckyUses.host) || 0),
+        guest: Math.max(0, Number(g && g.luckyUses && g.luckyUses.guest) || 0),
+      },
+      lastCrane: {
+        host: (g && g.lastCrane && g.lastCrane.host) || null,
+        guest: (g && g.lastCrane && g.lastCrane.guest) || null,
+      },
+      lastCraneUses: {
+        host: Math.max(0, Number(g && g.lastCraneUses && g.lastCraneUses.host) || 0),
+        guest: Math.max(0, Number(g && g.lastCraneUses && g.lastCraneUses.guest) || 0),
       },
       sanshiki: {
         host: !!(g && g.sanshiki && g.sanshiki.host),
@@ -7866,6 +8032,26 @@
       sinkPassives: {
         host: cleanShipStun(g.sinkPassives && g.sinkPassives.host),
         guest: cleanShipStun(g.sinkPassives && g.sinkPassives.guest),
+      },
+      burns: {
+        host: cleanBurnList(g.burns && g.burns.host),
+        guest: cleanBurnList(g.burns && g.burns.guest),
+      },
+      luckyShip: {
+        host: Math.max(0, Number(g.luckyShip && g.luckyShip.host) || 0),
+        guest: Math.max(0, Number(g.luckyShip && g.luckyShip.guest) || 0),
+      },
+      luckyUses: {
+        host: Math.max(0, Number(g.luckyUses && g.luckyUses.host) || 0),
+        guest: Math.max(0, Number(g.luckyUses && g.luckyUses.guest) || 0),
+      },
+      lastCrane: {
+        host: (g.lastCrane && g.lastCrane.host) || null,
+        guest: (g.lastCrane && g.lastCrane.guest) || null,
+      },
+      lastCraneUses: {
+        host: Math.max(0, Number(g.lastCraneUses && g.lastCraneUses.host) || 0),
+        guest: Math.max(0, Number(g.lastCraneUses && g.lastCraneUses.guest) || 0),
       },
       sanshiki: {
         host: !!(g.sanshiki && g.sanshiki.host),
@@ -8609,7 +8795,7 @@
       toast('约翰斯顿号正在死战，必须攻击它', true);
       return;
     }
-    if (action === 'skill' && (skill === 'essexTorpedoBomber' || skill === 'shokakuTorpedoBomber') &&
+    if (action === 'skill' && (skill === 'essexTorpedoBomber' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') &&
       !isDiscoveredTargetCell(S.game.shots.filter(function (s) { return s.by === mySide(); }),
         r, c, mySide())) {
       toast('鱼雷机只能攻击已发现的目标', true);
@@ -8847,6 +9033,14 @@
         if (!S.game.cabotPatrol) S.game.cabotPatrol = { host: 0, guest: 0 };
         S.game.cabotPatrol.guest = Number(msg.until) || ((S.game.turnCount || 0) + 5);
         addCooldown('guest', msg.ship, 'cabotPatrol');
+      } else if (local === 'luckyShip') {
+        if (!S.game.luckyShip) S.game.luckyShip = { host: 0, guest: 0 };
+        S.game.luckyShip.guest = (Number(S.game.luckyShip.guest) || 0) + 1;
+        addCooldown('guest', msg.ship, 'luckyShip');
+      } else if (local === 'lastCrane') {
+        if (!S.game.lastCrane) S.game.lastCrane = { host: null, guest: null };
+        S.game.lastCrane.guest = { ship: msg.ship, ready: (Number(S.game.turnCount) || 0) + 2 };
+        addCooldown('guest', msg.ship, 'lastCrane');
       } else if (local === 'homeBombard') {
         ensureShipStun();
         const targetKey = String(msg.target || '');
@@ -9165,7 +9359,7 @@
     }
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'shokakuBomb' || skill === 'shokakuTorpedoBomber') {
+    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'shokakuBomb' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
       // 舰炮射程兜底：客人已经本地校验过，这里只防越界（越界就把目标列夹回射程内）
       if ((B.SKILLS[skill] || {}).gun) {
         const range = gunRangeOf(msg.attacker || '', skill, !!msg.forward);
@@ -10039,6 +10233,9 @@
     init();
   }
 })();
+
+
+
 
 
 

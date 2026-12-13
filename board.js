@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -153,6 +153,8 @@
     longisland: { key: 'longisland', name: 'CVE-1 长岛号', classKey: 'longisland', rarity: 1, honored: true, art: 'longisland' },
     casablanca: { key: 'casablanca', name: 'CVE-55 卡萨布兰卡号', classKey: 'casablanca', rarity: 1, honored: true, art: 'casablanca' },
     taiyo: { key: 'taiyo', name: '大鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['scoutRefill'] },
+    shokaku: { key: 'shokaku', name: '翔鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['lexingtonFire'] },
+    zuikaku: { key: 'zuikaku', name: '瑞鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['luckyShip', 'lastCrane'] },
     chuyo: { key: 'chuyo', name: '冲鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['firstBlood'] },
     northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
     washington: { key: 'washington', name: 'BB-56 华盛顿号', classKey: 'northcarolina', rarity: 4, honored: true, skills: ['behead'] },
@@ -392,6 +394,24 @@
       name: '斩首',
       desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮（单格打击）散布 -1 格，且该次火炮齐射冷却 -1',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    lexingtonFire: {
+      name: '列克星敦之火',
+      desc: '主动：2 次；对已发现目标所在格发动一次舰载机轰炸（3 枚炸弹，散布 0–1 格，每枚 2 伤）；每枚命中的炸弹让目标叠 1 层燃烧：在其所有者回合开始时受到 1 点燃烧伤害，持续 2 个该舰所有者的回合，可叠层',
+      uses: 2, cooldown: 0, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true, fire: true,
+      resolve: function () { return { damage: 2 }; },
+    },
+    luckyShip: {
+      name: '幸运之舰',
+      desc: '主动：2 次，冷却 2 个自己的回合；下一次敌方点杀伤攻击（炮击/轰炸/杜立特等单格打击，不含鱼雷）必定落入空海域',
+      uses: 2, cooldown: 2,
+      resolve: function () { return {}; },
+    },
+    lastCrane: {
+      name: '最后之鹤',
+      desc: '主动：1 次；下个友方回合开始后，瑞鹤号自己的首次行动不消耗行动机会；若发动时没有其他存活友军，则恢复一次使用机会',
+      uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     scoutRefill: {
@@ -1185,6 +1205,7 @@
     coord: coord,
   };
 });
+
 
 
 
