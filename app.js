@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -6195,7 +6195,8 @@
     const pointStrike = !!skx.gun || (!!skx.air && key !== 'essexTorpedoBomber');
     const luckyLeft = Number((S.game && S.game.luckyShip && S.game.luckyShip[defSide]) || 0);
     const luckNull = !!(pointStrike && luckyLeft > 0);
-    if (luckNull) S.game.luckyShip[defSide] = luckyLeft - 1;
+    S.luckyUsedInShot = false;
+    if (luckNull) { S.game.luckyShip[defSide] = luckyLeft - 1; S.luckyUsedInShot = true; }
     // 华盛顿号·斩首：攻击体积 ≥8 格（len×width）的敌舰时，火炮散布 -1、该次齐射冷却 -1。
     const behead = !!sk.gun && !!(atkDef && (atkDef.skills || []).indexOf('behead') >= 0) &&
       !!(targetDef && (Number(targetDef.len) || 1) * Math.max(1, Number(targetDef.width) || 1) >= 8);
@@ -9011,6 +9012,11 @@
       if (!S.game.fakeSunk) S.game.fakeSunk = { host: [], guest: [] };
       S.game.fakeSunk[otherSide()] = msg.fakeSunk;
     }
+    if (msg.luckyUsed) {
+      if (!S.game.luckyShip) S.game.luckyShip = { host: 0, guest: 0 };
+      const luckyDef = otherSide();
+      S.game.luckyShip[luckyDef] = Math.max(0, (Number(S.game.luckyShip[luckyDef]) || 0) - 1);
+    }
     if (S.pending && msg.seq === S.pending.seq) clearPending();
     if (S.role === 'host') hostCommitResult(msg);
     else renderBattle();
@@ -9437,6 +9443,7 @@
         // ghostUsed 重置成 false，企业号第二次被击沉时又会触发复活。
         ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
         fakeSunk: (S.game.fakeSunk && S.game.fakeSunk[mySide()]) || [],
+        luckyUsed: !!S.luckyUsedInShot,
         freeAction: !!msg.freeAction,
       };
       if (result.stun) {
@@ -9508,6 +9515,7 @@
         ghostState: S.game.ghost ? S.game.ghost[mySide()] : null,
         ghostUsed: !!(S.game.ghostUsed && S.game.ghostUsed[mySide()]),
         fakeSunk: (S.game.fakeSunk && S.game.fakeSunk[mySide()]) || [],
+        luckyUsed: !!S.luckyUsedInShot,
         freeAction: !!msg.freeAction,
       };
       S.results[msg.seq] = result;
@@ -10278,6 +10286,7 @@
     init();
   }
 })();
+
 
 
 
