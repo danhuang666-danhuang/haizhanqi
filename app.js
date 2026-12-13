@@ -8745,6 +8745,7 @@
   /* ---------------- 联机：在场状态 ---------------- */
 
   function onHostPresence(p) {
+    if (!p || typeof p !== 'object') return;
     if (S.mode !== 'online' || S.role !== 'guest') return;
     S.hostPresence = p;
     const enemyFleet = fleetFromSummary(p.fleet);
@@ -8800,6 +8801,7 @@
   }
 
   function onGuestPresence(p) {
+    if (!p || typeof p !== 'object') return;
     if (S.mode !== 'online' || S.role !== 'host') return;
 
     if (S.game.guestId && p.id !== S.game.guestId) {
