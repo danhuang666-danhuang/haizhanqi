@@ -3433,6 +3433,7 @@
       img.src = shipArtPath(artKey);
     }
     img.decoding = 'async';
+    img.title = '滚轮缩放';
     img.onerror = function () { this.style.display = 'none'; };
     art.appendChild(img);
 
@@ -10352,6 +10353,36 @@
   $('#btnCodex').addEventListener('click', function () { openCodex(); });
   $('#btnLandscape').addEventListener('click', enterLandscapeMode);
     $('#btnHome').addEventListener('click', function () { goHome(false); });
+  const codexDetailEl = $('#codexDetail');
+    if (codexDetailEl) {
+      codexDetailEl.addEventListener('wheel', function (e) {
+        const img = e.target.closest('.codex-model-art img');
+        if (!img) return;
+        const art = img.closest('.codex-model-art');
+        if (!art) return;
+        e.preventDefault();
+        const oldZoom = Number(img.dataset.zoom) || 1;
+        const nextZoom = Math.max(0.65, Math.min(2.4, oldZoom - e.deltaY * 0.0012));
+        if (Math.abs(nextZoom - oldZoom) < 0.001) return;
+        const isVertical = img.classList.contains('codex-art-vertical');
+        let angle = -90;
+        if (isVertical) {
+          angle = 180;
+          if (img.classList.contains('codex-art-shoho') ||
+            img.classList.contains('codex-art-soryu') ||
+            img.classList.contains('codex-art-hiryu')) angle = 0;
+        }
+        img.dataset.zoom = String(nextZoom);
+        img.style.transform = 'rotate(' + angle + 'deg) scale(' + nextZoom + ')';
+        img.style.transformOrigin = 'center';
+        img.style.transition = 'transform 80ms ease-out';
+        img.style.position = 'relative';
+        img.style.zIndex = nextZoom > 1 ? '5' : '';
+        art.classList.toggle('is-zoomed', nextZoom > 1);
+        art.style.overflow = nextZoom > 1 ? 'visible' : 'hidden';
+      }, { passive: false });
+    }
+
     $('#codexClasses').addEventListener('click', function (e) {
       const catBtn = e.target.closest('.codex-category-item');
       if (catBtn && catBtn.dataset.category) {
