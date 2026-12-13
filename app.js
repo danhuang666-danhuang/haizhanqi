@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -10247,6 +10247,20 @@
       if (S.redeployShip) {
         redeployGhost(r, c);
         return;
+      }
+      if (S.armedSkill) {
+        const ownIdx = B.shipAt(S.board, r, c);
+        if (ownIdx >= 0) {
+          // 已选中技能时点击友方舰船：取消瞄准，改为查看该舰技能
+          S.armedSkill = null;
+          S.armedSkillId = '';
+          S.skillBranch = '';
+          S.torpedoMovePending = false;
+          const ownDef = B.fleetDef(S.board[ownIdx].key);
+          if (ownDef) openShipSkills(ownDef, e.clientX, e.clientY);
+          renderBattle();
+          return;
+        }
       }
       if (S.armedSkillId === 'aswBeacon') {
         if (useAswBeacon(r, c)) return;
