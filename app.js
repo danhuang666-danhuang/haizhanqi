@@ -3290,7 +3290,7 @@
             });
             wrap.appendChild(list);
           }
-          catWrap.appendChild(wrap);
+          tierWrap.appendChild(wrap);
             });
           }
           catWrap.appendChild(tierWrap);
