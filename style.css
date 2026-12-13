@@ -2881,7 +2881,7 @@ main {
   max-width: 180px;
   max-height: 360px;
   object-fit: contain;
-  transform: rotate(180deg) !important;
+  transform: rotate(180deg);
 }
 
 /* 祥凤、苍龙、飞龙使用原始竖版方向；龙凤/翔鹤保持翻转 */
@@ -2893,7 +2893,7 @@ main {
 .codex-model-art img.codex-art-vertical.codex-art-shoho,
 .codex-model-art img.codex-art-vertical.codex-art-soryu,
 .codex-model-art img.codex-art-vertical.codex-art-hiryu {
-  transform: none !important;
+  transform: none;
 }
 .pinch-zoom-surface {
   touch-action: pan-x pan-y;
@@ -2925,5 +2925,5 @@ main {
   background-size: 100% 100%;
 }
 .codex-model-art img.codex-art-vertical.codex-art-sable {
-  transform: none !important;
+  transform: none;
 }
