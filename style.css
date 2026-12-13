@@ -2858,3 +2858,20 @@ main {
   background-image: url("assets/ships/hiryu-vertical.png?v=20261213hiryu4");
   background-size: 100% 100%;
 }
+
+/* 玩家提供的竖版素材：游戏内统一翻转 180°，保证船头朝下显示 */
+.ship-sprite[data-ship="shoho"].dir-v .ship-art,
+.ship-sprite[data-ship="ryuho"].dir-v .ship-art,
+.ship-sprite[data-ship="shokaku"].dir-v .ship-art,
+.ship-sprite[data-ship="soryu"].dir-v .ship-art,
+.ship-sprite[data-ship="hiryu"].dir-v .ship-art {
+  transform: rotate(180deg) !important;
+  transform-origin: center !important;
+}
+.ship-sprite[data-ship="shoho"].dir-u .ship-art,
+.ship-sprite[data-ship="ryuho"].dir-u .ship-art,
+.ship-sprite[data-ship="shokaku"].dir-u .ship-art,
+.ship-sprite[data-ship="soryu"].dir-u .ship-art,
+.ship-sprite[data-ship="hiryu"].dir-u .ship-art {
+  transform: none !important;
+}
