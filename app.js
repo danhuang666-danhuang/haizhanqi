@@ -10443,7 +10443,8 @@
           angle = 180;
           if (img.classList.contains('codex-art-shoho') ||
             img.classList.contains('codex-art-soryu') ||
-            img.classList.contains('codex-art-hiryu')) angle = 0;
+            img.classList.contains('codex-art-hiryu') ||
+            img.classList.contains('codex-art-sable')) angle = 0;
         }
         img.dataset.zoom = String(nextZoom);
         img.style.transform = 'rotate(' + angle + 'deg) scale(' + nextZoom + ')';
