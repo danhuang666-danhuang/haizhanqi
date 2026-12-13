@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -101,6 +101,7 @@
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable'] },
+    shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 2, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', skills: [] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
