@@ -100,7 +100,7 @@
     essex: { key: 'essex', name: '埃塞克斯级', hull: 'CV-9', nation: 'us', rarity: 5, category: 'carrier', len: 5, width: 2, hp: 8, damage: 0, art: 'essex', skills: ['essexBomb', 'essexTorpedoBomber', 'airScout'] },
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
-    taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce'] },
+    taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
@@ -576,6 +576,12 @@
       reaction: true, uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
+    subVulnerable: {
+      name: '致命潜艇',
+      desc: '被动：受到来自潜艇的伤害 +2',
+      passive: true,
+      resolve: function () { return {}; },
+    },
     lastStand: {
       name: '决战底牌',
       desc: '被动：本舰沉没时，友方所有舰船的各项技能冷却 +1',
@@ -997,6 +1003,11 @@
       const atkDef = fleetDef(ATTACKER_CONTEXT);
       if (atkDef && atkDef.skills.indexOf('weakPointStrike') >= 0 && prior > 0) {
         dealt += 1;
+      }
+      // 致命潜艇（大鹰级）：被潜艇打时伤害 +2
+      if (atkDef && atkDef.category === 'submarine') {
+        const tDef = fleetDef(ship.key);
+        if (tDef && tDef.skills.indexOf('subVulnerable') >= 0) dealt += 2;
       }
     }
 
