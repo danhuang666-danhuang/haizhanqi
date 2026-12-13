@@ -101,7 +101,7 @@
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable'] },
-    shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', skills: [] },
+    shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
@@ -552,6 +552,7 @@
     essexTorpedoBomber: {
       name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷（线杀伤），鱼雷沿航路命中第一艘敌舰，角度误差 ±12.5°，3 伤；命中后有 1/3 概率是哑弹；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true, angleError: 12.5,
+      torpedoBomber: true, dudChance: 1 / 3,
       resolve: function () { return { damage: 3 }; },
     },
     escortBomb: {
@@ -567,6 +568,17 @@
     independenceBomb: {
       name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      resolve: function () { return { damage: 3 }; },
+    },
+    shokakuBomb: {
+      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
+    shokakuTorpedoBomber: {
+      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷（线杀伤），鱼雷沿航路命中第一艘敌舰，角度误差 ±12.5°，3 伤；命中后有 1/4 概率是哑弹；冷却 5 个自己的回合',
+      uses: Infinity, cooldown: 5, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      angleError: 12.5, torpedoBomber: true, dudChance: 0.25,
       resolve: function () { return { damage: 3 }; },
     },
     taiyoBomb: {
