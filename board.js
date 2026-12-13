@@ -112,7 +112,7 @@
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
     gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', nation: 'us', rarity: 5, category: 'destroyer', len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar'] },
     cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', len: 4, hp: 6, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
+    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', len: 4, hp: 5, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
     omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 14, skills: ['omahaGun', 'fletcherTorpedo', 'airScout3'] },
   };
 
@@ -1205,6 +1205,7 @@
     coord: coord,
   };
 });
+
 
 
 
