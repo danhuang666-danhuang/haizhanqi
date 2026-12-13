@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -60,6 +60,9 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      tiger: { host: null, guest: null },
+      tigerUses: { host: 0, guest: 0 },
+      decoyUses: { host: 0, guest: 0 },
       burns: { host: [], guest: [] },
       luckyShip: { host: 0, guest: 0 },
       luckyUses: { host: 0, guest: 0 },
@@ -1453,6 +1456,16 @@
           useLastCrane(def.key);
           return;
         }
+        if (skillKey === 'tigerEnd') {
+          closeDialog('skillDialog');
+          useTigerEnd(def.key);
+          return;
+        }
+        if (skillKey === 'decoy') {
+          closeDialog('skillDialog');
+          useDecoy(def.key);
+          return;
+        }
         if (skillKey === 'finalDeclaration') {
           closeDialog('skillDialog');
           activateFinalDeclaration();
@@ -1983,6 +1996,14 @@
     }
     if (skillKey === 'lastCrane') {
       const used = Math.max(0, Number(S.game && S.game.lastCraneUses && S.game.lastCraneUses[side]) || 0);
+      return Math.max(0, B.skillUses(skillKey) - used);
+    }
+    if (skillKey === 'tigerEnd') {
+      const used = Math.max(0, Number(S.game && S.game.tigerUses && S.game.tigerUses[side]) || 0);
+      return Math.max(0, B.skillUses(skillKey) - used);
+    }
+    if (skillKey === 'decoy') {
+      const used = Math.max(0, Number(S.game && S.game.decoyUses && S.game.decoyUses[side]) || 0);
       return Math.max(0, B.skillUses(skillKey) - used);
     }
     if (skillKey === 'kamikaze') {
@@ -4767,6 +4788,58 @@
     }
   }
 
+  /* 祥凤号·猛虎末路：1 次；友方日本单位伤害 +2（2 个自己的回合，不含当回合），自身受伤 +2（2 个敌方回合）。 */
+  function useTigerEnd(shipKey) {
+    const me = mySide();
+    const def = B.fleetDef(shipKey);
+    if (!def || (def.skills || []).indexOf('tigerEnd') < 0) return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
+    if (S.pending || S.actionPending || actionUsed(me, 'skill')) return;
+    if (isSkillCooling(me, def.key, 'tigerEnd') || skillLeft(me, def, 'tigerEnd') <= 0) return;
+    if (!S.game.tiger) S.game.tiger = { host: null, guest: null };
+    if (!S.game.tigerUses) S.game.tigerUses = { host: 0, guest: 0 };
+    S.game.tiger[me] = { ship: def.key, castAt: Number(S.game.turnCount) || 0 };
+    S.game.tigerUses[me] = (Number(S.game.tigerUses[me]) || 0) + 1;
+    S.activeShip = def.key;
+    S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = '';
+    markAction(me, 'skill');
+    addCooldown(me, def.key, 'tigerEnd');
+    addLog('祥凤号·猛虎末路：友方日本单位伤害 +2，持续 2 个自己的回合；本舰受伤 +2，持续 2 个敌方回合', 'is-system');
+    if (S.mode === 'solo') { switchAfterSkill('host'); return; }
+    if (S.role === 'host') { hostAfterAction('host'); return; }
+    if (S.net) {
+      S.net.publishShot(targetId(), { action: 'guestLocal', local: 'tigerEnd', by: 'guest', ship: def.key, castAt: S.game.tiger[me].castAt });
+      switchAfterSkill('guest');
+    }
+  }
+
+  /* 瑞凤号·诱饵：主动暴露自身位置。 */
+  function useDecoy(shipKey) {
+    const me = mySide();
+    const def = B.fleetDef(shipKey);
+    if (!def || (def.skills || []).indexOf('decoy') < 0) return;
+    if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
+    if (S.pending || S.actionPending || actionUsed(me, 'skill')) return;
+    if (isSkillCooling(me, def.key, 'decoy') || skillLeft(me, def, 'decoy') <= 0) return;
+    const ship = (S.board || []).find(function (s) { return s.key === def.key && !s.ghost; });
+    if (!ship) return;
+    if (!S.game.decoyUses) S.game.decoyUses = { host: 0, guest: 0 };
+    S.game.decoyUses[me] = (Number(S.game.decoyUses[me]) || 0) + 1;
+    const cells = B.cellsOfShip(ship);
+    exposeShip(me, def.key, cells);
+    S.activeShip = def.key;
+    S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = '';
+    markAction(me, 'skill');
+    addCooldown(me, def.key, 'decoy');
+    addLog('瑞凤号·诱饵：主动暴露自身位置', 'is-system');
+    if (S.mode === 'solo') { switchAfterSkill('host'); return; }
+    if (S.role === 'host') { hostAfterAction('host'); return; }
+    if (S.net) {
+      S.net.publishShot(targetId(), { action: 'guestLocal', local: 'decoy', by: 'guest', ship: def.key, cells: cells });
+      switchAfterSkill('guest');
+    }
+  }
+
   function enterColumbiaMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
@@ -5155,6 +5228,9 @@
     ghostUsed: { host: false, guest: false },
       fightMary: { host: false, guest: false },
       fakeSunk: { host: [], guest: [] },
+      tiger: { host: null, guest: null },
+      tigerUses: { host: 0, guest: 0 },
+      decoyUses: { host: 0, guest: 0 },
       burns: { host: [], guest: [] },
       luckyShip: { host: 0, guest: 0 },
       luckyUses: { host: 0, guest: 0 },
@@ -6120,6 +6196,18 @@
     return res;
   }
 
+  /* 猛虎末路：前方日本单位伤害 +2 的窗口判定。 */
+  function tigerFriendlyBonus(attackerKey, side) {
+    if (!side) return 0;
+    const t = S.game.tiger && S.game.tiger[side];
+    if (!t) return 0;
+    const tc = Number(S.game.turnCount) || 0;
+    const cast = Number(t.castAt) || 0;
+    if (tc < cast + 2 || tc >= cast + 6) return 0;
+    const d = B.fleetDef(attackerKey);
+    return d && d.nation === 'jp' ? 2 : 0;
+  }
+
   function applyGrayGhost(res, board, defSide) {
     if (res && res.hit && res.ship === 'maryland') {
       if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
@@ -6128,6 +6216,18 @@
       S.game.fightMary[defSide] = true;
     }
     res = applyFixedBattery(res, board, defSide);
+    // 猛虎末路：祥凤号自身受到的伤害 +2，持续 2 个敌方回合。
+    const tigerSelf = S.game.tiger && S.game.tiger[defSide];
+    if (res && res.hit && tigerSelf && res.ship === tigerSelf.ship) {
+      const ttc = Number(S.game.turnCount) || 0;
+      const tcast = Number(tigerSelf.castAt) || 0;
+      if (ttc > tcast && ttc < tcast + 5) {
+        res.dmg = Number(res.dmg) + 2;
+        res.damage = Number(res.damage) + 2;
+        res.hp = Math.max(0, (Number(res.maxHp) || 1) - res.damage);
+        if (res.hp <= 0) { res.sunk = true; const tbs = (board || []).find(function (s) { return s.key === res.ship; }); res.cells = tbs ? B.cellsOfShip(tbs) : null; }
+      }
+    }
     // 弗莱彻号·高速规避：被 1 级舰炮（不含位置加成）击中时，75% 概率不受伤害。
     // 判定放在拒绝沉没之前：闪避掉了就既不扣血也不触发别的保命被动。
     if (res && res.hit && res.ship) {
@@ -6507,6 +6607,16 @@
         primary: i === 0, actionId: actionId, behead: behead,
         bonusUsed: !!res.bonusUsed,
       });
+      // 猛虎末路：友方日本单位伤害 +2
+      if (res && res.hit && Number(res.dmg) > 0) {
+        const atkSide = defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : '');
+        if (tigerFriendlyBonus(attacker, atkSide) > 0) {
+          res.dmg = Number(res.dmg) + 2;
+          res.damage = Number(res.damage) + 2;
+          res.hp = Math.max(0, (Number(res.maxHp) || 1) - res.damage);
+          res.sunk = res.hp <= 0;
+        }
+      }
       if (key === 'lexingtonFire' && res.hit && res.ship) {
         if (!S.game.burns) S.game.burns = { host: [], guest: [] };
         S.game.burns[defSide].push({ ship: res.ship, until: (Number(S.game.turnCount) || 0) + 4 });
@@ -8124,6 +8234,9 @@
         host: cleanShipStun(g && g.shipActed && g.shipActed.host),
         guest: cleanShipStun(g && g.shipActed && g.shipActed.guest),
       },
+      tiger: { host: (g && g.tiger && g.tiger.host) || null, guest: (g && g.tiger && g.tiger.guest) || null },
+      tigerUses: { host: Math.max(0, Number(g && g.tigerUses && g.tigerUses.host) || 0), guest: Math.max(0, Number(g && g.tigerUses && g.tigerUses.guest) || 0) },
+      decoyUses: { host: Math.max(0, Number(g && g.decoyUses && g.decoyUses.host) || 0), guest: Math.max(0, Number(g && g.decoyUses && g.decoyUses.guest) || 0) },
       burns: {
         host: cleanBurnList(g && g.burns && g.burns.host),
         guest: cleanBurnList(g && g.burns && g.burns.guest),
@@ -8395,6 +8508,9 @@
         host: cleanShipStun(g.shipActed && g.shipActed.host),
         guest: cleanShipStun(g.shipActed && g.shipActed.guest),
       },
+      tiger: { host: (g.tiger && g.tiger.host) || null, guest: (g.tiger && g.tiger.guest) || null },
+      tigerUses: { host: Math.max(0, Number(g.tigerUses && g.tigerUses.host) || 0), guest: Math.max(0, Number(g.tigerUses && g.tigerUses.guest) || 0) },
+      decoyUses: { host: Math.max(0, Number(g.decoyUses && g.decoyUses.host) || 0), guest: Math.max(0, Number(g.decoyUses && g.decoyUses.guest) || 0) },
       burns: {
         host: cleanBurnList(g.burns && g.burns.host),
         guest: cleanBurnList(g.burns && g.burns.guest),
@@ -9438,6 +9554,19 @@
           S.game.seq = S.game.shots.length;
         }
         addCooldown('guest', msg.ship, msg.skill || '');
+      } else if (local === 'tigerEnd') {
+        if (!S.game.tiger) S.game.tiger = { host: null, guest: null };
+        if (!S.game.tigerUses) S.game.tigerUses = { host: 0, guest: 0 };
+        S.game.tiger.guest = { ship: msg.ship, castAt: Number(msg.castAt) || 0 };
+        S.game.tigerUses.guest = (Number(S.game.tigerUses.guest) || 0) + 1;
+        S.activeShip = msg.ship;
+        addCooldown('guest', msg.ship, 'tigerEnd');
+      } else if (local === 'decoy') {
+        if (!S.game.decoyUses) S.game.decoyUses = { host: 0, guest: 0 };
+        S.game.decoyUses.guest = (Number(S.game.decoyUses.guest) || 0) + 1;
+        const decoyCells = Array.isArray(msg.cells) ? msg.cells : [];
+        if (decoyCells.length) exposeShip('guest', msg.ship, decoyCells);
+        addCooldown('guest', msg.ship, 'decoy');
       } else if (local === 'homeBombard') {
         ensureShipStun();
         const targetKey = String(msg.target || '');
@@ -10692,6 +10821,10 @@
     init();
   }
 })();
+
+
+
+
 
 
 

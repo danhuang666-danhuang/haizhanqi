@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
  * 20×20 海域，每局固定 7 艘舰艇：
@@ -157,6 +157,8 @@
     shokaku: { key: 'shokaku', name: '翔鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['lexingtonFire'] },
     zuikaku: { key: 'zuikaku', name: '瑞鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['luckyShip', 'lastCrane'] },
     chuyo: { key: 'chuyo', name: '冲鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['firstBlood'] },
+    shoho: { key: 'shoho', name: '祥凤号', classKey: 'shoho', rarity: 3, honored: true, skills: ['tigerEnd'] },
+    zuiho: { key: 'zuiho', name: '瑞凤号', classKey: 'shoho', rarity: 1, honored: true, skills: ['decoy'] },
     northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
     washington: { key: 'washington', name: 'BB-56 华盛顿号', classKey: 'northcarolina', rarity: 4, honored: true, skills: ['behead'] },
     belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'fragileHull', 'weakPointStrike'] },
@@ -428,6 +430,18 @@
       name: '首沉之誓',
       desc: '被动：本舰被击沉后，所有存活友方舰船各自的下一次攻击 +1（每艘船各一次，命中后消耗）',
       passive: true,
+      resolve: function () { return {}; },
+    },
+    tigerEnd: {
+      name: '猛虎末路',
+      desc: '主动：1 次；使用后，友方日本单位伤害 +2，持续 2 个自己的回合（不含使用当回合）；祥凤号自身受到的伤害 +2，持续 2 个敌方回合',
+      uses: 1, cooldown: 0,
+      resolve: function () { return {}; },
+    },
+    decoy: {
+      name: '诱饵',
+      desc: '主动：1 次；主动暴露自身位置，让敌方看到本舰所在格子',
+      uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     trueAim: {
@@ -1236,6 +1250,7 @@
     coord: coord,
   };
 });
+
 
 
 
