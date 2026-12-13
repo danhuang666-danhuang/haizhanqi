@@ -2747,3 +2747,27 @@ main {
 .ship-sprite[data-ship="shoho"] .ship-art { background-image: url("assets/ships/shoho.png?v=20261213shoho3"); }
 .ship-sprite[data-ship="ryuho"] .ship-art { background-image: url("assets/ships/ryuho.png?v=20261213ryuho3"); }
 .ship-sprite[data-ship="sable"] .ship-art { background-image: url("assets/ships/sable.png?v=20261213sable4"); }
+/* 翔鹤竖向直接使用竖版素材，避免旋转方向反 */
+.ship-sprite[data-ship="shokaku"].dir-v .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  background-image: url("assets/ships/shokaku-vertical.png?v=20261213shokaku4");
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="shokaku"].dir-u .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg);
+  transform-origin: center;
+  background-image: url("assets/ships/shokaku-vertical.png?v=20261213shokaku4");
+  background-size: 100% 100%;
+}
