@@ -2703,3 +2703,35 @@ main {
   background-size: 100% 100%;
 }
 .ship-sprite[data-ship="shokaku"] .ship-art { background-image: url("assets/ships/shokaku.png?v=20261213shokaku3"); }
+
+.codex-tier-group {
+  margin: 5px 0 4px 8px;
+}
+.codex-tier-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% - 8px);
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(7, 22, 32, 0.6);
+  color: var(--muted);
+  cursor: pointer;
+}
+.codex-tier-item:hover { border-color: var(--line-strong); color: var(--text); }
+.codex-tier-item.is-active { border-color: var(--gold); background: var(--gold-dim); color: var(--text); }
+.codex-tier-name { display: flex; align-items: center; }
+.codex-tier-stars { font-size: 12px; letter-spacing: 0.08em; }
+.codex-tier-group .codex-class-item {
+  margin-left: 12px;
+  width: calc(100% - 12px);
+}
+.codex-tier-group .codex-ship-list { margin-left: 20px; }
+@media (max-width: 620px) {
+  .codex-tier-item { padding: 3px 4px; }
+  .codex-tier-stars { font-size: 9px; }
+  .codex-tier-group { margin-left: 3px; }
+  .codex-tier-group .codex-class-item { margin-left: 6px; width: calc(100% - 6px); }
+}

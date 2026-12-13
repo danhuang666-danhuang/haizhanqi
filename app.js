@@ -113,6 +113,7 @@
     skillBranch: '',
     activeShip: null,
     codexCategory: 'submarine',
+    codexTier: 3,
     codexClass: 'gato',
     codexShip: '',
     pending: null,
@@ -3190,6 +3191,7 @@
     }
     const group = catGroup.models.find(function (m) { return m.cls.key === S.codexClass; }) || catGroup.models[0];
     if (!group) return;
+    S.codexTier = group.cls.rarity;
     const selected = group.cls.key;
     S.codexClass = selected;
     // 只把具体功勋号列在型号下面；与型号同名的 1 号舰不当作功勋号。
@@ -3219,7 +3221,29 @@
       catWrap.appendChild(catBtn);
 
       if (cg.cat.key === S.codexCategory) {
-        cg.models.forEach(function (g) {
+        const catTiers = [5, 4, 3, 2, 1].filter(function (tier) {
+          return cg.models.some(function (m) { return m.cls.rarity === tier; });
+        });
+        catTiers.forEach(function (tier) {
+          const tierModels = cg.models.filter(function (m) { return m.cls.rarity === tier; });
+          const tierWrap = document.createElement('div');
+          tierWrap.className = 'codex-tier-group';
+          const tierBtn = document.createElement('button');
+          tierBtn.type = 'button';
+          tierBtn.className = 'codex-tier-item' + (tier === S.codexTier ? ' is-active' : '');
+          tierBtn.dataset.tier = String(tier);
+          const tierName = document.createElement('span');
+          tierName.className = 'codex-tier-name';
+          tierName.appendChild(rarityStars(tier, 'codex-tier-stars'));
+          const tierMeta = document.createElement('span');
+          tierMeta.className = 'codex-class-meta';
+          tierMeta.textContent = (tier === S.codexTier ? '▾ ' : '▸ ') + tierModels.length + ' 型';
+          tierBtn.appendChild(tierName);
+          tierBtn.appendChild(tierMeta);
+          tierWrap.appendChild(tierBtn);
+
+          if (tier === S.codexTier) {
+            tierModels.forEach(function (g) {
           const cls = g.cls;
           const ships = g.ships.filter(function (d) { return d.key !== cls.key || d.honored; });
           const wrap = document.createElement('div');
@@ -3267,6 +3291,9 @@
             wrap.appendChild(list);
           }
           catWrap.appendChild(wrap);
+            });
+          }
+          catWrap.appendChild(tierWrap);
         });
       }
       classesEl.appendChild(catWrap);
@@ -10076,6 +10103,18 @@
         S.codexCategory = catBtn.dataset.category;
         const cat = codexGroups().find(function (c) { return c.cat.key === S.codexCategory; });
         S.codexClass = cat && cat.models[0] ? cat.models[0].cls.key : '';
+        S.codexTier = cat && cat.models[0] ? cat.models[0].cls.rarity : 0;
+        S.codexShip = '';
+        renderCodex();
+        return;
+      }
+      const tierBtn = e.target.closest('.codex-tier-item');
+      if (tierBtn && tierBtn.dataset.tier) {
+        const tier = Number(tierBtn.dataset.tier);
+        const cat = codexGroups().find(function (c) { return c.cat.key === S.codexCategory; });
+        const model = cat && cat.models.find(function (m) { return m.cls.rarity === tier; });
+        S.codexTier = tier;
+        S.codexClass = model ? model.cls.key : '';
         S.codexShip = '';
         renderCodex();
         return;
@@ -10086,6 +10125,7 @@
         const def = B.fleetDef(S.codexShip);
         if (def) {
           S.codexClass = def.classKey;
+          S.codexTier = def.rarity;
           S.codexCategory = (B.SHIP_CLASSES[def.classKey] || {}).category || S.codexCategory;
         }
         renderCodex();
@@ -10096,6 +10136,7 @@
         S.codexClass = classBtn.dataset.class;
         const cls = B.SHIP_CLASSES[S.codexClass];
         if (cls && cls.category) S.codexCategory = cls.category;
+        if (cls) S.codexTier = cls.rarity;
         S.codexShip = '';
         renderCodex();
         return;
