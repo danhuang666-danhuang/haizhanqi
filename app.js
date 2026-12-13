@@ -936,7 +936,7 @@
   function animateAirStrike(shots, role) {
     if (!shots || !shots.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const bombSkills = { yorktownBomb: 1, essexBomb: 1, essexTorpedoBomber: 1, escortBomb: 1, longislandBomb: 1, independenceBomb: 1, doolittleRaid: 1, taiyoBomb: 1, shokakuBomb: 1, shohoBomb: 1, shokakuTorpedoBomber: 1 };
+    const bombSkills = { yorktownBomb: 1, essexBomb: 1, essexTorpedoBomber: 1, escortBomb: 1, longislandBomb: 1, independenceBomb: 1, doolittleRaid: 1, taiyoBomb: 1, shokakuBomb: 1, shohoBomb: 1, kamikaze: 1, shokakuTorpedoBomber: 1 };
     const bombs = shots.filter(function (s) {
       return s && bombSkills[s.skill] && s.by === mySide();
     });
@@ -1036,7 +1036,18 @@
           removeLater(plane, 700);
         }, arrive);
       } else {
+        const kami = !!(window.SeaBoard.SKILLS[shot.skill] || {}).kamikaze;
         setTimeout(function () {
+          if (kami) {
+            // 神风特攻：撞到目标上方直接自爆，不返航
+            airBurst(layer, target);
+            plane.animate([
+              { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + rot + 'deg) scale(1)', opacity: 1 },
+              { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + (rot + 40) + 'deg) scale(0.1)', opacity: 0.1 },
+            ], { duration: 420, fill: 'forwards' });
+            removeLater(plane, 520);
+            return;
+          }
           if ((window.SeaBoard.SKILLS[shot.skill] || {}).torpedoBomber) {
             airTorpedo(layer, {
               x: start.x + (target.x - start.x) * 0.55,
@@ -1045,14 +1056,14 @@
           } else {
             airBomb(layer, target);
           }
+          setTimeout(function () {
+            plane.animate([
+              { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + rot + 'deg)', opacity: 1 },
+              { left: start.x + 'px', top: start.y + 'px', transform: 'translate(-50%, -50%) rotate(' + (rot + 180) + 'deg)', opacity: 0.25 },
+            ], { duration: 1750, fill: 'forwards' });
+            removeLater(plane, 1900);
+          }, arrive + 180);
         }, arrive);
-        setTimeout(function () {
-          plane.animate([
-            { left: end.x + 'px', top: end.y + 'px', transform: 'translate(-50%, -50%) rotate(' + rot + 'deg)', opacity: 1 },
-            { left: start.x + 'px', top: start.y + 'px', transform: 'translate(-50%, -50%) rotate(' + (rot + 180) + 'deg)', opacity: 0.25 },
-          ], { duration: 1750, fill: 'forwards' });
-          removeLater(plane, 1900);
-        }, arrive + 180);
       }
     });
   }
@@ -1458,7 +1469,11 @@
           openTorpedoBranch(def, skillKey);
           return;
         }
-        if (skillKey === 'dive') {
+        if (skillKey === 'kamikaze') {
+      const total = Math.max(0, Number(def.kamikazeUses) || 0);
+      return Math.max(0, total - skillUsedCount(side, def.key, skillKey));
+    }
+    if (skillKey === 'dive') {
           closeDialog('skillDialog');
           useDive(def.key);
           return;
@@ -1970,6 +1985,10 @@
       const used = Math.max(0, Number(S.game && S.game.lastCraneUses && S.game.lastCraneUses[side]) || 0);
       return Math.max(0, B.skillUses(skillKey) - used);
     }
+    if (skillKey === 'kamikaze') {
+      const total = Math.max(0, Number(def.kamikazeUses) || 0);
+      return Math.max(0, total - skillUsedCount(side, def.key, skillKey));
+    }
     if (skillKey === 'dive') {
       ensureDiveState();
       const used = (S.game.diveUses[side] || []).filter(function (k) { return k === def.key; }).length;
@@ -1986,6 +2005,23 @@
       left += Number((S.game.scoutBonus && S.game.scoutBonus[side] && S.game.scoutBonus[side][def.key]) || 0);
     }
     return left;
+  }
+
+  /** 这艘船的舰载机轰炸技能（带 air、不是鱼雷机、不是神风）。 */
+  function mainBombSkillOf(def) {
+    const skills = (def && def.skills) || [];
+    return skills.find(function (k) {
+      const sk = B.SKILLS[k] || {};
+      return sk.air && !sk.torpedoBomber && !sk.kamikaze;
+    }) || '';
+  }
+
+  /** 神风特攻已用次数：每用一次，本舰舰载机轰炸冷却永久 +1。 */
+  function kamikazeUseCount(side, shipKey) {
+    return (S.game.shots || []).filter(function (s) {
+      return s && s.by === side && s.attacker === shipKey &&
+        s.skill === 'kamikaze' && s.primary !== false;
+    }).length;
   }
 
   function ensureSkillCooldowns() {
@@ -2013,8 +2049,11 @@
     if (raw <= 0) return 0;
     const sk = B.SKILLS[skillKey] || {};
     // 震慑会让冷却 +1，显示的上限也要跟着放宽，否则会少显示一回合
+    const bombDef = B.fleetDef(shipKey);
+    const bombPenalty = bombDef && mainBombSkillOf(bombDef) === skillKey
+      ? kamikazeUseCount(side, shipKey) : 0;
     const turns = Math.max(1, Number(sk.cooldown) || 1) +
-      (isDeterred(side, shipKey) ? 1 : 0) + (lastStandPenalty(side) ? 1 : 0);
+      (isDeterred(side, shipKey) ? 1 : 0) + (lastStandPenalty(side) ? 1 : 0) + bombPenalty;
     return Math.min(turns, Math.ceil(raw / 2));
   }
 
@@ -2093,6 +2132,9 @@
     // “是否被大和打过”直接从炮弹记录推导，不再新增存档字段。
     if (isDeterred(side, shipKey)) turns += 1;
     if (lastStandPenalty(side)) turns += 1;
+    // 神风特攻：每用一次，这艘船的舰载机轰炸冷却永久 +1
+    const cdDef = B.fleetDef(shipKey);
+    if (cdDef && mainBombSkillOf(cdDef) === skillKey) turns += kamikazeUseCount(side, shipKey);
     const mapKey = skillCooldownKey(shipKey, skillKey);
     if (turns <= 0) {
       delete all[side][mapKey];
@@ -5888,7 +5930,7 @@
 
   function isBombSkillKey(key) {
     return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' ||
-      key === 'shokakuBomb' || key === 'shohoBomb' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire' ||
+      key === 'shokakuBomb' || key === 'shohoBomb' || key === 'kamikaze' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire' ||
       key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' ||
       key === 'doolittleRaid' || key === 'taiyoBomb';
   }
@@ -5990,7 +6032,7 @@
   }
 
   function askAirPatrolAsync(side, skill) {
-    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'essexTorpedoBomber' && skill !== 'shokakuBomb' && skill !== 'shohoBomb' && skill !== 'shokakuTorpedoBomber' && skill !== 'lexingtonFire' && skill !== 'escortBomb' && skill !== 'longislandBomb' && skill !== 'independenceBomb' && skill !== 'doolittleRaid' && skill !== 'taiyoBomb') {
+    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'essexTorpedoBomber' && skill !== 'shokakuBomb' && skill !== 'shohoBomb' && skill !== 'kamikaze' && skill !== 'shokakuTorpedoBomber' && skill !== 'lexingtonFire' && skill !== 'escortBomb' && skill !== 'longislandBomb' && skill !== 'independenceBomb' && skill !== 'doolittleRaid' && skill !== 'taiyoBomb') {
       return Promise.resolve(false);
     }
     if (!airPatrolAvailable(side)) return Promise.resolve(false);
@@ -6319,7 +6361,7 @@
     const calibrated = !!sk.gun && hasCalibratedRadar &&
       isDiscoveredTargetCell(prior, center[0], center[1],
         defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : mySide()));
-    const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shohoBomb' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire';
+    const isBomb = key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shohoBomb' || key === 'kamikaze' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire';
     const cabotBlock = isBomb && cabotPatrolActive(defSide);
     let useAirPatrol = !!airPatrol;
     if (!useAirPatrol && isBomb && S.mode === 'solo' && defSide === 'guest' &&
@@ -6851,7 +6893,7 @@
     }
     const prior = S.game.shots.filter(function (s) { return s.by === me; });
     const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun', 'lexingtonFire',
-      'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid', 'taiyoBomb', 'shokakuBomb', 'shohoBomb', 'shokakuTorpedoBomber', 'lexingtonFire'];
+      'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid', 'taiyoBomb', 'shokakuBomb', 'shohoBomb', 'kamikaze', 'shokakuTorpedoBomber', 'lexingtonFire'];
     const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo'];
     let shots = [];
     if (gunSkills.indexOf(skillKey) >= 0) {
@@ -7006,7 +7048,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'kamikaze' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       // 舰炮射程：只限舰炮，鱼雷/舰载机不受影响
       if ((B.SKILLS[skillKey] || {}).gun) {
@@ -7691,7 +7733,7 @@
       if (s.contact || s.hit) discovered.push([s.r, s.c]);
       if (Array.isArray(s.cells)) s.cells.forEach(function (p) { discovered.push([p[0], p[1]]); });
     });
-    const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shohoBomb' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire'; };
+    const isBombSkill = function (key) { return key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' || key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' || key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'shokakuBomb' || key === 'shohoBomb' || key === 'kamikaze' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire'; };
     const usable = aiAlive.filter(function (d) {
       return !shipStunned('guest', d.key) &&
         !isSkillCooling('guest', d.key, d.skill) && skillLeft('guest', d, d.skill) > 0 &&
@@ -9714,7 +9756,7 @@
     }
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'shokakuBomb' || skill === 'shohoBomb' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
+    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'shokakuBomb' || skill === 'shohoBomb' || skill === 'kamikaze' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
       // 舰炮射程兜底：客人已经本地校验过，这里只防越界（越界就把目标列夹回射程内）
       if ((B.SKILLS[skill] || {}).gun) {
         const range = gunRangeOf(msg.attacker || '', skill, !!msg.forward);
@@ -10491,7 +10533,7 @@
         renderBattle();
         return;
       }
-      if ((skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'taiyoBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb') &&
+      if ((skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'taiyoBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'kamikaze') &&
         !isDiscoveredTargetCell(
           S.game.shots.filter(function (s) { return s.by === me; }),
           Number(cell.dataset.r), Number(cell.dataset.c))) {
