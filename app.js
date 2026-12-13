@@ -5082,6 +5082,14 @@
     }) || null;
   }
 
+  /** 一方所有带对海搜索雷达的舰船（可能多艘，格子数叠加）。 */
+  function radarShipsOf(side) {
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    return (fleet || []).filter(function (d) {
+      return (d.skills || []).indexOf('surfaceRadar') >= 0;
+    });
+  }
+
   /** 这艘船的雷达开局点亮几格：按舰型配置，未配置默认 15。 */
   function radarCountOf(ship) {
     const n = Number(ship && ship.radarCells);
@@ -5092,12 +5100,12 @@
     if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
     resetAutoRadarForEpoch();
     if (S.autoRadarSent[side]) return;
-    const radarShip = radarShipOf(side);
-    if (!radarShip) {
+    const radarShips = radarShipsOf(side);
+    if (!radarShips.length) {
       S.autoRadarSent[side] = true;
       return;
     }
-    const radarCount = radarCountOf(radarShip);
+    const radarCount = radarShips.reduce(function (n, d) { return n + radarCountOf(d); }, 0);
     const cells = pickRadarCells(radarCount);
     S.autoRadarSent[side] = true;
 
@@ -10325,6 +10333,7 @@
     init();
   }
 })();
+
 
 
 
