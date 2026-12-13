@@ -1,4 +1,4 @@
-/* =============================================================
+﻿/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -4198,10 +4198,21 @@
     return out;
   }
 
+  function lastSideShotAttacker(side) {
+    const shots = (S.game && S.game.shots) || [];
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      if (!s || s.by !== side) continue;
+      return s.attacker || '';
+    }
+    return '';
+  }
+
   function switchAfterSkill(side) {
     // 瑞鹤号·最后之鹤：到点的首次行动免行动机会（不结束回合，允许再行动一次）。
     const lc = S.game.lastCrane && S.game.lastCrane[side];
-    if (lc && lc.ship && !lc.used && S.activeShip === lc.ship &&
+    if (lc && lc.ship && !lc.used &&
+      (lc.ship === S.activeShip || lc.ship === (S.lastShot && S.lastShot.attacker) || lc.ship === lastSideShotAttacker(side)) &&
       (Number(S.game.turnCount) || 0) >= Number(lc.ready)) {
       lc.used = true;
       if (S.game.actions && S.game.actions[side]) {
@@ -6947,6 +6958,19 @@
   function hostAfterAction(side) {
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
+    // 瑞鹤号·最后之鹤：首次行动免行动机会，不切换行动方。
+    const lcFree = S.game.lastCrane && S.game.lastCrane[side];
+    if (lcFree && lcFree.ship && !lcFree.used &&
+      (lcFree.ship === S.activeShip || lcFree.ship === (S.lastShot && S.lastShot.attacker) || lcFree.ship === lastSideShotAttacker(side)) &&
+      (Number(S.game.turnCount) || 0) >= Number(lcFree.ready)) {
+      lcFree.used = true;
+      if (S.game.actions && S.game.actions[side]) { S.game.actions[side].skill = false; S.game.actions[side].recon = false; }
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) S.net.publishState(S.game);
+      renderAll();
+      return;
+    }
     if (actionsDone(side)) {
       S.game.turn = side === 'host' ? 'guest' : 'host';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -9096,12 +9120,14 @@
         if (!S.game.luckyShip) S.game.luckyShip = { host: 0, guest: 0 };
         if (!S.game.luckyUses) S.game.luckyUses = { host: 0, guest: 0 };
         S.game.luckyShip.guest = (Number(S.game.luckyShip.guest) || 0) + 1;
+        S.activeShip = msg.ship;
         S.game.luckyUses.guest = (Number(S.game.luckyUses.guest) || 0) + 1;
         addCooldown('guest', msg.ship, 'luckyShip');
       } else if (local === 'lastCrane') {
         if (!S.game.lastCrane) S.game.lastCrane = { host: null, guest: null };
         if (!S.game.lastCraneUses) S.game.lastCraneUses = { host: 0, guest: 0 };
         S.game.lastCrane.guest = { ship: msg.ship, ready: (Number(S.game.turnCount) || 0) + 2 };
+        S.activeShip = msg.ship;
         S.game.lastCraneUses.guest = (Number(S.game.lastCraneUses.guest) || 0) + 1;
         addCooldown('guest', msg.ship, 'lastCrane');
       } else if (local === 'homeBombard') {
@@ -10299,6 +10325,8 @@
     init();
   }
 })();
+
+
 
 
 
