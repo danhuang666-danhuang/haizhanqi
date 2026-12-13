@@ -102,8 +102,8 @@
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable', 'slowTarget'] },
     shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout'] },
-    shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', skills: [] },
-    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout3', 'fragileHull'] },
+    shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', skills: ['shohoBomb', 'airScout5cd3'] },
+    independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout6cd2', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
     yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 10, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand'] },
@@ -159,8 +159,8 @@
     chuyo: { key: 'chuyo', name: '冲鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['firstBlood'] },
     northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
     washington: { key: 'washington', name: 'BB-56 华盛顿号', classKey: 'northcarolina', rarity: 4, honored: true, skills: ['behead'] },
-    belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'weakPointStrike'] },
-    cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'airScout3', 'fragileHull', 'cabotPatrol'] },
+    belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'fragileHull', 'weakPointStrike'] },
+    cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'fragileHull', 'cabotPatrol'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
@@ -591,6 +591,11 @@
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
+    shohoBomb: {
+      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
     shokakuBomb: {
       name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
@@ -666,6 +671,16 @@
     airScout3: {
       name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 个自己的回合',
       uses: 2, cooldown: 2, scout: true,
+      resolve: function () { return {}; },
+    },
+    airScout5cd3: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；5 次；冷却 3 个自己的回合',
+      uses: 5, cooldown: 3, scout: true,
+      resolve: function () { return {}; },
+    },
+    airScout6cd2: {
+      name: '侦察机侦察', desc: '以指定位置为中心，侦察 3×3 范围；不造成伤害；6 次；冷却 2 个自己的回合',
+      uses: 6, cooldown: 2, scout: true,
       resolve: function () { return {}; },
     },
     airScout3cd3: {
