@@ -2771,3 +2771,40 @@ main {
   background-image: url("assets/ships/shokaku-vertical.png?v=20261213shokaku4");
   background-size: 100% 100%;
 }
+
+/* 日本轻母竖版直接使用竖图，船头朝上 */
+.ship-sprite[data-ship="shoho"].dir-v .ship-art,
+.ship-sprite[data-ship="ryuho"].dir-v .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="shoho"].dir-v .ship-art {
+  background-image: url("assets/ships/shoho-vertical.png?v=20261213shoho3");
+}
+.ship-sprite[data-ship="ryuho"].dir-v .ship-art {
+  background-image: url("assets/ships/ryuho-vertical.png?v=20261213ryuho4");
+}
+.ship-sprite[data-ship="shoho"].dir-u .ship-art,
+.ship-sprite[data-ship="ryuho"].dir-u .ship-art {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg);
+  transform-origin: center;
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="shoho"].dir-u .ship-art {
+  background-image: url("assets/ships/shoho-vertical.png?v=20261213shoho3");
+}
+.ship-sprite[data-ship="ryuho"].dir-u .ship-art {
+  background-image: url("assets/ships/ryuho-vertical.png?v=20261213ryuho4");
+}
