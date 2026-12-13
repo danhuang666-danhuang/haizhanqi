@@ -1,4 +1,4 @@
-﻿/* =============================================================
+/* =============================================================
  * app.js —— 海战棋的界面与对局流程
  *
  * 三个屏幕：首页 → 布阵 → 对战。
@@ -3424,8 +3424,14 @@
     const art = document.createElement('div');
     art.className = 'codex-art codex-model-art';
     const img = document.createElement('img');
-    img.src = shipArtPath(artKey);
     img.alt = model.name;
+    const verticalCodexArt = ['shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu'].indexOf(artKey) >= 0;
+    if (verticalCodexArt) {
+      img.src = 'assets/ships/' + artKey + '-vertical.png?v=20261213codex1';
+      img.className = 'codex-art-vertical';
+    } else {
+      img.src = shipArtPath(artKey);
+    }
     img.decoding = 'async';
     img.onerror = function () { this.style.display = 'none'; };
     art.appendChild(img);

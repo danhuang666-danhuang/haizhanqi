@@ -2875,3 +2875,8 @@ main {
 .ship-sprite[data-ship="hiryu"].dir-u .ship-art {
   transform: none !important;
 }
+.codex-model-art img.codex-art-vertical {
+  transform: rotate(180deg) !important;
+  max-width: 180px;
+  max-height: 360px;
+}
