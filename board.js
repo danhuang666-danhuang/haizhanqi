@@ -105,6 +105,7 @@
     shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', kamikazeUses: 3, skills: ['shohoBomb', 'airScout5cd3', 'kamikaze'] },
     ryuho: { key: 'ryuho', name: '龙凤级', hull: '龙凤', nation: 'jp', rarity: 2, category: 'carrier', len: 4, width: 1, hp: 5, damage: 0, art: 'ryuho', skills: [] },
     sable: { key: 'sable', name: '塞班级', hull: 'IX-81', nation: 'us', rarity: 2, category: 'carrier', len: 4, width: 2, hp: 5, damage: 0, art: 'sable', skills: [] },
+    soryu: { key: 'soryu', name: '苍龙级', hull: '苍龙', nation: 'jp', rarity: 3, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'soryu', skills: [] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout6cd2', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 4, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 8, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
