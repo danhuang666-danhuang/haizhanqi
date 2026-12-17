@@ -1368,8 +1368,20 @@
     return !!((def.skills || []).indexOf('fixedBattery') >= 0 && skillKey === 'coloradoGun');
   }
 
+  /** 现在潜艇有没有可走的格子（4 格内、不出界、不压己方舰）。 */
+  function subMoveAvailableNow() {
+    const sub = S.subs[mySide()];
+    if (!sub || !sub.canMove) return false;
+    const map = S.mode === 'solo' ? subLegalMoves(subBoardFor(sub.owner), sub) : subMoveCandidates(sub);
+    return Object.keys(map).length > 0;
+  }
+
   function openShipSkills(def, x, y) {
     if (!def) return;
+    if (S.torpedoMovePending && subMoveAvailableNow()) {
+      toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true);
+      return;
+    }
     if (stunnedNow()) {
       toast('被杜立特空袭压制，本回合空过', true);
       return;
@@ -1650,6 +1662,10 @@
         hint.textContent = '等待你的回合。每回合选择一艘舰船释放技能。';
       } else if (opponentOffline()) {
         hint.textContent = '对手离线，等待重连。';
+      } else if (S.subMoveMode) {
+        hint.textContent = S.torpedoMovePending
+          ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到 4 格内的位置（点潜艇可取消移动）'
+          : '请点击高亮的格子，把潜艇移动到 4 格内的位置（点潜艇可取消移动）';
       } else if (skillDone) {
         hint.textContent = '本回合技能已用，等待换手。';
       } else if (active) {
@@ -4389,6 +4405,10 @@
     }
     S.game.turn = side === 'host' ? 'guest' : 'host';
     S.game.turnCount = (S.game.turnCount || 0) + 1;
+    // 换手后清掉残留的潜艇移动模式（否则下一回合点敌方格子会被当成移动）
+    S.subMoveMode = false;
+    S.diveMovePending = false;
+    S.torpedoMovePending = false;
     refreshBuoys();
     checkGhostReady();
     S.game.ts = Date.now();
@@ -7149,6 +7169,7 @@
         S.subMoveMode = true;
         if (S.subs.host) S.subs.host.canMove = true;
         addLog('白鱼级发射鱼雷后立即选择 4 格内的位置移动', 'is-system');
+        toast('鱼雷已发射！请点击高亮格子，把潜艇移动到 4 格内', true);
       } else if (actionsDone('host')) {
         S.game.turn = 'guest';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -7667,6 +7688,17 @@
   function doEndTurn() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending) return;
+    // 鱼雷发射后必须先移动潜艇；否则把移动模式带进下一回合，点敌方格子会被当成移动，看起来像卡死。
+    if (S.torpedoMovePending) {
+      const subNow = S.subs[mySide()];
+      const canMoveNow = !!(subNow && subNow.canMove &&
+        Object.keys(S.mode === 'solo'
+          ? subLegalMoves(subBoardFor(subNow.owner), subNow)
+          : subMoveCandidates(subNow)).length);
+      if (canMoveNow) { toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true); return; }
+      S.torpedoMovePending = false;
+      S.subMoveMode = false;
+    }
     if (stunnedNow()) {
       toast('被杜立特空袭压制，本回合空过', true);
       return;
@@ -7681,6 +7713,8 @@
       refreshCooldowns('host');
       refreshCooldowns('guest');
       resetActions();
+      S.subMoveMode = false;
+      S.diveMovePending = false;
       S.game.ts = Date.now();
       renderBattle();
       S.aiTimer = setTimeout(soloAiTurn, 720);
@@ -7692,6 +7726,8 @@
       refreshCooldowns('host');
       refreshCooldowns('guest');
       resetActions();
+      S.subMoveMode = false;
+      S.diveMovePending = false;
       refreshBuoys();
       S.game.ts = Date.now();
       saveHostGame();
@@ -7703,6 +7739,8 @@
       return;
     }
     S.actionPending = true;
+    S.subMoveMode = false;
+    S.diveMovePending = false;
     S.net.publishShot(targetId(), { seq: S.game.seq, by: 'guest', action: 'end' });
     renderBattle();
   }
@@ -10600,6 +10638,10 @@
     $('#skillBar').addEventListener('click', function (e) {
       const card = e.target.closest('.skill-card');
       if (!card || card.disabled) return;
+      if (S.torpedoMovePending && subMoveAvailableNow()) {
+        toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true);
+        return;
+      }
       const shipKey = card.dataset.ship;
       const def = B.fleetDef(shipKey);
       if (!def) return;
@@ -10710,6 +10752,16 @@
             return;
           }
           if (S.subMoveMode) {
+            // 高亮的目标格可能正好被潜艇贴图盖住（潜艇另一节）：这时应当移动，而不是取消
+            const cell = e.target.closest('.cell[data-r]');
+            if (cell && mySub) {
+              const tr = Number(cell.dataset.r);
+              const tc = Number(cell.dataset.c);
+              const legalMap = S.mode === 'solo'
+                ? subLegalMoves(subBoardFor(mySub.owner), mySub)
+                : subMoveCandidates(mySub);
+              if (legalMap[tr + ',' + tc]) { moveSubTo(tr, tc); return; }
+            }
             S.subMoveMode = false;
             renderBattle();
             toast('已取消潜艇移动');
