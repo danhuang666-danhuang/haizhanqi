@@ -10492,47 +10492,15 @@
   }
 
   const codexDetailEl = $('#codexDetail');
-    if (codexDetailEl) {
-      codexDetailEl.addEventListener('wheel', function (e) {
-        if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-        const img = e.target.closest('.codex-model-art img');
-        if (!img) return;
-        e.preventDefault();
-        const oldZoom = Number(img.dataset.zoom) || 1;
-        applyCodexImageZoom(img, oldZoom - e.deltaY * 0.0012);
-      }, { passive: false });
-
-      // 手机图鉴只在图片上双指缩放，不缩放整个图鉴布局，避免按钮/滚动失灵
-      let codexPinch = null;
-      function pinchDistance(touches) {
-        const dx = touches[0].clientX - touches[1].clientX;
-        const dy = touches[0].clientY - touches[1].clientY;
-        return Math.sqrt(dx * dx + dy * dy);
-      }
-      codexDetailEl.addEventListener('touchstart', function (e) {
-        if (e.touches.length !== 2) return;
-        const img = e.target.closest('.codex-model-art img');
-        if (!img) return;
-        e.preventDefault();
-        codexPinch = {
-          img: img,
-          startDist: Math.max(1, pinchDistance(e.touches)),
-          startZoom: Number(img.dataset.zoom) || 1,
-        };
-      }, { passive: false });
-      codexDetailEl.addEventListener('touchmove', function (e) {
-        if (!codexPinch || e.touches.length !== 2) return;
-        e.preventDefault();
-        applyCodexImageZoom(codexPinch.img,
-          codexPinch.startZoom * pinchDistance(e.touches) / codexPinch.startDist);
-      }, { passive: false });
-      function endCodexPinch(e) {
-        if (e.touches && e.touches.length >= 2) return;
-        codexPinch = null;
-      }
-      codexDetailEl.addEventListener('touchend', endCodexPinch);
-      codexDetailEl.addEventListener('touchcancel', endCodexPinch);
-    }
+  if (codexDetailEl && (!window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+    codexDetailEl.addEventListener('wheel', function (e) {
+      const img = e.target.closest('.codex-model-art img');
+      if (!img) return;
+      e.preventDefault();
+      const oldZoom = Number(img.dataset.zoom) || 1;
+      applyCodexImageZoom(img, oldZoom - e.deltaY * 0.0012);
+    }, { passive: false });
+  }
 
     $('#codexClasses').addEventListener('click', function (e) {
       const catBtn = e.target.closest('.codex-category-item');
