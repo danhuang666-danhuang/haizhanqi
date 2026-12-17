@@ -4117,12 +4117,12 @@
           cls += ' miss scouted';
         } else {
           cls += ' hit';
-          if (!visionFresh(shot)) cls += ' hit-faded';
+          if (battleMoveEnabled() && !visionFresh(shot)) cls += ' hit-faded';
           if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) cls += ' playable';
         }
       } else if (autoRadarMap[key]) {
         const radar = autoRadarMap[key];
-        if (!visionFresh(radar)) { cls += ' scouted'; mark = '·'; }
+        if (battleMoveEnabled() && !visionFresh(radar)) { cls += ' scouted'; mark = '·'; }
         else if (radar.contact) { cls += ' contact'; mark = '?'; }
         else { cls += ' radar-scouted'; mark = '·'; }
       } else if (subMoves[key]) {
@@ -6048,6 +6048,14 @@
 
   function isScoutedCell(prior, r, c, side) {
     const owner = side === undefined ? mySide() : side;
+    if (!battleMoveEnabled()) {
+      // 休闲模式：旧玩法 —— 雷达 / 侦察过 / 命中过 / 接触过的格子都算已侦察
+      if (autoRadarCell(owner, r, c)) return true;
+      return (prior || []).some(function (s) {
+        if (s.path && s.path.some(function (p) { return p[0] === r && p[1] === c; })) return true;
+        return s.r === r && s.c === c && (s.action === 'recon' || s.scout || s.hit || s.contact);
+      });
+    }
     // 只有“活跃的持续侦察”才算侦察过：侦察区的格子，或区里抓到的船所在格。
     // 炮击 / 鱼雷 / 雷达 只提供落定瞬间的一次判定，之后不再算已侦察。
     if (activeScoutZones(owner).some(function (z) {
@@ -6061,6 +6069,24 @@
   function isDiscoveredTargetCell(prior, r, c, side) {
     const attacker = side === undefined ? mySide() : side;
     const defender = attacker === 'host' ? 'guest' : 'host';
+    if (!battleMoveEnabled()) {
+      // 休闲模式：旧玩法 —— 雷达接触与历史炮弹（命中/接触/沉没）都算已发现目标
+      const radarOld = autoRadarCell(attacker, r, c);
+      if (radarOld && radarOld.contact) return true;
+      const exposedOld = (S.game && S.game.exposed && S.game.exposed[defender]) || [];
+      if (exposedOld.some(function (x) {
+        return Array.isArray(x.cells) && x.cells.some(function (p) {
+          return Array.isArray(p) && p[0] === r && p[1] === c;
+        });
+      })) return true;
+      return (prior || []).some(function (s) {
+        if (!s) return false;
+        if (Array.isArray(s.cells) && s.cells.some(function (p) {
+          return Array.isArray(p) && p[0] === r && p[1] === c;
+        })) return true;
+        return s.r === r && s.c === c && !!(s.contact || s.hit || s.sunk);
+      });
+    }
     const exposed = (S.game && S.game.exposed && S.game.exposed[defender]) || [];
     if (exposed.some(function (x) {
       return Array.isArray(x.cells) && x.cells.some(function (p) {
@@ -7880,23 +7906,50 @@
 
     if (action === 'skill' && (B.SKILLS[skillKey] || {}).scout) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
-      // 侦察机改为放下一个“持续侦察区”（不再产生立刻结算的侦察炮弹记录）
-      if (!addScoutZone('host', r, c)) return;
-      detectScoutZonesSolo();
+      if (battleMoveEnabled()) {
+        // 对战模式：侦察机放下一个“持续侦察区”（不再产生立刻结算的侦察炮弹记录）
+        if (!addScoutZone('host', r, c)) return;
+        detectScoutZonesSolo();
+        S.armedSkill = null;
+        S.armedSkillId = '';
+        S.skillBranch = '';
+        markAction('host', 'skill');
+        addCooldown('host', active.key, skillKey);
+        S.game.ts = Date.now();
+        refreshCooldowns('host');
+        refreshCooldowns('guest');
+        addLog('侦察机已部署：「' + active.name + '」的侦察区持续 2 个自己的回合', 'is-system');
+        if (actionsDone('host')) {
+          S.game.turn = 'guest';
+          S.game.turnCount = (S.game.turnCount || 0) + 1;
+          resetActions();
+        }
+        renderBattle();
+        if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
+        return;
+      }
+      // 休闲模式：旧玩法 —— 一次性的 3×3 侦察，炮弹记录（格子标记永久显示）
+      const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
+      const shots = buildAirScoutShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
+      if (!shots.length) return;
       S.armedSkill = null;
       S.armedSkillId = '';
       S.skillBranch = '';
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
+      shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
+      S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       refreshCooldowns('host');
       refreshCooldowns('guest');
-      addLog('侦察机已部署：「' + active.name + '」的侦察区持续 2 个自己的回合', 'is-system');
+      S.lastShot = shots[shots.length - 1];
       if (actionsDone('host')) {
         S.game.turn = 'guest';
         S.game.turnCount = (S.game.turnCount || 0) + 1;
         resetActions();
       }
+      shots.forEach(logShot);
+      S.loggedSeq = S.game.shots.length;
       renderBattle();
       if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
       return;
@@ -10686,7 +10739,26 @@
     }
 
     if ((B.SKILLS[skill] || {}).scout) {
-      // 侦察机：改为“持续侦察区” —— 不再产生炮弹记录，只回这块 3×3 区域和此刻区内的舰船
+      if (!battleMoveEnabled()) {
+        // 休闲模式：旧玩法 —— 一次性 3×3 侦察（炮弹记录，格子标记永久显示）
+        const shots = buildAirScoutShots(S.board, [r, c], prior,
+          msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
+        shots.forEach(function (s2) {
+          s2.by = msg.by;
+          s2.contact = reconContactFor(mySide(), S.board, s2.r, s2.c, s2.contact);
+          if (!s2.contact) { s2.ship = ''; s2.shipName = ''; s2.cells = null; }
+        });
+        const result = {
+          seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
+          shots: shots, allSunk: false, guardDamage: 0,
+          attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
+        };
+        S.results[msg.seq] = result;
+        if (S.net) S.net.publishResult(msg.from, result);
+        if (S.role === 'host') hostCommitResult(result);
+        return;
+      }
+      // 对战模式：侦察机 → “持续侦察区” —— 不再产生炮弹记录，只回这块 3×3 区域和此刻区内的舰船
       const zcells = [];
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
