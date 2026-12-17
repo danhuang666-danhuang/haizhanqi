@@ -1463,6 +1463,51 @@ main {
   background: currentColor;
 }
 
+/* 行动点：单独一格（上面是标题，下面是大数字） */
+.ap-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 72px;
+  padding: 4px 14px 5px;
+  border: 1px solid rgba(255, 209, 102, 0.55);
+  border-radius: 10px;
+  background: rgba(255, 209, 102, 0.10);
+  line-height: 1.05;
+  box-shadow: 0 0 12px rgba(255, 209, 102, 0.10) inset;
+}
+.ap-card .ap-label {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+.ap-card .ap-num {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+.ap-card .ap-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: #ffd166;
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+.ap-card .ap-max {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ap-card .ap-opp {
+  font-size: 10px;
+  color: var(--faint);
+}
+.ap-card.is-low {
+  border-color: rgba(255, 120, 120, 0.6);
+  background: rgba(255, 120, 120, 0.10);
+}
+.ap-card.is-low .ap-value { color: #ff8c8c; }
+
 .turn-banner.is-you {
   border-color: rgba(95, 210, 232, 0.45);
   background: rgba(95, 210, 232, 0.09);

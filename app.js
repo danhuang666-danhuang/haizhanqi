@@ -1641,10 +1641,13 @@
     if (status) {
       status.textContent = '技能 ' + (skillDone ? '✓' : '○') + ' · 独立冷却';
     }
+    const apNow = apOf(mySide());
     const apEl = $('#apStatus');
-    if (apEl) {
-      apEl.textContent = '行动点 ' + apOf(mySide()) + ' / ' + AP_MAX + ' · 对方 ' + apOf(otherSide());
-    }
+    if (apEl) apEl.textContent = String(apNow);
+    const apOppEl = $('#apOpp');
+    if (apOppEl) apOppEl.textContent = '对方 ' + apOf(otherSide()) + ' / ' + AP_MAX;
+    const apCardEl = $('#apCard');
+    if (apCardEl) apCardEl.classList.toggle('is-low', apNow <= 0);
     const endBtn = $('#btnEndTurn');
     if (endBtn) {
       endBtn.disabled = !canUse;
@@ -3566,6 +3569,11 @@
     }
     addStat((model.width || 1) + '×' + model.len);
     addStat(hpKnown ? 'HP ' + model.hp : 'HP 待定');
+    // 移动信息：移动力（格）与移动消耗的行动点
+    const mvStatPts = shipDef ? (Number(shipDef.move) || 0) : (Number(cls.move) || 0);
+    const mvStatCost = B.moveCostOf(shipDef || cls);
+    addStat('移动 ' + mvStatPts + ' 格');
+    addStat('移动耗 ' + mvStatCost + ' 行动点');
     title.appendChild(stats);
 
     const skillKeys = shipDef

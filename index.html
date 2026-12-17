@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261217142422";</script>
+<script>window.__BUILD__="20261217143411";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261217142422" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261217142422">
+<link rel="icon" href="favicon.svg?v=20261217143411" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261217143411">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -118,6 +118,11 @@
         <button id="btnCopyCode2" class="btn btn-mini" type="button">复制</button>
       </div>
       <div id="turnBanner" class="turn-banner">等待开局</div>
+      <div id="apCard" class="ap-card" aria-label="行动点">
+        <span class="ap-label">行动点</span>
+        <span class="ap-num"><strong id="apStatus" class="ap-value">6</strong><span class="ap-max">/6</span></span>
+        <span id="apOpp" class="ap-opp">对方 6</span>
+      </div>
       <div id="battleMeta" class="room-meta"></div>
     </div>
 
@@ -128,7 +133,6 @@
         <button id="btnGhostRedeploy" class="btn btn-mini" type="button" hidden>复活企业号</button>
         <button id="btnSubMove" class="btn btn-mini" type="button">移动潜艇</button>
         <button id="btnEndTurn" class="btn btn-mini" type="button">结束回合</button>
-        <span id="apStatus" class="action-status"></span>
         <span id="actionStatus" class="action-status"></span>
       </div>
     </div>
@@ -405,9 +409,9 @@
 
 <div id="pingBadge" class="ping-badge" hidden>PING <b id="pingValue">--</b> ms</div>
 
-<script src="lib/mqtt.min.js?v=20261217142422"></script>
-<script src="net.js?v=20261217142422"></script>
-<script src="board.js?v=20261217142422"></script>
-<script src="app.js?v=20261217142422"></script>
+<script src="lib/mqtt.min.js?v=20261217143411"></script>
+<script src="net.js?v=20261217143411"></script>
+<script src="board.js?v=20261217143411"></script>
+<script src="app.js?v=20261217143411"></script>
 </body>
 </html>
