@@ -10896,7 +10896,8 @@
           list.push({ ship: x.ship, shipName: x.shipName || '', cells: x.cells, until: until });
         }
       });
-      next.seq = (Number(next.seq) || 0) + 1;
+      // 注意：不要再改 seq —— 全协议里 seq 恒等于 shots.length（normalizeGame 也会强制 seq = shots.length），
+      // 侦察区结果不产生炮弹，seq 保持原样；否则客人的 seq 会与房主对不上，下一发炮击会被静默丢弃。
       next.ts = Date.now();
       applyGame(next);
       markAction(res.by, 'skill');
