@@ -3011,3 +3011,33 @@ main {
 
 /* hidden 属性要真的隐藏（.ap-card 是 display:flex，会盖掉 UA 的 [hidden]） */
 .ap-card[hidden], #btnRotateMove[hidden] { display: none !important; }
+
+.codex-mode-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+.codex-mode-tabs, .codex-era-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.codex-era-tabs { padding-left: 10px; border-left: 2px solid var(--line); }
+.codex-mode-btn, .codex-era-btn {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(7, 22, 32, 0.6);
+  color: var(--muted);
+  padding: 5px 11px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.codex-mode-btn:hover, .codex-era-btn:hover { border-color: var(--line-strong); color: var(--text); }
+.codex-mode-btn.is-active, .codex-era-btn.is-active {
+  border-color: var(--gold);
+  background: var(--gold-dim);
+  color: var(--text);
+}
+@media (max-width: 620px) {
+  .codex-mode-bar { margin: 3px 0 4px; gap: 3px; }
+  .codex-mode-btn, .codex-era-btn { padding: 2px 6px; font-size: 10px; }
+  .codex-era-tabs { padding-left: 5px; }
+}

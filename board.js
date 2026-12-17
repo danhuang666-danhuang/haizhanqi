@@ -186,6 +186,8 @@
       // 移动力：一回合最多能走的曼哈顿格数（与潜艇移动同一套规则）
       move: Math.max(0, Number(cls.move) || 0),
       nation: cls.nation || 'us',
+      era: cls.era || 'ww2',
+      modes: Array.isArray(cls.modes) ? cls.modes.slice() : ['casual', 'battle'],
       len: cls.len,
       width: Math.max(1, Number(cls.width) || 1),
       hp: cls.hp,
@@ -237,6 +239,9 @@
       category: cls.category,
       move: Math.max(0, num(meta.move, Number(cls.move) || 0)),
       nation: meta.nation || cls.nation || 'us',
+      era: meta.era || cls.era || 'ww2',
+      modes: Array.isArray(meta.modes) ? meta.modes.slice() :
+        (Array.isArray(cls.modes) ? cls.modes.slice() : ['casual', 'battle']),
       len: num(meta.len, cls.len),
       width: Math.max(1, num(meta.width, num(cls.width, 1))),
       hp: num(meta.hp, cls.hp),
