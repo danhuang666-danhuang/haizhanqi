@@ -2927,3 +2927,24 @@ main {
 .codex-model-art img.codex-art-vertical.codex-art-sable {
   transform: none;
 }
+
+/* 手机图鉴：强制恢复原生纵向滚动，禁止旧缩放状态残留 */
+@media (hover: none), (pointer: coarse) {
+  .dialog-codex[open] {
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dialog-codex .codex-layout {
+    transform: none !important;
+    touch-action: pan-y !important;
+  }
+  .dialog-codex .codex-detail {
+    overflow-y: auto !important;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dialog-codex .codex-classes {
+    touch-action: pan-x pan-y !important;
+  }
+}

@@ -10459,6 +10459,12 @@
   }
 
   installPinchZoom(document.querySelector('.battle-layout'));
+  const codexLayoutCleanup = document.querySelector('.codex-layout');
+  if (codexLayoutCleanup) {
+    codexLayoutCleanup.classList.remove('pinch-zoom-surface');
+    codexLayoutCleanup.style.transform = '';
+    codexLayoutCleanup.style.transformOrigin = '';
+  }
 
   $('#btnCodex').addEventListener('click', function () { openCodex(); });
   $('#btnLandscape').addEventListener('click', enterLandscapeMode);
