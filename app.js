@@ -3595,7 +3595,7 @@
       img.src = shipArtPath(artKey);
     }
     img.decoding = 'async';
-    img.title = '滚轮缩放';
+    img.title = 'Ctrl+滚轮缩放';
     img.onerror = function () { this.style.display = 'none'; };
     art.appendChild(img);
 
@@ -3629,11 +3629,13 @@
     }
     addStat((model.width || 1) + '×' + model.len);
     addStat(hpKnown ? 'HP ' + model.hp : 'HP 待定');
-    // 移动信息：移动力（格）与移动消耗的行动点
-    const mvStatPts = shipDef ? (Number(shipDef.move) || 0) : (Number(cls.move) || 0);
-    const mvStatCost = B.moveCostOf(shipDef || cls);
-    addStat('移动 ' + mvStatPts + ' 格');
-    addStat('移动耗 ' + mvStatCost + ' 行动点');
+    // 移动信息只在对战模式图鉴显示；休闲模式没有移动力/行动点概念
+    if (S.codexMode === 'battle') {
+      const mvStatPts = shipDef ? (Number(shipDef.move) || 0) : (Number(cls.move) || 0);
+      const mvStatCost = B.moveCostOf(shipDef || cls);
+      addStat('移动 ' + mvStatPts + ' 格');
+      addStat('移动耗 ' + mvStatCost + ' 行动点');
+    }
     title.appendChild(stats);
 
     const skillKeys = shipDef
@@ -10923,6 +10925,8 @@
   const codexDetailEl = $('#codexDetail');
   if (codexDetailEl && (!window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches)) {
     codexDetailEl.addEventListener('wheel', function (e) {
+      // 普通滚轮用于滚动技能列表；按住 Ctrl 才缩放贴图
+      if (!(e.ctrlKey || e.metaKey)) return;
       const img = e.target.closest('.codex-model-art img');
       if (!img) return;
       e.preventDefault();
