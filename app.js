@@ -10976,6 +10976,13 @@
     applyGame(next);
 
     if (next.phase === 'lobby') {
+      if (next.drafting) {
+        // 抽卡阶段中的快照（房主 beginDraft 时广播的）：不能把客人本地已经开始的抽卡状态冲掉，
+        // 否则抽完卡会被打回“准备”界面、又要再准备一次。
+        setScreen('place');
+        renderAll();
+        return;
+      }
       // 房主重开一局 → 客人也重新抽一支舰队
       if (next.epoch > S.fleetEpoch || !S.fleet || !S.fleet.length) {
         S.fleet = newPlayerFleet();
