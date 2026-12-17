@@ -3958,7 +3958,9 @@
     const ownGrid = $('#ownGrid');
     const enemyGrid = $('#enemyGrid');
     const foeMap = {};
-    foeShots.forEach(function (s) { foeMap[s.r + ',' + s.c] = s; });
+    // 自己棋盘上的受击/落空反馈也按“灰色标记”的规则：最新的那一发决定颜色，超过 4 个回合就消失
+    // （更早的命中记录不会盖住后来的落空；新的攻击落在同格会立刻用新状态覆盖旧颜色）。
+    foeShots.forEach(function (s) { if (!shotMarkExpired(s)) foeMap[s.r + ',' + s.c] = s; });
     const foeSunk = S.board ? B.sunkKeys(S.board, foeShots) : new Set();
     const ownSunkCells = {};
     foeShots.forEach(function (s) {
