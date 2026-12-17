@@ -80,6 +80,9 @@
       // 行动点：开局各 6；apGrant = 已经把“每回合 +1”发放到第几个自己的回合（由 turnCount 推导）
       ap: { host: 6, guest: 6 },
       apGrant: { host: 0, guest: 0 },
+      // 技能点：上限 1，每个自己的回合 +1（恢复 1）；使用技能消耗 1 点（好斗玛丽等特殊技能不消耗）
+      sp: { host: 1, guest: 1 },
+      spGrant: { host: 0, guest: 0 },
       // 对战模式：'casual' 休闲（只有潜艇能移动）/ 'battle' 对战（全舰可移动）
       battleMode: 'battle',
       // 侦察机「持续侦察区」：{ host: [{r,c,cells,at}] ... }；at = 释放时的 turnCount
@@ -1687,6 +1690,14 @@
     // 对手剩余行动力不显示（信息保密）
     const apCardEl = $('#apCard');
     if (apCardEl) apCardEl.classList.toggle('is-low', apNow <= 0);
+    // 技能点：上限 1，每回合恢复 1
+    const spCardBox = $('#spCard');
+    if (spCardBox) spCardBox.hidden = !(S.game && S.game.phase === 'battle');
+    const spNow = spOf(mySide());
+    const spEl = $('#spStatus');
+    if (spEl) spEl.textContent = String(spNow);
+    const spCardEl = $('#spCard');
+    if (spCardEl) spCardEl.classList.toggle('is-low', spNow <= 0);
     const endBtn = $('#btnEndTurn');
     if (endBtn) {
       endBtn.disabled = !canUse;
@@ -1754,7 +1765,7 @@
           ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到 4 格内的位置（点潜艇可取消移动）'
           : '请点击高亮的格子，把潜艇移动到 4 格内的位置（点潜艇可取消移动）';
       } else if (skillDone) {
-        hint.textContent = '本回合技能已用，等待换手。';
+        hint.textContent = '本回合技能点已用完，可点击「结束回合」交出回合。';
       } else if (active) {
         const canSub = S.subs[mySide()] && S.subs[mySide()].canMove;
         hint.textContent = '点己方舰船选择技能，再点敌方海域释放。开火舰：' + active.name +
@@ -2354,13 +2365,9 @@
     S.armedSkill = null;
     S.armedSkillId = '';
     S.activeShip = null;
-    S.game.turn = mySide() === 'host' ? 'guest' : 'host';
-    S.game.turnCount = (S.game.turnCount || 0) + 1;
-    resetActions();
     if (S.mode === 'solo') {
       saveFleet();
       renderAll();
-      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
     } else if (S.role === 'host') {
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
@@ -2610,6 +2617,8 @@
     }
     if (!S.game.actions[side]) S.game.actions[side] = { recon: false, skill: false };
     S.game.actions[side][type] = true;
+    // 使用技能消耗 1 点技能点（免费技能走不调用 markAction 的路径）
+    if (type === 'skill') spendSp(side);
   }
 
   function actionsDone(side) {
@@ -2696,6 +2705,39 @@
     ensureAp();
     const cost = Math.max(0, Number(n) || 0);
     S.game.ap[side] = Math.max(0, (Number(S.game.ap[side]) || 0) - cost);
+  }
+
+  /* ---------------- 技能点（SP） ----------------
+   * 上限 1；每个自己的回合 +1（恢复 1）。使用技能消耗 1 点。
+   * 好斗玛丽等“不消耗技能机会”的技能走免费路径，不扣技能点。
+   */
+  const SP_MAX = 1;
+
+  function ensureSp() {
+    if (!S.game) return;
+    if (!S.game.sp || typeof S.game.sp !== 'object') S.game.sp = { host: SP_MAX, guest: SP_MAX };
+    if (!S.game.spGrant || typeof S.game.spGrant !== 'object') S.game.spGrant = { host: 0, guest: 0 };
+    ['host', 'guest'].forEach(function (side) {
+      if (!Number.isFinite(Number(S.game.sp[side]))) S.game.sp[side] = SP_MAX;
+      if (!Number.isFinite(Number(S.game.spGrant[side]))) S.game.spGrant[side] = 0;
+      const started = turnsStartedFor(side);
+      const granted = Number(S.game.spGrant[side]) || 0;
+      if (started > granted) {
+        S.game.sp[side] = Math.min(SP_MAX, Number(S.game.sp[side]) + (started - granted));
+        S.game.spGrant[side] = started;
+      }
+      S.game.sp[side] = Math.max(0, Math.min(SP_MAX, Number(S.game.sp[side]) || 0));
+    });
+  }
+
+  function spOf(side) {
+    ensureSp();
+    return Math.max(0, Number(S.game.sp[side]) || 0);
+  }
+
+  function spendSp(side) {
+    ensureSp();
+    S.game.sp[side] = 0;
   }
 
   function saveBoard() {
@@ -4893,9 +4935,9 @@
     addLog('「' + def.name + '」移动到 ' + B.coord(r, c) + '，消耗 ' + cost + ' 点行动点', 'is-you');
     S.shipMoveMode = false;
     S.shipMoveKey = '';
-    markAction(me, 'skill');
+    // 移动只消耗行动点，不消耗技能点（不调用 markAction(side,'skill')）
     if (S.mode === 'solo') {
-      switchAfterSkill(me, ship.key, false, true);
+      switchAfterSkill(me, ship.key);
       return;
     }
     if (S.role === 'host') {
@@ -4921,67 +4963,36 @@
     return '';
   }
 
-  function switchAfterSkill(side, actingKey, forceSwitch, keepIfActionable) {
-    // 新回合模型：本分还有可行动舰船时不结束回合；最后之鹤让同一艘船额外行动一次。
+  function switchAfterSkill(side, actingKey) {
+    // 手动结束回合模型：玩家行动（技能 / 移动）后不再自动换手，由玩家点「结束回合」交出回合。
+    // 只有单机 AI（guest）行动后仍在这里结束它的回合。
     const actingNow = actingKey || (S.lastShot && S.lastShot.attacker) || S.activeShip || '';
     const lcNow = S.game.lastCrane && S.game.lastCrane[side];
     const lcApplies = !!(lcNow && lcNow.ship && !lcNow.used && lcNow.ship === actingNow &&
       (Number(S.game.turnCount) || 0) >= Number(lcNow.ready));
     if (lcApplies) lcNow.used = true;
     else markShipActed(side, actingNow);
-    const humanSide = S.mode === 'solo' ? 'host' : side;
-    if (!forceSwitch && side === humanSide && (lcApplies || (keepIfActionable && actionableShipKeys(side).length > 0))) {
-      if (S.game.actions && S.game.actions[side]) {
-        S.game.actions[side].skill = false;
-        S.game.actions[side].recon = false;
-      }
+    if (S.mode === 'solo' && side === 'guest') {
+      // AI 的回合：行动完就结束回合
+      S.game.turn = 'host';
+      S.game.turnCount = (S.game.turnCount || 0) + 1;
+      S.subMoveMode = false;
+      S.shipMoveMode = false; S.shipMoveKey = '';
+      S.diveMovePending = false;
+      S.torpedoMovePending = false;
+      refreshBuoys();
+      checkGhostReady();
       S.game.ts = Date.now();
-      if (S.mode === 'solo') { renderAll(); return; }
-      if (S.role === 'host') { saveHostGame(); if (S.net) S.net.publishState(S.game); renderAll(); return; }
-      renderBattle();
+      if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
+      S.game.fightMary[side] = false;
+      resetActions();
+      renderAll();
       return;
     }
-    // 瑞鹤号·最后之鹤：到点的首次行动免行动机会（不结束回合，允许再行动一次）。
-    const lc = S.game.lastCrane && S.game.lastCrane[side];
-    if (lc && lc.ship && !lc.used &&
-      (lc.ship === S.activeShip || lc.ship === (S.lastShot && S.lastShot.attacker) || lc.ship === lastSideShotAttacker(side)) &&
-      (Number(S.game.turnCount) || 0) >= Number(lc.ready)) {
-      lc.used = true;
-      if (S.game.actions && S.game.actions[side]) {
-        S.game.actions[side].skill = false;
-        S.game.actions[side].recon = false;
-      }
-      S.game.ts = Date.now();
-      if (S.mode === 'solo') { renderAll(); return; }
-      if (S.role === 'host') { saveHostGame(); if (S.net) S.net.publishState(S.game); renderAll(); return; }
-      renderBattle();
-      return;
-    }
-    S.game.turn = side === 'host' ? 'guest' : 'host';
-    S.game.turnCount = (S.game.turnCount || 0) + 1;
-    // 换手后清掉残留的潜艇移动模式（否则下一回合点敌方格子会被当成移动）
-    S.subMoveMode = false;
-    S.shipMoveMode = false; S.shipMoveKey = '';
-    S.diveMovePending = false;
-    S.torpedoMovePending = false;
-    refreshBuoys();
-    checkGhostReady();
     S.game.ts = Date.now();
-    if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
-    if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
-    if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
-    S.game.fightMary[side] = false;
-    resetActions();
-    if (S.mode === 'solo') {
-      renderAll();
-      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
-    } else if (S.role === 'host') {
-      saveHostGame();
-      if (S.net) S.net.publishState(S.game);
-      renderAll();
-    } else {
-      renderAll();
-    }
+    if (S.mode === 'solo') { renderAll(); return; }
+    if (S.role === 'host') { saveHostGame(); if (S.net) S.net.publishState(S.game); renderAll(); return; }
+    renderBattle();
   }
 
   function enterSubMove() {
@@ -7831,10 +7842,6 @@
         if (S.subs.host) S.subs.host.canMove = true;
         addLog('白鱼级发射鱼雷后立即选择 4 格内的位置移动', 'is-system');
         toast('鱼雷已发射！请点击高亮格子，把潜艇移动到 4 格内', true);
-      } else if (actionsDone('host')) {
-        S.game.turn = 'guest';
-      S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
       }
       built.shots.forEach(logShot);
       S.loggedSeq = S.game.shots.length;
@@ -7890,10 +7897,6 @@
       if (shots.some(function (s) { return s.allSunk; })) {
         S.game.phase = 'over';
         S.game.winner = 'host';
-      } else if (!freeFight && actionsDone('host')) {
-        S.game.turn = 'guest';
-        S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
       }
       shots.forEach(logShot);
       S.loggedSeq = S.game.shots.length;
@@ -7921,11 +7924,6 @@
         refreshCooldowns('host');
         refreshCooldowns('guest');
         addLog('侦察机已部署：「' + active.name + '」的侦察区持续 2 个自己的回合', 'is-system');
-        if (actionsDone('host')) {
-          S.game.turn = 'guest';
-          S.game.turnCount = (S.game.turnCount || 0) + 1;
-          resetActions();
-        }
         renderBattle();
         if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
         return;
@@ -7945,11 +7943,6 @@
       refreshCooldowns('host');
       refreshCooldowns('guest');
       S.lastShot = shots[shots.length - 1];
-      if (actionsDone('host')) {
-        S.game.turn = 'guest';
-        S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
-      }
       shots.forEach(logShot);
       S.loggedSeq = S.game.shots.length;
       renderBattle();
@@ -7998,10 +7991,6 @@
     if (res.allSunk) {
       S.game.phase = 'over';
       S.game.winner = 'host';
-    } else if (actionsDone('host')) {
-      S.game.turn = 'guest';
-      S.game.turnCount = (S.game.turnCount || 0) + 1;
-      resetActions();
     }
     logShot(shot);
     S.loggedSeq = S.game.shots.length;
@@ -8013,30 +8002,17 @@
     if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
   }
 
-  function hostAfterAction(side, actingKey, forceSwitch, keepIfActionable) {
+  function hostAfterAction(side, actingKey) {
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
-    // 新回合模型：行动后若本分还有可行动舰船，不换手，允许继续行动。
+    // 手动结束回合模型：行动后不再自动换手（由玩家点「结束回合」）。
     const actingNow = actingKey || (S.lastShot && S.lastShot.attacker) || S.activeShip || '';
     const lcFree = S.game.lastCrane && S.game.lastCrane[side];
     const lcApplies = !!(lcFree && lcFree.ship && !lcFree.used && lcFree.ship === actingNow &&
       (Number(S.game.turnCount) || 0) >= Number(lcFree.ready));
     if (lcApplies) lcFree.used = true;
     else markShipActed(side, actingNow);
-    if (!forceSwitch && (lcApplies || (keepIfActionable && actionableShipKeys(side).length > 0))) {
-      if (S.game.actions && S.game.actions[side]) { S.game.actions[side].skill = false; S.game.actions[side].recon = false; }
-      S.game.ts = Date.now();
-      saveHostGame();
-      if (S.net) S.net.publishState(S.game);
-      renderAll();
-      return;
-    }
-    if (actionsDone(side)) {
-      S.game.turn = side === 'host' ? 'guest' : 'host';
-      S.game.turnCount = (S.game.turnCount || 0) + 1;
-      resetActions();
-    }
-    refreshBuoys(); // 换手后先剔除到期浮标，再广播，避免把到期项发回给客人
+    refreshBuoys();
     S.game.ts = Date.now();
     saveHostGame();
     if (S.net) {
@@ -8340,14 +8316,8 @@
       exposeShip('host', def.key, cells);
       addCooldown('host', def.key, 'johnston');
       addLog(def.name + ' 发动死战，位置暴露', 'is-system');
-      if (actionsDone('host')) {
-        S.game.turn = 'guest';
-        S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
-      }
       S.game.ts = Date.now();
       renderBattle();
-      if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
       return;
     }
     if (S.role === 'host') {
@@ -8988,6 +8958,14 @@
         host: Math.max(0, Number(g && g.apGrant && g.apGrant.host) || 0),
         guest: Math.max(0, Number(g && g.apGrant && g.apGrant.guest) || 0),
       },
+      sp: {
+        host: Math.max(0, Math.min(1, Number.isFinite(Number(g && g.sp && g.sp.host)) ? Number(g.sp.host) : 1)),
+        guest: Math.max(0, Math.min(1, Number.isFinite(Number(g && g.sp && g.sp.guest)) ? Number(g.sp.guest) : 1)),
+      },
+      spGrant: {
+        host: Math.max(0, Number(g && g.spGrant && g.spGrant.host) || 0),
+        guest: Math.max(0, Number(g && g.spGrant && g.spGrant.guest) || 0),
+      },
       battleMode: (g && g.battleMode === 'casual') ? 'casual' : 'battle',
       scoutZones: {
         host: Array.isArray(g && g.scoutZones && g.scoutZones.host) ? g.scoutZones.host : [],
@@ -9280,6 +9258,14 @@
         host: Math.max(0, Number(g.apGrant && g.apGrant.host) || 0),
         guest: Math.max(0, Number(g.apGrant && g.apGrant.guest) || 0),
       },
+      sp: {
+        host: (g.sp && Number.isFinite(Number(g.sp.host))) ? Number(g.sp.host) : 1,
+        guest: (g.sp && Number.isFinite(Number(g.sp.guest))) ? Number(g.sp.guest) : 1,
+      },
+      spGrant: {
+        host: Math.max(0, Number(g.spGrant && g.spGrant.host) || 0),
+        guest: Math.max(0, Number(g.spGrant && g.spGrant.guest) || 0),
+      },
       battleMode: g.battleMode === 'casual' ? 'casual' : 'battle',
       scoutZones: {
         host: ((g.scoutZones && g.scoutZones.host) || []).map(function (z) { return { r: z.r, c: z.c, cells: (z.cells || []).map(function (p) { return [p[0], p[1]]; }), at: z.at }; }),
@@ -9353,6 +9339,8 @@
     if (!S.game.battleMode) S.game.battleMode = (S.battleMode === 'casual') ? 'casual' : 'battle';
     if (!S.game.scoutZones) S.game.scoutZones = { host: [], guest: [] };
     if (!S.game.scoutSpotted) S.game.scoutSpotted = { host: [], guest: [] };
+    if (!S.game.sp) S.game.sp = { host: 1, guest: 1 };
+    if (!S.game.spGrant) S.game.spGrant = { host: 0, guest: 0 };
     S.battleMode = S.game.battleMode;
     if (!S.game.stun) S.game.stun = { host: false, guest: false };
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
@@ -10398,8 +10386,8 @@
       }
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
-      markAction('guest', 'skill');
-      switchAfterSkill('guest', local === 'shipMove' ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined), local === 'selfFire', local === 'shipMove');
+      if (local !== 'shipMove') markAction('guest', 'skill');
+      switchAfterSkill('guest', local === 'shipMove' ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined));
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
       renderAll();
@@ -10616,11 +10604,6 @@
         exposeShip(msg.by, def.key, cells);
         addCooldown(msg.by, def.key, 'johnston');
         addLog((msg.by === mySide() ? def.name : '对方') + ' 发动死战，位置暴露', 'is-system');
-        if (actionsDone(msg.by)) {
-          S.game.turn = msg.by === 'host' ? 'guest' : 'host';
-          S.game.turnCount = (S.game.turnCount || 0) + 1;
-          resetActions();
-        }
       } else if (msg.action === 'dive') {
         if (actionUsed(msg.by, 'skill')) return;
         ensureDiveState();
@@ -10906,11 +10889,6 @@
       addGunCooldown(res.by, res.attacker || '', res.skill || '', []);
       refreshCooldowns('host');
       refreshCooldowns('guest');
-      if (S.game.phase !== 'over' && actionsDone(res.by)) {
-        S.game.turn = res.by === 'host' ? 'guest' : 'host';
-        S.game.turnCount = (S.game.turnCount || 0) + 1;
-        resetActions();
-      }
       refreshBuoys();
       S.game.ts = Date.now();
       saveHostGame();
@@ -10979,12 +10957,6 @@
     }
     refreshCooldowns('host');
     refreshCooldowns('guest');
-    if (S.game.phase !== 'over' &&
-      !res.freeAction && !surrendered && actionsDone(res.by)) {
-      S.game.turn = res.by === 'host' ? 'guest' : 'host';
-      S.game.turnCount = (S.game.turnCount || 0) + 1;
-      resetActions();
-    }
     refreshBuoys(); // 房主结算完再广播：保证快照里不会留下已到期的浮标
     S.game.ts = Date.now();
     saveHostGame();
