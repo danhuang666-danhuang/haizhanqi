@@ -10314,6 +10314,12 @@
       tag.textContent = label ? '版本 ' + label : '本地版';
       tag.title = build ? '构建时间 ' + label : '本地预览';
     }
+    const heroVersion = $('#heroVersion');
+    if (heroVersion) {
+      const label = formatBuildTime(build);
+      heroVersion.textContent = label ? '版本 ' + label : '版本 本地预览';
+      heroVersion.title = build ? '构建时间 ' + label : '本地预览';
+    }
 
     if (S.screen === 'place') renderPlace();
     else if (S.screen === 'battle') renderBattle();
