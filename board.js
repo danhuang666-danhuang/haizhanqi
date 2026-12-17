@@ -109,9 +109,9 @@
     hiryu: { key: 'hiryu', name: '飞龙级', hull: '飞龙', nation: 'jp', rarity: 3, category: 'carrier', move: 2, len: 5, width: 1, hp: 5, damage: 0, art: 'hiryu', kamikazeUses: 3, skills: ['hiryuBomb', 'airScout', 'kamikaze'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', move: 2, len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout6cd2', 'fragileHull'] },
     colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', move: 2, len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 3, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery'] },
-    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', move: 2, len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 5, radarCells: 15, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
+    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', move: 2, len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 5, radarCells: 15, radarEvery: 4, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
     yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 2, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 5, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand'] },
-    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 2, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
+    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 2, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 4, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 4, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', move: 4, len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -202,6 +202,8 @@
       secondaryShells: Math.max(0, Number(cls.secondaryShells) || 0),
       // 对海搜索雷达开局点亮的格数；null 表示用默认值（15）。
       radarCells: Number.isFinite(Number(cls.radarCells)) ? Number(cls.radarCells) : null,
+      // 对战模式：对海搜索雷达每隔几回合自动触发一次（0 = 只在开局触发一次）
+      radarEvery: Number.isFinite(Number(cls.radarEvery)) ? Number(cls.radarEvery) : 0,
       // 神风特攻可用次数（按舰型）
       kamikazeUses: Math.max(0, Number(cls.kamikazeUses) || 0),
       rarity: Math.max(1, Math.min(5, Number(cls.rarity) || 1)),
@@ -260,6 +262,7 @@
       // 对海搜索雷达格数：功勋号可覆盖型号。
       radarCells: num(meta.radarCells,
         Number.isFinite(Number(cls.radarCells)) ? Number(cls.radarCells) : null),
+      radarEvery: Math.max(0, num(meta.radarEvery, Number(cls.radarEvery) || 0)),
       kamikazeUses: Math.max(0, num(meta.kamikazeUses, Number(cls.kamikazeUses) || 0)),
       skill: skills[0],
       skills: skills,
@@ -507,7 +510,11 @@
     },
     surfaceRadar: {
       name: '对海搜索雷达',
-      desc: '开局自动使用，不占用技能机会，随机点亮对方海域的若干格子（北卡罗来纳 10 格 / 衣阿华 15 格）',
+      desc: '被动：不占用技能机会，随机点亮对方海域的若干格子（北卡罗来纳 10 格 / 衣阿华 15 格）；休闲模式开局触发一次，对战模式从开局起每 6 回合（北卡罗来纳级）/ 每 4 回合（衣阿华级）自动触发一次',
+      descByMode: {
+        casual: '开局自动使用一次，不占用技能机会，随机点亮对方海域的若干格子（北卡罗来纳 10 格 / 衣阿华 15 格）',
+        battle: '被动：不占用技能机会，随机点亮对方海域的若干格子（北卡罗来纳 10 格 / 衣阿华 15 格）；对战模式从开局起，北卡罗来纳级每 6 回合、衣阿华级每 4 回合自动触发一次',
+      },
       auto: true,
       resolve: function () { return {}; },
     },

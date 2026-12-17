@@ -141,6 +141,7 @@
     lastHealKey: '',
     autoRadar: { host: [], guest: [] },
     autoRadarSent: { host: false, guest: false },
+    autoRadarFired: { host: {}, guest: {} },
     autoRadarEpoch: -1,
     rejections: [],
     subs: { host: null, guest: null },
@@ -1456,7 +1457,7 @@
       btn.disabled = !canAct || cdLeft > 0 || diving || guarding ||
         (skillDone && !freeFight) || left <= 0 || disabled ||
         (skillKey === 'dive' && diveLocked);
-      btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + sk.desc + '</small></span>' +
+      btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + skillDescFor(sk) + '</small></span>' +
         '<small>' + (disabled ? '已禁用' : (skillKey === 'dive' && diveLocked ? '未暴露' :
           (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))))) + '</small>';
       btn.addEventListener('click', function () {
@@ -1616,7 +1617,7 @@
       btn.dataset.skill = skillKey;
       btn.dataset.ship = def.key;
       btn.disabled = !canUse || cooling || sunk || left <= 0 || skillDone || shipActedNow;
-      btn.title = def.name + ' · ' + sk.name + '：' + sk.desc +
+      btn.title = def.name + ' · ' + sk.name + '：' + skillDescFor(sk) +
         ' · 剩余 ' + (left === Infinity ? '∞' : left) +
         (cooling ? '（冷却 ' + cdLeft + ' 回合）' : '') + (sunk ? '（已沉没）' : '');
 
@@ -1629,7 +1630,7 @@
       name.textContent = sk.name;
       const desc = document.createElement('span');
       desc.className = 'skill-desc';
-      desc.textContent = sk.desc;
+      desc.textContent = skillDescFor(sk);
       const state = document.createElement('span');
       state.className = 'skill-state';
       state.textContent = sunk ? '已沉没' : shipActedNow ? '本回合已行动' : cooling ? '冷却 ' + cdLeft : left <= 0 ? '次数用尽' :
@@ -1706,7 +1707,7 @@
             (fwd ? ' · 已前压' : '') + '】';
         }
         hint.textContent = '已选择 ' + (def ? def.name : '') + '·' + sk.name +
-          '：点击敌方海域释放；' + reachText + sk.desc;
+          '：点击敌方海域释放；' + reachText + skillDescFor(sk);
       } else if (S.pending || S.actionPending) {
         hint.textContent = '等待对手回执…';
       } else if (S.game.turn !== mySide()) {
@@ -3666,7 +3667,7 @@
         name.textContent = item.def.name;
         const text = document.createElement('div');
         text.className = 'codex-passive-desc';
-        text.textContent = item.def.desc;
+        text.textContent = skillDescFor(item.def, S.codexMode);
         row.appendChild(name);
         row.appendChild(text);
         passiveBox.appendChild(row);
@@ -3706,7 +3707,7 @@
           (sk.uses != null ? ' · ' + (sk.uses === Infinity ? '∞' : sk.uses) + ' 次' : '');
         const descEl = document.createElement('div');
         descEl.className = 'codex-skill-desc';
-        descEl.textContent = sk.desc;
+        descEl.textContent = skillDescFor(sk, S.codexMode);
         row.appendChild(nameEl);
         row.appendChild(descEl);
         if (shipDef && shipDef.branches && item.key === 'torpedo') {
@@ -5636,6 +5637,7 @@
     S.autoRadarEpoch = epoch;
     S.autoRadar = { host: [], guest: [] };
     S.autoRadarSent = { host: false, guest: false };
+    S.autoRadarFired = { host: {}, guest: {} };
     S.lastHealTurn = -1;
     S.lastHealKey = '';
   }
@@ -5698,54 +5700,120 @@
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 15;
   }
 
-  function triggerAutoRadar(side) {
-    if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
-    resetAutoRadarForEpoch();
-    if (S.autoRadarSent[side]) return;
-    const radarShips = radarShipsOf(side);
-    if (!radarShips.length) {
-      S.autoRadarSent[side] = true;
-      return;
-    }
-    const radarCount = radarShips.reduce(function (n, d) { return n + radarCountOf(d); }, 0);
-    const cells = pickRadarCells(radarCount);
-    S.autoRadarSent[side] = true;
+  /** 对战模式：这艘带对海搜索雷达的舰每隔几回合自动触发一次（0 = 没有周期，只在开局一次）。 */
+  function radarEveryOf(def) {
+    const n = Number(def && def.radarEvery);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
 
+  /** 把新一次雷达结果并进该方的雷达图（同一格取最新）。 */
+  function mergeAutoRadar(side, results) {
+    if (!S.autoRadar) S.autoRadar = { host: [], guest: [] };
+    const map = {};
+    (S.autoRadar[side] || []).forEach(function (x) { if (x) map[x.r + ',' + x.c] = x; });
+    (results || []).forEach(function (x) { if (x) map[x.r + ',' + x.c] = x; });
+    S.autoRadar[side] = Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  /** 让一艘带雷达的舰立刻执行一次对海搜索雷达。返回是否已发起（联机发不出时返回 false 以便重试）。 */
+  function fireShipRadar(side, shipDef) {
+    const radarCount = radarCountOf(shipDef);
+    const cells = pickRadarCells(radarCount);
     if (S.mode === 'solo') {
       const board = side === 'guest' ? S.board : S.aiBoard;
-      if (board) S.autoRadar[side] = resolveRadarCells(board, cells);
+      if (board) mergeAutoRadar(side, resolveRadarCells(board, cells));
       if (side === mySide()) {
         addLog('对海搜索雷达启动：随机点亮敌方 ' + radarCount + ' 个格子', 'is-system');
         renderBattle();
       }
+      return true;
+    }
+    if (S.mode === 'online' && side === mySide() && S.net) {
+      const target = radarTargetId();
+      if (!target) return false;
+      const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now(), count: radarCount };
+      S.net.publishShot(target, msg).then(function (ok) {
+        if (!ok) {
+          delete S.autoRadarFired[side][shipDef.key];
+          gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 900));
+        }
+      }).catch(function () {
+        delete S.autoRadarFired[side][shipDef.key];
+      });
+      return true;
+    }
+    return false;
+  }
+
+  /** 自动对海搜索雷达的调度。
+   * 休闲模式（旧玩法）：开局各触发一次，该方所有带雷达的舰格数相加成一次雷达。
+   * 对战模式：每艘带雷达的舰按自己的周期触发 —— 北卡罗来纳级每 6 回合、衣阿华级每 4 回合（turnCount 每到 0、N、2N… 触发一次）。 */
+  function radarTick(side) {
+    if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
+    const ships = radarShipsOf(side);
+    if (!S.autoRadarFired) S.autoRadarFired = { host: {}, guest: {} };
+    if (!S.autoRadarFired[side]) S.autoRadarFired[side] = {};
+
+    if (!battleMoveEnabled()) {
+      // 休闲模式（旧玩法）：开局一次
+      if (S.autoRadarSent[side]) return;
+      S.autoRadarSent[side] = true;
+      if (!ships.length) return;
+      const radarCount = ships.reduce(function (n, d) { return n + radarCountOf(d); }, 0);
+      const cells = pickRadarCells(radarCount);
+      if (S.mode === 'solo') {
+        const board = side === 'guest' ? S.board : S.aiBoard;
+        if (board) mergeAutoRadar(side, resolveRadarCells(board, cells));
+        if (side === mySide()) {
+          addLog('对海搜索雷达启动：随机点亮敌方 ' + radarCount + ' 个格子', 'is-system');
+          renderBattle();
+        }
+        return;
+      }
+      if (S.mode === 'online' && side === mySide() && S.net) {
+        const target = radarTargetId();
+        if (!target) {
+          S.autoRadarSent[side] = false;
+          gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 700));
+          return;
+        }
+        const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now() };
+        S.net.publishShot(target, msg).then(function (ok) {
+          if (!ok) {
+            S.autoRadarSent[side] = false;
+            gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 900));
+          }
+        }).catch(function () {
+          S.autoRadarSent[side] = false;
+        });
+      }
       return;
     }
 
-    if (S.mode === 'online' && side === mySide() && S.net) {
-      const target = radarTargetId();
-      if (!target) {
-        S.autoRadarSent[side] = false;
-        gachaTimers.push(setTimeout(function () { triggerAutoRadar(side); }, 700));
-        return;
-      }
-      const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now() };
-      S.net.publishShot(target, msg).then(function (ok) {
-        if (!ok) {
-          S.autoRadarSent[side] = false;
-          gachaTimers.push(setTimeout(function () { triggerAutoRadar(side); }, 900));
-        }
-      }).catch(function () {
-        S.autoRadarSent[side] = false;
-      });
-    }
+    // 对战模式：按每艘舰的周期触发
+    const tc = Number(S.game.turnCount) || 0;
+    ships.forEach(function (d) {
+      const every = radarEveryOf(d);
+      const due = every > 0 ? (tc % every === 0) : (tc === 0);
+      if (!due) return;
+      if (S.autoRadarFired[side][d.key] === tc) return;
+      if (fireShipRadar(side, d)) S.autoRadarFired[side][d.key] = tc;
+    });
+  }
+
+  function triggerAutoRadar(side) {
+    radarTick(side);
   }
 
   function maybeTriggerAutoRadar() {
     if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
     resetAutoRadarForEpoch();
-    const side = mySide();
-    if (S.autoRadarSent[side]) return;
-    triggerAutoRadar(side);
+    if (S.mode === 'solo') {
+      radarTick('host');
+      radarTick('guest');
+    } else {
+      radarTick(mySide());
+    }
   }
 
   function isScoutedCell(prior, r, c, side) {
@@ -9846,11 +9914,11 @@
     }
     if (msg.action === 'autoRadar') {
       if (!Array.isArray(msg.radarResults)) return;
-      const cap = radarCountOf(radarShipOf(mySide()));
-      S.autoRadar[mySide()] = msg.radarResults.filter(function (x) {
+      const fresh = msg.radarResults.filter(function (x) {
         return x && B.inBounds(Number(x.r), Number(x.c));
-      }).slice(0, cap);
-      addLog('对海搜索雷达：随机点亮敌方 ' + S.autoRadar[mySide()].length + ' 个格子', 'is-system');
+      });
+      mergeAutoRadar(mySide(), fresh);
+      addLog('对海搜索雷达：随机点亮敌方 ' + fresh.length + ' 个格子', 'is-system');
       renderBattle();
       return;
     }
@@ -10208,7 +10276,7 @@
     }
     if (msg.action === 'autoRadar') {
       if (!S.board || !Array.isArray(msg.cells)) return;
-      const cap = radarCountOf(radarShipOf(otherSide()));
+      const cap = Number(msg.count) > 0 ? Number(msg.count) : radarCountOf(radarShipOf(otherSide()));
       const cells = msg.cells.filter(function (p) {
         return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
       }).slice(0, cap);
@@ -10700,6 +10768,17 @@
   /** 当前对局是不是“对战模式”（全舰可移动、有行动点）。休闲模式 = 旧玩法，只有潜艇能移动。 */
   function battleMoveEnabled() {
     return !(S.game && S.game.battleMode === 'casual');
+  }
+
+  /** 技能描述：有模式区分的技能（descByMode）按当前模式（或指定模式）取对应文案。 */
+  function skillDescFor(sk, mode) {
+    if (!sk) return '';
+    if (sk.descByMode) {
+      const want = (mode === 'battle' || mode === 'casual') ? mode
+        : (battleMoveEnabled() ? 'battle' : 'casual');
+      if (sk.descByMode[want]) return sk.descByMode[want];
+    }
+    return sk.desc || '';
   }
 
   /** 首页的「休闲模式 / 对战模式」切换按钮 + 说明文字。 */
