@@ -29,6 +29,13 @@
   const KDF_SALT = 'haizhan-online-v1';
   const HEARTBEAT_MS = 25000;
   const CONNECT_TIMEOUT_MS = 12000;
+  // 免费 STUN：只用于发现公网地址/穿透 NAT，不转发游戏数据。
+  const RTC_ICE_SERVERS = [
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ];
+  const RTC_MAX_MESSAGE = 60000;
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -218,6 +225,13 @@
     let disconnectPromise = null;
     let disconnectResolve = null;
 
+    let rtcPc = null;
+    let rtcDc = null;
+    let rtcPeerId = '';
+    let rtcRemoteSet = false;
+    let rtcPendingCandidates = [];
+    let rtcRetryTimer = 0;
+
     function setStatus(state, message) {
       status({ state: state, message: message || '' });
     }
@@ -283,6 +297,171 @@
       heartbeatTimer = 0;
     }
 
+    function rtcSupported() {
+      return typeof RTCPeerConnection === 'function';
+    }
+
+    function publishRtcSignal(payload) {
+      if (!client || !connected || !payload) return Promise.resolve(false);
+      const msg = Object.assign({}, payload, {
+        v: PROTO, kind: 'rtc', from: selfId, ts: Date.now(),
+      });
+      return encryptJSON(key, msg, aad).then(function (out) {
+        return publishRaw(root + '/rtc', out, false);
+      });
+    }
+
+    function sendRtc(msg) {
+      if (!rtcDc || rtcDc.readyState !== 'open') return false;
+      try {
+        const text = JSON.stringify(msg);
+        if (text.length > RTC_MAX_MESSAGE) return false;
+        rtcDc.send(text);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function closeRtc() {
+      if (rtcRetryTimer) clearTimeout(rtcRetryTimer);
+      rtcRetryTimer = 0;
+      const dc = rtcDc;
+      const pc = rtcPc;
+      rtcDc = null;
+      rtcPc = null;
+      rtcRemoteSet = false;
+      rtcPendingCandidates = [];
+      rtcPeerId = '';
+      try { if (dc) dc.close(); } catch (e) { /* ignore */ }
+      try { if (pc) pc.close(); } catch (e) { /* ignore */ }
+    }
+
+    function flushRtcCandidates() {
+      if (!rtcPc || !rtcRemoteSet) return;
+      const list = rtcPendingCandidates.slice();
+      rtcPendingCandidates = [];
+      list.forEach(function (candidate) {
+        try { if (candidate) rtcPc.addIceCandidate(candidate).catch(function () {}); } catch (e) { /* ignore */ }
+      });
+    }
+
+    function bindRtcDataChannel(channel) {
+      if (!channel) return;
+      rtcDc = channel;
+      channel.onopen = function () {
+        if (rtcRetryTimer) clearTimeout(rtcRetryTimer);
+        rtcRetryTimer = 0;
+        onLog('WebRTC P2P 已连接，优先使用直连传输');
+      };
+      channel.onclose = function () {
+        if (rtcDc === channel) rtcDc = null;
+      };
+      channel.onerror = function () {};
+      channel.onmessage = function (event) {
+        let msg;
+        try { msg = JSON.parse(event.data); } catch (e) { return; }
+        if (!msg || msg.from === selfId) return;
+        if (msg.kind === 'state') onState(msg);
+        else if (msg.kind === 'shot') onShot(msg);
+        else if (msg.kind === 'res') onResult(msg);
+      };
+    }
+
+    function makeRtcPeer(isHost, peerId) {
+      const pc = new RTCPeerConnection({ iceServers: RTC_ICE_SERVERS });
+      rtcPc = pc;
+      rtcPeerId = String(peerId || '');
+      rtcRemoteSet = false;
+      rtcPendingCandidates = [];
+      pc.onicecandidate = function (event) {
+        if (!event.candidate || rtcPc !== pc) return;
+        const cand = event.candidate.toJSON ? event.candidate.toJSON() : event.candidate;
+        publishRtcSignal({ rtcKind: 'candidate', to: rtcPeerId, candidate: cand });
+      };
+      pc.onconnectionstatechange = function () {
+        if (rtcPc !== pc) return;
+        if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected' ||
+          pc.connectionState === 'closed') {
+          onLog('WebRTC P2P 断开，回退 MQTT 中继');
+          closeRtc();
+        }
+      };
+      pc.ondatachannel = function (event) {
+        if (rtcPc === pc) bindRtcDataChannel(event.channel);
+      };
+      if (isHost) bindRtcDataChannel(pc.createDataChannel('haizhan', { ordered: true }));
+      return pc;
+    }
+
+    function ensureRtcOffer(peerId) {
+      if (!rtcSupported() || role !== 'host' || closed || !peerId) return;
+      if (rtcPc && rtcPeerId === String(peerId)) return;
+      if (rtcPc) closeRtc();
+      const pc = makeRtcPeer(true, peerId);
+      pc.createOffer().then(function (offer) {
+        return pc.setLocalDescription(offer);
+      }).then(function () {
+        if (rtcPc !== pc) return;
+        return publishRtcSignal({ rtcKind: 'offer', to: rtcPeerId, sdp: pc.localDescription });
+      }).catch(function (err) {
+        onLog('WebRTC 发起失败：' + (err && err.message ? err.message : 'unknown'));
+        if (rtcPc === pc) closeRtc();
+      });
+      rtcRetryTimer = setTimeout(function () {
+        if (rtcPc === pc && (!rtcDc || rtcDc.readyState !== 'open')) closeRtc();
+      }, 10000);
+      if (rtcRetryTimer.unref) rtcRetryTimer.unref();
+    }
+
+    function handleRtcSignal(msg) {
+      if (!rtcSupported() || closed || !msg || msg.from === selfId) return;
+      if (msg.to && String(msg.to) !== selfId) return;
+      const kind = msg.rtcKind;
+      if (kind === 'offer') {
+        if (role !== 'guest') return;
+        if (rtcPc && rtcPeerId === String(msg.from) && rtcRemoteSet) return;
+        const queuedCandidates = rtcPendingCandidates.slice();
+        if (rtcPc) closeRtc();
+        const pc = makeRtcPeer(false, msg.from);
+        rtcPendingCandidates = queuedCandidates;
+        pc.setRemoteDescription(msg.sdp).then(function () {
+          if (rtcPc !== pc) return;
+          rtcRemoteSet = true;
+          flushRtcCandidates();
+          return pc.createAnswer();
+        }).then(function (answer) {
+          if (rtcPc !== pc || !answer) return;
+          return pc.setLocalDescription(answer).then(function () {
+            return publishRtcSignal({ rtcKind: 'answer', to: rtcPeerId, sdp: pc.localDescription });
+          });
+        }).catch(function (err) {
+          onLog('WebRTC 应答失败：' + (err && err.message ? err.message : 'unknown'));
+          if (rtcPc === pc) closeRtc();
+        });
+        return;
+      }
+      if (kind === 'answer') {
+        if (role !== 'host' || !rtcPc || rtcPeerId !== String(msg.from)) return;
+        rtcPc.setRemoteDescription(msg.sdp).then(function () {
+          rtcRemoteSet = true;
+          flushRtcCandidates();
+        }).catch(function () { if (rtcPc) closeRtc(); });
+        return;
+      }
+      if (kind === 'candidate' && msg.candidate) {
+        if (!rtcPc) {
+          rtcPendingCandidates.push(msg.candidate);
+          return;
+        }
+        if (!rtcRemoteSet) {
+          rtcPendingCandidates.push(msg.candidate);
+          return;
+        }
+        try { rtcPc.addIceCandidate(msg.candidate).catch(function () {}); } catch (e) { /* ignore */ }
+      }
+    }
+
     function onMessage(topic, payload) {
       if (!topic || topic.indexOf(root + '/') !== 0) return;
 
@@ -303,6 +482,11 @@
       decryptJSON(key, text, aad).then(function (msg) {
         if (!msg) return;
 
+        if (topic === root + '/rtc') {
+          if (msg.kind === 'rtc') handleRtcSignal(msg);
+          return;
+        }
+
         if (topic === hostTopic) {
           if (role === 'host') return;              // 自己的回声
           if (msg.role !== 'host') return;
@@ -320,6 +504,7 @@
           const id = topic.slice((root + '/p/').length);
           if (role !== 'host' || !id || id === selfId) return;
           if (msg.role !== 'guest' || (msg.id && msg.id !== id)) return;
+          if (msg.online && msg.id) ensureRtcOffer(msg.id);
           onGuest(msg);
           return;
         }
@@ -495,7 +680,9 @@
         ts: (state && state.ts) || Date.now(),
       });
       lastState = msg;
-      if (!connected) return Promise.resolve(false);
+      // 快照同时走 P2P 和 retained MQTT，保证客机快速收到且断线/刷新可恢复。
+      const viaRtc = sendRtc(msg);
+      if (!connected) return Promise.resolve(viaRtc);
       return encryptJSON(key, msg, aad).then(function (payload) {
         return publishRaw(stateTopic, payload, true);
       });
@@ -503,7 +690,6 @@
 
     function publishShot(targetId, shot) {
       if (!targetId) return Promise.resolve(false);
-      if (!connected) return Promise.resolve(false);
       const msg = Object.assign({}, shot || {}, {
         v: PROTO,
         kind: 'shot',
@@ -511,6 +697,8 @@
         to: String(targetId),
         ts: Date.now(),
       });
+      if (sendRtc(msg)) return Promise.resolve(true);
+      if (!connected) return Promise.resolve(false);
       return encryptJSON(key, msg, aad).then(function (payload) {
         return publishRaw(root + '/shot/' + targetId, payload, false);
       });
@@ -518,7 +706,6 @@
 
     function publishResult(shooterId, result) {
       if (!shooterId) return Promise.resolve(false);
-      if (!connected) return Promise.resolve(false);
       const msg = Object.assign({}, result || {}, {
         v: PROTO,
         kind: 'res',
@@ -526,6 +713,8 @@
         to: String(shooterId),
         ts: Date.now(),
       });
+      if (sendRtc(msg)) return Promise.resolve(true);
+      if (!connected) return Promise.resolve(false);
       return encryptJSON(key, msg, aad).then(function (payload) {
         return publishRaw(root + '/res/' + shooterId, payload, false);
       });
@@ -534,6 +723,7 @@
     function finishDisconnect() {
       if (ended) return;
       ended = true;
+      closeRtc();
       try { if (client) client.end(false); } catch (e) { /* ignore */ }
       connected = false;
       setStatus('closed');
@@ -602,6 +792,7 @@
       publishPresence: publishPresence,
       disconnect: disconnect,
       isConnected: function () { return connected; },
+      rtcConnected: function () { return !!(rtcDc && rtcDc.readyState === 'open'); },
       _onMessage: onMessage,
       _client: function () { return client; },
     };
