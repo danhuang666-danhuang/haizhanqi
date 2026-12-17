@@ -2711,7 +2711,7 @@ main {
   background-image: url("assets/ships/yamato-vertical.png?v=20261213yamato5");
   background-size: 100% 100%;
 }
-.ship-sprite[data-ship="shokaku"] .ship-art { background-image: url("assets/ships/shokaku.png?v=20261213shokaku3"); }
+.ship-sprite[data-ship="shokaku"] .ship-art { background-image: url("assets/ships/shokaku.png?v=20261217flip180"); }
 
 .codex-tier-group {
   margin: 5px 0 4px 8px;
@@ -2744,9 +2744,9 @@ main {
   .codex-tier-group { margin-left: 3px; }
   .codex-tier-group .codex-class-item { margin-left: 6px; width: calc(100% - 6px); }
 }
-.ship-sprite[data-ship="shoho"] .ship-art { background-image: url("assets/ships/shoho.png?v=20261213shoho3"); }
-.ship-sprite[data-ship="ryuho"] .ship-art { background-image: url("assets/ships/ryuho.png?v=20261213ryuho3"); }
-.ship-sprite[data-ship="sable"] .ship-art { background-image: url("assets/ships/sable.png?v=20261213sable4"); }
+.ship-sprite[data-ship="shoho"] .ship-art { background-image: url("assets/ships/shoho.png?v=20261217flip180"); }
+.ship-sprite[data-ship="ryuho"] .ship-art { background-image: url("assets/ships/ryuho.png?v=20261217flip180"); }
+.ship-sprite[data-ship="sable"] .ship-art { background-image: url("assets/ships/sable.png?v=20261217flip180"); }
 /* 翔鹤竖向直接使用竖版素材，避免旋转方向反 */
 .ship-sprite[data-ship="shokaku"].dir-v .ship-art {
   left: 0;
@@ -2809,7 +2809,7 @@ main {
   background-image: url("assets/ships/ryuho-vertical.png?v=20261213ryuho4");
 }
 
-.ship-sprite[data-ship="soryu"] .ship-art { background-image: url("assets/ships/soryu.png?v=20261213soryu2"); }
+.ship-sprite[data-ship="soryu"] .ship-art { background-image: url("assets/ships/soryu.png?v=20261217flip180"); }
 .ship-sprite[data-ship="soryu"].dir-v .ship-art {
   left: 0;
   top: 0;
@@ -2834,7 +2834,7 @@ main {
   background-size: 100% 100%;
 }
 
-.ship-sprite[data-ship="hiryu"] .ship-art { background-image: url("assets/ships/hiryu.png?v=20261213hiryu4"); }
+.ship-sprite[data-ship="hiryu"] .ship-art { background-image: url("assets/ships/hiryu.png?v=20261217flip180"); }
 .ship-sprite[data-ship="hiryu"].dir-v .ship-art {
   left: 0;
   top: 0;
