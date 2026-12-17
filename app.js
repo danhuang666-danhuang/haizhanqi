@@ -4895,11 +4895,11 @@
     S.shipMoveKey = '';
     markAction(me, 'skill');
     if (S.mode === 'solo') {
-      switchAfterSkill(me, ship.key);
+      switchAfterSkill(me, ship.key, false, true);
       return;
     }
     if (S.role === 'host') {
-      hostAfterAction('host', ship.key);
+      hostAfterAction('host', ship.key, false, true);
       return;
     }
     if (S.net) {
@@ -4907,7 +4907,7 @@
         action: 'guestLocal', local: 'shipMove', by: 'guest', ship: ship.key, cost: cost,
         caught: caught || null,
       });
-      switchAfterSkill('guest', ship.key);
+      switchAfterSkill('guest', ship.key, false, true);
     }
   }
 
@@ -4921,7 +4921,7 @@
     return '';
   }
 
-  function switchAfterSkill(side, actingKey) {
+  function switchAfterSkill(side, actingKey, forceSwitch, keepIfActionable) {
     // 新回合模型：本分还有可行动舰船时不结束回合；最后之鹤让同一艘船额外行动一次。
     const actingNow = actingKey || (S.lastShot && S.lastShot.attacker) || S.activeShip || '';
     const lcNow = S.game.lastCrane && S.game.lastCrane[side];
@@ -4930,7 +4930,7 @@
     if (lcApplies) lcNow.used = true;
     else markShipActed(side, actingNow);
     const humanSide = S.mode === 'solo' ? 'host' : side;
-    if (side === humanSide && (lcApplies || actionableShipKeys(side).length > 0)) {
+    if (!forceSwitch && side === humanSide && (lcApplies || (keepIfActionable && actionableShipKeys(side).length > 0))) {
       if (S.game.actions && S.game.actions[side]) {
         S.game.actions[side].skill = false;
         S.game.actions[side].recon = false;
@@ -7670,8 +7670,8 @@
           markAction(me, 'skill');
           addCooldown(me, active.key, skillKey);
           addLog(active.name + ' 命中哥伦比亚号突入舰，造成 ' + raidRes.dmg + ' 伤害', 'is-hit');
-          if (S.mode === 'solo') { switchAfterSkill(me); return true; }
-          if (S.role === 'host') { hostAfterAction('host'); return true; }
+          if (S.mode === 'solo') { switchAfterSkill(me, active.key, true); return true; }
+          if (S.role === 'host') { hostAfterAction('host', active.key, true); return true; }
           if (S.net) {
             S.net.publishShot(targetId(), {
               action: 'guestLocal', local: 'columbiaHit', by: 'guest',
@@ -7744,15 +7744,17 @@
       S.game.winner = enemySide;
     }
     if (S.mode === 'solo') {
-      switchAfterSkill('host');
+      // 向自己海域开炮（含盲射击沉敌方潜艇）也属于一次攻击 → 和普通炮击一样换手
+      if (S.game.phase !== 'over') switchAfterSkill('host', active.key, true);
+      else renderAll();
     } else if (S.role === 'host') {
-      hostAfterAction('host');
+      if (S.game.phase !== 'over') hostAfterAction('host', active.key, true);
     } else if (S.net) {
       S.net.publishShot(targetId(), {
         action: 'guestLocal', local: 'selfFire', by: 'guest',
         shots: shots, ship: active.key, skill: skillKey,
       });
-      switchAfterSkill('guest');
+      if (S.game.phase !== 'over') switchAfterSkill('guest', active.key, true);
     }
     return true;
   }
@@ -8011,7 +8013,7 @@
     if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
   }
 
-  function hostAfterAction(side, actingKey) {
+  function hostAfterAction(side, actingKey, forceSwitch, keepIfActionable) {
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
     // 新回合模型：行动后若本分还有可行动舰船，不换手，允许继续行动。
@@ -8021,7 +8023,7 @@
       (Number(S.game.turnCount) || 0) >= Number(lcFree.ready));
     if (lcApplies) lcFree.used = true;
     else markShipActed(side, actingNow);
-    if (lcApplies || actionableShipKeys(side).length > 0) {
+    if (!forceSwitch && (lcApplies || (keepIfActionable && actionableShipKeys(side).length > 0))) {
       if (S.game.actions && S.game.actions[side]) { S.game.actions[side].skill = false; S.game.actions[side].recon = false; }
       S.game.ts = Date.now();
       saveHostGame();
@@ -10397,7 +10399,7 @@
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       markAction('guest', 'skill');
-      switchAfterSkill('guest', local === 'shipMove' ? msg.ship : undefined);
+      switchAfterSkill('guest', local === 'shipMove' ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined), local === 'selfFire', local === 'shipMove');
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
       renderAll();
