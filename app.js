@@ -80,6 +80,8 @@
       // 行动点：开局各 6；apGrant = 已经把“每回合 +1”发放到第几个自己的回合（由 turnCount 推导）
       ap: { host: 6, guest: 6 },
       apGrant: { host: 0, guest: 0 },
+      // 对战模式：'casual' 休闲（只有潜艇能移动）/ 'battle' 对战（全舰可移动）
+      battleMode: 'battle',
     };
   }
 
@@ -87,6 +89,8 @@
     screen: 'home',
     mode: null,          // null | solo | online
     role: null,          // host | guest
+    // 对战模式：'casual' = 休闲模式（旧玩法，只有潜艇能移动）；'battle' = 对战模式（全舰可移动 + 行动点）
+    battleMode: 'battle',
     gachaPending: false,
     code: '',
     brokerId: 'emqx',
@@ -1532,8 +1536,8 @@
       list.appendChild(btn);
     });
 
-    // 移动：放在技能列表最下面（点击进入移动模式）
-    (function () {
+    // 移动：放在技能列表最下面（点击进入移动模式）；休闲模式（旧玩法）没有这个入口
+    if (battleMoveEnabled()) (function () {
       const mvCost = B.moveCostOf(def);
       const mvActed = !!actedShips(me)[def.key];
       const mvBtn = document.createElement('button');
@@ -1641,6 +1645,8 @@
     if (status) {
       status.textContent = '技能 ' + (skillDone ? '✓' : '○') + ' · 独立冷却';
     }
+    const apCardBox = $('#apCard');
+    if (apCardBox) apCardBox.hidden = !battleMoveEnabled();
     const apNow = apOf(mySide());
     const apEl = $('#apStatus');
     if (apEl) apEl.textContent = String(apNow);
@@ -1651,6 +1657,11 @@
     const endBtn = $('#btnEndTurn');
     if (endBtn) {
       endBtn.disabled = !canUse;
+    }
+    const rotateBtn = $('#btnRotateMove');
+    if (rotateBtn) {
+      rotateBtn.hidden = !(S.shipMoveMode || S.subMoveMode);
+      rotateBtn.disabled = !(S.shipMoveMode || S.subMoveMode);
     }
     const subBtn = $('#btnSubMove');
     if (subBtn) {
@@ -3686,6 +3697,7 @@
 
   /** 这条炮弹标记是否已过期（击沉的船另算，永远显示）。 */
   function shotMarkExpired(shot) {
+    if (!battleMoveEnabled()) return false;
     const at = Number(shot && shot.at);
     if (!Number.isFinite(at)) return false;
     return ((Number(S.game && S.game.turnCount) || 0) - at) > MARK_TTL_TURNS;
@@ -4526,6 +4538,7 @@
 
   function enterShipMove(shipKey) {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
+    if (!battleMoveEnabled()) { toast('休闲模式：水面舰不能移动', true); return; }
     if (S.pending || S.actionPending) return;
     if (S.torpedoMovePending) { toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true); return; }
     const me = mySide();
@@ -4566,6 +4579,7 @@
 
   function moveShipTo(r, c) {
     if (!S.shipMoveMode) return;
+    if (!battleMoveEnabled()) { S.shipMoveMode = false; S.shipMoveKey = ''; renderBattle(); return; }
     const me = mySide();
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
     const ship = (S.board || []).find(function (s) { return s.key === S.shipMoveKey && !s.ghost; });
@@ -5483,6 +5497,7 @@
     S.ready = true;
     S.game = {
       phase: 'battle', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [],
+      battleMode: (S.battleMode === 'casual') ? 'casual' : 'battle',
       winner: null, hostReady: true, guestReady: true, hostId: 'you', guestId: 'ai', ts: Date.now(),
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
       cooldowns: { host: [], guest: [] },
@@ -8548,6 +8563,7 @@
         host: Math.max(0, Number(g && g.apGrant && g.apGrant.host) || 0),
         guest: Math.max(0, Number(g && g.apGrant && g.apGrant.guest) || 0),
       },
+      battleMode: (g && g.battleMode === 'casual') ? 'casual' : 'battle',
       tiger: { host: (g && g.tiger && g.tiger.host) || null, guest: (g && g.tiger && g.tiger.guest) || null },
       tigerUses: { host: Math.max(0, Number(g && g.tigerUses && g.tigerUses.host) || 0), guest: Math.max(0, Number(g && g.tigerUses && g.tigerUses.guest) || 0) },
       decoyUses: { host: Math.max(0, Number(g && g.decoyUses && g.decoyUses.host) || 0), guest: Math.max(0, Number(g && g.decoyUses && g.decoyUses.guest) || 0) },
@@ -8831,6 +8847,7 @@
         host: Math.max(0, Number(g.apGrant && g.apGrant.host) || 0),
         guest: Math.max(0, Number(g.apGrant && g.apGrant.guest) || 0),
       },
+      battleMode: g.battleMode === 'casual' ? 'casual' : 'battle',
       tiger: { host: (g.tiger && g.tiger.host) || null, guest: (g.tiger && g.tiger.guest) || null },
       tigerUses: { host: Math.max(0, Number(g.tigerUses && g.tigerUses.host) || 0), guest: Math.max(0, Number(g.tigerUses && g.tigerUses.guest) || 0) },
       decoyUses: { host: Math.max(0, Number(g.decoyUses && g.decoyUses.host) || 0), guest: Math.max(0, Number(g.decoyUses && g.decoyUses.guest) || 0) },
@@ -8892,6 +8909,8 @@
     const prevLen = prev.shots.length;
     const prevSubs = { host: S.subs.host, guest: S.subs.guest };
     S.game = next;
+    if (!S.game.battleMode) S.game.battleMode = (S.battleMode === 'casual') ? 'casual' : 'battle';
+    S.battleMode = S.game.battleMode;
     if (!S.game.stun) S.game.stun = { host: false, guest: false };
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
     if (!S.game.refusedHealed) S.game.refusedHealed = { host: false, guest: false };
@@ -9029,6 +9048,7 @@
     if (S.mode === 'solo') {
       closeDialog('overDialog');
       S.game = blankGame(S.game.epoch + 1);
+      S.game.battleMode = (S.battleMode === 'casual') ? 'casual' : 'battle';
       S.fleet = newPlayerFleet();
       S.enemyFleet = drawNewFleet();
       S.fleetEpoch = S.game.epoch;
@@ -9145,6 +9165,7 @@
     S.drafted = false;
     S.guestLobbyReadyAck = false;
     S.game = blankGame();
+    S.game.battleMode = (S.battleMode === 'casual') ? 'casual' : 'battle';
     S.game.hostId = S.selfId;
     S.log = [];
     S.loggedSeq = 0;
@@ -9173,6 +9194,7 @@
       setConn('connected');
       await S.net.setHostState({ lobbyReady: S.lobbyReady,
         phase: 'lobby', guestId: null, ready: false, draft: false, fleet: fleetSummary(S.fleet),
+        battleMode: (S.battleMode === 'casual') ? 'casual' : 'battle',
       });
       addLog('房间已创建 · ' + N.formatCode(S.code), 'is-system');
       toast('房间已创建，把房间码发给朋友');
@@ -9288,6 +9310,7 @@
         guestId: S.game.guestId || null,
         ready: S.ready,
         fleet: fleetSummary(S.fleet),
+        battleMode: (S.game.battleMode === 'casual') ? 'casual' : 'battle',
       });
       if (S.game.phase !== 'lobby') {
         S.game.ts = Date.now();
@@ -9335,6 +9358,12 @@
     if (!p || typeof p !== 'object') return;
     if (S.mode !== 'online' || S.role !== 'guest') return;
     S.hostPresence = p;
+    // 房主选的对战模式：休闲 = 旧玩法（只有潜艇能移动），对战 = 全舰可移动
+    if (p.battleMode === 'casual' || p.battleMode === 'battle') {
+      S.battleMode = p.battleMode;
+      if (S.game) S.game.battleMode = p.battleMode;
+      if (S.screen === 'home' || S.screen === 'place' || S.screen === 'battle') renderModeSwitch();
+    }
     const enemyFleet = fleetFromSummary(p.fleet);
     if (enemyFleet) S.enemyFleet = enemyFleet;
 
@@ -9521,6 +9550,7 @@
     S.ready = true;
     const next = {
       phase: 'battle', epoch: S.game.epoch, turn: 'host', seq: 0, shots: [], winner: null,
+      battleMode: (S.battleMode === 'casual') ? 'casual' : 'battle',
       hostReady: true, guestReady: true,
       hostId: S.selfId, guestId: guestId, ts: Date.now(),
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
@@ -10589,8 +10619,30 @@
     return s ? s.slice(0, 12) : '';
   }
 
+  /** 当前对局是不是“对战模式”（全舰可移动、有行动点）。休闲模式 = 旧玩法，只有潜艇能移动。 */
+  function battleMoveEnabled() {
+    return !(S.game && S.game.battleMode === 'casual');
+  }
+
+  /** 首页的「休闲模式 / 对战模式」切换按钮 + 说明文字。 */
+  function renderModeSwitch() {
+    const wrap = $('#modeSwitch');
+    if (!wrap) return;
+    const cur = S.battleMode === 'casual' ? 'casual' : 'battle';
+    Array.prototype.forEach.call(wrap.querySelectorAll('.mode-btn'), function (b) {
+      b.classList.toggle('is-active', b.dataset.mode === cur);
+    });
+    const note = $('#modeNote');
+    if (note) {
+      note.textContent = cur === 'casual'
+        ? '休闲模式：旧玩法 —— 水面舰不能移动，只有潜艇能移动（没有行动点）。'
+        : '对战模式：所有舰船都能移动并消耗行动点。';
+    }
+  }
+
   function renderAll() {
     const build = window.__BUILD__;
+    renderModeSwitch();
     const tag = $('#buildTag');
     if (tag) {
       const label = formatBuildTime(build);
@@ -10653,6 +10705,12 @@
     $('#btnCreate').addEventListener('click', openCreateDialog);
     $('#btnJoin').addEventListener('click', function () { openJoinDialog('', ''); });
     $('#btnSolo').addEventListener('click', startSolo);
+    $('#modeSwitch').addEventListener('click', function (e) {
+      const b = e.target.closest('.mode-btn');
+      if (!b) return;
+      S.battleMode = b.dataset.mode === 'casual' ? 'casual' : 'battle';
+      renderModeSwitch();
+    });
     $('#btnTestMode').addEventListener('click', openTestDialog);
     $('#btnTestRandom').addEventListener('click', function () { populateTestSlots(true); });
     $('#btnTestStart').addEventListener('click', startTestMode);
@@ -11037,6 +11095,10 @@
     });
 
     $('#btnSubMove').addEventListener('click', enterSubMove);
+    $('#btnRotateMove').addEventListener('click', function () {
+      if (S.shipMoveMode) rotateShipMove();
+      else if (S.subMoveMode) rotateSubMove();
+    });
   $('#btnGhostRedeploy').addEventListener('click', function () {
     if (!autoRedeployGhost()) toast('当前没有合法位置可放置企业号', true);
   });

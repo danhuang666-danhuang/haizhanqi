@@ -2993,3 +2993,21 @@ main {
     touch-action: pan-x pan-y !important;
   }
 }
+
+/* ---------------- 行动点卡片（挪到舰队列表旁边） ---------------- */
+.own-fleet-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.own-fleet-row .fleet-bars { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+.own-fleet-row .ap-card { flex: 0 0 auto; }
+
+/* ---------------- 对战模式切换（首页） ---------------- */
+.mode-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 8px auto 4px; }
+.mode-btn { appearance: none; border: 0; background: transparent; color: var(--muted); padding: 7px 20px; font: inherit; font-size: 13px; cursor: pointer; letter-spacing: 0.04em; }
+.mode-btn + .mode-btn { border-left: 1px solid var(--line); }
+.mode-btn.is-active { background: rgba(95, 210, 232, 0.16); color: #a8edfa; font-weight: 700; }
+.mode-note { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
+
+/* 手机上移动时也能旋转：按钮常驻在操作栏里，只有移动模式时显示 */
+#btnRotateMove { white-space: nowrap; }
+
+/* hidden 属性要真的隐藏（.ap-card 是 display:flex，会盖掉 UA 的 [hidden]） */
+.ap-card[hidden], #btnRotateMove[hidden] { display: none !important; }
