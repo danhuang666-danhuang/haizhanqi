@@ -82,6 +82,10 @@
       apGrant: { host: 0, guest: 0 },
       // 对战模式：'casual' 休闲（只有潜艇能移动）/ 'battle' 对战（全舰可移动）
       battleMode: 'battle',
+      // 侦察机「持续侦察区」：{ host: [{r,c,cells,at}] ... }；at = 释放时的 turnCount
+      scoutZones: { host: [], guest: [] },
+      // 被活跃侦察区抓到的舰船（对该区主人可见）；until = 失效的 turnCount
+      scoutSpotted: { host: [], guest: [] },
     };
   }
 
@@ -1794,6 +1798,34 @@
         r: r0,
         c: c0,
         dir: dir,
+      });
+    });
+    // 活跃侦察区里抓到的敌舰：同样显示贴图（直到侦察区失效）
+    liveScoutSpotted(mySide()).forEach(function (sp) {
+      if (!sp || !sp.ship || seen[sp.ship]) return;
+      const cs = Array.isArray(sp.cells) ? sp.cells : [];
+      if (!cs.length) return;
+      let r0 = 99, r1 = -1, c0 = 99, c1 = -1;
+      cs.forEach(function (p) {
+        const r = Number(p[0]), c = Number(p[1]);
+        if (!B.inBounds(r, c)) return;
+        if (r < r0) r0 = r;
+        if (r > r1) r1 = r;
+        if (c < c0) c0 = c;
+        if (c > c1) c1 = c;
+      });
+      const def = B.fleetDef(sp.ship);
+      if (!def || r1 < 0) return;
+      seen[sp.ship] = true;
+      out.push({
+        key: sp.ship,
+        name: def.name,
+        model: def.className || def.name,
+        len: def.len,
+        width: def.width || 1,
+        r: r0,
+        c: c0,
+        dir: (r1 - r0) >= (c1 - c0) ? 'v' : 'h',
       });
     });
     return out;
@@ -4034,6 +4066,25 @@
       gunReach = gunRangeOf(armedDef.key, armedSkillKey, gunForwardDeployed(me, armedDef.key));
     }
 
+    // —— 侦察机·持续侦察区（只有自己看得到；对手看不到）——
+    const scoutZoneLiveCells = {};
+    const scoutZoneFadeCells = {};
+    (function () {
+      const _tc = Number(g.turnCount) || 0;
+      scoutZoneList(me).forEach(function (z) {
+        if (!z || !Array.isArray(z.cells)) return;
+        if (scoutZoneGone(z, _tc)) return;
+        const live = scoutZoneLive(z, _tc);
+        z.cells.forEach(function (p) {
+          const k = p[0] + ',' + p[1];
+          if (live) scoutZoneLiveCells[k] = true; else scoutZoneFadeCells[k] = true;
+        });
+      });
+    })();
+    const scoutSpottedCells = {};
+    liveScoutSpotted(me).forEach(function (x) {
+      (x.cells || []).forEach(function (p) { scoutSpottedCells[p[0] + ',' + p[1]] = true; });
+    });
     eachCell(enemyGrid, function (cell, r, c) {
       const key = r + ',' + c;
       const shot = myMap[key];
@@ -4058,11 +4109,13 @@
           cls += ' miss scouted';
         } else {
           cls += ' hit';
+          if (!visionFresh(shot)) cls += ' hit-faded';
           if (g.phase === 'battle' && g.turn === me && !S.pending && !S.actionPending && !opponentOffline()) cls += ' playable';
         }
       } else if (autoRadarMap[key]) {
         const radar = autoRadarMap[key];
-        if (radar.contact) { cls += ' contact'; mark = '?'; }
+        if (!visionFresh(radar)) { cls += ' scouted'; mark = '·'; }
+        else if (radar.contact) { cls += ' contact'; mark = '?'; }
         else { cls += ' radar-scouted'; mark = '·'; }
       } else if (subMoves[key]) {
         cls += ' sub-move';
@@ -4096,6 +4149,11 @@
         cls += ' contact';
         if (!mark) mark = '?';
       }
+      if (scoutSpottedCells[key] && !(shot && (shot.sunk || shot.hit))) {
+        if (cls.indexOf(' scouted') >= 0) cls = cls.replace(' scouted', '');
+        cls += ' contact';
+        if (!mark) mark = '?';
+      }
       if (exposedEnemyCells[key]) {
         cls += ' exposed';
         if (!mark) mark = '!';
@@ -4107,6 +4165,8 @@
         cls += ' scouted';
         mark = '·';
       }
+      if (scoutZoneLiveCells[key]) cls += ' scout-zone';
+      else if (scoutZoneFadeCells[key]) cls += ' scout-zone-fade';
       if (myLatestImpact[key]) cls += ' impact-latest';
       cell.className = cls;
       if (myTrail[key] !== undefined) cell.style.setProperty('--trail-delay', (myTrail[key] * 110) + 'ms');
@@ -4669,6 +4729,116 @@
     renderBattle();
   }
 
+  /* ---------------- 侦察机·持续侦察区 ----------------
+   * 侦察机侦察出的 3×3 区域 = “持续侦察区”：从释放回合 tc0 起有效到 tc0+4（经过 2 个自己的回合），
+   * tc0+5 起失效、变灰保留 4 回合后消失。有效期内任何敌舰进入该区 → 立刻被发现（直到该区失效）。
+   * 只有侦察区的主人能看见这块区域（以及区里被抓到的船）；对手看不到。
+   */
+  const SCOUT_ZONE_TURNS = 4;   // 从 tc0 起算的有效跨度（tc0..tc0+4）
+  const SCOUT_ZONE_FADE = 4;    // 失效后灰色保留 4 回合
+
+  function scoutZoneList(side) {
+    return (S.game && S.game.scoutZones && S.game.scoutZones[side]) || [];
+  }
+  function scoutSpottedList(side) {
+    return (S.game && S.game.scoutSpotted && S.game.scoutSpotted[side]) || [];
+  }
+  function scoutZoneLive(z, tc) { return !!z && tc <= (Number(z.at) || 0) + SCOUT_ZONE_TURNS; }
+  function scoutZoneGone(z, tc) { return !z || tc > (Number(z.at) || 0) + SCOUT_ZONE_TURNS + SCOUT_ZONE_FADE; }
+
+  /** 该方此刻有效的侦察区。 */
+  function activeScoutZones(side) {
+    const tc = Number(S.game.turnCount) || 0;
+    return scoutZoneList(side).filter(function (z) { return scoutZoneLive(z, tc); });
+  }
+  /** 该方此刻“被发现”的敌舰（来自活跃侦察区的抓取）。 */
+  function liveScoutSpotted(side) {
+    const tc = Number(S.game.turnCount) || 0;
+    return scoutSpottedList(side).filter(function (x) { return x && tc <= (Number(x.until) || 0); });
+  }
+
+  /** 攻击 / 对海搜索雷达的“一次判定视野”是否还新鲜：只在落定的那个 turnCount 内算新鲜，之后变灰。 */
+  function visionFresh(s) {
+    const at = Number(s && s.at);
+    if (!Number.isFinite(at)) return false;
+    return (Number(S.game && S.game.turnCount) || 0) <= at;
+  }
+
+  /** 释放侦察机：登记一块持续侦察区（3×3）。返回是否成功。 */
+  function addScoutZone(side, r, c) {
+    if (!S.game) return false;
+    if (!S.game.scoutZones) S.game.scoutZones = { host: [], guest: [] };
+    if (!S.game.scoutZones[side]) S.game.scoutZones[side] = [];
+    const tc = Number(S.game.turnCount) || 0;
+    const cells = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (B.inBounds(rr, cc)) cells.push([rr, cc]);
+      }
+    }
+    if (!cells.length) return false;
+    S.game.scoutZones[side] = S.game.scoutZones[side].filter(function (z) { return !scoutZoneGone(z, tc); });
+    S.game.scoutZones[side].push({ r: r, c: c, cells: cells, at: tc });
+    return true;
+  }
+
+  /** 记录一艘被侦察区抓到的敌舰（对该区主人可见，直到 until）。 */
+  function addScoutSpottedRaw(owner, shipKey, shipName, cells, until) {
+    if (!shipKey) return;
+    if (!S.game.scoutSpotted) S.game.scoutSpotted = { host: [], guest: [] };
+    const list = S.game.scoutSpotted[owner] || (S.game.scoutSpotted[owner] = []);
+    const prev = list.find(function (x) { return x && x.ship === shipKey; });
+    if (prev) {
+      prev.until = Math.max(Number(prev.until) || 0, until);
+      if (cells) prev.cells = cells;
+      if (shipName) prev.shipName = shipName;
+    } else {
+      list.push({ ship: shipKey, shipName: shipName || '', cells: cells || null, until: until });
+    }
+  }
+  function addScoutSpotted(owner, ship, until) {
+    if (!ship || !ship.key) return;
+    addScoutSpottedRaw(owner, ship.key, ship.name || '', B.cellsOfShip(ship), until);
+  }
+
+  /** 联机·我方的船移动后：它是否踩进了对方的活跃侦察区？返回 {cells, until} 或 null。 */
+  function scoutZoneCatchForMove(side, ship) {
+    if (!ship) return null;
+    const owner = side === 'host' ? 'guest' : 'host';
+    const zones = activeScoutZones(owner);
+    if (!zones.length) return null;
+    const cells = B.cellsOfShip(ship);
+    let until = 0;
+    zones.forEach(function (z) {
+      if ((z.cells || []).some(function (q) {
+        return cells.some(function (p) { return p[0] === q[0] && p[1] === q[1]; });
+      })) until = Math.max(until, (Number(z.at) || 0) + SCOUT_ZONE_TURNS);
+    });
+    return until > 0 ? { cells: cells, until: until } : null;
+  }
+
+  /** 单机：把双方活跃侦察区与在场舰船比对，进入范围的船立刻被记为“发现”。 */
+  function detectScoutZonesSolo() {
+    if (S.mode !== 'solo' || !S.game) return;
+    ['host', 'guest'].forEach(function (owner) {
+      const zones = activeScoutZones(owner);
+      if (!zones.length) return;
+      const board = owner === 'host' ? S.aiBoard : S.board;
+      (board || []).forEach(function (sh) {
+        if (!sh || sh.ghost) return;
+        const cells = B.cellsOfShip(sh);
+        let until = 0;
+        zones.forEach(function (z) {
+          if ((z.cells || []).some(function (q) {
+            return cells.some(function (p) { return p[0] === q[0] && p[1] === q[1]; });
+          })) until = Math.max(until, (Number(z.at) || 0) + SCOUT_ZONE_TURNS);
+        });
+        if (until > 0) addScoutSpotted(owner, sh, until);
+      });
+    });
+  }
+
   /** 舰船移动后：对手此前用侦察机发现的这艘船的“已发现”信息作废 —— 对方界面上的贴图消失，重新变为未发现状态。 */
   function invalidateScoutReveal(side, shipKey) {
     if (!shipKey || !S.game || !Array.isArray(S.game.shots)) return;
@@ -4706,6 +4876,12 @@
     spendAp(me, cost);
     // 被侦察机发现过的船一旦移动，对方对它的“已发现”信息作废（贴图位置刷新，重新变为未发现）
     invalidateScoutReveal(me, ship.key);
+    detectScoutZonesSolo();   // 进入敌方活跃侦察区的船立刻被发现
+    let caught = null;
+    if (S.mode === 'online') {
+      caught = scoutZoneCatchForMove(me, ship);
+      if (caught && S.role === 'host') addScoutSpottedRaw(otherSide(), ship.key, def.name, caught.cells, caught.until);
+    }
     addLog('「' + def.name + '」移动到 ' + B.coord(r, c) + '，消耗 ' + cost + ' 点行动点', 'is-you');
     S.shipMoveMode = false;
     S.shipMoveKey = '';
@@ -4721,6 +4897,7 @@
     if (S.net) {
       S.net.publishShot(targetId(), {
         action: 'guestLocal', local: 'shipMove', by: 'guest', ship: ship.key, cost: cost,
+        caught: caught || null,
       });
       switchAfterSkill('guest', ship.key);
     }
@@ -5648,6 +5825,8 @@
       disabled: { host: {}, guest: {} },
       finalDeclarationUsed: { host: false, guest: false },
       turnCount: 0,
+      scoutZones: { host: [], guest: [] },
+      scoutSpotted: { host: [], guest: [] },
     };
     S.log = [];
     S.loggedSeq = 0;
@@ -5860,16 +6039,18 @@
   }
 
   function isScoutedCell(prior, r, c, side) {
-    if (autoRadarCell(side === undefined ? mySide() : side, r, c)) return true;
-    return (prior || []).some(function (s) {
-      if (s.path && s.path.some(function (p) { return p[0] === r && p[1] === c; })) return true;
-      return s.r === r && s.c === c && (s.action === 'recon' || s.scout || s.hit || s.contact);
+    const owner = side === undefined ? mySide() : side;
+    // 只有“活跃的持续侦察”才算侦察过：侦察区的格子，或区里抓到的船所在格。
+    // 炮击 / 鱼雷 / 雷达 只提供落定瞬间的一次判定，之后不再算已侦察。
+    if (activeScoutZones(owner).some(function (z) {
+      return (z.cells || []).some(function (p) { return p[0] === r && p[1] === c; });
+    })) return true;
+    return liveScoutSpotted(owner).some(function (x) {
+      return (x.cells || []).some(function (p) { return p[0] === r && p[1] === c; });
     });
   }
 
   function isDiscoveredTargetCell(prior, r, c, side) {
-    const radar = autoRadarCell(side === undefined ? mySide() : side, r, c);
-    if (radar && radar.contact) return true;
     const attacker = side === undefined ? mySide() : side;
     const defender = attacker === 'host' ? 'guest' : 'host';
     const exposed = (S.game && S.game.exposed && S.game.exposed[defender]) || [];
@@ -5878,12 +6059,9 @@
         return Array.isArray(p) && p[0] === r && p[1] === c;
       });
     })) return true;
-    return (prior || []).some(function (s) {
-      if (!s) return false;
-      if (Array.isArray(s.cells) && s.cells.some(function (p) {
-        return Array.isArray(p) && p[0] === r && p[1] === c;
-      })) return true;
-      return s.r === r && s.c === c && !!(s.contact || s.hit || s.sunk);
+    // 已发现目标 = 活跃侦察区里抓到的敌舰所在格（炮击/雷达只做落定瞬间判定，不再算“已发现”）
+    return liveScoutSpotted(attacker).some(function (x) {
+      return Array.isArray(x.cells) && x.cells.some(function (p) { return p[0] === r && p[1] === c; });
     });
   }
 
@@ -7694,28 +7872,23 @@
 
     if (action === 'skill' && (B.SKILLS[skillKey] || {}).scout) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
-      const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
-      const shots = buildAirScoutShots(S.aiBoard, [r, c], prior, active.key, active.name, skillKey);
-      if (!shots.length) return;
+      // 侦察机改为放下一个“持续侦察区”（不再产生立刻结算的侦察炮弹记录）
+      if (!addScoutZone('host', r, c)) return;
+      detectScoutZonesSolo();
       S.armedSkill = null;
       S.armedSkillId = '';
       S.skillBranch = '';
       markAction('host', 'skill');
       addCooldown('host', active.key, skillKey);
-      // 常规攻击不判定敌方半场的潜艇。
-    shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
-      S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       refreshCooldowns('host');
       refreshCooldowns('guest');
-      S.lastShot = shots[shots.length - 1];
+      addLog('侦察机已部署：「' + active.name + '」的侦察区持续 2 个自己的回合', 'is-system');
       if (actionsDone('host')) {
         S.game.turn = 'guest';
         S.game.turnCount = (S.game.turnCount || 0) + 1;
         resetActions();
       }
-      shots.forEach(logShot);
-      S.loggedSeq = S.game.shots.length;
       renderBattle();
       if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
       return;
@@ -8753,6 +8926,14 @@
         guest: Math.max(0, Number(g && g.apGrant && g.apGrant.guest) || 0),
       },
       battleMode: (g && g.battleMode === 'casual') ? 'casual' : 'battle',
+      scoutZones: {
+        host: Array.isArray(g && g.scoutZones && g.scoutZones.host) ? g.scoutZones.host : [],
+        guest: Array.isArray(g && g.scoutZones && g.scoutZones.guest) ? g.scoutZones.guest : [],
+      },
+      scoutSpotted: {
+        host: Array.isArray(g && g.scoutSpotted && g.scoutSpotted.host) ? g.scoutSpotted.host : [],
+        guest: Array.isArray(g && g.scoutSpotted && g.scoutSpotted.guest) ? g.scoutSpotted.guest : [],
+      },
       tiger: { host: (g && g.tiger && g.tiger.host) || null, guest: (g && g.tiger && g.tiger.guest) || null },
       tigerUses: { host: Math.max(0, Number(g && g.tigerUses && g.tigerUses.host) || 0), guest: Math.max(0, Number(g && g.tigerUses && g.tigerUses.guest) || 0) },
       decoyUses: { host: Math.max(0, Number(g && g.decoyUses && g.decoyUses.host) || 0), guest: Math.max(0, Number(g && g.decoyUses && g.decoyUses.guest) || 0) },
@@ -9037,6 +9218,14 @@
         guest: Math.max(0, Number(g.apGrant && g.apGrant.guest) || 0),
       },
       battleMode: g.battleMode === 'casual' ? 'casual' : 'battle',
+      scoutZones: {
+        host: ((g.scoutZones && g.scoutZones.host) || []).map(function (z) { return { r: z.r, c: z.c, cells: (z.cells || []).map(function (p) { return [p[0], p[1]]; }), at: z.at }; }),
+        guest: ((g.scoutZones && g.scoutZones.guest) || []).map(function (z) { return { r: z.r, c: z.c, cells: (z.cells || []).map(function (p) { return [p[0], p[1]]; }), at: z.at }; }),
+      },
+      scoutSpotted: {
+        host: ((g.scoutSpotted && g.scoutSpotted.host) || []).map(function (x) { return { ship: x.ship, shipName: x.shipName, cells: (x.cells || []).map(function (p) { return [p[0], p[1]]; }), until: x.until }; }),
+        guest: ((g.scoutSpotted && g.scoutSpotted.guest) || []).map(function (x) { return { ship: x.ship, shipName: x.shipName, cells: (x.cells || []).map(function (p) { return [p[0], p[1]]; }), until: x.until }; }),
+      },
       tiger: { host: (g.tiger && g.tiger.host) || null, guest: (g.tiger && g.tiger.guest) || null },
       tigerUses: { host: Math.max(0, Number(g.tigerUses && g.tigerUses.host) || 0), guest: Math.max(0, Number(g.tigerUses && g.tigerUses.guest) || 0) },
       decoyUses: { host: Math.max(0, Number(g.decoyUses && g.decoyUses.host) || 0), guest: Math.max(0, Number(g.decoyUses && g.decoyUses.guest) || 0) },
@@ -9099,6 +9288,8 @@
     const prevSubs = { host: S.subs.host, guest: S.subs.guest };
     S.game = next;
     if (!S.game.battleMode) S.game.battleMode = (S.battleMode === 'casual') ? 'casual' : 'battle';
+    if (!S.game.scoutZones) S.game.scoutZones = { host: [], guest: [] };
+    if (!S.game.scoutSpotted) S.game.scoutSpotted = { host: [], guest: [] };
     S.battleMode = S.game.battleMode;
     if (!S.game.stun) S.game.stun = { host: false, guest: false };
     if (!S.game.refused) S.game.refused = { host: false, guest: false };
@@ -10133,6 +10324,11 @@
         spendAp('guest', Math.max(0, Number(msg.cost) || 0));
         // 对手（房主）此前用侦察机发现的这艘船，移动后作废（贴图消失，重新变为未发现）
         invalidateScoutReveal('guest', msg.ship);
+        // 客人的船踩进房主的活跃侦察区 → 房主立刻发现这艘船（持续到该区失效）
+        if (msg.caught && Array.isArray(msg.caught.cells) && Number(msg.caught.until) > 0) {
+          const guestDef = B.fleetDef(msg.ship);
+          addScoutSpottedRaw('host', msg.ship, guestDef ? guestDef.name : '', msg.caught.cells, Number(msg.caught.until));
+        }
         addLog('对方移动了一艘舰船', 'is-system');
       } else if (msg.ship && msg.skill) {
         addCooldown('guest', msg.ship, msg.skill);
@@ -10482,16 +10678,27 @@
     }
 
     if ((B.SKILLS[skill] || {}).scout) {
-      const shots = buildAirScoutShots(S.board, [r, c], prior,
-        msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
-      shots.forEach(function (s) {
-        s.by = msg.by;
-        s.contact = reconContactFor(mySide(), S.board, s.r, s.c, s.contact);
-        if (!s.contact) { s.ship = ''; s.shipName = ''; s.cells = null; }
+      // 侦察机：改为“持续侦察区” —— 不再产生炮弹记录，只回这块 3×3 区域和此刻区内的舰船
+      const zcells = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (B.inBounds(r + dr, c + dc)) zcells.push([r + dr, c + dc]);
+        }
+      }
+      const zset = {};
+      zcells.forEach(function (p) { zset[p[0] + ',' + p[1]] = true; });
+      const spotted = [];
+      (S.board || []).forEach(function (sh) {
+        if (!sh || sh.ghost) return;
+        const cs = B.cellsOfShip(sh);
+        if (cs.some(function (p) { return zset[p[0] + ',' + p[1]]; })) {
+          spotted.push({ ship: sh.key, shipName: sh.name || '', cells: cs });
+        }
       });
       const result = {
         seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
-        shots: shots, allSunk: false, guardDamage: 0,
+        shots: [], scoutZone: { r: r, c: c, cells: zcells }, scoutSpotted: spotted,
+        allSunk: false, guardDamage: 0,
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
       };
       S.results[msg.seq] = result;
@@ -10582,6 +10789,55 @@
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
     if (res.by !== S.game.turn) return;
+
+    // 侦察机：结果没有炮弹记录，只登记“持续侦察区”与此刻抓到的舰船
+    if (res.scoutZone) {
+      const next = cloneGame(S.game);
+      if (!next.scoutZones) next.scoutZones = { host: [], guest: [] };
+      if (!next.scoutSpotted) next.scoutSpotted = { host: [], guest: [] };
+      if (!next.scoutZones[res.by]) next.scoutZones[res.by] = [];
+      if (!next.scoutSpotted[res.by]) next.scoutSpotted[res.by] = [];
+      const tc = Number(next.turnCount) || 0;
+      const z = res.scoutZone;
+      next.scoutZones[res.by] = next.scoutZones[res.by].filter(function (zz) {
+        return zz && tc <= (Number(zz.at) || 0) + SCOUT_ZONE_TURNS + SCOUT_ZONE_FADE;
+      });
+      next.scoutZones[res.by].push({ r: z.r, c: z.c, cells: z.cells, at: tc });
+      (res.scoutSpotted || []).forEach(function (x) {
+        if (!x || !x.ship) return;
+        const list = next.scoutSpotted[res.by];
+        const prev = list.find(function (y) { return y && y.ship === x.ship; });
+        const until = tc + SCOUT_ZONE_TURNS;
+        if (prev) {
+          prev.until = Math.max(Number(prev.until) || 0, until);
+          prev.cells = x.cells;
+          prev.shipName = x.shipName || prev.shipName || '';
+        } else {
+          list.push({ ship: x.ship, shipName: x.shipName || '', cells: x.cells, until: until });
+        }
+      });
+      next.seq = (Number(next.seq) || 0) + 1;
+      next.ts = Date.now();
+      applyGame(next);
+      markAction(res.by, 'skill');
+      addGunCooldown(res.by, res.attacker || '', res.skill || '', []);
+      refreshCooldowns('host');
+      refreshCooldowns('guest');
+      if (S.game.phase !== 'over' && actionsDone(res.by)) {
+        S.game.turn = res.by === 'host' ? 'guest' : 'host';
+        S.game.turnCount = (S.game.turnCount || 0) + 1;
+        resetActions();
+      }
+      refreshBuoys();
+      S.game.ts = Date.now();
+      saveHostGame();
+      if (S.net) {
+        S.net.publishState(S.game);
+        S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
+      }
+      renderAll();
+      return;
+    }
 
     const resultShots = (res.shots && res.shots.length) ? res.shots : [res];
     const lastLocal = S.game.shots[S.game.shots.length - 1];
@@ -11526,6 +11782,12 @@
       invalidateScoutReveal: invalidateScoutReveal,
       revealedEnemyShips: revealedEnemyShips,
       isDiscoveredTargetCell: isDiscoveredTargetCell,
+      detectScoutZonesSolo: detectScoutZonesSolo,
+      addScoutZone: addScoutZone,
+      activeScoutZones: activeScoutZones,
+      liveScoutSpotted: liveScoutSpotted,
+      visionFresh: visionFresh,
+      scoutZoneCatchForMove: scoutZoneCatchForMove,
     },
   };
 
