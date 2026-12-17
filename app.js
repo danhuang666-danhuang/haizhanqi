@@ -4970,8 +4970,13 @@
     const lcNow = S.game.lastCrane && S.game.lastCrane[side];
     const lcApplies = !!(lcNow && lcNow.ship && !lcNow.used && lcNow.ship === actingNow &&
       (Number(S.game.turnCount) || 0) >= Number(lcNow.ready));
-    if (lcApplies) lcNow.used = true;
-    else markShipActed(side, actingNow);
+    if (lcApplies) {
+      lcNow.used = true;
+      // 最后之鹤：这次行动不消耗技能点 —— 退回技能点并解除“本回合技能已用”标记
+      ensureSp();
+      S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
+      if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
+    } else markShipActed(side, actingNow);
     if (S.mode === 'solo' && side === 'guest') {
       // AI 的回合：行动完就结束回合
       S.game.turn = 'host';
@@ -8010,8 +8015,13 @@
     const lcFree = S.game.lastCrane && S.game.lastCrane[side];
     const lcApplies = !!(lcFree && lcFree.ship && !lcFree.used && lcFree.ship === actingNow &&
       (Number(S.game.turnCount) || 0) >= Number(lcFree.ready));
-    if (lcApplies) lcFree.used = true;
-    else markShipActed(side, actingNow);
+    if (lcApplies) {
+      lcFree.used = true;
+      // 最后之鹤：这次行动不消耗技能点
+      ensureSp();
+      S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
+      if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
+    } else markShipActed(side, actingNow);
     refreshBuoys();
     S.game.ts = Date.now();
     saveHostGame();
