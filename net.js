@@ -34,6 +34,10 @@
     { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    // 免费公共 TURN 兜底：直连失败时由它转发 WebRTC 数据
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
   ];
   const RTC_MAX_MESSAGE = 60000;
 
@@ -377,10 +381,18 @@
       pc.onicecandidate = function (event) {
         if (!event.candidate || rtcPc !== pc) return;
         const cand = event.candidate.toJSON ? event.candidate.toJSON() : event.candidate;
+        // 不刷屏，只记录候选类型，方便判断是直连还是 TURN
+        const typ = cand.candidate && cand.candidate.indexOf('typ relay') >= 0 ? 'relay(TURN)' :
+          (cand.candidate && cand.candidate.indexOf('typ srflx') >= 0 ? 'srflx(STUN)' : 'host');
+        onLog('WebRTC ICE candidate: ' + typ);
         publishRtcSignal({ rtcKind: 'candidate', to: rtcPeerId, candidate: cand });
+      };
+      pc.oniceconnectionstatechange = function () {
+        if (rtcPc === pc) onLog('WebRTC ICE 状态: ' + pc.iceConnectionState);
       };
       pc.onconnectionstatechange = function () {
         if (rtcPc !== pc) return;
+        onLog('WebRTC 连接状态: ' + pc.connectionState);
         if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected' ||
           pc.connectionState === 'closed') {
           onLog('WebRTC P2P 断开，回退 MQTT 中继');
@@ -403,6 +415,7 @@
         return pc.setLocalDescription(offer);
       }).then(function () {
         if (rtcPc !== pc) return;
+        onLog('WebRTC offer 已发送，等待应答');
         return publishRtcSignal({ rtcKind: 'offer', to: rtcPeerId, sdp: pc.localDescription });
       }).catch(function (err) {
         onLog('WebRTC 发起失败：' + (err && err.message ? err.message : 'unknown'));
@@ -420,6 +433,7 @@
       const kind = msg.rtcKind;
       if (kind === 'offer') {
         if (role !== 'guest') return;
+        onLog('WebRTC 收到 offer，准备应答');
         if (rtcPc && rtcPeerId === String(msg.from) && rtcRemoteSet) return;
         const queuedCandidates = rtcPendingCandidates.slice();
         if (rtcPc) closeRtc();
@@ -433,6 +447,7 @@
         }).then(function (answer) {
           if (rtcPc !== pc || !answer) return;
           return pc.setLocalDescription(answer).then(function () {
+            onLog('WebRTC answer 已发送');
             return publishRtcSignal({ rtcKind: 'answer', to: rtcPeerId, sdp: pc.localDescription });
           });
         }).catch(function (err) {
@@ -793,6 +808,18 @@
       disconnect: disconnect,
       isConnected: function () { return connected; },
       rtcConnected: function () { return !!(rtcDc && rtcDc.readyState === 'open'); },
+      rtcInfo: function () {
+        return {
+          supported: rtcSupported(),
+          peer: rtcPeerId,
+          pc: !!rtcPc,
+          connectionState: rtcPc ? rtcPc.connectionState : '',
+          iceConnectionState: rtcPc ? rtcPc.iceConnectionState : '',
+          iceGatheringState: rtcPc ? rtcPc.iceGatheringState : '',
+          signalingState: rtcPc ? rtcPc.signalingState : '',
+          dataChannelState: rtcDc ? rtcDc.readyState : '',
+        };
+      },
       _onMessage: onMessage,
       _client: function () { return client; },
     };

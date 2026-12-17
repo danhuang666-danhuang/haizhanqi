@@ -372,10 +372,18 @@
       label.textContent = 'P2P 直连';
       badge.classList.add('badge-p2p');
       badge.title = 'WebRTC DataChannel 已直连';
-    } else if (label.textContent === 'P2P 直连') {
-      label.textContent = STATUS_TEXT.connected;
-      badge.classList.remove('badge-p2p');
-      badge.removeAttribute('title');
+    } else {
+      const info = typeof S.net.rtcInfo === 'function' ? S.net.rtcInfo() : null;
+      if (info && info.pc && info.connectionState !== 'failed' && info.connectionState !== 'closed') {
+        label.textContent = 'P2P 连接中';
+        badge.classList.remove('badge-p2p');
+        badge.title = 'ICE ' + (info.iceConnectionState || info.connectionState) +
+          ' / 候选 ' + (info.iceGatheringState || '-') + ' / 通道 ' + (info.dataChannelState || '-');
+      } else if (label.textContent === 'P2P 直连' || label.textContent === 'P2P 连接中') {
+        label.textContent = STATUS_TEXT.connected;
+        badge.classList.remove('badge-p2p');
+        badge.removeAttribute('title');
+      }
     }
   }, 800);
 
