@@ -360,6 +360,25 @@
     else badge.removeAttribute('title');
   }
 
+  // 连接徽章：WebRTC DataChannel 真正打开后显示 P2P 直连
+  setInterval(function () {
+    if (S.mode !== 'online' || !S.net || S.status !== 'connected') return;
+    const badge = $('#connBadge');
+    if (!badge) return;
+    const label = badge.querySelector('span');
+    if (!label) return;
+    const p2p = typeof S.net.rtcConnected === 'function' && S.net.rtcConnected();
+    if (p2p) {
+      label.textContent = 'P2P 直连';
+      badge.classList.add('badge-p2p');
+      badge.title = 'WebRTC DataChannel 已直连';
+    } else if (label.textContent === 'P2P 直连') {
+      label.textContent = STATUS_TEXT.connected;
+      badge.classList.remove('badge-p2p');
+      badge.removeAttribute('title');
+    }
+  }, 800);
+
   function toast(text, isError) {
     const el = $('#toast');
     if (!el) return;
