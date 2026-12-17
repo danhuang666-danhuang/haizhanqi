@@ -5747,7 +5747,8 @@
 
   /** 自动对海搜索雷达的调度。
    * 休闲模式（旧玩法）：开局各触发一次，该方所有带雷达的舰格数相加成一次雷达。
-   * 对战模式：每艘带雷达的舰按自己的周期触发 —— 北卡罗来纳级每 6 回合、衣阿华级每 4 回合（turnCount 每到 0、N、2N… 触发一次）。 */
+   * 对战模式：每艘带雷达的舰按自己的周期触发 —— “每 N 回合”指该方自己的回合：第 N、2N… 个自己的回合开始时触发。
+   *   北卡罗来纳级每 6 个自己的回合、衣阿华级每 4 个自己的回合。 */
   function radarTick(side) {
     if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
     const ships = radarShipsOf(side);
@@ -5790,14 +5791,15 @@
       return;
     }
 
-    // 对战模式：按每艘舰的周期触发
-    const tc = Number(S.game.turnCount) || 0;
+    // 对战模式：按每艘舰的周期触发 —— “每 N 回合” = 该方自己的回合（第 N、2N… 个自己的回合开始时机）
+    if (S.game.turn !== side) return;
+    const ownNow = turnsStartedFor(side);
     ships.forEach(function (d) {
       const every = radarEveryOf(d);
-      const due = every > 0 ? (tc % every === 0) : (tc === 0);
+      const due = every > 0 ? (ownNow % every === 0) : (ownNow === 1 && S.autoRadarFired[side][d.key] == null);
       if (!due) return;
-      if (S.autoRadarFired[side][d.key] === tc) return;
-      if (fireShipRadar(side, d)) S.autoRadarFired[side][d.key] = tc;
+      if (S.autoRadarFired[side][d.key] === ownNow) return;
+      if (fireShipRadar(side, d)) S.autoRadarFired[side][d.key] = ownNow;
     });
   }
 
