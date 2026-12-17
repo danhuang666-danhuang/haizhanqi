@@ -2509,6 +2509,12 @@
       toast('这里放不下 CV-6 企业号，换一个位置', true);
       return;
     }
+    if (enemySubCellsOn(S.board).some(function (p) {
+      return B.cellsOfShip(test).some(function (q) { return q[0] === p[0] && q[1] === p[1]; });
+    })) {
+      toast('这里放不下 CV-6 企业号，换一个位置', true);
+      return;
+    }
     ship.r = r;
     ship.c = c;
     ship.dir = dir;
@@ -4497,6 +4503,14 @@
     return Math.max(0, Number(def && def.move) || 0);
   }
 
+  /** 敌方潜艇在我方海域占据的格子（水面舰不能停在上面 / 不能从上面开过）。 */
+  function enemySubCellsOn(board) {
+    if (board !== S.board) return [];
+    const foeSub = S.subs && S.subs[otherSide()];
+    if (!foeSub) return [];
+    return subShapeCells(foeSub);
+  }
+
   /** 自家海域里，这艘船一步能走到的格子（key = 'r,c'）。 */
   function shipMoveCells(board, ship) {
     const out = {};
@@ -4508,6 +4522,8 @@
       if (s === ship || s.ghost) return;
       B.cellsOfShip(s).forEach(function (p) { blocked[p[0] + ',' + p[1]] = true; });
     });
+    // 敌方潜艇也在本方海域里：当成障碍，不能压上去，航路也不能从它身上穿过
+    enemySubCellsOn(board).forEach(function (p) { blocked[p[0] + ',' + p[1]] = true; });
     for (let r = ship.r - power; r <= ship.r + power; r++) {
       for (let c = ship.c - power; c <= ship.c + power; c++) {
         if (!B.inBounds(r, c)) continue;
@@ -4550,6 +4566,10 @@
     const cost = B.moveCostOf(def);
     if (apOf(me) < cost) {
       toast('行动点不足：「' + def.name + '」移动需要 ' + cost + ' 点，现有 ' + apOf(me) + ' 点', true);
+      return;
+    }
+    if (!Object.keys(shipMoveCells(S.board, ship)).length) {
+      toast('「' + def.name + '」现在没有可移动到的位置', true);
       return;
     }
     S.shipMoveMode = true;
@@ -4857,6 +4877,7 @@
       if (s === ship || s.ghost) return;
       B.cellsOfShip(s).forEach(function (p) { occupied.add(p[0] + ',' + p[1]); });
     });
+    enemySubCellsOn(S.board).forEach(function (p) { occupied.add(p[0] + ',' + p[1]); });
     for (let r = ship.r - 4; r <= ship.r + 4; r++) {
       for (let c = ship.c - 4; c <= ship.c + 4; c++) {
         if (Math.abs(r - ship.r) + Math.abs(c - ship.c) > 4) continue;
@@ -8040,6 +8061,37 @@
     return free[Math.floor(Math.random() * free.length)];
   }
 
+  /** AI 潜艇的一次随机移动。和玩家潜艇一样走航路碰撞校验：不会叠在水面舰上。返回是否执行了移动。 */
+  function aiTrySubMove() {
+    const aiSub = S.subs && S.subs.guest;
+    if (!aiSub || !aiSub.canMove) return false;
+    // 航路上会撞上我方舰船的目的地直接排除（玩家潜艇会停在碰撞前，AI 则换一个不撞的落点）
+    const legal = Object.keys(subLegalMoves(S.board, aiSub)).filter(function (k) {
+      const q = k.split(',');
+      return !subTravelPath(S.board, aiSub, Number(q[0]), Number(q[1]), 'guest').collision;
+    });
+    if (!legal.length) return false;
+    const p = legal[Math.floor(Math.random() * legal.length)].split(',').map(Number);
+    const travel = subTravelPath(S.board, aiSub, p[0], p[1], 'guest');
+    aiSub.r = travel.r;
+    aiSub.c = travel.c;
+    aiSub.moved = true;
+    aiSub.approx = false;
+    aiSub.sonar = subSonarResults(S.board, aiSub);
+    if (travel.collision) {
+      aiSub.exposed = true;
+      addLog('对方潜艇航路撞上我方舰船，被迫停在 ' + B.LETTERS[aiSub.c] + (aiSub.r + 1) + ' 并暴露位置', 'is-alert');
+    } else if (subAdjacentToShip(S.board, aiSub, 'guest')) {
+      aiSub.exposed = true;
+      addLog('反潜警报：对方潜艇在我方海域暴露，但仍可移动', 'is-alert');
+    } else {
+      addLog('对方潜艇在我方海域移动', 'is-system');
+    }
+    markAction('guest', 'skill');
+    switchAfterSkill('guest');
+    return true;
+  }
+
   async function soloAiTurn() {
     S.aiTimer = 0;
     if (S.screen !== 'battle' || S.mode !== 'solo') return;
@@ -8090,26 +8142,7 @@
         }
       }
     }
-    if (aiSub && aiSub.canMove && Math.random() < 0.35) {
-      const legal = Object.keys(subLegalMoves(S.board, aiSub));
-      if (legal.length) {
-        const p = legal[Math.floor(Math.random() * legal.length)].split(',').map(Number);
-        aiSub.r = p[0];
-        aiSub.c = p[1];
-        aiSub.moved = true;
-        aiSub.approx = false;
-        aiSub.sonar = subSonarResults(S.board, aiSub);
-        if (subAdjacentToShip(S.board, aiSub, 'guest')) {
-          aiSub.exposed = true;
-          addLog('反潜警报：对方潜艇在我方海域暴露，但仍可移动', 'is-alert');
-        } else {
-          addLog('对方潜艇在我方海域移动', 'is-system');
-        }
-        markAction('guest', 'skill');
-        switchAfterSkill('guest');
-        return;
-      }
-    }
+    if (aiSub && aiSub.canMove && Math.random() < 0.35 && aiTrySubMove()) return;
 
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
@@ -11296,6 +11329,11 @@
       nearestCellOf: nearestCellOf,
       checkGhostReady: checkGhostReady,
       redeployGhost: redeployGhost,
+      aiTrySubMove: aiTrySubMove,
+      subShapeCells: subShapeCells,
+      subLegalMoves: subLegalMoves,
+      subTravelPath: subTravelPath,
+      enemySubCellsOn: enemySubCellsOn,
     },
   };
 
