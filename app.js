@@ -3969,6 +3969,11 @@
     ((S.game.exposed && S.game.exposed[me]) || []).forEach(function (x) {
       (x.cells || []).forEach(function (p) { ownExposedCells[p[0] + ',' + p[1]] = true; });
     });
+    // 被对方活跃侦察区发现到的我方舰船：自己的船显示为黄色格子（让船主知道自己已被发现）
+    const ownSpottedCells = {};
+    liveScoutSpotted(otherSide()).forEach(function (x) {
+      (x.cells || []).forEach(function (p) { ownSpottedCells[p[0] + ',' + p[1]] = true; });
+    });
     const depthMap = {};
     ((S.game.depthCharges && S.game.depthCharges[me]) || []).forEach(function (ch) {
       depthMap[ch.r + ',' + ch.c] = true;
@@ -3987,6 +3992,7 @@
       let cls = 'cell';
       if (ship >= 0) cls += ' has-ship';
       if (ownExposedCells[key]) cls += ' own-exposed';
+      if (ownSpottedCells[key]) cls += ' own-spotted';
       if (foeTrail[key] !== undefined) cls += ' torpedo-trail';
       else if (foePath[key]) cls += ' scouted';
       if (foeLatestImpact[key]) cls += ' impact-latest';

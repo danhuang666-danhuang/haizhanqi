@@ -3059,3 +3059,9 @@ main {
   box-shadow: inset 0 0 0 1px rgba(170, 182, 190, 0.3) !important;
   color: #c7d0d5;
 }
+
+/* 被对方侦察机发现到的我方舰船：自己的船显示为黄色格子 */
+.grid .cell.own-spotted {
+  background: rgba(250, 205, 70, 0.42) !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 222, 100, 0.95);
+}
