@@ -10459,40 +10459,79 @@
   }
 
   installPinchZoom(document.querySelector('.battle-layout'));
-  installPinchZoom(document.querySelector('.codex-layout'));
 
   $('#btnCodex').addEventListener('click', function () { openCodex(); });
   $('#btnLandscape').addEventListener('click', enterLandscapeMode);
     $('#btnHome').addEventListener('click', function () { goHome(false); });
+
+  function applyCodexImageZoom(img, nextZoom) {
+    if (!img) return;
+    const art = img.closest('.codex-model-art');
+    if (!art) return;
+    const oldZoom = Number(img.dataset.zoom) || 1;
+    const zoom = Math.max(0.65, Math.min(2.4, nextZoom));
+    if (Math.abs(zoom - oldZoom) < 0.001) return;
+    const isVertical = img.classList.contains('codex-art-vertical');
+    let angle = -90;
+    if (isVertical) {
+      angle = 180;
+      if (img.classList.contains('codex-art-shoho') ||
+        img.classList.contains('codex-art-soryu') ||
+        img.classList.contains('codex-art-hiryu') ||
+        img.classList.contains('codex-art-sable')) angle = 0;
+    }
+    img.dataset.zoom = String(zoom);
+    img.style.transform = 'rotate(' + angle + 'deg) scale(' + zoom + ')';
+    img.style.transformOrigin = 'center';
+    img.style.transition = 'transform 80ms ease-out';
+    // 只放大图片本身，不扩大点击覆盖范围，避免挡住侧栏和图鉴操作
+    img.style.position = 'relative';
+    img.style.zIndex = '';
+    art.classList.toggle('is-zoomed', zoom > 1);
+    art.style.overflow = 'hidden';
+  }
+
   const codexDetailEl = $('#codexDetail');
     if (codexDetailEl) {
       codexDetailEl.addEventListener('wheel', function (e) {
+        if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
         const img = e.target.closest('.codex-model-art img');
         if (!img) return;
-        const art = img.closest('.codex-model-art');
-        if (!art) return;
         e.preventDefault();
         const oldZoom = Number(img.dataset.zoom) || 1;
-        const nextZoom = Math.max(0.65, Math.min(2.4, oldZoom - e.deltaY * 0.0012));
-        if (Math.abs(nextZoom - oldZoom) < 0.001) return;
-        const isVertical = img.classList.contains('codex-art-vertical');
-        let angle = -90;
-        if (isVertical) {
-          angle = 180;
-          if (img.classList.contains('codex-art-shoho') ||
-            img.classList.contains('codex-art-soryu') ||
-            img.classList.contains('codex-art-hiryu') ||
-            img.classList.contains('codex-art-sable')) angle = 0;
-        }
-        img.dataset.zoom = String(nextZoom);
-        img.style.transform = 'rotate(' + angle + 'deg) scale(' + nextZoom + ')';
-        img.style.transformOrigin = 'center';
-        img.style.transition = 'transform 80ms ease-out';
-        img.style.position = 'relative';
-        img.style.zIndex = nextZoom > 1 ? '5' : '';
-        art.classList.toggle('is-zoomed', nextZoom > 1);
-        art.style.overflow = nextZoom > 1 ? 'visible' : 'hidden';
+        applyCodexImageZoom(img, oldZoom - e.deltaY * 0.0012);
       }, { passive: false });
+
+      // 手机图鉴只在图片上双指缩放，不缩放整个图鉴布局，避免按钮/滚动失灵
+      let codexPinch = null;
+      function pinchDistance(touches) {
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+      codexDetailEl.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 2) return;
+        const img = e.target.closest('.codex-model-art img');
+        if (!img) return;
+        e.preventDefault();
+        codexPinch = {
+          img: img,
+          startDist: Math.max(1, pinchDistance(e.touches)),
+          startZoom: Number(img.dataset.zoom) || 1,
+        };
+      }, { passive: false });
+      codexDetailEl.addEventListener('touchmove', function (e) {
+        if (!codexPinch || e.touches.length !== 2) return;
+        e.preventDefault();
+        applyCodexImageZoom(codexPinch.img,
+          codexPinch.startZoom * pinchDistance(e.touches) / codexPinch.startDist);
+      }, { passive: false });
+      function endCodexPinch(e) {
+        if (e.touches && e.touches.length >= 2) return;
+        codexPinch = null;
+      }
+      codexDetailEl.addEventListener('touchend', endCodexPinch);
+      codexDetailEl.addEventListener('touchcancel', endCodexPinch);
     }
 
     $('#codexClasses').addEventListener('click', function (e) {
