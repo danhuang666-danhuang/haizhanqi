@@ -1680,8 +1680,7 @@
     const apNow = apOf(mySide());
     const apEl = $('#apStatus');
     if (apEl) apEl.textContent = String(apNow);
-    const apOppEl = $('#apOpp');
-    if (apOppEl) apOppEl.textContent = '对方 ' + apOf(otherSide()) + ' / ' + AP_MAX;
+    // 对手剩余行动力不显示（信息保密）
     const apCardEl = $('#apCard');
     if (apCardEl) apCardEl.classList.toggle('is-low', apNow <= 0);
     const endBtn = $('#btnEndTurn');
@@ -4670,6 +4669,19 @@
     renderBattle();
   }
 
+  /** 舰船移动后：对手此前用侦察机发现的这艘船的“已发现”信息作废 —— 对方界面上的贴图消失，重新变为未发现状态。 */
+  function invalidateScoutReveal(side, shipKey) {
+    if (!shipKey || !S.game || !Array.isArray(S.game.shots)) return;
+    S.game.shots.forEach(function (s) {
+      if (!s || !s.scout || s.by === side) return;
+      if (s.ship !== shipKey) return;
+      s.ship = '';
+      s.shipName = '';
+      s.contact = false;
+      s.cells = null;
+    });
+  }
+
   function moveShipTo(r, c) {
     if (!S.shipMoveMode) return;
     if (!battleMoveEnabled()) { S.shipMoveMode = false; S.shipMoveKey = ''; renderBattle(); return; }
@@ -4692,6 +4704,8 @@
     ship.r = r;
     ship.c = c;
     spendAp(me, cost);
+    // 被侦察机发现过的船一旦移动，对方对它的“已发现”信息作废（贴图位置刷新，重新变为未发现）
+    invalidateScoutReveal(me, ship.key);
     addLog('「' + def.name + '」移动到 ' + B.coord(r, c) + '，消耗 ' + cost + ' 点行动点', 'is-you');
     S.shipMoveMode = false;
     S.shipMoveKey = '';
@@ -10117,7 +10131,9 @@
       } else if (local === 'shipMove') {
         // 客机的舰船在自家海域移动：舰位是客机私有的，房主只记消耗的行动点和“该舰已行动”
         spendAp('guest', Math.max(0, Number(msg.cost) || 0));
-        addLog('对方移动了一艘舰船（消耗 ' + (Number(msg.cost) || 0) + ' 点行动点）', 'is-system');
+        // 对手（房主）此前用侦察机发现的这艘船，移动后作废（贴图消失，重新变为未发现）
+        invalidateScoutReveal('guest', msg.ship);
+        addLog('对方移动了一艘舰船', 'is-system');
       } else if (msg.ship && msg.skill) {
         addCooldown('guest', msg.ship, msg.skill);
       }
@@ -11507,6 +11523,9 @@
       subLegalMoves: subLegalMoves,
       subTravelPath: subTravelPath,
       enemySubCellsOn: enemySubCellsOn,
+      invalidateScoutReveal: invalidateScoutReveal,
+      revealedEnemyShips: revealedEnemyShips,
+      isDiscoveredTargetCell: isDiscoveredTargetCell,
     },
   };
 
