@@ -1582,17 +1582,17 @@
       mvBtn.className = 'skill-dialog-btn skill-dialog-move';
       if (def.category === 'submarine') {
         // 潜艇走自己原来的移动流程（S.subs，不占行动点）
-        mvBtn.disabled = !canAct || skillDone;
-        mvBtn.innerHTML = '<span><b>移动</b><small>点击高亮格子，把潜艇移动到移动力范围内（不消耗行动点）</small></span>' +
+        mvBtn.disabled = !canAct || mvActed;
+        mvBtn.innerHTML = '<span><b>移动</b><small>点击高亮格子，把潜艇移动到移动力范围内（不消耗行动点，也不消耗技能点）</small></span>' +
           '<small>耗 0 点</small>';
         mvBtn.addEventListener('click', function () { closeDialog('skillDialog'); enterSubMove(); });
       } else {
         const mvPts = Math.max(0, Number(def.move) || 0);
         const mvAp = apOf(me);
-        mvBtn.disabled = !canAct || !mvPts || mvActed || skillDone || mvAp < mvCost;
+        mvBtn.disabled = !canAct || !mvPts || mvActed || mvAp < mvCost;
         mvBtn.innerHTML = '<span><b>移动</b><small>把「' + def.name + '」移动到 ' + mvPts +
           ' 格内的位置（消耗 ' + mvCost + ' 点行动点；移动后本回合不能再行动）</small></span>' +
-          '<small>' + (!mvPts ? '无法移动' : mvActed ? '本回合已行动' : skillDone ? '本回合已行动' :
+          '<small>' + (!mvPts ? '无法移动' : mvActed ? '本回合已行动' :
             mvAp < mvCost ? '行动点不足' : '耗 ' + mvCost + ' 点') + '</small>';
         mvBtn.addEventListener('click', function () { enterShipMove(def.key); });
       }
@@ -1711,7 +1711,7 @@
     if (subBtn) {
       const mySub = S.subs[mySide()];
       subBtn.hidden = true;
-      subBtn.disabled = !canUse || skillDone || !mySub || !mySub.canMove || S.subMoveMode;
+      subBtn.disabled = !canUse || !mySub || !mySub.canMove || S.subMoveMode || !!(mySub && actedShips(mySide())[mySub.key]);
       subBtn.textContent = S.subMoveMode ? '选择终点…' : '移动潜艇';
     }
     const ghostBtn = $('#btnGhostRedeploy');
@@ -5011,12 +5011,12 @@
 
   function enterSubMove() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-    if (actionUsed(mySide(), 'skill')) {
-      toast('本回合已经使用过技能', true);
-      return;
-    }
     const sub = S.subs[mySide()];
     if (!sub) return;
+    if (actedShips(mySide())[sub.key]) {
+      toast('潜艇本回合已经行动过', true);
+      return;
+    }
     if (!sub.canMove) {
       toast('潜艇已失去移动能力', true);
       return;
@@ -5148,7 +5148,6 @@
     sub.approx = false;
     sub.sonar = subSonarResults(board, sub);
     if (checkDepthCharges(side === 'host' ? 'guest' : 'host')) {
-      markAction(side, 'skill');
       switchAfterSkill(side, sub.key);
       return;
     }
@@ -5162,7 +5161,6 @@
     } else {
       addLog('潜艇已移动至 ' + B.LETTERS[c] + (r + 1) + '，声呐点亮半径 2 格', 'is-system');
     }
-    markAction(side, 'skill');
     switchAfterSkill(side, sub.key);
   }
 
@@ -10212,8 +10210,7 @@
       if (!wasSubMove && S.game.turn !== 'host') return;
       S.subs.host = msg.sub;
       S.game.subs.host = msg.sub;
-      markAction('host', 'skill');
-      switchAfterSkill('host');
+      switchAfterSkill('host', msg.sub.key);
       return;
     }
     if (msg.action === 'autoRadar') {
@@ -10562,7 +10559,7 @@
         }
       if (S.role === 'host') {
         S.game.subs[msg.by] = sub;
-        markAction(msg.by, 'skill');
+        // 潜艇移动不消耗技能点（只算“该舰本回合已行动”）
         switchAfterSkill(msg.by, sub.key);
       } else {
         S.subs[msg.by] = sub;
