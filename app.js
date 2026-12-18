@@ -4860,6 +4860,13 @@
     if (!ship || !ship.key) return;
     addScoutSpottedRaw(owner, ship.key, ship.name || '', B.cellsOfShip(ship), until);
   }
+  /** 这艘船离开了该主人的活跃侦察区 → 立刻移除“被发现”记录（对方马上失去视野）。 */
+  function removeScoutSpotted(owner, shipKey) {
+    if (!shipKey || !S.game || !S.game.scoutSpotted) return;
+    const list = S.game.scoutSpotted[owner];
+    if (!Array.isArray(list)) return;
+    S.game.scoutSpotted[owner] = list.filter(function (x) { return !(x && x.ship === shipKey); });
+  }
 
   /** 联机·我方的船移动后：它是否踩进了对方的活跃侦察区？返回 {cells, until} 或 null。 */
   function scoutZoneCatchForMove(side, ship) {
@@ -4882,7 +4889,6 @@
     if (S.mode !== 'solo' || !S.game) return;
     ['host', 'guest'].forEach(function (owner) {
       const zones = activeScoutZones(owner);
-      if (!zones.length) return;
       const board = owner === 'host' ? S.aiBoard : S.board;
       (board || []).forEach(function (sh) {
         if (!sh || sh.ghost) return;
@@ -4894,6 +4900,8 @@
           })) until = Math.max(until, (Number(z.at) || 0) + SCOUT_ZONE_TURNS);
         });
         if (until > 0) addScoutSpotted(owner, sh, until);
+        // 不在任何活跃侦察区里了（例如刚把船移出范围）→ 立刻失去它的视野
+        else removeScoutSpotted(owner, sh.key);
       });
     });
   }
@@ -4939,7 +4947,10 @@
     let caught = null;
     if (S.mode === 'online') {
       caught = scoutZoneCatchForMove(me, ship);
-      if (caught && S.role === 'host') addScoutSpottedRaw(otherSide(), ship.key, def.name, caught.cells, caught.until);
+      if (S.role === 'host') {
+        if (caught) addScoutSpottedRaw(otherSide(), ship.key, def.name, caught.cells, caught.until);
+        else removeScoutSpotted(otherSide(), ship.key);   // 移出对方的活跃侦察区 → 对方立刻失去这艘船的视野
+      }
     }
     addLog('「' + def.name + '」移动到 ' + B.coord(r, c) + '，消耗 ' + cost + ' 点行动点', 'is-you');
     S.shipMoveMode = false;
@@ -10395,6 +10406,8 @@
         if (msg.caught && Array.isArray(msg.caught.cells) && Number(msg.caught.until) > 0) {
           const guestDef = B.fleetDef(msg.ship);
           addScoutSpottedRaw('host', msg.ship, guestDef ? guestDef.name : '', msg.caught.cells, Number(msg.caught.until));
+        } else {
+          removeScoutSpotted('host', msg.ship);   // 移出房主活跃侦察区 → 房主立刻失去这艘船的视野
         }
         addLog('对方移动了一艘舰船', 'is-system');
       } else if (msg.ship && msg.skill) {
