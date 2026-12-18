@@ -6158,7 +6158,16 @@
         return Array.isArray(p) && p[0] === r && p[1] === c;
       });
     })) return true;
-    // 已发现目标 = 活跃侦察区里抓到的敌舰所在格（炮击/雷达只做落定瞬间判定，不再算“已发现”）
+    // 对战模式·黄色命中格：炮击/鱼雷等命中过的格子会留黄色标记，在标记消失前都算“已发现”
+    // （即使原来在那的敌舰已经移走）。黄色标记的寿命与渲染一致：击沉的永久，其余到 shotMarkExpired 为止。
+    if ((prior || []).some(function (s) {
+      if (!s || !s.hit || s.selfFire) return false;
+      if (Number(s.r) !== Number(r) || Number(s.c) !== Number(c)) return false;
+      if (s.by && s.by !== attacker) return false;
+      if (s.sunk) return true;
+      return !shotMarkExpired(s);
+    })) return true;
+    // 被侦察机发现 = 活跃侦察区里抓到的敌舰所在格（移动后按新位置更新）
     return liveScoutSpotted(attacker).some(function (x) {
       return Array.isArray(x.cells) && x.cells.some(function (p) { return p[0] === r && p[1] === c; });
     });
