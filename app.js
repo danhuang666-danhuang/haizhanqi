@@ -3498,7 +3498,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261219yamato4';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=yamato6-20261219012409';
   }
 
   function codexGroups() {
@@ -3721,13 +3721,13 @@
     img.alt = model.name;
     const verticalCodexArt = ['shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
-      img.src = 'assets/ships/' + artKey + '-vertical.png?v=20261219yamato4';
+      img.src = 'assets/ships/' + artKey + '-vertical.png?v=yamato6-20261219012409';
       img.className = 'codex-art-vertical codex-art-' + artKey;
     } else {
       img.src = shipArtPath(artKey);
     }
     img.decoding = 'async';
-    img.title = 'Ctrl+滚轮缩放';
+    art.title = '滚动鼠标滚轮缩放舰船贴图';
     img.onerror = function () { this.style.display = 'none'; };
     art.appendChild(img);
 
@@ -11434,15 +11434,16 @@
   }
 
   const codexDetailEl = $('#codexDetail');
-  if (codexDetailEl && (!window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+  if (codexDetailEl) {
     codexDetailEl.addEventListener('wheel', function (e) {
-      // 普通滚轮用于滚动技能列表；按住 Ctrl 才缩放贴图
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const img = e.target.closest('.codex-model-art img');
+      if (!e.deltaY) return;
+      const art = e.target.closest('.codex-model-art');
+      const img = art && art.querySelector('img');
       if (!img) return;
       e.preventDefault();
       const oldZoom = Number(img.dataset.zoom) || 1;
-      applyCodexImageZoom(img, oldZoom - e.deltaY * 0.0012);
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? art.clientHeight : 1;
+      applyCodexImageZoom(img, oldZoom - e.deltaY * unit * 0.0012);
     }, { passive: false });
   }
 
