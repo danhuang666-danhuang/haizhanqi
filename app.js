@@ -3244,13 +3244,18 @@
     }
     $('#placeHint').textContent = hint;
     $('#placeSub').textContent = online
-      ? '点选舰艇放到棋盘；点已放置的舰艇可重新摆放。布阵只保存在本机。'
+      ? (S.ready ? '已准备，等待对手开始；本回合不能再修改布阵。' : '点选舰艇放到棋盘；点已放置的舰艇可重新摆放。布阵只保存在本机。')
       : '点选舰艇放到棋盘；点已放置的舰艇可重新摆放。';
 
     renderFleetList();
     renderPlaceGrid();
 
     const ready = fleetReady();
+    const locked = online && S.ready;
+    ['btnRotate', 'btnRandom', 'btnClear'].forEach(function (id) {
+      const control = $('#' + id);
+      if (control) control.disabled = locked;
+    });
     const btn = $('#btnReady');
     btn.disabled = !ready || S.ready;
     if (S.ready) btn.textContent = '已准备';
@@ -3277,12 +3282,14 @@
     list.innerHTML = '';
     const placed = {};
     (S.board || []).forEach(function (s) { placed[s.key] = s; });
+    const placementIsLocked = S.mode === 'online' && S.ready;
 
     S.fleet.forEach(function (def) {
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'fleet-item';
+      if (placementIsLocked) btn.disabled = true;
       if (def.category === 'submarine') {
         btn.disabled = true;
         btn.classList.add('is-autodeploy');
@@ -3346,8 +3353,16 @@
     renderShipSprites(grid, S.board, null);
   }
 
+  function placementLocked() {
+    return S.mode === 'online' && S.ready;
+  }
+
   function onPlaceCell(r, c) {
     if (S.screen !== 'place') return;
+    if (placementLocked()) {
+      toast('已准备，不能再修改布阵', true);
+      return;
+    }
     const ships = S.board || [];
     const idx = B.shipAt(ships, r, c);
 
@@ -3386,11 +3401,19 @@
 
   function rotateShip() {
     if (S.screen !== 'place') return;
+    if (placementLocked()) {
+      toast('已准备，不能再修改布阵', true);
+      return;
+    }
     S.dir = S.dir === 'h' ? 'v' : 'h';
     renderPlace();
   }
 
   function randomizeBoard() {
+    if (placementLocked()) {
+      toast('已准备，不能再修改布阵', true);
+      return;
+    }
     S.board = B.randomFleet(surfaceFleet(S.fleet));
     S.selKey = null;
     S.hover = null;
@@ -3400,6 +3423,10 @@
   }
 
   function clearBoardPlacement() {
+    if (placementLocked()) {
+      toast('已准备，不能再修改布阵', true);
+      return;
+    }
     S.board = [];
     S.selKey = (surfaceFleet(S.fleet)[0] || {}).key || null;
     S.hover = null;
@@ -3407,6 +3434,10 @@
   }
 
   function selectFleet(key) {
+    if (placementLocked()) {
+      toast('已准备，不能再修改布阵', true);
+      return;
+    }
     const def = B.fleetDef(key);
     if (def && def.category === 'submarine') return;
     const ships = S.board || [];
@@ -9993,8 +10024,8 @@
   function hostStartBattle() {
     if (S.mode !== 'online' || S.role !== 'host' || !S.net) return;
     if (S.game.phase !== 'lobby') return;
-    if (!fleetReady()) {
-      toast('先把舰队放好', true);
+    if (!S.ready || !fleetReady()) {
+      toast('先把舰队放好并准备', true);
       return;
     }
     const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id);
@@ -10002,8 +10033,8 @@
       toast('还没有对手加入', true);
       return;
     }
-    if (!S.guestPresence || !S.guestPresence.ready) {
-      toast('等待对手准备', true);
+    if (!S.guestPresence || !S.guestPresence.ready || !S.guestPresence.boardHash) {
+      toast('等待对手完成布阵', true);
       return;
     }
     S.ready = true;
