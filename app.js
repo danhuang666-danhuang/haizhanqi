@@ -3498,7 +3498,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261213yamato3';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=20261219yamato4';
   }
 
   function codexGroups() {
@@ -3721,7 +3721,7 @@
     img.alt = model.name;
     const verticalCodexArt = ['shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
-      img.src = 'assets/ships/' + artKey + '-vertical.png?v=20261213codex1';
+      img.src = 'assets/ships/' + artKey + '-vertical.png?v=20261219yamato4';
       img.className = 'codex-art-vertical codex-art-' + artKey;
     } else {
       img.src = shipArtPath(artKey);
