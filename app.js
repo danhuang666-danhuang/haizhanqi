@@ -1415,7 +1415,7 @@
     return !!((def.skills || []).indexOf('fixedBattery') >= 0 && skillKey === 'coloradoGun');
   }
 
-  /** 现在潜艇有没有可走的格子（4 格内、不出界、不压己方舰）。 */
+  /** 现在潜艇有没有可走的格子（移动力内、不出界、不压己方舰）。 */
   function subMoveAvailableNow() {
     const sub = S.subs[mySide()];
     if (!sub || !sub.canMove) return false;
@@ -1426,7 +1426,7 @@
   function openShipSkills(def, x, y) {
     if (!def) return;
     if (S.torpedoMovePending && subMoveAvailableNow()) {
-      toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true);
+      toast('鱼雷已发射！请先点击高亮格子移动潜艇（移动力范围内）', true);
       return;
     }
     if (stunnedNow()) {
@@ -1583,7 +1583,7 @@
       if (def.category === 'submarine') {
         // 潜艇走自己原来的移动流程（S.subs，不占行动点）
         mvBtn.disabled = !canAct || skillDone;
-        mvBtn.innerHTML = '<span><b>移动</b><small>点击高亮格子，把潜艇移动到 4 格内（不消耗行动点）</small></span>' +
+        mvBtn.innerHTML = '<span><b>移动</b><small>点击高亮格子，把潜艇移动到移动力范围内（不消耗行动点）</small></span>' +
           '<small>耗 0 点</small>';
         mvBtn.addEventListener('click', function () { closeDialog('skillDialog'); enterSubMove(); });
       } else {
@@ -1762,8 +1762,8 @@
           (mvDef ? B.moveCostOf(mvDef) : 0) + ' 点行动点）';
       } else if (S.subMoveMode) {
         hint.textContent = S.torpedoMovePending
-          ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到 4 格内的位置（点潜艇可取消移动）'
-          : '请点击高亮的格子，把潜艇移动到 4 格内的位置（点潜艇可取消移动）';
+          ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到移动力范围内的位置（点潜艇可取消移动）'
+          : '请点击高亮的格子，把潜艇移动到移动力范围内的位置（点潜艇可取消移动）';
       } else if (skillDone) {
         hint.textContent = '本回合技能点已用完，可点击「结束回合」交出回合。';
       } else if (active) {
@@ -4631,13 +4631,22 @@
     return subShapeCells(test).every(function (p) { return B.inBounds(p[0], p[1]); });
   }
 
+  /** 潜艇的移动力：读它的型号 def.move（两款潜艇现为 2 格）。 */
+  function subMoveRangeOf(sub) {
+    if (!sub) return 0;
+    const def = B.fleetDef(sub.key) || B.baseFleetDef(sub.key, 0) || null;
+    return Math.max(0, Number(def && def.move) || 0);
+  }
+
   function subLegalMoves(board, sub) {
     if (!sub) return {};
+    const range = subMoveRangeOf(sub);
     const out = {};
-    for (let r = sub.r - 4; r <= sub.r + 4; r++) {
-      for (let c = sub.c - 4; c <= sub.c + 4; c++) {
+    if (range <= 0) return out;
+    for (let r = sub.r - range; r <= sub.r + range; r++) {
+      for (let c = sub.c - range; c <= sub.c + range; c++) {
         if (!B.inBounds(r, c)) continue;
-        if (Math.abs(r - sub.r) + Math.abs(c - sub.c) > 4) continue;
+        if (Math.abs(r - sub.r) + Math.abs(c - sub.c) > range) continue;
         if (r === sub.r && c === sub.c) continue;
         if (!subFootprintInBounds(sub, r, c, sub.dir)) continue;
         out[r + ',' + c] = true;
@@ -4738,7 +4747,7 @@
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!battleMoveEnabled()) { toast('休闲模式：水面舰不能移动', true); return; }
     if (S.pending || S.actionPending) return;
-    if (S.torpedoMovePending) { toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true); return; }
+    if (S.torpedoMovePending) { toast('鱼雷已发射！请先点击高亮格子移动潜艇（移动力范围内）', true); return; }
     const me = mySide();
     const def = B.fleetDef(shipKey);
     const ship = (S.board || []).find(function (s) { return s.key === shipKey && !s.ghost; });
@@ -5015,7 +5024,7 @@
     S.subMoveMode = true;
     S.armedSkill = null;
     S.armedSkillId = '';
-    toast('点击敌方海域选择终点（最远 4 格，R 旋转潜艇朝向）');
+    toast('点击敌方海域选择终点（最远 ' + subMoveRangeOf(sub) + ' 格，R 旋转潜艇朝向）');
     renderBattle();
   }
 
@@ -5125,7 +5134,7 @@
     const board = subBoardFor(sub.owner);
     const legal = subLegalMoves(board, sub);
     if (!legal[r + ',' + c]) {
-      toast('只能指定 4 格内的目的地', true);
+      toast('只能指定移动力范围内的目的地', true);
       return;
     }
     S.subMoveMode = false;
@@ -7845,8 +7854,8 @@
         S.torpedoMovePending = true;
         S.subMoveMode = true;
         if (S.subs.host) S.subs.host.canMove = true;
-        addLog('白鱼级发射鱼雷后立即选择 4 格内的位置移动', 'is-system');
-        toast('鱼雷已发射！请点击高亮格子，把潜艇移动到 4 格内', true);
+        addLog('白鱼级发射鱼雷后立即选择移动力范围内的位置移动', 'is-system');
+        toast('鱼雷已发射！请点击高亮格子，把潜艇移动到移动力范围内', true);
       }
       built.shots.forEach(logShot);
       S.loggedSeq = S.game.shots.length;
@@ -8295,7 +8304,7 @@
     S.subMoveMode = true;
     markAction(mySide(), 'skill');
     addCooldown(mySide(), def.key, 'dive');
-    addLog('潜艇紧急下潜，立即选择 4 格内的位置移动', 'is-system');
+    addLog('潜艇紧急下潜，立即选择移动力范围内的位置移动', 'is-system');
     if (S.mode === 'solo') {
       renderBattle();
       return;
@@ -8358,7 +8367,7 @@
         Object.keys(S.mode === 'solo'
           ? subLegalMoves(subBoardFor(subNow.owner), subNow)
           : subMoveCandidates(subNow)).length);
-      if (canMoveNow) { toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true); return; }
+      if (canMoveNow) { toast('鱼雷已发射！请先点击高亮格子移动潜艇（移动力范围内）', true); return; }
       S.torpedoMovePending = false;
       S.subMoveMode = false;
       S.shipMoveMode = false; S.shipMoveKey = '';
@@ -11549,7 +11558,7 @@
       const card = e.target.closest('.skill-card');
       if (!card || card.disabled) return;
       if (S.torpedoMovePending && subMoveAvailableNow()) {
-        toast('鱼雷已发射！请先点击高亮格子移动潜艇（4 格内）', true);
+        toast('鱼雷已发射！请先点击高亮格子移动潜艇（移动力范围内）', true);
         return;
       }
       const shipKey = card.dataset.ship;
