@@ -161,6 +161,9 @@
     shokaku: { key: 'shokaku', name: '翔鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['lexingtonFire'] },
     zuikaku: { key: 'zuikaku', name: '瑞鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['luckyShip', 'lastCrane'] },
     chuyo: { key: 'chuyo', name: '冲鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['firstBlood'] },
+    soryu: { key: 'soryu', name: '苍龙号', classKey: 'soryu', rarity: 4, honored: true, skills: ['pearlHarbor', 'carrierLegend'] },
+    sable: { key: 'sable', name: '塞班号', classKey: 'sable', rarity: 2, honored: true, skills: ['lateArrival'] },
+    ryuho: { key: 'ryuho', name: '龙凤号', classKey: 'ryuho', rarity: 3, honored: true, skills: ['survival'] },
     shoho: { key: 'shoho', name: '祥凤号', classKey: 'shoho', rarity: 3, honored: true, skills: ['tigerEnd'] },
     zuiho: { key: 'zuiho', name: '瑞凤号', classKey: 'shoho', rarity: 1, honored: true, skills: ['decoy'] },
     northcarolina: { key: 'northcarolina', name: 'BB-55 北卡罗来纳号', classKey: 'northcarolina', rarity: 5, honored: true, skills: ['aaNet', 'fakeDamage'] },
@@ -453,6 +456,18 @@
       passive: true,
       resolve: function () { return {}; },
     },
+    lateArrival: {
+      name: '生不逢时',
+      desc: '被动：前 5 个自己的回合无法使用任何技能或移动。从第 6 个自己的回合起，舰载机轰炸增加 1 架飞机。',
+      passive: true,
+      resolve: function () { return {}; },
+    },
+    survival: {
+      name: '幸存',
+      desc: '主动：2 次，冷却 5 个自己的回合。接下来 3 个敌方回合内，若本舰受到致命伤害，撤销本回合已受的所有伤害，并免疫本回合后续伤害。',
+      uses: 2, cooldown: 5,
+      resolve: function () { return {}; },
+    },
     tigerEnd: {
       name: '猛虎末路',
       desc: '主动：1 次；使用后，友方日本单位伤害 +2，持续 2 个自己的回合（不含使用当回合）；祥凤号自身受到的伤害 +2，持续 2 个敌方回合',
@@ -603,12 +618,12 @@
       resolve: function () { return {}; },
     },
     yorktownBomb: {
-      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3,
       resolve: function () { return { damage: 3 }; },
     },
     essexBomb: {
-      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 3, damageMax: 3,
       resolve: function () { return { damage: 3 }; },
     },
@@ -619,37 +634,48 @@
       resolve: function () { return { damage: 3 }; },
     },
     escortBomb: {
-      name: '舰载机轰炸', desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     longislandBomb: {
-      name: '舰载机轰炸', desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     independenceBomb: {
-      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
+    carrierLegend: {
+      name: '舰载机传奇', passive: true,
+      desc: '被动：本舰所有舰载机每次命中独立判定，50% 概率伤害 +1，50% 概率伤害不变。',
+      resolve: function () { return {}; },
+    },
+    pearlHarbor: {
+      name: '偷袭珍珠港',
+      desc: '主动：2 次，冷却 5 个自己的回合。仅限已发现格子，派出 5 架舰载机，散布 0–1 格，每架命中造成 2 伤。敌方舰载机轰炸和鱼雷轰炸机每架伤害前 3 个敌方回合 −1，随后 4 个敌方回合 +1。再次发动时覆盖旧效果。',
+      uses: 2, cooldown: 5, shells: 5, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
     soryuBomb: {
-      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     hiryuBomb: {
-      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     ryuhoBomb: {
-      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     sableBomb: {
-      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
@@ -660,12 +686,12 @@
       resolve: function () { return { damage: Math.random() < 0.5 ? 2 : 3 }; },
     },
     shohoBomb: {
-      name: '舰载机轰炸', desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     shokakuBomb: {
-      name: '舰载机轰炸', desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
@@ -676,7 +702,7 @@
       resolve: function () { return { damage: 3 }; },
     },
     taiyoBomb: {
-      name: '舰载机轰炸', desc: '1 枚炸弹，散布 0–2 格；命中造成 2 伤；只能轰炸已发现目标；冷却 4 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '1 枚炸弹，散布 0–2 格；命中造成 2 伤；只能轰炸已发现目标；冷却 4 个自己的回合',
       uses: Infinity, cooldown: 4, shells: 1, spread: 2, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
@@ -1020,10 +1046,38 @@
     });
   }
 
+  function applySurvival(game, incoming) {
+    const side = game.turn === 'host' ? 'guest' : 'host';
+    const state = game.survival && game.survival[side];
+    const now = Number(game.turnCount) || 0;
+    if (!state || !(now > state.castAt && now <= state.castAt + 6)) return;
+    const hits = incoming.filter(s => s.by === game.turn && s.hit && s.ship === 'ryuho');
+    if (!hits.length) return;
+    hits.forEach(s => { s.at = now; });
+    if (state.triggeredAt !== now && !hits.some(s => s.sunk || s.damage >= fleetDef('ryuho').hp)) return;
+    state.triggeredAt = now;
+    const hp = fleetDef('ryuho').hp;
+    let previous = 0;
+    game.shots.forEach(function (s) {
+      if (s.by !== game.turn || !s.hit || s.ship !== 'ryuho') return;
+      if (s.at !== now) previous += Math.max(0, Number(s.dmg) || 0);
+      else {
+        s.dmg = 0;
+        s.damage = previous;
+        s.hp = hp - previous;
+        s.sunk = s.allSunk = false;
+        s.cells = null;
+        s.survived = true;
+      }
+    });
+    incoming.forEach(s => { s.allSunk = false; });
+  }
+
   /**
    * 统计每艘船累计受到的伤害。
    * 每发炮弹可以带 dmg（普通 1、重炮 3 等）；旧存档没有 dmg 时按 1 算。
    */
+  // 伤害由历史命中记录累加。保留命中和序号，只撤销本回合龙凤号的伤害。
   function damageByShip(ships, priorShots) {
     const dmg = {};
     const byKey = {};
@@ -1106,6 +1160,13 @@
     };
   }
 
+  function carrierLegendBonus(attacker, key) {
+    const sk = SKILLS[key];
+    if (!sk || !(sk.air || sk.carrierBomb || sk.torpedoBomber)) return 0;
+    const def = SHIPS[attacker];
+    return def && (def.skills || []).includes('carrierLegend') && Math.random() < 0.5 ? 1 : 0;
+  }
+
   /**
    * 结算一发炮弹。
    * priorShots 是「同一名射手」此前打在该棋盘上的所有炮弹。
@@ -1115,7 +1176,7 @@
    *   damage = 该船累计伤害；hp = 剩余血量；dmg = 这一发实际伤害。
    *   scan / radar 只在对应技能侦察时出现。
    */
-  function resolveShot(ships, r, c, priorShots, skill, baseDamage) {
+  function resolveShot(ships, r, c, priorShots, skill, baseDamage, airModifier) {
     const skillKey = skill && SKILLS[skill] ? skill : '';
     const base = Math.max(1, Math.min(5, Number(baseDamage) || 1));
     const idx = shipAt(ships, r, c);
@@ -1144,6 +1205,10 @@
       : {};
     let dealt = effect.damage == null ? base : Number(effect.damage);
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
+    dealt += carrierLegendBonus(ATTACKER_CONTEXT, skillKey);
+    if (airModifier && skillKey && (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber)) {
+      dealt = Math.max(0, dealt + airModifier);
+    }
     if (skillKey && SKILLS[skillKey].gun) {
       const targetDef = fleetDef(ship.key);
       if (targetDef && targetDef.skills.indexOf('armorPlate') >= 0) dealt = Math.max(0, dealt - 1);
@@ -1151,7 +1216,7 @@
         if (Math.random() < 0.5) dealt = Math.max(0, dealt - 1);
       }
     }
-    const bombSkills = ['yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
+    const bombSkills = ['pearlHarbor', 'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
     if (skillKey && bombSkills.indexOf(skillKey) >= 0) {
       const targetDef = fleetDef(ship.key);
       if (targetDef && targetDef.skills.indexOf('fragileHull') >= 0) {
@@ -1312,7 +1377,30 @@
     randomFleet: randomFleet,
     resolveShot: resolveShot,
     setAttackContext: setAttackContext,
+    carrierLegendBonus: carrierLegendBonus,
     resolveRecon: resolveRecon,
+    // 双方轮流行动，前十个半回合恰好各五次。
+    lateArrivalLocked: function (key, turnCount) {
+      return key === 'sable' && (Number(turnCount) || 0) < 10;
+    },
+    bombCount: function (key, skill, turnCount) {
+      const bonus = key === 'sable' && skill === 'sableBomb' && turnCount >= 10;
+      return SKILLS[skill].shells + (bonus ? 1 : 0);
+    },
+    // 只看对手最近一次出击的首架记录，未命中或被拦截也算发动。
+    pearlHarborModifier: function (game, side, key) {
+      const sk = typeof key === 'string' ? SKILLS[key] : key;
+      if (!sk || !(sk.carrierBomb || sk.torpedoBomber)) return 0;
+      for (let i = game.shots.length - 1; i >= 0; i--) {
+        const s = game.shots[i];
+        if (s.by === side || s.skill !== 'pearlHarbor' || s.primary === false) continue;
+        const elapsed = game.turnCount - s.at;
+        if (elapsed <= 0 || elapsed > 13) return 0;
+        return elapsed <= 5 ? -1 : 1;
+      }
+      return 0;
+    },
+    applySurvival: applySurvival,
     damageByShip: damageByShip,
     moveCostOf: moveCostOf,
     hpOf: hpOf,
