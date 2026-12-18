@@ -3065,3 +3065,20 @@ main {
   background: rgba(250, 205, 70, 0.42) !important;
   box-shadow: inset 0 0 0 2px rgba(255, 222, 100, 0.95);
 }
+
+/* 结束回合按钮加大，手机也更容易点 */
+#btnEndTurn {
+  min-width: 132px;
+  min-height: 46px;
+  padding: 11px 24px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+@media (max-width: 620px) {
+  #btnEndTurn {
+    min-width: 138px;
+    min-height: 48px;
+    padding: 11px 20px;
+  }
+}
