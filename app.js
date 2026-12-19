@@ -6280,8 +6280,10 @@
   /** 一方所有带对海搜索雷达的舰船（可能多艘，格子数叠加）。 */
   function radarShipsOf(side) {
     const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    // 已经被击沉的舰船不再拥有对海搜索雷达：阵亡后停止自动触发（对战模式每 N 回合的周期雷达）
+    const sunk = sunkShipKeys(side);
     return (fleet || []).filter(function (d) {
-      return (d.skills || []).indexOf('surfaceRadar') >= 0;
+      return (d.skills || []).indexOf('surfaceRadar') >= 0 && !sunk[d.key];
     });
   }
 
