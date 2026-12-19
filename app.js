@@ -5212,6 +5212,23 @@
     return '';
   }
 
+  /** 技能动作完成后把该舰记为“本回合已行动”（不能移动）。若正享受“最后之鹤”的免费首次行动：退回技能点、不记已行动。 */
+  function markShipActedAfterSkill(side, shipKey) {
+    if (!shipKey) return false;
+    const lcNow = S.game.lastCrane && S.game.lastCrane[side];
+    const lcApplies = !!(lcNow && lcNow.ship && !lcNow.used && lcNow.ship === shipKey &&
+      (Number(S.game.turnCount) || 0) >= Number(lcNow.ready));
+    if (lcApplies) {
+      lcNow.used = true;
+      ensureSp();
+      S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
+      if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
+      return false;
+    }
+    markShipActed(side, shipKey);
+    return true;
+  }
+
   function switchAfterSkill(side, actingKey) {
     // 手动结束回合模型：玩家行动（技能 / 移动）后不再自动换手，由玩家点「结束回合」交出回合。
     // 只有单机 AI（guest）行动后仍在这里结束它的回合。
@@ -8226,7 +8243,8 @@
     const active = (S.armedSkill && B.fleetDef(S.armedSkill)) || ensureActiveShip();
     if (!active) return;
     const skillKey = S.armedSkillId || active.skill || active.key;
-    if (actedShips('host')[active.key]) { toast('该舰本回合已经行动过', true); return; }
+    const tarantoRepeatNow = skillKey === 'taranto' && B.tarantoReady(S.game, 'host');
+    if (actedShips('host')[active.key] && !tarantoRepeatNow) { toast('该舰本回合已经行动过', true); return; }
     const branch = S.skillBranch || '';
     if (isSkillDisabled('host', active.key, skillKey)) {
       toast('该技能已被终战宣告永久禁用', true);
@@ -8276,6 +8294,7 @@
         if (S.subs.host && S.subs.host.key === active.key) S.subs.host.exposed = true;
       }
       markAction('host', 'skill');
+      markShipActedAfterSkill('host', active.key);
       addCooldown('host', active.key, skillKey);
       // 常规攻击发生在敌方半场；敌方潜艇不在那里，潜艇命中只由己方海域盲射处理。
     built.shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
@@ -8334,6 +8353,8 @@
       } else if (!repeatRaid) {
         markAction('host', 'skill');
       }
+      // 使用技能后该舰本回合不能再移动（塔兰托连击仍在进行时除外）
+      if (!repeatRaid) markShipActedAfterSkill('host', active.key);
       addCooldown('host', active.key, skillKey);
       if (skillKey === 'pearlHarbor') shots[0].at = S.game.turnCount;
       if (skillKey === 'doolittleRaid') {
@@ -8384,6 +8405,7 @@
         S.armedSkillId = '';
         S.skillBranch = '';
         markAction('host', 'skill');
+        markShipActedAfterSkill('host', active.key);
         addCooldown('host', active.key, skillKey);
         S.game.ts = Date.now();
         refreshCooldowns('host');
@@ -8401,6 +8423,7 @@
       S.armedSkillId = '';
       S.skillBranch = '';
       markAction('host', 'skill');
+      markShipActedAfterSkill('host', active.key);
       addCooldown('host', active.key, skillKey);
       shots.forEach(function (s) { s.by = 'host'; S.game.shots.push(s); });
       S.game.seq = S.game.shots.length;
@@ -8443,6 +8466,7 @@
       };
       applyCarrierDefenses([shot], S.aiBoard, prior, 'guest');
       markAction('host', 'skill');
+      markShipActedAfterSkill('host', active.key);
       addCooldown('host', active.key, skill);
     }
 
@@ -10590,7 +10614,7 @@
       toast('技能状态异常，请重新点击己方舰船选择技能', true);
       return;
     }
-    if (skill && actedShips(mySide())[active.key]) { toast('该舰本回合已经行动过', true); return; }
+    if (skill && actedShips(mySide())[active.key] && !(skill === 'taranto' && B.tarantoReady(S.game, mySide()))) { toast('该舰本回合已经行动过', true); return; }
     if (skill && isSkillDisabled(mySide(), active.key, skill)) {
       toast('该技能已被终战宣告永久禁用', true);
       return;
@@ -11471,6 +11495,7 @@
       next.ts = Date.now();
       applyGame(next);
       markAction(res.by, 'skill');
+      if (res.attacker) markShipActedAfterSkill(res.by, res.attacker);
       addGunCooldown(res.by, res.attacker || '', res.skill || '', []);
       refreshCooldowns('host');
       refreshCooldowns('guest');
@@ -11540,6 +11565,11 @@
       S.game.fightMary[res.by] = false;
     } else if (!repeatRaid) {
       markAction(res.by, shots[0].action);
+    }
+    // 使用技能后该舰本回合不能再移动（塔兰托连击仍在进行时除外）
+    if (shots[0].action === 'skill' && !repeatRaid) {
+      const atkKey = shots[0].attacker || res.attacker;
+      if (atkKey) markShipActedAfterSkill(res.by, atkKey);
     }
     if (shots[0].action === 'skill' && shots[0].attacker) addGunCooldown(res.by, shots[0].attacker, shots[0].skill, shots);
     const surrendered = checkMissouriSurrender();
