@@ -3146,3 +3146,10 @@ main {
     padding: 11px 20px;
   }
 }
+
+/* 新增战列舰（技能待补） 贴图接线 */
+.ship-sprite[data-ship="dreadnought"] .ship-art { background-image: url("assets/ships/dreadnought.png"); }
+.ship-sprite[data-ship="suffren"] .ship-art { background-image: url("assets/ships/suffren.png"); }
+.ship-sprite[data-ship="nassau"] .ship-art { background-image: url("assets/ships/nassau.png"); }
+.ship-sprite[data-ship="nagato"] .ship-art { background-image: url("assets/ships/nagato.png"); }
+.ship-sprite[data-ship="nelson"] .ship-art { background-image: url("assets/ships/nelson.png"); }

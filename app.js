@@ -4490,10 +4490,15 @@
     fletcher: 1, johnston: 1, columbia: 1, taiyo: 1, chuyo: 1,
     illustrious: 1, victorious: 1, formidable: 1, indomitable: 1,
     arkroyal: 1, 'base:arkroyal:0': 1, 'base:illustrious:0': 1, soryu: 1, sable: 1, ryuho: 1, shokaku: 1, zuikaku: 1, archerfish: 1,
+    'base:dreadnought:0': 1, 'base:suffren:0': 1, 'base:nassau:0': 1, 'base:nelson:0': 1, 'base:nagato:0': 1,
   };
 
   function testSurfacePool() {
-    return (B.FLEET || []).concat(B.baseFleetDef('arkroyal', 0), B.baseFleetDef('illustrious', 0)).filter(function (d) {
+    return (B.FLEET || []).concat(
+      B.baseFleetDef('arkroyal', 0), B.baseFleetDef('illustrious', 0),
+      B.baseFleetDef('dreadnought', 0), B.baseFleetDef('suffren', 0), B.baseFleetDef('nassau', 0),
+      B.baseFleetDef('nelson', 0), B.baseFleetDef('nagato', 0)
+    ).filter(function (d) {
       return d.category !== 'submarine' && !!TEST_ONLY[d.key];
     });
   }

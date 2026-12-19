@@ -114,6 +114,12 @@
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', move: 4, len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 5, radarCells: 15, radarEvery: 4, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery'] },
     yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 3, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 5, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand'] },
     northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 3, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
+    // 新增战列舰（技能待补）：基础数值 + 贴图
+    dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', skills: [] },
+    suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', skills: [] },
+    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', skills: [] },
+    nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', skills: [] },
+    nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', skills: [] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', move: 4, len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -195,6 +201,8 @@
       category: cls.category,
       // 移动力：一回合最多能走的曼哈顿格数（与潜艇移动同一套规则）
       move: Math.max(0, Number(cls.move) || 0),
+      // 移动消耗的行动点：型号可单独设定（null = 按类别默认：驱逐/潜艇 1、巡洋 2、战列/航母 3）
+      moveCost: Number.isFinite(Number(cls.moveCost)) ? Number(cls.moveCost) : null,
       nation: cls.nation || 'us',
       era: cls.era || 'ww2',
       modes: Array.isArray(cls.modes) ? cls.modes.slice() : ['casual', 'battle'],
@@ -250,6 +258,7 @@
       className: cls.name,
       category: cls.category,
       move: Math.max(0, num(meta.move, Number(cls.move) || 0)),
+      moveCost: num(meta.moveCost, Number.isFinite(Number(cls.moveCost)) ? Number(cls.moveCost) : null),
       nation: meta.nation || cls.nation || 'us',
       era: meta.era || cls.era || 'ww2',
       modes: Array.isArray(meta.modes) ? meta.modes.slice() :
@@ -1283,8 +1292,12 @@
     return dmg;
   }
 
-  /** 移动消耗的行动点：驱逐 1 / 巡洋 2 / 战列 3 / 航母 3 / 潜艇 1（与距离无关）。 */
+  /** 移动消耗的行动点：驱逐 1 / 巡洋 2 / 战列 3 / 航母 3 / 潜艇 1（与距离无关）。
+   *  型号可用 moveCost 单独覆盖（例：无畏级 2）。 */
   function moveCostOf(def) {
+    if (def && def.moveCost !== null && def.moveCost !== undefined && Number.isFinite(Number(def.moveCost))) {
+      return Math.max(0, Number(def.moveCost));
+    }
     const c = def && def.category;
     if (c === 'destroyer' || c === 'submarine') return 1;
     if (c === 'cruiser') return 2;
