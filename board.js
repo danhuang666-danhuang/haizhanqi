@@ -101,6 +101,7 @@
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', move: 2, len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', move: 2, len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', move: 2, len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable', 'slowTarget'] },
+    illustrious: { key: 'illustrious', name: '光辉级', hull: '87', nation: 'gb', rarity: 5, category: 'carrier', move: 3, len: 5, width: 2, hp: 8, damage: 0, art: 'illustrious', skills: ['illustriousBomb', 'illustriousTorpedoBomber', 'airScout', 'armoredHangar'] },
     arkroyal: { key: 'arkroyal', name: '皇家方舟级', hull: '91', nation: 'gb', rarity: 4, category: 'carrier', move: 3, len: 5, width: 2, hp: 7, damage: 0, art: 'arkroyal', skills: ['shokakuBomb', 'arkroyalTorpedoBomber', 'airScout'] },
     shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', move: 4, len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', kamikazeUses: 4, skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout', 'kamikaze'] },
     shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', move: 3, len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', kamikazeUses: 2, skills: ['shohoBomb', 'airScout5cd3', 'kamikaze'] },
@@ -162,6 +163,11 @@
     shokaku: { key: 'shokaku', name: '翔鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['lexingtonFire'] },
     zuikaku: { key: 'zuikaku', name: '瑞鹤号', classKey: 'shokaku', rarity: 4, honored: true, skills: ['luckyShip', 'lastCrane'] },
     chuyo: { key: 'chuyo', name: '冲鹰号', classKey: 'taiyo', rarity: 2, honored: true, art: 'taiyo', skills: ['firstBlood'] },
+    illustrious: { key: 'illustrious', name: '光辉号', classKey: 'illustrious', rarity: 4, honored: true, skills: ['taranto', 'unsinkable', 'swordfish'] },
+    victorious: { key: 'victorious', name: '胜利号', classKey: 'illustrious', rarity: 3, honored: true, skills: ['bismarckThunder'] },
+    formidable: { key: 'formidable', name: '可畏号', classKey: 'illustrious', rarity: 4, honored: true, skills: ['fullRepair', 'fearlessImpact'] },
+    indomitable: { key: 'indomitable', name: '不倦号', classKey: 'illustrious', rarity: 3, honored: true, skills: ['convoyEscort'] },
+    arkroyal: { key: 'arkroyal', name: '皇家方舟号', classKey: 'arkroyal', rarity: 4, honored: true, skills: ['rudderHit', 'anchorageHunter'] },
     soryu: { key: 'soryu', name: '苍龙号', classKey: 'soryu', rarity: 4, honored: true, skills: ['pearlHarbor', 'carrierLegend'] },
     sable: { key: 'sable', name: '塞班号', classKey: 'sable', rarity: 2, honored: true, skills: ['lateArrival'] },
     ryuho: { key: 'ryuho', name: '龙凤号', classKey: 'ryuho', rarity: 3, honored: true, skills: ['survival'] },
@@ -691,10 +697,65 @@
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
+    taranto: {
+      name: '塔兰托之夜', uses: 1, cooldown: 0, air: true, torpedoBomber: true,
+      shells: 2, angleError: 12.5, dudChance: 0.25, damageMin: 3, damageMax: 3,
+      desc: '主动：限 1 次。出动一轮鱼雷轰炸机，可选择未侦察格。每轮击沉敌舰后可重新选格免费再攻，直到该轮未击沉敌舰。',
+      resolve: function () { return { damage: 3 }; },
+    },
+    unsinkable: {
+      name: '不沉之舰', uses: 1, cooldown: 0, desc: '主动：限 1 次。本舰下次受伤时，最多受到 1 点伤害。',
+      resolve: function () { return {}; },
+    },
+    swordfish: {
+      name: '剑鱼之刃', passive: true, desc: '被动：本舰首次使用舰载机轰炸时，整轮无视目标减伤。',
+      resolve: function () { return {}; },
+    },
+    bismarckThunder: {
+      name: '俾斯麦之雷', passive: true, desc: '被动：本舰每次命中敌方航母或战列舰，伤害 +1。',
+      resolve: function () { return {}; },
+    },
+    fullRepair: {
+      name: '完全修复', uses: 2, cooldown: 5, desc: '主动：2 次，冷却 5 个自己的回合。恢复本舰全部血量。',
+      resolve: function () { return {}; },
+    },
+    fearlessImpact: {
+      name: '无惧撞击', passive: true, desc: '被动：本舰首次被攻击命中时，整轮无视增伤。',
+      resolve: function () { return {}; },
+    },
+    convoyEscort: {
+      name: '船团护航', passive: true, desc: '被动：在场时，敌方每轮攻击其他友舰时转移 1 点伤害给本舰。本舰累计失去 5 点血量后永久失效，直接受伤也计入。',
+      resolve: function () { return {}; },
+    },
+    illustriousBomb: {
+      name: '舰载机轰炸', carrierBomb: true, desc: '4 架舰载机各投放 1 枚炸弹，散布 0–1 格，每枚造成 2 伤。只能攻击已发现目标，冷却 3 个自己的回合。',
+      uses: Infinity, cooldown: 3, shells: 4, spread: 1, damageMin: 2, damageMax: 2, air: true,
+      resolve: function () { return { damage: 2 }; },
+    },
+    illustriousTorpedoBomber: {
+      name: '鱼雷轰炸机', desc: '2 架鱼雷机各投放 1 枚鱼雷，沿航路命中第一艘敌舰，角度误差 ±12.5°，每枚造成 3 伤。命中后有 1/4 概率为哑弹，提示命中但不造成伤害。冷却 3 个自己的回合。',
+      uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      angleError: 12.5, torpedoBomber: true, dudChance: 0.25,
+      resolve: function () { return { damage: 3 }; },
+    },
+    armoredHangar: {
+      name: '装甲机库', passive: true, uses: Infinity, desc: '每次受到任意来源的伤害时，独立判定，有 50% 概率减少 1 点伤害，最低降至 0 点。',
+      resolve: function () { return {}; },
+    },
     shokakuBomb: {
       name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
+    },
+    rudderHit: {
+      name: '命中舵机', passive: true,
+      desc: '被动：本舰鱼雷轰炸机命中的敌舰在其下一个回合无法移动。哑弹不触发。',
+      resolve: function () { return {}; },
+    },
+    anchorageHunter: {
+      name: '锚地猎手', passive: true,
+      desc: '被动：敌舰连续 3 个敌方回合未移动后，本舰对其每次命中的伤害 +1，直到该舰移动。',
+      resolve: function () { return {}; },
     },
     arkroyalTorpedoBomber: {
       name: '鱼雷轰炸机', desc: '1 架鱼雷机投放 1 枚鱼雷，沿航路命中第一艘敌舰，角度误差 ±12.5°，造成 3 伤。命中后有 1/4 概率为哑弹，提示命中但不造成伤害。冷却 2 个自己的回合',
@@ -870,6 +931,7 @@
     soryu: { planes: 2, cooldown: 3 },
     hiryu: { planes: 2, cooldown: 3 },
     shokaku: { planes: 2, cooldown: 2 },
+    illustrious: { planes: 2, cooldown: 2 },
     arkroyal: { planes: 2, cooldown: 2 },
     essex: { planes: 3, cooldown: 2 },
   };
@@ -1127,17 +1189,82 @@
     incoming.forEach(s => { s.allSunk = false; });
   }
 
-  /**
-   * 统计每艘船累计受到的伤害。
-   * 每发炮弹可以带 dmg（普通 1、重炮 3 等）；旧存档没有 dmg 时按 1 算。
-   */
-  // 伤害由历史命中记录累加。保留命中和序号，只撤销本回合龙凤号的伤害。
+  // 以整轮开火前的记录判定首次，避免第二架飞机提前消耗被动。
+  function ignoresBonus(prior, key) {
+    return key === 'formidable' && !(prior || []).some(s =>
+      s.ship === key && s.hit && !s.dud && !s.intercepted && s.skill !== 'burn' && !s.friendlyFire);
+  }
+
+  function swordfishActive(prior, attacker, skill) {
+    return attacker === 'illustrious' && skill === 'illustriousBomb' &&
+      !(prior || []).some(s => s.attacker === attacker && s.skill === skill);
+  }
+
+  function tarantoReady(game, side) {
+    if (!game || game.turn !== side || game.phase !== 'battle') return false;
+    const waves = game.shots.filter(s => s.by === side && s.skill === 'taranto');
+    let start = waves.length - 1;
+    while (start >= 0 && waves[start].primary === false) start--;
+    if (start < 0 || waves[start].at !== game.turnCount) return false;
+    const first = game.shots.indexOf(waves[start]);
+    return waves.slice(start).some(s => s.ship && s.sunk && !s.dud && !s.intercepted &&
+      !game.shots.slice(0, first).some(old => old.by === side && old.ship === s.ship && old.sunk));
+  }
+
+  // 分摊记在原命中记录上，不额外生成一发炮弹，也不泄露护航舰坐标。
+  function carrierDefenses(board, prior, shots, shield) {
+    const escort = board.some(s => s.key === 'indomitable' && !s.ghost);
+    if (!escort && !shield) return;
+    const totals = damageByShip(board, prior);
+    let lost = prior.some(s => s.escortEnded) ? 5 : (totals.indomitable || 0);
+    let transferred = false;
+    let shieldReady = shield && !prior.some(s => s.shieldUsed);
+    const changed = new Set();
+    for (const s of shots) {
+      if (!s.hit || !s.ship || s.dud || s.intercepted || s.guardBlocked || s.ghost) continue;
+      const key = s.ship;
+      const target = board.find(t => t.key === key);
+      if (!target || totals[key] >= hpOf(target)) continue;
+      const activeBefore = escort && lost < 5;
+      if (s.dmg > 0 && key === 'illustrious' && shieldReady) {
+        shieldReady = false;
+        s.shieldUsed = true;
+        s.dmg = Math.min(1, s.dmg);
+        changed.add(key);
+      }
+      if (escort && !transferred && lost < 5 && key !== 'indomitable' &&
+          s.dmg > 0 && !s.friendlyFire && !s.selfFire && s.skill !== 'burn') {
+        s.dmg--;
+        s.escorted = true;
+        transferred = true;
+        lost++;
+        totals.indomitable++;
+        changed.add(key);
+        changed.add('indomitable');
+      }
+      if (key === 'indomitable') lost += Number(s.dmg) || 0;
+      if (activeBefore && lost >= 5) s.escortEnded = true;
+      totals[key] += Number(s.dmg) || 0;
+      if (!changed.has(key)) continue;
+      s.damage = totals[key];
+      s.hp = Math.max(0, hpOf(target) - s.damage);
+      s.sunk = s.hp === 0;
+      s.cells = s.sunk ? cellsOfShip(target) : null;
+    }
+    if (changed.size) {
+      const over = board.length > 0 && board.every(t => !t.ghost && totals[t.key] >= hpOf(t));
+      shots.forEach(s => { s.allSunk = over; });
+    }
+  }
+
+  // 伤害按命中时的舰船归属累加，护航代受伤害不改变原目标的命中位置。
   function damageByShip(ships, priorShots) {
     const dmg = {};
     const byKey = {};
     (ships || []).forEach(function (s) { dmg[s.key] = 0; byKey[s.key] = s; });
     (priorShots || []).forEach(function (s) {
       if (!s || !s.hit) return;
+      if (s.escorted && byKey.indomitable) dmg.indomitable++;
       const dealt = s.dmg == null ? 1 : Number(s.dmg);
       if (!Number.isFinite(dealt) || dealt <= 0) return;
       // 优先按炮弹记录里的 ship（命中时记下的舰船 key）归属 —— 舰船移动换格之后旧伤害仍算在它头上。
@@ -1214,11 +1341,36 @@
     };
   }
 
+  // 轮流行动：攻击时最近三个敌方回合是当前计数减 1、3、5。
+  function anchorageBonus(attacker, target, turnCount) {
+    if (attacker !== 'arkroyal' || !target || !(turnCount >= 5)) return 0;
+    return target.lastMovedAt == null || target.lastMovedAt < turnCount - 5 ? 1 : 0;
+  }
+
+  function rudderHit(shot) {
+    return shot.attacker === 'arkroyal' && shot.skill === 'arkroyalTorpedoBomber' &&
+      !!shot.hit && !!shot.ship && !shot.dud && !shot.intercepted && !shot.selfFire;
+  }
+
+  function rudderLocked(game, side, key) {
+    if (!game || game.turn !== side || !(game.turnCount > 0)) return false;
+    return game.shots.some(s => s.by !== side && s.at === game.turnCount - 1 &&
+      s.ship === key && rudderHit(s));
+  }
+
   function carrierLegendBonus(attacker, key) {
     const sk = SKILLS[key];
     if (!sk || !(sk.air || sk.carrierBomb || sk.torpedoBomber)) return 0;
     const def = SHIPS[attacker];
     return def && (def.skills || []).includes('carrierLegend') && Math.random() < 0.5 ? 1 : 0;
+  }
+
+  // 普通命中和独立结算的燃烧伤害共用。只在产生伤害时判定，回放和统计不重掷。
+  function applyArmoredHangar(def, damage) {
+    if (damage > 0 && def && (def.skills || []).includes('armoredHangar') && Math.random() < 0.5) {
+      return Math.max(0, damage - 1);
+    }
+    return damage;
   }
 
   /**
@@ -1230,7 +1382,7 @@
    *   damage = 该船累计伤害；hp = 剩余血量；dmg = 这一发实际伤害。
    *   scan / radar 只在对应技能侦察时出现。
    */
-  function resolveShot(ships, r, c, priorShots, skill, baseDamage, airModifier) {
+  function resolveShot(ships, r, c, priorShots, skill, baseDamage, airModifier, turnCount, beforeVolley) {
     const skillKey = skill && SKILLS[skill] ? skill : '';
     const base = Math.max(1, Math.min(5, Number(baseDamage) || 1));
     const idx = shipAt(ships, r, c);
@@ -1259,7 +1411,18 @@
       : {};
     let dealt = effect.damage == null ? base : Number(effect.damage);
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
+    const history = beforeVolley || priorShots;
+    const ignoreBonus = ignoresBonus(history, ship.key);
+    const pierce = swordfishActive(history, ATTACKER_CONTEXT, skillKey);
+    const normal = dealt;
+    const targetClass = fleetDef(ship.key);
+    if (ATTACKER_CONTEXT === 'victorious' && targetClass && skillKey &&
+        (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber) &&
+        ['carrier', 'battleship'].includes(targetClass.category)) dealt++;
     dealt += carrierLegendBonus(ATTACKER_CONTEXT, skillKey);
+    if (skillKey && (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber)) {
+      dealt += anchorageBonus(ATTACKER_CONTEXT, ship, turnCount);
+    }
     if (airModifier && skillKey && (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber)) {
       dealt = Math.max(0, dealt + airModifier);
     }
@@ -1270,7 +1433,7 @@
         if (Math.random() < 0.5) dealt = Math.max(0, dealt - 1);
       }
     }
-    const bombSkills = ['pearlHarbor', 'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
+    const bombSkills = ['taranto', 'illustriousBomb', 'illustriousTorpedoBomber', 'pearlHarbor', 'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
     if (skillKey && bombSkills.indexOf(skillKey) >= 0) {
       const targetDef = fleetDef(ship.key);
       if (targetDef && targetDef.skills.indexOf('fragileHull') >= 0) {
@@ -1293,6 +1456,8 @@
     if (ship.key) {
       const weakDef = fleetDef(ship.key);
       if (weakDef && (weakDef.skills || []).indexOf('weakHull') >= 0 && Math.random() < 0.5) dealt += 1;
+      if (ignoreBonus) dealt = Math.max(0, normal + Math.min(0, airModifier || 0));
+      if (!pierce) dealt = applyArmoredHangar(weakDef, dealt);
     }
     dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];
@@ -1362,7 +1527,9 @@
   /** 序列化成短小的纯数据（存 localStorage / 放进消息里） */
   function serialize(ships) {
     return (ships || []).map(function (s) {
-      return { key: s.key, r: s.r, c: s.c, dir: s.dir };
+      const data = { key: s.key, r: s.r, c: s.c, dir: s.dir };
+      if (Number.isInteger(s.lastMovedAt)) data.lastMovedAt = s.lastMovedAt;
+      return data;
     });
   }
 
@@ -1380,6 +1547,7 @@
         r: Number(data[i].r), c: Number(data[i].c),
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
+      if (Number.isInteger(data[i].lastMovedAt)) out[i].lastMovedAt = data[i].lastMovedAt;
     }
     return out;
   }
@@ -1431,9 +1599,13 @@
     canPlace: canPlace,
     validateFleet: validateFleet,
     randomFleet: randomFleet,
+    applyArmoredHangar: applyArmoredHangar,
     resolveShot: resolveShot,
     setAttackContext: setAttackContext,
     carrierLegendBonus: carrierLegendBonus,
+    anchorageBonus: anchorageBonus,
+    rudderHit: rudderHit,
+    rudderLocked: rudderLocked,
     resolveRecon: resolveRecon,
     // 双方轮流行动，前十个半回合恰好各五次。
     lateArrivalLocked: function (key, turnCount) {
@@ -1456,6 +1628,9 @@
       }
       return 0;
     },
+    carrierDefenses: carrierDefenses,
+    ignoresBonus: ignoresBonus,
+    tarantoReady: tarantoReady,
     applySurvival: applySurvival,
     damageByShip: damageByShip,
     moveCostOf: moveCostOf,
