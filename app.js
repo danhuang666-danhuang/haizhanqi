@@ -1238,7 +1238,7 @@
   function animateIncomingGun(shots) {
     if (!shots || !shots.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, secondaryBattery: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, dreadnoughtGun: 1, secondaryBattery: 1 };
     const incoming = shots.filter(function (s) {
       return s && !s.selfFire && s.by !== mySide() && gunSkills[s.skill];
     });
@@ -1280,7 +1280,7 @@
     if (!own.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const last = own[own.length - 1];
-    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, secondaryBattery: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, dreadnoughtGun: 1, secondaryBattery: 1 };
     if (!gunSkills[last.skill]) return;
     const aid = last.actionId || ('legacy-' + own.length + '-' + last.r + '-' + last.c);
     if (S.animatedActions && S.animatedActions[aid]) return;
@@ -1865,7 +1865,7 @@
       }
     }
 
-    const aimingTorpedo = S.armedSkill && S.armedSkillId === 'fletcherTorpedo' && canUse;
+    const aimingTorpedo = S.armedSkill && isSurfaceTorpedoSkill(S.armedSkillId) && canUse;
     if (!aimingTorpedo) S.torpedoEntryRow = null;
     const grid = $('#enemyGrid');
     grid.classList.toggle('aiming-torpedo', !!aimingTorpedo);
@@ -1883,7 +1883,7 @@
         hint.textContent = S.torpedoEntryRow === null
           ? '鱼雷 1/2 · 点击敌方海域靠近己方的高亮边格，选择出发点。Esc 取消'
           : '鱼雷 2/2 · 从 ' + B.coord(S.torpedoEntryRow, torpedoEntryColumn(mySide())) +
-            ' 出发，点击目标格发射（角度偏差 ±' + torpedoAngleOf(S.armedSkill, 'fletcherTorpedo') + '°）。再次点击起点可重选';
+            ' 出发，点击目标格发射（角度偏差 ±' + torpedoAngleOf(S.armedSkill, S.armedSkillId) + '°）。再次点击起点可重选';
       } else if (S.redeployShip) {
         hint.textContent = 'CV-6 企业号·灰色幽灵已就绪：点击己方海域重新放置';
       } else if (S.game.phase === 'over') {
@@ -6652,6 +6652,16 @@
     return key === 'torpedo' || key === 'singleTorpedo' || key === 'precise';
   }
 
+  /** 任意鱼雷技能（包括已废弃的 precise 兼容）。 */
+  function isTorpedoSkillKey(key) {
+    return !!(key && (B.SKILLS[key] || {}).torpedo);
+  }
+
+  /** 水面舰鱼雷（从内侧边入水，需要选出发点）：fletcherTorpedo / dreadnoughtTorpedo 等。 */
+  function isSurfaceTorpedoSkill(key) {
+    return isTorpedoSkillKey(key) && !isSubTorpedoSkill(key);
+  }
+
   /**
    * 这艘舰这一发鱼雷的射程。
    * 优先用型号/功勋号上的 torpedoRange，没配就按默认：潜艇 10 格、水面舰 20 格。
@@ -6834,7 +6844,7 @@
   function buildTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide, entryRow) {
     B.setAttackContext(attacker);
     // 舰船鱼雷保留内侧边入水；潜艇鱼雷从潜艇格发射。
-    if (skillKey !== 'fletcherTorpedo') {
+    if (!isSurfaceTorpedoSkill(skillKey)) {
       return buildSubTorpedoShots(board, skillKey, branch, target, prior, attacker, attackerName, attackerSide);
     }
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
@@ -6842,7 +6852,7 @@
     const targets = [];
     const isPrecise = skillKey === 'precise';
     const isBase = skillKey === 'torpedo';
-    const isFletcher = skillKey === 'fletcherTorpedo';
+    const isFletcher = isSurfaceTorpedoSkill(skillKey);
     const isSingle = skillKey === 'singleTorpedo';
     if (!isBase && !isPrecise && !isFletcher && !isSingle) return shots;
 
@@ -6981,9 +6991,15 @@
           hc = path[path.length - 1][1];
         }
       }
+      // 哑弹：技能配了 dudChance 的，命中后按概率不造成伤害（无畏级鱼雷 1/2）
+      const dudCfg = Number((B.SKILLS[skillKey] || {}).dudChance);
+      const dudHit = hitIdx >= 0 && Number.isFinite(dudCfg) && dudCfg > 0 && Math.random() < dudCfg;
+      if (dudHit) {
+        res = Object.assign({}, res, { dud: true, damage: 0, dmg: 0, sunk: false, allSunk: false, hp: res.maxHp });
+      }
       shots.push({
         by: '', r: hr, c: hc, hit: res.hit, contact: !!res.hit,
-        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost,
+        sunk: res.sunk, refused: !!res.refused, ghost: !!res.ghost, dud: !!dudHit,
         fightMary: res.hit && res.ship === 'maryland',
         ship: res.ship, shipName: res.shipName, cells: res.cells,
         allSunk: res.allSunk, damage: res.damage, hp: res.hp, maxHp: res.maxHp,
@@ -8093,9 +8109,9 @@
       // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
     const prior = S.game.shots.filter(function (s) { return s.by === me; });
-    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun', 'yamatoGun', 'lexingtonFire',
+    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun', 'yamatoGun', 'dreadnoughtGun', 'lexingtonFire',
       'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid', 'taiyoBomb', 'illustriousBomb', 'shokakuBomb', 'shohoBomb', 'ryuhoBomb', 'sableBomb', 'soryuBomb', 'hiryuBomb', 'kamikaze', 'arkroyalTorpedoBomber', 'illustriousTorpedoBomber', 'shokakuTorpedoBomber', 'lexingtonFire'];
-    const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo'];
+    const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo', 'dreadnoughtTorpedo'];
     let shots = [];
     if (gunSkills.indexOf(skillKey) >= 0) {
       shots = buildFletcherGunShots(S.board, [r, c], prior, active.key, active.name, skillKey, me);
@@ -8204,7 +8220,7 @@
     let shot = null;
     let res = null;
 
-    if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise' || skillKey === 'fletcherTorpedo' || skillKey === 'singleTorpedo')) {
+    if (action === 'skill' && (skillKey === 'torpedo' || skillKey === 'precise' || skillKey === 'fletcherTorpedo' || skillKey === 'singleTorpedo' || skillKey === 'dreadnoughtTorpedo')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const built = buildTorpedoShots(S.aiBoard, skillKey, branch, [r, c], prior, active.key, active.name, 'host', S.torpedoEntryRow);
@@ -8252,7 +8268,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yamatoGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'taranto' || skillKey === 'illustriousBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'ryuhoBomb' || skillKey === 'sableBomb' || skillKey === 'pearlHarbor' || skillKey === 'soryuBomb' || skillKey === 'hiryuBomb' || skillKey === 'kamikaze' || skillKey === 'arkroyalTorpedoBomber' || skillKey === 'illustriousTorpedoBomber' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yamatoGun' || skillKey === 'dreadnoughtGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'taranto' || skillKey === 'illustriousBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'ryuhoBomb' || skillKey === 'sableBomb' || skillKey === 'pearlHarbor' || skillKey === 'soryuBomb' || skillKey === 'hiryuBomb' || skillKey === 'kamikaze' || skillKey === 'arkroyalTorpedoBomber' || skillKey === 'illustriousTorpedoBomber' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       // 舰炮射程：只限舰炮，鱼雷/舰载机不受影响
       if ((B.SKILLS[skillKey] || {}).gun) {
@@ -10565,7 +10581,7 @@
     S.pending = {
       seq: S.game.seq, r: r, c: c, skill: skill, action: action, expose: expose,
       branch: S.skillBranch || '', attacker: active.key, attackerName: active.name,
-      entryRow: skill === 'fletcherTorpedo' ? S.torpedoEntryRow : undefined,
+      entryRow: isSurfaceTorpedoSkill(skill) ? S.torpedoEntryRow : undefined,
       base: active.damage || 1, attempts: 0, timer: 0, freeAction: freeFight,
       supportSpread: steadySupportFor(active.key),
       sub: S.subs[mySide()] || null, forward: forwardBonus,
@@ -10644,7 +10660,7 @@
   function onResultMessage(msg) {
     if (S.mode !== 'online') return;
     if (msg.by !== mySide()) return;
-    if (msg.invalid && msg.skill === 'fletcherTorpedo') {
+    if (msg.invalid && isSurfaceTorpedoSkill(msg.skill)) {
       if (S.pending && msg.seq === S.pending.seq) clearPending();
       toast('鱼雷起点无效，请重新选择起点和目标', true);
       renderBattle();
@@ -11165,7 +11181,7 @@
     if (skill === 'taranto' && (!known.includes(skill) || skillLeft(msg.by, atkDef, skill) <= 0)) return;
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yamatoGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'taranto' || skill === 'illustriousBomb' || skill === 'shokakuBomb' || skill === 'shohoBomb' || skill === 'ryuhoBomb' || skill === 'sableBomb' || skill === 'pearlHarbor' || skill === 'soryuBomb' || skill === 'hiryuBomb' || skill === 'kamikaze' || skill === 'arkroyalTorpedoBomber' || skill === 'illustriousTorpedoBomber' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
+    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yamatoGun' || skill === 'dreadnoughtGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'taranto' || skill === 'illustriousBomb' || skill === 'shokakuBomb' || skill === 'shohoBomb' || skill === 'ryuhoBomb' || skill === 'sableBomb' || skill === 'pearlHarbor' || skill === 'soryuBomb' || skill === 'hiryuBomb' || skill === 'kamikaze' || skill === 'arkroyalTorpedoBomber' || skill === 'illustriousTorpedoBomber' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
       // 舰炮射程兜底：客人已经本地校验过，这里只防越界（越界就把目标列夹回射程内）
       if ((B.SKILLS[skill] || {}).gun) {
         const range = gunRangeOf(msg.attacker || '', skill, !!msg.forward);
@@ -11257,11 +11273,11 @@
       return;
     }
 
-    if (skill === 'torpedo' || skill === 'precise' || skill === 'fletcherTorpedo' || skill === 'singleTorpedo') {
-      if (skill !== 'fletcherTorpedo' && msg.sub && msg.sub.key === msg.attacker) {
+    if (isTorpedoSkillKey(skill) || skill === 'precise') {
+      if (!isSurfaceTorpedoSkill(skill) && msg.sub && msg.sub.key === msg.attacker) {
         S.subs[msg.by] = msg.sub;
         S.game.subs[msg.by] = msg.sub;
-      } else if (skill !== 'fletcherTorpedo' && msg.sub && msg.attacker) {
+      } else if (!isSurfaceTorpedoSkill(skill) && msg.sub && msg.attacker) {
         msg.sub.key = msg.attacker;
         S.subs[msg.by] = msg.sub;
         S.game.subs[msg.by] = msg.sub;
@@ -11341,7 +11357,7 @@
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
     if (res.by !== S.game.turn) return;
-    if (res.invalid && res.skill === 'fletcherTorpedo') return;
+    if (res.invalid && isSurfaceTorpedoSkill(res.skill)) return;
 
     // 侦察机：结果没有炮弹记录，只登记“持续侦察区”与此刻抓到的舰船
     if (res.scoutZone) {
@@ -12113,7 +12129,7 @@
         if (useAswBeacon(r, c)) return;
       }
       if (S.armedSkill) {
-        if (S.armedSkillId === 'fletcherTorpedo' && S.torpedoEntryRow !== null) {
+        if (isSurfaceTorpedoSkill(S.armedSkillId) && S.torpedoEntryRow !== null) {
           toast('已选出发点，请点击敌方海域的目标格');
           return;
         }
@@ -12235,7 +12251,7 @@
         renderBattle();
         return;
       }
-      if (skillKey === 'fletcherTorpedo' && !selectTorpedoEntry(targetR, targetC)) return;
+      if (isSurfaceTorpedoSkill(skillKey) && !selectTorpedoEntry(targetR, targetC)) return;
       if ((skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'taiyoBomb' || skillKey === 'illustriousBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'ryuhoBomb' || skillKey === 'sableBomb' || skillKey === 'pearlHarbor' || skillKey === 'soryuBomb' || skillKey === 'hiryuBomb' || skillKey === 'kamikaze') &&
         !isDiscoveredTargetCell(
           S.game.shots.filter(function (s) { return s.by === me; }),
@@ -12288,7 +12304,7 @@
       } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' && S.shipMoveMode) {
         e.preventDefault();
         rotateShipMove();
-      } else if (e.key === 'Escape' && S.screen === 'battle' && S.armedSkillId === 'fletcherTorpedo') {
+      } else if (e.key === 'Escape' && S.screen === 'battle' && isSurfaceTorpedoSkill(S.armedSkillId)) {
         S.torpedoEntryRow = null;
         S.armedSkill = null;
         S.armedSkillId = '';

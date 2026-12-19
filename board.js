@@ -119,7 +119,7 @@
     yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 3, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 5, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand'] },
     northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 3, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
     // 新增战列舰（技能待补）：基础数值 + 贴图
-    dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', skills: [] },
+    dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['dreadnoughtGun', 'dreadnoughtTorpedo'] },
     suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', skills: [] },
     nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', skills: [] },
     nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', skills: [] },
@@ -217,6 +217,8 @@
       art: cls.art,
       // 鱼雷射程：型号可单独设定，功勋号可再覆盖；null 表示用默认值。
       torpedoRange: Number.isFinite(Number(cls.torpedoRange)) ? Number(cls.torpedoRange) : null,
+      // 鱼雷从第几格起有自爆风险（与描述“射程 a–b”的 a 对应；null = 默认 7）
+      torpedoSelfDestructAt: Number.isFinite(Number(cls.torpedoSelfDestructAt)) ? Number(cls.torpedoSelfDestructAt) : null,
       // 舰炮档位（1–4）/ 自定义格数：同上，null 表示用技能默认值。
       gunTier: Number.isFinite(Number(cls.gunTier)) ? Number(cls.gunTier) : null,
       gunRange: Number.isFinite(Number(cls.gunRange)) ? Number(cls.gunRange) : null,
@@ -275,6 +277,8 @@
       // 功勋号优先用自己的鱼雷射程，其次型号，最后 null 走默认值。
       torpedoRange: num(meta.torpedoRange,
         Number.isFinite(Number(cls.torpedoRange)) ? Number(cls.torpedoRange) : null),
+      torpedoSelfDestructAt: num(meta.torpedoSelfDestructAt,
+        Number.isFinite(Number(cls.torpedoSelfDestructAt)) ? Number(cls.torpedoSelfDestructAt) : null),
       // 舰炮档位 / 自定义格数，覆盖顺序同上。
       gunTier: num(meta.gunTier,
         Number.isFinite(Number(cls.gunTier)) ? Number(cls.gunTier) : null),
@@ -889,6 +893,16 @@
     fletcherTorpedo: {
       name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±12.5°；冷却 1 个自己的回合',
       uses: 3, cooldown: 1, torpedo: true, angleError: 12.5,
+      resolve: function () { return { damage: 3 }; },
+    },
+    dreadnoughtGun: {
+      name: '主炮齐射', desc: '5 发炮弹，散布 0–4 格；命中后每发造成 2 伤；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 5, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 3,
+      resolve: function () { return { damage: 2 }; },
+    },
+    dreadnoughtTorpedo: {
+      name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±20°；射程 10–15 格（10 格起有自爆风险，最远 15 格）；弹速缓慢，容易被舰船躲避 —— 命中后有 1/2 概率为哑弹，不造成伤害；5 次使用，冷却 2 个自己的回合',
+      uses: 5, cooldown: 2, torpedo: true, angleError: 20, dudChance: 0.5,
       resolve: function () { return { damage: 3 }; },
     },
     gearingGun: {
