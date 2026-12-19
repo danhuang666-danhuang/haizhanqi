@@ -6456,6 +6456,10 @@
         return Array.isArray(p) && p[0] === r && p[1] === c;
       });
     })) return true;
+    // 对战模式·对海搜索雷达的黄色接触格（contact）：雷达屏幕上的敌人标记也算“已发现目标”
+    // （舰载机轰炸等可以选它），与黄色标记同寿命：4 回合后 shotMarkExpired 过期即失效。
+    const radarFound = autoRadarCell(attacker, r, c);
+    if (radarFound && radarFound.contact && !shotMarkExpired(radarFound)) return true;
     // 对战模式·黄色命中格：炮击/鱼雷等命中过的格子会留黄色标记，在标记消失前都算“已发现”
     // （即使原来在那的敌舰已经移走）。黄色标记的寿命与渲染一致：击沉的永久，其余到 shotMarkExpired 为止。
     if ((prior || []).some(function (s) {
