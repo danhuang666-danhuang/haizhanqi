@@ -663,7 +663,8 @@
 
     if (shot.intercepted) {
       addLog(tag + who + (mine ? '你' : '对方') + ' 的舰载机在 ' + place +
-        (shot.interceptBy === 'airPatrol' ? ' 被制空权拦截' : (shot.interceptBy === 'aaNet' ? ' 被防空网击落' : ' 被 VT 防空拦截')), 'is-system');
+        ' 被' + ({ vt: 'VT 防空', sanshiki: '三式防空弹' }[shot.interceptBy] ||
+          (B.SKILLS[shot.interceptBy] || {}).name || '防空火力') + '拦截', 'is-system');
       return;
     }
     if (shot.skill === 'taranto' && shot.sunk && mine) addLog('塔兰托之夜击沉敌舰，可重新选择目标', 'is-system');
@@ -1137,7 +1138,7 @@
     group.forEach(function (shot, i) {
       const target = cellCenter(targetGrid, shot.r, shot.c);
       if (!target) return;
-      if (shot.torpedoBomber) {
+      if (shot.torpedoBomber && !shot.intercepted && shot.release) {
         // 自己视角从航母起飞；对方视角从两图交界线中点起飞。
         const ps = start;
         const pe = cellCenter(targetGrid, shot.release.r, shot.release.c);
@@ -1181,7 +1182,7 @@
               ? airInterceptorOrigin(ownGrid, 'hornet12', boundary)
               : (shot.interceptBy === 'aaNet'
                 ? airInterceptorOrigin(ownGrid, 'northcarolina', boundary)
-                : airInterceptorOrigin(ownGrid, 'cleveland', boundary)))
+                : (shot.interceptBy === 'vt' ? airInterceptorOrigin(ownGrid, 'cleveland', boundary) : target)))
             : boundary;
           if (shot.interceptBy === 'airPatrol') {
             const fighter = airPlane(layer, origin, 0.75);
@@ -1238,7 +1239,7 @@
   function animateIncomingGun(shots) {
     if (!shots || !shots.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, dreadnoughtGun: 1, suffrenGun: 1, nassauGun: 1, nelsonGun: 1, nagatoGun: 1, secondaryBattery: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, dreadnoughtGun: 1, suffrenGun: 1, nassauGun: 1, nelsonGun: 1, nagatoGun: 1, kinggeorgevGun: 1, bismarckGun: 1, venetoGun: 1, richelieuGun: 1, vanguardGun: 1, secondaryBattery: 1 };
     const incoming = shots.filter(function (s) {
       return s && !s.selfFire && s.by !== mySide() && gunSkills[s.skill];
     });
@@ -1280,7 +1281,7 @@
     if (!own.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const last = own[own.length - 1];
-    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, dreadnoughtGun: 1, suffrenGun: 1, nassauGun: 1, nelsonGun: 1, nagatoGun: 1, secondaryBattery: 1 };
+    const gunSkills = { fletcherGun: 1, gearingGun: 1, omahaGun: 1, baltimoreGun: 1, clevelandGun: 1, coloradoGun: 1, iowaGun: 1, northcarolinaGun: 1, yamatoGun: 1, dreadnoughtGun: 1, suffrenGun: 1, nassauGun: 1, nelsonGun: 1, nagatoGun: 1, kinggeorgevGun: 1, bismarckGun: 1, venetoGun: 1, richelieuGun: 1, vanguardGun: 1, secondaryBattery: 1 };
     if (!gunSkills[last.skill]) return;
     const aid = last.actionId || ('legacy-' + own.length + '-' + last.r + '-' + last.c);
     if (S.animatedActions && S.animatedActions[aid]) return;
@@ -1708,8 +1709,9 @@
 
     // 移动：放在技能列表最下面（点击进入移动模式）；休闲模式（旧玩法）没有这个入口
     if (battleMoveEnabled()) (function () {
-      const mvCost = B.moveCostOf(def);
-      const mvActed = !!actedShips(me)[def.key];
+      const fast = def.skills.includes('fastManeuver');
+      const mvCost = fastMoveCost(def, 1);
+      const mvActed = !!actedShips(me)[def.key] || movedShort(me, def.key);
       const mvBtn = document.createElement('button');
       mvBtn.type = 'button';
       mvBtn.className = 'skill-dialog-btn skill-dialog-move';
@@ -1727,6 +1729,10 @@
           ' 格内的位置（消耗 ' + mvCost + ' 点行动点；移动后本回合不能再行动）</small></span>' +
           '<small>' + (!mvPts ? '无法移动' : mvActed ? '本回合已行动' :
             mvAp < mvCost ? '行动点不足' : '耗 ' + mvCost + ' 点') + '</small>';
+        if (fast) {
+          mvBtn.innerHTML = '<span><b>高速机动</b><small>移动 1–2 格消耗 2 点，仍可开主炮。移动 3–4 格消耗 3 点并结束本舰行动。</small></span>' +
+            '<small>' + (mvActed ? '已移动' : '耗 2–3 点') + '</small>';
+        }
         mvBtn.addEventListener('click', function () { enterShipMove(def.key); });
       }
       list.appendChild(mvBtn);
@@ -1912,6 +1918,7 @@
         hint.textContent = '请点击高亮格子，移动「' + (mvDef ? mvDef.name : '舰船') + '」（最多 ' +
           (mvDef ? mvDef.move : 0) + ' 格，R 旋转朝向，Esc 取消；移动消耗 ' +
           (mvDef ? B.moveCostOf(mvDef) : 0) + ' 点行动点）';
+        if (mvDef && mvDef.skills.includes('fastManeuver')) hint.textContent = '高速机动 · 1–2 格耗 2 点，可继续开主炮。3–4 格耗 3 点，结束本舰行动。Esc 取消';
       } else if (S.subMoveMode) {
         hint.textContent = S.torpedoMovePending
           ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到移动力范围内的位置（点潜艇可取消移动）'
@@ -3889,7 +3896,7 @@
     art.className = 'codex-art codex-model-art';
     const img = document.createElement('img');
     img.alt = model.name;
-    const verticalCodexArt = ['illustrious', 'arkroyal', 'shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
+    const verticalCodexArt = ['kinggeorgev', 'bismarck', 'veneto', 'richelieu', 'vanguard', 'illustrious', 'arkroyal', 'shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
       img.src = 'assets/ships/' + artKey + '-vertical.png?v=yamato6-20261219012409';
       img.className = 'codex-art-vertical codex-art-' + artKey;
@@ -4495,10 +4502,12 @@
 
   // 测试模式只保留“还没手动验收”的功勋舰，方便集中测试；验收完把对应 key 删掉即可。
   const TEST_ONLY = {
+    iowa: 1, missouri: 1,
     northcarolina: 1, washington: 1, baltimore: 1, boston: 1, omaha: 1,
     fletcher: 1, johnston: 1, columbia: 1, taiyo: 1, chuyo: 1,
     illustrious: 1, victorious: 1, formidable: 1, indomitable: 1,
     arkroyal: 1, 'base:arkroyal:0': 1, 'base:illustrious:0': 1, soryu: 1, sable: 1, ryuho: 1, shokaku: 1, zuikaku: 1, archerfish: 1,
+    'base:kinggeorgev:0': 1, 'base:bismarck:0': 1, 'base:veneto:0': 1, 'base:richelieu:0': 1, 'base:vanguard:0': 1,
     'base:dreadnought:0': 1, 'base:suffren:0': 1, 'base:nassau:0': 1, 'base:nelson:0': 1, 'base:nagato:0': 1,
   };
 
@@ -4506,7 +4515,8 @@
     return (B.FLEET || []).concat(
       B.baseFleetDef('arkroyal', 0), B.baseFleetDef('illustrious', 0),
       B.baseFleetDef('dreadnought', 0), B.baseFleetDef('suffren', 0), B.baseFleetDef('nassau', 0),
-      B.baseFleetDef('nelson', 0), B.baseFleetDef('nagato', 0)
+      B.baseFleetDef('nelson', 0), B.baseFleetDef('nagato', 0),
+      B.baseFleetDef('kinggeorgev', 0), B.baseFleetDef('bismarck', 0), B.baseFleetDef('veneto', 0), B.baseFleetDef('richelieu', 0), B.baseFleetDef('vanguard', 0)
     ).filter(function (d) {
       return d.category !== 'submarine' && !!TEST_ONLY[d.key];
     });
@@ -4911,7 +4921,16 @@
    * 移动后该舰本回合不能再行动（不能释放技能），其他舰仍可行动。
    */
 
+  function fastMoveCost(def, distance) {
+    return def && def.skills.includes('fastManeuver') && distance <= 2 ? 2 : B.moveCostOf(def);
+  }
+
+  function movedShort(side, key) {
+    return !!actedShips(side)['fast:' + key];
+  }
+
   function shipMovePowerOf(ship) {
+    if (ship && movedShort(mySide(), ship.key)) return 0;
     if (ship && (lateArrivalLocked(ship.key) || B.rudderLocked(S.game, mySide(), ship.key))) return 0;
     const def = ship ? B.fleetDef(ship.key) : null;
     return Math.max(0, Number(def && def.move) || 0);
@@ -4931,6 +4950,8 @@
     if (!ship) return out;
     const power = shipMovePowerOf(ship);
     if (!power) return out;
+    const moveDef = B.fleetDef(ship.key);
+    const shortOnly = moveDef && moveDef.skills.includes('fastManeuver') && apOf(mySide()) < 3;
     const blocked = {};
     (board || []).forEach(function (s) {
       if (s === ship || s.ghost) return;
@@ -4942,7 +4963,7 @@
       for (let c = ship.c - power; c <= ship.c + power; c++) {
         if (!B.inBounds(r, c)) continue;
         const d = Math.abs(r - ship.r) + Math.abs(c - ship.c);
-        if (d < 1 || d > power) continue;
+        if (d < 1 || d > power || (shortOnly && d > 2)) continue;
         const cells = B.cellsOfShip(Object.assign({}, ship, { r: r, c: c }));
         if (!cells.every(function (p) { return B.inBounds(p[0], p[1]); })) continue;
         if (cells.some(function (p) { return blocked[p[0] + ',' + p[1]]; })) continue;
@@ -4977,7 +4998,7 @@
     if (!def || !ship) return;
     if (!shipMovePowerOf(ship)) { toast('该舰无法移动', true); return; }
     if (actedShips(me)[shipKey]) { toast('该舰本回合已经行动过', true); return; }
-    const cost = B.moveCostOf(def);
+    const cost = fastMoveCost(def, 1);
     if (apOf(me) < cost) {
       toast('行动点不足：「' + def.name + '」移动需要 ' + cost + ' 点，现有 ' + apOf(me) + ' 点', true);
       return;
@@ -4995,7 +5016,7 @@
     S.depthMode = false;
     S.depthShip = '';
     closeDialog('skillDialog');
-    toast('点击高亮格子，把「' + def.name + '」移动（最多 ' + def.move + ' 格，消耗 ' + cost + ' 点行动点）');
+    toast(def.skills.includes('fastManeuver') ? '短移 1–2 格后仍可开主炮' : '点击高亮格子，把「' + def.name + '」移动（最多 ' + def.move + ' 格，消耗 ' + cost + ' 点行动点）');
     renderBattle();
   }
 
@@ -5157,7 +5178,9 @@
     const legal = shipMoveCells(S.board, ship);
     if (!legal[r + ',' + c]) { toast('只能移动到高亮的格子', true); return; }
     const def = B.fleetDef(ship.key);
-    const cost = B.moveCostOf(def);
+    const distance = Math.abs(ship.r - r) + Math.abs(ship.c - c);
+    const fast = def.skills.includes('fastManeuver') && distance <= 2;
+    const cost = fastMoveCost(def, distance);
     ensureAp();
     if (apOf(me) < cost) {
       toast('行动点不足：「' + def.name + '」移动需要 ' + cost + ' 点，现有 ' + apOf(me) + ' 点', true);
@@ -5184,6 +5207,20 @@
     addLog('「' + def.name + '」移动到 ' + B.coord(r, c) + '，消耗 ' + cost + ' 点行动点', 'is-you');
     S.shipMoveMode = false;
     S.shipMoveKey = '';
+    if (fast) {
+      // 随 shipActed 同步，每回合清空。短移后只能再开一次主炮。
+      actedShips(me)['fast:' + ship.key] = true;
+      S.game.ts = Date.now();
+      if (S.mode === 'online' && S.role === 'guest' && S.net) {
+        S.net.publishShot(targetId(), { action: 'guestLocal', local: 'shipMove', by: me,
+          ship: ship.key, cost, distance, caught: caught || null, turnCount: S.game.turnCount });
+      } else if (S.mode === 'online' && S.role === 'host') {
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+      }
+      renderBattle();
+      return;
+    }
     // 移动只消耗行动点，不消耗技能点（不调用 markAction(side,'skill')）
     if (S.mode === 'solo') {
       switchAfterSkill(me, ship.key);
@@ -6270,12 +6307,25 @@
     return all.slice(0, count);
   }
 
-  function resolveRadarCells(board, cells) {
-    return (cells || []).map(function (p) {
+  // 按雷达来源给命中的舰船记时，联机只在防守方结算，不发送额外舰位。
+  function resolveRadarCells(board, cells, sources, side) {
+    const radar = [];
+    for (const source of sources || []) {
+      for (let i = 0; i < radarCountOf(source); i++) radar.push(source);
+    }
+    return (cells || []).map(function (p, index) {
       const r = Number(p[0]);
       const c = Number(p[1]);
       if (!B.inBounds(r, c)) return null;
       const res = B.resolveRecon(board, r, c);
+      const source = radar[index];
+      if (source && res.contact && res.ship) {
+        const target = board.find(s => s.key === res.ship);
+        if (target) {
+          const locks = target.radarLocks || (target.radarLocks = {});
+          locks[source.key] = { side, until: Math.max(1, turnsStartedFor(side)) + 1 };
+        }
+      }
       return {
         r: r, c: c,
         contact: !!res.contact,
@@ -6325,13 +6375,22 @@
     S.autoRadar[side] = Object.keys(map).map(function (k) { return map[k]; });
   }
 
-  /** 让一艘带雷达的舰立刻执行一次对海搜索雷达。返回是否已发起（联机发不出时返回 false 以便重试）。 */
+  // 雷达加成跟随被发现的舰船，不会转给后来移入同一格的另一艘船。
+  function radarAimBonus(target, attacker, side) {
+    if (!target || !target.radarLocks) return false;
+    return Object.entries(target.radarLocks).some(([key, mark]) => {
+      if (mark.side !== side || turnsStartedFor(side) > mark.until) return false;
+      const def = B.fleetDef(key);
+      return def && def.skills.includes(key === attacker ? 'radarGuide' : 'radarLink');
+    });
+  }
+
   function fireShipRadar(side, shipDef) {
     const radarCount = radarCountOf(shipDef);
     const cells = pickRadarCells(radarCount);
     if (S.mode === 'solo') {
       const board = side === 'guest' ? S.board : S.aiBoard;
-      if (board) mergeAutoRadar(side, resolveRadarCells(board, cells));
+      if (board) mergeAutoRadar(side, resolveRadarCells(board, cells, [shipDef], side));
       if (side === mySide()) {
         addLog('对海搜索雷达启动：随机点亮敌方 ' + radarCount + ' 个格子', 'is-system');
         renderBattle();
@@ -6341,7 +6400,7 @@
     if (S.mode === 'online' && side === mySide() && S.net) {
       const target = radarTargetId();
       if (!target) return false;
-      const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now(), count: radarCount };
+      const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now(), source: shipDef.key, count: radarCount };
       S.net.publishShot(target, msg).then(function (ok) {
         if (!ok) {
           delete S.autoRadarFired[side][shipDef.key];
@@ -6374,7 +6433,7 @@
       const cells = pickRadarCells(radarCount);
       if (S.mode === 'solo') {
         const board = side === 'guest' ? S.board : S.aiBoard;
-        if (board) mergeAutoRadar(side, resolveRadarCells(board, cells));
+        if (board) mergeAutoRadar(side, resolveRadarCells(board, cells, ships, side));
         if (side === mySide()) {
           addLog('对海搜索雷达启动：随机点亮敌方 ' + radarCount + ' 个格子', 'is-system');
           renderBattle();
@@ -6388,7 +6447,7 @@
           gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 700));
           return;
         }
-        const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now() };
+        const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now(), count: radarCount };
         S.net.publishShot(target, msg).then(function (ok) {
           if (!ok) {
             S.autoRadarSent[side] = false;
@@ -7256,6 +7315,7 @@
 
   function isSkillDisabled(side, shipKey, skillKey) {
     if (lateArrivalLocked(shipKey)) return true;
+    if (skillKey && movedShort(side, shipKey) && skillKey !== 'iowaGun') return true;
     const map = S.game && S.game.disabled && S.game.disabled[side];
     return !!(map && (map[shipKey] || []).indexOf(skillKey) >= 0);
   }
@@ -7484,7 +7544,7 @@
     });
   }
 
-  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread) {
+  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread, patrol) {
     B.setAttackContext(attacker);
     const airModifier = B.pearlHarborModifier(S.game, S.game.turn, skillKey);
     const blockedByPatrol = cabotPatrolActive(defenderSide);
@@ -7503,9 +7563,12 @@
     const pc = ur;
     const shots = [];
     const sunkNow = B.sunkKeys(board, prior || []);
-    const aaIdx = B.shipAt(board, tr, tc);
-    const aaDef = aaIdx >= 0 ? B.fleetDef(board[aaIdx].key) : null;
-    const aaTarget = !!(aaDef && (aaDef.skills || []).indexOf('aaNet') >= 0);
+    const aa = B.airDefense(board, prior, tr, tc);
+    if (!blockedByPatrol && !patrol && S.mode === 'solo' && defenderSide === 'guest' &&
+        airPatrolAvailable('guest') && Math.random() < 0.55) {
+      patrol = true;
+      S.game.airPatrolUses.guest++;
+    }
     const planes = B.bombCount(attacker, skillKey, S.game.turnCount);
     for (let i = 0; i < planes; i++) {
       const releaseDist = 3 + Math.floor(Math.random() * 3);
@@ -7513,7 +7576,8 @@
       // 鱼雷机是线杀伤：航向 ± 角度误差（12.5°），稳定支援不影响鱼雷。
       const releaseR = Math.max(0, Math.min(B.SIZE - 1, Math.round(tr - ur * releaseDist)));
       const releaseC = Math.max(0, Math.min(B.SIZE - 1, Math.round(tc - uc * releaseDist)));
-      const planeAngle = randTorpedoAngle(torpedoAngleOf(attacker, skillKey));
+      const stopped = blockedByPatrol ? 'cabotPatrol' : B.airIntercept(aa, patrol, sanshikiActive(defenderSide));
+      const planeAngle = randTorpedoAngle(torpedoAngleOf(attacker, skillKey) + 5 * B.airInterference(aa));
       const dropEnd = torpedoEnd([releaseR, releaseC], torpedoDir([releaseR, releaseC], [tr, tc], planeAngle), runDist);
       const endR = dropEnd[0];
       const endC = dropEnd[1];
@@ -7521,6 +7585,13 @@
       let hitR = endR;
       let hitC = endC;
       let hitPath = path;
+      if (stopped) {
+        shots.push({ by: '', r: tr, c: tc, hit: false, contact: false, sunk: false, ship: '', shipName: '',
+          cells: null, allSunk: false, damage: 0, hp: 0, maxHp: 0, dmg: 0, intercepted: true, interceptBy: stopped,
+          skill: skillKey, action: 'skill', attacker, attackerName, base: 3, primary: i === 0, actionId,
+          torpedoBomber: true, release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC }, path: [] });
+        continue;
+      }
       let res = null;
       for (let p = 0; p < path.length; p++) {
         const rr = path[p][0];
@@ -7545,24 +7616,21 @@
       }
       const dudCfg = Number((B.SKILLS[skillKey] || {}).dudChance);
       const dudRate = Number.isFinite(dudCfg) && dudCfg > 0 ? dudCfg : 1 / 3;
-      const dud = !blockedByPatrol && !!res.hit && Math.random() < dudRate;
-      // 防空网：每架鱼雷机 20% 被击落（拦截后不计命中/沉没）
-      const aaHit = aaTarget && !blockedByPatrol && Math.random() < 0.20;
-      const neutral = blockedByPatrol || aaHit;
+      const dud = !!res.hit && Math.random() < dudRate;
       shots.push({
-        by: '', r: hitR, c: hitC, hit: neutral ? false : !!res.hit,
-        contact: neutral ? false : !!res.contact,
+        by: '', r: hitR, c: hitC, hit: !!res.hit,
+        contact: !!res.contact,
         ghost: !!res.ghost, refused: !!res.refused,
-        at: S.game.turnCount, dud: !neutral && dud,
-        sunk: neutral || dud ? false : !!res.sunk,
-        ship: neutral ? '' : (res.ship || ''),
-        shipName: neutral ? '' : (res.shipName || ''),
-        cells: neutral ? null : (res.cells || null),
-        allSunk: neutral || dud ? false : res.allSunk,
-        damage: neutral || dud ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
-        intercepted: neutral,
-        interceptBy: blockedByPatrol ? '' : (aaHit ? 'aaNet' : ''),
-        skill: skillKey, dmg: neutral || dud ? 0 : res.dmg, scan: null, radar: null,
+        at: S.game.turnCount, dud: dud,
+        sunk: dud ? false : !!res.sunk,
+        ship: (res.ship || ''),
+        shipName: (res.shipName || ''),
+        cells: dud ? null : (res.cells || null),
+        allSunk: dud ? false : res.allSunk,
+        damage: dud ? 0 : res.damage, hp: res.hp, maxHp: res.maxHp,
+        intercepted: false,
+        interceptBy: '',
+        skill: skillKey, dmg: dud ? 0 : res.dmg, scan: null, radar: null,
         action: 'skill', attacker: attacker, attackerName: attackerName, base: 3,
         primary: i === 0, actionId: actionId, torpedoBomber: true,
         release: { r: releaseR, c: releaseC }, boundary: { r: boundaryR, c: boundaryC },
@@ -7577,7 +7645,7 @@
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol, forward, supportSpread) {
     B.setAttackContext(attacker);
     if ((B.SKILLS[skillKey] || {}).torpedoBomber) {
-      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread);
+      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread, airPatrol);
     }
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
@@ -7605,18 +7673,11 @@
       S.game.airPatrolUses.guest = (Number(S.game.airPatrolUses.guest) || 0) + 1;
       addLog('敌方 CV-12 大黄蜂号起飞战斗机执行制空权拦截', 'is-system');
     }
-    const defFleet = defSide === mySide() ? S.fleet : S.enemyFleet;
     const targetIdx = B.shipAt(board, center[0], center[1]);
     const targetKey = targetIdx >= 0 ? board[targetIdx].key : '';
     const targetDef = targetKey ? B.fleetDef(targetKey) : null;
     const luckyE = !!(targetDef && targetDef.key === 'enterprise');
-    const priorDamage = B.damageByShip(board, prior || []);
-    const vtCover = isBomb && (defFleet || []).some(function (d) {
-      return d.classKey === 'cleveland' && d.key !== targetKey &&
-        (priorDamage[d.key] || 0) < d.hp;
-    });
-    // 北卡罗来纳号·防空网：轰炸“本舰”时散布 +1，且每架飞机 20% 被击落。
-    const aaTarget = isBomb && !!(targetDef && (targetDef.skills || []).indexOf('aaNet') >= 0);
+    const aa = isBomb ? B.airDefense(board, prior, center[0], center[1]) : null;
     // 瑞鹤号·幸运之舰：防守方还有“必落空”时，本次点杀伤全部落入空海域并消耗一次。
     const skx = B.SKILLS[key] || {};
     const pointStrike = !!skx.gun || (!!skx.air && key !== 'essexTorpedoBomber');
@@ -7630,14 +7691,16 @@
     let spread = Math.max(0, (Number(sk.spread) || 1) - (calibrated ? 1 : 0));
     if (attacker === 'columbia' && S.game.columbiaActive &&
       (S.game.columbiaActive.host || S.game.columbiaActive.guest)) spread = 0;
-    if (vtCover) spread += 1;
+    if (sk.gun && !calibrated && radarAimBonus(board[targetIdx], attacker, defSide === 'host' ? 'guest' : 'host')) {
+      spread = Math.max(0, spread - 1);
+    }
+    if (sk.gun && forward && atkDef && atkDef.skills.includes('forwardBattery')) spread = Math.max(0, spread - 1);
     // 预备役（大鹰级）：本舰舰载机散布 +1，直到用本舰击沉过一艘敌舰。
     // “是否已经击杀”直接从炮弹记录推导，不额外存状态。
     if (isBomb && atkDef && (atkDef.skills || []).indexOf('reserveForce') >= 0 &&
       !(prior || []).some(function (s) { return s && s.attacker === attacker && s.sunk; })) {
       spread += 1;
     }
-    if (aaTarget) spread += 1;
     if (luckyE) spread += 1;
     // 三式防空弹生效期间：敌方舰载机轰炸散布 +2，本舰主炮散布 +1
     if (isBomb && sanshikiActive(defSide)) spread += 2;
@@ -7651,17 +7714,17 @@
     if (supportSpread) spread = Math.max(0, spread - 1);
     const shots = [];
     for (let i = 0; i < shells; i++) {
-      const point = spreadPoint(center[0], center[1], spread);
+      const focus = i >= 2 && atkDef && atkDef.skills.includes('concentratedFire') &&
+        shots[0].hit && shots[1].hit && shots[0].ship && shots[0].ship === shots[1].ship;
+      const radius = Math.max(0, spread - (focus ? 1 : 0)) + (isBomb ? B.airInterference(aa) : 0);
+      const point = spreadPoint(center[0], center[1], radius);
       const r = point[0];
       const c = point[1];
-      const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
-      const vtHit = vtCover && Math.random() < 0.10;
-      const aaHit = aaTarget && Math.random() < 0.20;
-      const sanshikiHit = isBomb && sanshikiActive(defSide) && Math.random() < 0.20;
-      if (airHit || vtHit || aaHit || sanshikiHit) {
+      const stopped = cabotBlock ? 'cabotPatrol' : (isBomb ? B.airIntercept(aa, useAirPatrol, sanshikiActive(defSide)) : '');
+      if (stopped) {
         shots.push({
           by: '', r: r, c: c, hit: false, contact: false,
-          intercepted: true, interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : (aaHit ? 'aaNet' : 'sanshiki')),
+          intercepted: true, interceptBy: stopped,
           sunk: false, ship: '', shipName: '', cells: null,
           allSunk: false, damage: 0, hp: 0, maxHp: 0,
           skill: key, dmg: 0, scan: null, radar: null,
@@ -7769,25 +7832,11 @@
       if (B.gunInReach(attackerSide, center[1], secRange)) {
         const secSkill = 'secondaryBattery';
         // 副炮也是单格打击：稳定支援同样 -1 格
-        const secSpread = Math.max(0, 3 - (supportSpread ? 1 : 0));
+        const secSpread = Math.max(0, (atkDef.skills.includes('closeQuarters') ? 2 : 3) - (supportSpread ? 1 : 0));
         for (let i = 0; i < secShells; i++) {
           const point = spreadPoint(center[0], center[1], secSpread);
           const r = point[0];
           const c = point[1];
-          const airHit = cabotBlock || (!!useAirPatrol && Math.random() < 0.5);
-          const vtHit = vtCover && Math.random() < 0.10;
-          if (airHit || vtHit) {
-            shots.push({
-              by: '', r: r, c: c, hit: false, contact: false,
-              intercepted: true, interceptBy: airHit ? 'airPatrol' : 'vt',
-              sunk: false, ship: '', shipName: '', cells: null,
-              allSunk: false, damage: 0, hp: 0, maxHp: 0,
-              skill: secSkill, dmg: 0, scan: null, radar: null,
-              action: 'skill', attacker: attacker, attackerName: attackerName, base: 0,
-              primary: false, secondary: true, actionId: actionId,
-            });
-            continue;
-          }
           let res = resolveRaiderShot(defSide, r, c, secSkill);
           if (!res) {
             res = B.resolveShot(board, r, c, (prior || []).concat(shots), secSkill, 1);
@@ -8164,7 +8213,7 @@
       // 客机在本地结算后把结果交给房主并入正式对局状态。
     }
     const prior = S.game.shots.filter(function (s) { return s.by === me; });
-    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun', 'yamatoGun', 'dreadnoughtGun', 'suffrenGun', 'nassauGun', 'nelsonGun', 'nagatoGun', 'lexingtonFire',
+    const gunSkills = ['fletcherGun', 'gearingGun', 'omahaGun', 'baltimoreGun', 'clevelandGun', 'coloradoGun', 'iowaGun', 'northcarolinaGun', 'yamatoGun', 'dreadnoughtGun', 'suffrenGun', 'nassauGun', 'nelsonGun', 'nagatoGun', 'kinggeorgevGun', 'bismarckGun', 'venetoGun', 'richelieuGun', 'vanguardGun', 'lexingtonFire',
       'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid', 'taiyoBomb', 'illustriousBomb', 'shokakuBomb', 'shohoBomb', 'ryuhoBomb', 'sableBomb', 'soryuBomb', 'hiryuBomb', 'kamikaze', 'arkroyalTorpedoBomber', 'illustriousTorpedoBomber', 'shokakuTorpedoBomber', 'lexingtonFire'];
     const torpedoSkills = ['torpedo', 'singleTorpedo', 'precise', 'fletcherTorpedo', 'dreadnoughtTorpedo', 'suffrenTorpedo', 'nassauTorpedo', 'nelsonTorpedo'];
     let shots = [];
@@ -8325,7 +8374,7 @@
       return;
     }
 
-    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yamatoGun' || skillKey === 'dreadnoughtGun' || skillKey === 'suffrenGun' || skillKey === 'nassauGun' || skillKey === 'nelsonGun' || skillKey === 'nagatoGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'taranto' || skillKey === 'illustriousBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'ryuhoBomb' || skillKey === 'sableBomb' || skillKey === 'pearlHarbor' || skillKey === 'soryuBomb' || skillKey === 'hiryuBomb' || skillKey === 'kamikaze' || skillKey === 'arkroyalTorpedoBomber' || skillKey === 'illustriousTorpedoBomber' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
+    if (action === 'skill' && (skillKey === 'fletcherGun' || skillKey === 'gearingGun' || skillKey === 'omahaGun' || skillKey === 'baltimoreGun' || skillKey === 'clevelandGun' || skillKey === 'coloradoGun' || skillKey === 'iowaGun' || skillKey === 'northcarolinaGun' || skillKey === 'yamatoGun' || skillKey === 'dreadnoughtGun' || skillKey === 'suffrenGun' || skillKey === 'nassauGun' || skillKey === 'nelsonGun' || skillKey === 'nagatoGun' || skillKey === 'kinggeorgevGun' || skillKey === 'bismarckGun' || skillKey === 'venetoGun' || skillKey === 'richelieuGun' || skillKey === 'vanguardGun' || skillKey === 'yorktownBomb' || skillKey === 'essexBomb' || skillKey === 'essexTorpedoBomber' || skillKey === 'escortBomb' || skillKey === 'longislandBomb' || skillKey === 'independenceBomb' || skillKey === 'doolittleRaid' || skillKey === 'taiyoBomb' || skillKey === 'taranto' || skillKey === 'illustriousBomb' || skillKey === 'shokakuBomb' || skillKey === 'shohoBomb' || skillKey === 'ryuhoBomb' || skillKey === 'sableBomb' || skillKey === 'pearlHarbor' || skillKey === 'soryuBomb' || skillKey === 'hiryuBomb' || skillKey === 'kamikaze' || skillKey === 'arkroyalTorpedoBomber' || skillKey === 'illustriousTorpedoBomber' || skillKey === 'shokakuTorpedoBomber' || skillKey === 'lexingtonFire')) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       // 舰炮射程：只限舰炮，鱼雷/舰载机不受影响
       if ((B.SKILLS[skillKey] || {}).gun) {
@@ -9099,25 +9148,21 @@
           if (alt) pick = alt;
         }
       }
-      const targetIdx = B.shipAt(S.board, pick[0], pick[1]);
-      const targetKey = targetIdx >= 0 ? S.board[targetIdx].key : '';
-      const aiPriorDamage = B.damageByShip(S.board, prior);
-      const vtCover = isBombSkill(ship.skill) && (S.fleet || []).some(function (d) {
-        return d.classKey === 'cleveland' && d.key !== targetKey &&
-          (aiPriorDamage[d.key] || 0) < d.hp;
-      });
-      const aaDef = targetKey ? B.fleetDef(targetKey) : null;
-      const aaTarget = isBombSkill(ship.skill) && !!(aaDef && (aaDef.skills || []).indexOf('aaNet') >= 0);
       const patrol = await askAirPatrolAsync('host', ship.skill);
-      const sanshiki = await askSanshikiAsync('host', ship.skill);
+      await askSanshikiAsync('host', ship.skill);
       B.setAttackContext(ship.key);
-      if (ship.classKey === 'illustrious' || ship.key === 'arkroyal' || (ship.key === 'sable' && ship.skill === 'sableBomb') ||
-          (ship.key === 'soryu' && ship.skill === 'soryuBomb')) {
+      if (isBombSkillKey(ship.skill) || (B.SKILLS[ship.skill] || {}).gun) {
         let volley;
         do {
-          volley = buildFletcherGunShots(S.board, pick, prior, ship.key, ship.name, ship.skill, 'host', patrol);
+          volley = buildFletcherGunShots(S.board, pick, prior, ship.key, ship.name, ship.skill, 'host', patrol, gunForwardDeployed('guest', ship.key));
           if (!volley.length) break;
-          volley.forEach(function (s) { s.by = 'guest'; S.game.shots.push(s); });
+          volley.forEach(function (s) {
+            s.by = 'guest';
+            Object.assign(s, applyDiveToResult(s, S.board, 'host', s.r, s.c));
+            Object.assign(s, applyGuardToResult(s, 'host', s.r, s.c));
+            if (s.guardDamage) addGuardDamage('host', s.guardDamage);
+            S.game.shots.push(s);
+          });
           B.applySurvival(S.game, volley);
           prior.push(...volley);
           S.game.seq = S.game.shots.length;
@@ -9135,19 +9180,7 @@
         } else switchAfterSkill('guest', ship.key);
         return;
       }
-      const airHit = patrol && Math.random() < 0.5;
-      const sanshikiHit2 = (sanshiki || sanshikiActive('host')) && Math.random() < 0.20;
-      const vtHit = vtCover && Math.random() < 0.10;
-      const aaHit = aaTarget && Math.random() < 0.20;
-      if (airHit || vtHit || aaHit || sanshikiHit2) {
-        skillResult = {
-          hit: false, contact: false, intercepted: true,
-          interceptBy: airHit ? 'airPatrol' : (vtHit ? 'vt' : (aaHit ? 'aaNet' : 'sanshiki')), sunk: false,
-          ship: '', shipName: '', cells: null, allSunk: false,
-          damage: 0, hp: 0, maxHp: 0, dmg: 0, scan: null, radar: null,
-          skill: ship.skill,
-        };
-      } else {
+      {
         // 瑞鹤号·幸运之舰（玩家方）：AI 的下一次点杀伤同样被挪到空海域。
         const aiSk = B.SKILLS[ship.skill] || {};
         const aiPoint = !!aiSk.gun || (!!aiSk.air && ship.skill !== 'essexTorpedoBomber');
@@ -9275,7 +9308,7 @@
       torpedo: !!s.torpedo,
       exploded: !!s.exploded,
       intercepted: !!s.intercepted,
-      interceptBy: s.interceptBy === 'airPatrol' ? 'airPatrol' : (s.interceptBy === 'vt' ? 'vt' : (s.interceptBy === 'aaNet' ? 'aaNet' : '')),
+      interceptBy: ['airPatrol', 'vt', 'aaNet', 'sanshiki', 'cabotPatrol', 'closeAA', 'denseAA'].includes(s.interceptBy) ? s.interceptBy : '',
       selfExpose: !!s.selfExpose,
       guardBlocked: !!s.guardBlocked,
       scout: !!s.scout,
@@ -10966,7 +10999,14 @@
         addCooldown('guest', msg.ship, 'aswBeacon');
       } else if (local === 'shipMove') {
         // 客机的舰船在自家海域移动：舰位是客机私有的，房主只记消耗的行动点和“该舰已行动”
-        spendAp('guest', Math.max(0, Number(msg.cost) || 0));
+        const moveDef = B.fleetDef(msg.ship);
+        if (!moveDef || movedShort('guest', msg.ship) || actedShips('guest')[msg.ship]) return;
+        const fast = moveDef.skills.includes('fastManeuver') && [1, 2].includes(msg.distance);
+        if (fast && msg.turnCount !== S.game.turnCount) return;
+        const cost = fast ? 2 : B.moveCostOf(moveDef);
+        if (apOf('guest') < cost) return;
+        spendAp('guest', cost);
+        if (fast) actedShips('guest')['fast:' + msg.ship] = true;
         // 对手（房主）此前用侦察机发现的这艘船，移动后作废（贴图消失，重新变为未发现）
         invalidateScoutReveal('guest', msg.ship);
         // 客人的船踩进房主的活跃侦察区 → 房主立刻发现这艘船（持续到该区失效）
@@ -10983,7 +11023,7 @@
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       if (local !== 'shipMove') markAction('guest', 'skill');
-      switchAfterSkill('guest', ['shipMove', 'unsinkable', 'fullRepair'].includes(local) ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined));
+      if (local !== 'shipMove' || !movedShort('guest', msg.ship)) switchAfterSkill('guest', ['shipMove', 'unsinkable', 'fullRepair'].includes(local) ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined));
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
       renderAll();
@@ -11164,7 +11204,8 @@
     }
     if (msg.action === 'autoRadar') {
       if (!S.board || !Array.isArray(msg.cells)) return;
-      const cap = Number(msg.count) > 0 ? Number(msg.count) : radarCountOf(radarShipOf(otherSide()));
+      const sources = radarShipsOf(msg.by).filter(d => !battleMoveEnabled() || d.key === msg.source);
+      const cap = sources.reduce((total, d) => total + radarCountOf(d), 0);
       const cells = msg.cells.filter(function (p) {
         return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
       }).slice(0, cap);
@@ -11172,7 +11213,7 @@
         seq: Number(msg.seq) || 0,
         by: msg.by,
         action: 'autoRadar',
-        radarResults: resolveRadarCells(S.board, cells),
+        radarResults: resolveRadarCells(S.board, cells, sources, msg.by),
       };
       if (S.net) S.net.publishResult(msg.from, result);
       return;
@@ -11267,6 +11308,7 @@
       (msg.skill && B.SKILLS[msg.skill]
         ? { key: msg.attacker, name: msg.attackerName || '舰艇', skills: [msg.skill], damage: Number(msg.base) || 1 }
         : null);
+    if (movedShort(msg.by, msg.attacker) && msg.skill !== 'iowaGun') return;
     const known = atkDef ? (atkDef.skills || [atkDef.skill]) : [];
     let skill = msg.skill && B.SKILLS[msg.skill] ? msg.skill : '';
     if (!skill && atkDef) {
@@ -11275,7 +11317,7 @@
     if (skill === 'taranto' && (!known.includes(skill) || skillLeft(msg.by, atkDef, skill) <= 0)) return;
     const base = atkDef ? atkDef.damage : (Number(msg.base) || 1);
 
-    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yamatoGun' || skill === 'dreadnoughtGun' || skill === 'suffrenGun' || skill === 'nassauGun' || skill === 'nelsonGun' || skill === 'nagatoGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'taranto' || skill === 'illustriousBomb' || skill === 'shokakuBomb' || skill === 'shohoBomb' || skill === 'ryuhoBomb' || skill === 'sableBomb' || skill === 'pearlHarbor' || skill === 'soryuBomb' || skill === 'hiryuBomb' || skill === 'kamikaze' || skill === 'arkroyalTorpedoBomber' || skill === 'illustriousTorpedoBomber' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
+    if (skill === 'fletcherGun' || skill === 'gearingGun' || skill === 'omahaGun' || skill === 'baltimoreGun' || skill === 'clevelandGun' || skill === 'coloradoGun' || skill === 'iowaGun' || skill === 'northcarolinaGun' || skill === 'yamatoGun' || skill === 'dreadnoughtGun' || skill === 'suffrenGun' || skill === 'nassauGun' || skill === 'nelsonGun' || skill === 'nagatoGun' || skill === 'kinggeorgevGun' || skill === 'bismarckGun' || skill === 'venetoGun' || skill === 'richelieuGun' || skill === 'vanguardGun' || skill === 'yorktownBomb' || skill === 'essexBomb' || skill === 'essexTorpedoBomber' || skill === 'escortBomb' || skill === 'longislandBomb' || skill === 'independenceBomb' || skill === 'doolittleRaid' || skill === 'taiyoBomb' || skill === 'taranto' || skill === 'illustriousBomb' || skill === 'shokakuBomb' || skill === 'shohoBomb' || skill === 'ryuhoBomb' || skill === 'sableBomb' || skill === 'pearlHarbor' || skill === 'soryuBomb' || skill === 'hiryuBomb' || skill === 'kamikaze' || skill === 'arkroyalTorpedoBomber' || skill === 'illustriousTorpedoBomber' || skill === 'shokakuTorpedoBomber' || skill === 'lexingtonFire') {
       // 舰炮射程兜底：客人已经本地校验过，这里只防越界（越界就把目标列夹回射程内）
       if ((B.SKILLS[skill] || {}).gun) {
         const range = gunRangeOf(msg.attacker || '', skill, !!msg.forward);

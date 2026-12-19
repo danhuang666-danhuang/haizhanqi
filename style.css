@@ -2987,6 +2987,7 @@ main {
 .ship-sprite[data-ship="hiryu"].dir-v .ship-art {
   transform: none !important;
 }
+.codex-model-art img.codex-art-vertical:is(.codex-art-kinggeorgev,.codex-art-bismarck,.codex-art-veneto,.codex-art-richelieu,.codex-art-vanguard),
 .codex-model-art img.codex-art-vertical.codex-art-illustrious,
 .codex-model-art img.codex-art-vertical.codex-art-arkroyal,
 .codex-model-art img.codex-art-vertical.codex-art-shoho,
@@ -3151,5 +3152,50 @@ main {
 .ship-sprite[data-ship="dreadnought"] .ship-art { background-image: url("assets/ships/dreadnought.png"); }
 .ship-sprite[data-ship="suffren"] .ship-art { background-image: url("assets/ships/suffren.png"); }
 .ship-sprite[data-ship="nassau"] .ship-art { background-image: url("assets/ships/nassau.png"); }
+.ship-sprite[data-ship="kinggeorgev"] .ship-art { background-image: url("assets/ships/kinggeorgev.png"); }
+.ship-sprite[data-ship="kinggeorgev"]:is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: url("assets/ships/kinggeorgev-vertical.png") center / 100% 100% no-repeat;
+  transform: none;
+}
+.ship-sprite[data-ship="kinggeorgev"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="bismarck"] .ship-art { background-image: url("assets/ships/bismarck.png"); }
+.ship-sprite[data-ship="bismarck"]:is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: url("assets/ships/bismarck-vertical.png") center / 100% 100% no-repeat;
+  transform: none;
+}
+.ship-sprite[data-ship="bismarck"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="veneto"] .ship-art { background-image: url("assets/ships/veneto.png"); }
+.ship-sprite[data-ship="veneto"]:is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: url("assets/ships/veneto-vertical.png") center / 100% 100% no-repeat;
+  transform: none;
+}
+.ship-sprite[data-ship="veneto"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="richelieu"] .ship-art { background-image: url("assets/ships/richelieu.png"); }
+.ship-sprite[data-ship="richelieu"]:is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: url("assets/ships/richelieu-vertical.png") center / 100% 100% no-repeat;
+  transform: none;
+}
+.ship-sprite[data-ship="richelieu"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="vanguard"] .ship-art { background-image: url("assets/ships/vanguard.png"); }
+.ship-sprite[data-ship="vanguard"]:is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: url("assets/ships/vanguard-vertical.png") center / 100% 100% no-repeat;
+  transform: none;
+}
+.ship-sprite[data-ship="vanguard"].dir-v .ship-art { transform: rotate(180deg); }
 .ship-sprite[data-ship="nagato"] .ship-art { background-image: url("assets/ships/nagato.png"); }
 .ship-sprite[data-ship="nelson"] .ship-art { background-image: url("assets/ships/nelson.png"); }
