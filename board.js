@@ -121,7 +121,7 @@
     // 新增战列舰（技能待补）：基础数值 + 贴图
     dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['dreadnoughtGun', 'dreadnoughtSecondary', 'dreadnoughtTorpedo'] },
     suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['suffrenGun', 'suffrenSecondary', 'suffrenTorpedo'] },
-    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', skills: [] },
+    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['nassauGun', 'nassauSecondary', 'nassauTorpedo'] },
     nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', skills: [] },
     nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', skills: [] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
@@ -896,14 +896,29 @@
       resolve: function () { return { damage: 3 }; },
     },
     dreadnoughtGun: {
-      name: '主炮齐射', desc: '5 发炮弹，散布 0–4 格；命中后每发造成 2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
-      uses: Infinity, cooldown: 3, shells: 5, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 2,
+      name: '主炮齐射', desc: '4 发炮弹，散布 0–4 格；命中后每发造成 2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 4, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 2,
       resolve: function () { return { damage: 2 }; },
     },
     dreadnoughtSecondary: {
       name: '副炮射击', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 0–1 伤；1 档射程（7 格）',
       uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
+    },
+    nassauGun: {
+      name: '主炮齐射', desc: '5 发炮弹，散布 0–4 格；命中后每发造成 1–2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 5, spread: 4, damageMin: 1, damageMax: 2, gun: true, gunTier: 2,
+      resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
+    },
+    nassauSecondary: {
+      name: '副炮射击', desc: '5 发炮弹，散布 0–3 格；命中后每发造成 0–1 伤；1 档射程（7 格）',
+      uses: Infinity, cooldown: 0, shells: 5, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
+      resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
+    },
+    nassauTorpedo: {
+      name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±20°；射程 10–15 格（10 格起有自爆风险，最远 15 格）；弹速缓慢，容易被舰船躲避 —— 命中后有 1/2 概率为哑弹，不造成伤害；7 次使用，冷却 2 个自己的回合',
+      uses: 7, cooldown: 2, torpedo: true, angleError: 20, dudChance: 0.5,
+      resolve: function () { return { damage: 3 }; },
     },
     suffrenGun: {
       name: '主炮齐射', desc: '2 发炮弹，散布 0–4 格；命中后每发造成 2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
