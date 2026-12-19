@@ -23,6 +23,8 @@
     de: { key: 'de', name: '德国', flag: 'assets/flags/de.svg' },
     it: { key: 'it', name: '意大利', flag: 'assets/flags/it.svg' },
     fr: { key: 'fr', name: '法国', flag: 'assets/flags/fr.svg' },
+    // 德意志帝国（1871–1918）黑-白-红三色旗：用于一战时期的德国舰（如拿骚级）
+    de_empire: { key: 'de_empire', name: '德意志帝国', flag: 'assets/flags/de-empire.svg' },
     cn: { key: 'cn', name: '中国', flag: 'assets/flags/cn.svg' },
     su: { key: 'su', name: '苏联', flag: 'assets/flags/su.svg' },
   };
@@ -117,7 +119,7 @@
     // 新增战列舰（技能待补）：基础数值 + 贴图
     dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', skills: [] },
     suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', skills: [] },
-    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', skills: [] },
+    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', skills: [] },
     nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', skills: [] },
     nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', skills: [] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
