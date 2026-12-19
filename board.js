@@ -119,11 +119,11 @@
     yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 3, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 7, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand'] },
     northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 3, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery'] },
     // 新增战列舰（技能待补）：基础数值 + 贴图
-    dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', secondaryShells: 4, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['dreadnoughtGun', 'dreadnoughtTorpedo', 'secondaryBattery'] },
+    dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', secondaryShells: 4, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['dreadnoughtGun', 'airScout2cd3', 'dreadnoughtTorpedo', 'secondaryBattery'] },
     suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['suffrenGun', 'suffrenTorpedo', 'secondaryBattery'] },
     nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['nassauGun', 'nassauTorpedo', 'secondaryBattery'] },
     nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', secondaryShells: 4, skills: ['nelsonGun', 'nelsonTorpedo', 'secondaryBattery', 'calibratedRadar'] },
-    nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'secondaryBattery'] },
+    nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'airScout3cd2', 'secondaryBattery'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', move: 4, len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
@@ -417,7 +417,7 @@
       resolve: function () { return {}; },
     },
     cabotPatrol: {
-      name: '空中巡逻', desc: '放出 3 架舰载机，接下来 3 个敌军回合内拦截对方所有空袭；1 次',
+      name: '空中巡逻', desc: '放出 3 架舰载机，接下来 3 个敌军回合内拦截对方所有空袭和侦察机；1 次',
       uses: 1, cooldown: 0, patrol: true,
       resolve: function () { return {}; },
     },
@@ -428,13 +428,13 @@
     },
     vtAntiAir: {
       name: 'VT防空',
-      desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1 格；每架飞机有 10% 概率被独立拦截',
+      desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1 格；每架飞机有 10% 概率被独立拦截。侦察区覆盖其他友舰时，侦察机也有 10% 概率被击落',
       passive: true,
       resolve: function () { return {}; },
     },
     aaNet: {
       name: '防空网',
-      desc: '被动：攻击本舰的舰载机轰炸散布 +1 格，且每架飞机有 20% 概率被击落',
+      desc: '被动：攻击本舰的舰载机轰炸散布 +1 格，且每架飞机有 20% 概率被击落。侦察区覆盖本舰时，侦察机也有 20% 概率被击落',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -601,7 +601,7 @@
     },
     airPatrol: {
       name: '制空权',
-      desc: '主动反应：敌方舰载机轰炸时询问是否起飞战斗机拦截；每架敌机 50% 概率独立被拦截；3 次',
+      desc: '主动反应：敌方发动空袭或派出侦察机时询问是否起飞战斗机拦截；每架敌机 50% 概率独立被拦截；3 次',
       uses: 3, cooldown: 0, reaction: true,
       resolve: function () { return {}; },
     },
@@ -803,7 +803,7 @@
     },
     sanshikiAA: {
       name: '三式防空弹',
-      desc: '主动反应：敌方舰载机来袭时询问是否使用；使用后每架敌机 20% 概率被拦截、敌方轰炸散布 +2，但本舰主炮散布 +1；效果持续到大和级沉没或对局结束，之后不再询问',
+      desc: '主动反应：敌方舰载机或侦察机来袭时询问是否使用；使用后每架敌机 20% 概率被拦截、敌方轰炸散布 +2，但本舰主炮散布 +1；效果持续到大和级沉没或对局结束，之后不再询问',
       reaction: true, uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
@@ -888,6 +888,19 @@
       name: '侦察机侦察', desc: '以指定位置为中心，展开 3×3 的持续侦察区，持续 2 个自己的回合（期间敌舰进入该区会被立刻发现）；不造成伤害；冷却 2 个自己的回合',
       descByMode: { casual: '以指定位置为中心，侦察 3×3 范围；不造成伤害；冷却 2 个自己的回合', battle: '以指定位置为中心，展开 3×3 的持续侦察区，持续 2 个自己的回合（期间敌舰进入该区会被立刻发现）；不造成伤害；冷却 2 个自己的回合' },
       uses: 5, cooldown: 2, scout: true,
+      resolve: function () { return {}; },
+    },
+    // 新战列舰的侦察机：每次只放 1 架（planes: 1），次数/冷却按舰设定
+    airScout2cd3: {
+      name: '侦察机侦察', desc: '以指定位置为中心，展开 3×3 的持续侦察区，持续 2 个自己的回合（期间敌舰进入该区会被立刻发现）；不造成伤害；2 次；冷却 3 个自己的回合',
+      descByMode: { casual: '以指定位置为中心，侦察 3×3 范围；不造成伤害；2 次；冷却 3 个自己的回合', battle: '以指定位置为中心，展开 3×3 的持续侦察区，持续 2 个自己的回合（期间敌舰进入该区会被立刻发现）；不造成伤害；2 次；冷却 3 个自己的回合' },
+      uses: 2, cooldown: 3, scout: true, planes: 1,
+      resolve: function () { return {}; },
+    },
+    airScout3cd2: {
+      name: '侦察机侦察', desc: '以指定位置为中心，展开 3×3 的持续侦察区，持续 2 个自己的回合（期间敌舰进入该区会被立刻发现）；不造成伤害；3 次；冷却 2 个自己的回合',
+      descByMode: { casual: '以指定位置为中心，侦察 3×3 范围；不造成伤害；3 次；冷却 2 个自己的回合', battle: '以指定位置为中心，展开 3×3 的持续侦察区，持续 2 个自己的回合（期间敌舰进入该区会被立刻发现）；不造成伤害；3 次；冷却 2 个自己的回合' },
+      uses: 3, cooldown: 2, scout: true, planes: 1,
       resolve: function () { return {}; },
     },
     fletcherTorpedo: {
@@ -1009,6 +1022,25 @@
       '。每架覆盖 3×3 区域，持续 2 个自己的回合，敌舰进入时立即被发现。不限次数，冷却 ' + cooldown + ' 个自己的回合。';
     return Object.assign({}, sk, { uses: Infinity, planes: planes, cooldown: cooldown,
       desc: desc, descByMode: Object.assign({}, sk.descByMode, { battle: desc }) });
+  }
+
+  // 每架侦察机进入自己的区域时判定一次。同种防空不会因覆盖多个舰体格重复触发。
+  function scoutAirDefense(board, prior, zones, defense) {
+    if (defense.cabot) return [];
+    const sunk = sunkKeys(board, prior);
+    const ships = board.filter(s => !s.ghost && !sunk.has(s.key)).map(s => ({
+      key: s.key, skills: (fleetDef(s.key) || s).skills || [], cells: cellsOfShip(s)
+    }));
+    const vt = ships.filter(s => s.skills.includes('vtAntiAir'));
+    return zones.filter(zone => {
+      if (defense.patrol && Math.random() < 0.5) return false;
+      if (defense.sanshiki && Math.random() < 0.2) return false;
+      const covered = ships.filter(s => s.cells.some(p =>
+        zone.cells.some(q => p[0] === q[0] && p[1] === q[1])));
+      if (covered.some(s => s.skills.includes('aaNet')) && Math.random() < 0.2) return false;
+      if (vt.some(v => covered.some(s => s.key !== v.key)) && Math.random() < 0.1) return false;
+      return true;
+    });
   }
 
   function scoutZonesFor(r, c, planes) {
@@ -1655,6 +1687,7 @@
     fleetDef: fleetDef,
     baseFleetDef: baseFleetDef,
     skillDef: skillDef,
+    scoutAirDefense: scoutAirDefense,
     skillForMode: skillForMode,
     scoutZonesFor: scoutZonesFor,
     skillUses: skillUses,

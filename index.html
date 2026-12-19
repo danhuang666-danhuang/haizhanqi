@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261219195233";</script>
+<script>window.__BUILD__="20261219200254";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261219195233" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261219195233">
+<link rel="icon" href="favicon.svg?v=20261219200254" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261219200254">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -291,6 +291,7 @@
         <li>BB-63 密苏里号·终战宣告：主动，随机永久禁用敌方一艘舰船的一个主动技能。</li>
         <li>BB-45 科罗拉多号·火炮齐射：4 发，每发 2–3 伤，基础散布 0–4，冷却 1 个自己的回合；侦察机 2 次，3×3 侦察；被动「火控雷达」攻击已发现目标海域时散布 -1。</li>
         <li>CA-68 巴尔的摩号·火炮齐射：5 发，每发 1–2 伤；被动「火控雷达」攻击已发现目标海域时散布 -1。</li>
+        <li>侦察机抵达时逐架接受防空判定。被击落的飞机不提供视野，整批被击落仍消耗一次技能并进入冷却。防空网保护本舰，VT 防空保护其他友舰。</li>
         <li>CL-55 克利夫兰号·火炮齐射：5 发，每发 1 伤；被动「VT防空」敌方舰载机轰炸除自己外的友军时散布 +1，每架飞机 10% 概率独立拦截。</li>
         <li>BB-61 衣阿华号·炮击：5 发，每发 2–3 伤，散布 0–2，冷却 1 个自己的回合，不限次数；侦察机 4 次，3×3 侦察，冷却 2 个自己的回合；被动「重甲」受到的炮击伤害 -1；被动「火控雷达」攻击已发现目标海域时散布 -1；自动「对海搜索雷达」开局点亮敌方 15 个格子，不占用技能机会。</li>
         <li>BB-61 衣阿华号·协同作战：攻击残血目标时伤害 +1；目标血量不高于 25% 时改为 +2。</li>
@@ -301,7 +302,7 @@
         <li>CV-6 企业号·老兵损管 / 幸运E / 灰色幽灵：每个自己的回合恢复 1 血；所有向其发动的攻击散布 +1；首次死亡后等待 8 个自己的回合才能重新放置。</li>
         <li>CV-8 大黄蜂号·杜立特空袭：3 架轰炸机，每架 3 伤，散布 0–2，并让对手下一个自己的回合空过；被动「拒绝沉没」首次致命伤保留 1 血。</li>
         <li>CV-9 埃塞克斯号·战斗之星：舰载机轰炸依次起飞 3、4、5 架，第三次及以后固定 5 架。</li>
-        <li>CV-12 大黄蜂号·制空权：敌方舰载机轰炸时可起飞战斗机拦截，每架敌机 50% 概率独立被拦截，共 3 次；拦截前只询问是否起飞，不显示敌机数量和种类。</li>
+        <li>CV-12 大黄蜂号·制空权：敌方空袭或派出侦察机时可起飞战斗机拦截，每架敌机 50% 概率独立被拦截，共 3 次；拦截前只询问是否起飞，不显示敌机数量和种类。</li>
         <li>CV-9 埃塞克斯号·舰载机轰炸：基础 3 枚炸弹，每枚 3 伤，散布 0–1，冷却 2 个自己的回合，不限次数；只能轰炸已发现目标；侦察机同约克城。</li>
         <li>长岛级（CVE-1 长岛号）：护航航母，4×1，HP 5，1 星；舰载机轰炸 1 枚炸弹，3 伤；侦察机 4 次。</li>
         <li>卡萨布兰卡级（CVE-55 卡萨布兰卡号）：护航航母，5×1，HP 5，1 星；舰载机轰炸 1 枚炸弹，3 伤；侦察机 5 次。</li>
@@ -433,9 +434,9 @@
 
 <div id="pingBadge" class="ping-badge" hidden>PING <b id="pingValue">--</b> ms</div>
 
-<script src="lib/mqtt.min.js?v=20261219195233"></script>
-<script src="net.js?v=20261219195233"></script>
-<script src="board.js?v=20261219195233"></script>
-<script src="app.js?v=20261219195233"></script>
+<script src="lib/mqtt.min.js?v=20261219200254"></script>
+<script src="net.js?v=20261219200254"></script>
+<script src="board.js?v=20261219200254"></script>
+<script src="app.js?v=20261219200254"></script>
 </body>
 </html>

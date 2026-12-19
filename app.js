@@ -2333,9 +2333,10 @@
     let left = Math.max(0, B.skillUses(skillKey) - skillUsedCount(side, def.key, skillKey));
     // 大鹰号·侦察机补充：被击沉后给指定友舰的侦察技能 +2 次。
     if (/^airScout/.test(skillKey)) {
+      left -= Number((S.game.scoutUses || {})[[side, def.key, skillKey].join('/')]) || 0;
       left += Number((S.game.scoutBonus && S.game.scoutBonus[side] && S.game.scoutBonus[side][def.key]) || 0);
     }
-    return left;
+    return Math.max(0, left);
   }
 
   /** 这艘船的舰载机轰炸技能（带 air、不是鱼雷机、不是神风）。 */
@@ -4653,6 +4654,8 @@
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
+    S.scoutRequest = null;
+    S.lastScoutReport = null;
     S.overShown = false;
     S.pending = null;
     S.actionPending = false;
@@ -6195,6 +6198,8 @@
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
+    S.scoutRequest = null;
+    S.lastScoutReport = null;
     S.overShown = false;
     S.pending = null;
     S.armedSkill = null;
@@ -7141,7 +7146,7 @@
 
   /** 敌方舰载机来袭时询问是否装填三式防空弹；返回是否处于生效状态。 */
   function askSanshikiAsync(side, skill) {
-    if (!isBombSkillKey(skill)) return Promise.resolve(false);
+    if (!isBombSkillKey(skill) && !(B.SKILLS[skill] || {}).scout) return Promise.resolve(false);
     if (sanshikiActive(side)) return Promise.resolve(true);
     if (!sanshikiAvailable(side)) return Promise.resolve(false);
     if (S.mode === 'solo' && side !== mySide()) return Promise.resolve(false);
@@ -7193,9 +7198,7 @@
   }
 
   function askAirPatrolAsync(side, skill) {
-    if (skill !== 'yorktownBomb' && skill !== 'essexBomb' && skill !== 'essexTorpedoBomber' && skill !== 'taranto' && skill !== 'illustriousBomb' && skill !== 'shokakuBomb' && skill !== 'shohoBomb' && skill !== 'ryuhoBomb' && skill !== 'sableBomb' && skill !== 'pearlHarbor' && skill !== 'soryuBomb' && skill !== 'hiryuBomb' && skill !== 'kamikaze' && skill !== 'arkroyalTorpedoBomber' && skill !== 'illustriousTorpedoBomber' && skill !== 'shokakuTorpedoBomber' && skill !== 'lexingtonFire' && skill !== 'escortBomb' && skill !== 'longislandBomb' && skill !== 'independenceBomb' && skill !== 'doolittleRaid' && skill !== 'taiyoBomb') {
-      return Promise.resolve(false);
-    }
+    if (!isBombSkillKey(skill) && !(B.SKILLS[skill] || {}).scout) return Promise.resolve(false);
     if (!airPatrolAvailable(side)) return Promise.resolve(false);
     if (S.mode === 'solo' && side !== mySide()) return Promise.resolve(false);
     const dlg = $('#airPatrolDialog');
@@ -7833,6 +7836,27 @@
     return shots;
   }
 
+  // 没有炮弹记录的侦察单独计次，避免全部被击落时产生虚假视野。
+  function recordScoutUse(game, side, ship, skill) {
+    if (!game.scoutUses) game.scoutUses = {};
+    const id = [side, ship, skill].join('/');
+    game.scoutUses[id] = (Number(game.scoutUses[id]) || 0) + 1;
+  }
+
+  function resolveScoutFlight(board, prior, def, skill, r, c, side, patrol) {
+    const planes = battleMoveEnabled() ? matchSkill(def, B.SKILLS[skill]).planes || 1 : 1;
+    const zones = B.scoutZonesFor(r, c, planes);
+    const survivors = B.scoutAirDefense(board, prior, zones, {
+      cabot: cabotPatrolActive(side), patrol: patrol, sanshiki: sanshikiActive(side)
+    });
+    return { zones: survivors, lost: planes - survivors.length };
+  }
+
+  function logScoutLoss(lost, mine) {
+    if (lost) addLog(mine ? '我方侦察机被击落 ' + lost + ' 架，未能完成对应区域的侦察' :
+      '我方防空击落 ' + lost + ' 架敌方侦察机', 'is-system');
+  }
+
   function buildAirScoutShots(board, center, prior, attacker, attackerName, skillKey) {
     const shots = [];
     const seenShips = {};
@@ -8332,10 +8356,22 @@
 
     if (action === 'skill' && (B.SKILLS[skillKey] || {}).scout) {
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
-      if (battleMoveEnabled()) {
-        const planes = matchSkill(active, B.SKILLS[skillKey]).planes || 1;
-        if (!addScoutZone('host', r, c, planes, active.key)) return;
-        detectScoutZonesSolo();
+      const incoming = S.game.shots.filter(s => s.by === 'host');
+      const sunk = B.sunkKeys(S.aiBoard, incoming);
+      const canReact = !cabotPatrolActive('guest');
+      const patrol = canReact && airPatrolAvailable('guest') && !sunk.has('hornet12') && Math.random() < 0.55;
+      if (patrol) S.game.airPatrolUses.guest++;
+      const aa = sanshikiShip('guest');
+      if (aa && sunk.has(aa.key)) S.game.sanshiki.guest = false;
+      else if (canReact && aa && !sanshikiActive('guest') && Math.random() < 0.55) S.game.sanshiki.guest = true;
+      const flight = resolveScoutFlight(S.aiBoard, incoming, active, skillKey, r, c, 'guest', patrol);
+      logScoutLoss(flight.lost, true);
+      if (battleMoveEnabled() || !flight.zones.length) {
+        recordScoutUse(S.game, 'host', active.key, skillKey);
+        if (flight.zones.length) {
+          storeScoutZones(S.game, 'host', flight.zones, active.key);
+          detectScoutZonesSolo();
+        }
         S.armedSkill = null;
         S.armedSkillId = '';
         S.skillBranch = '';
@@ -8344,7 +8380,7 @@
         S.game.ts = Date.now();
         refreshCooldowns('host');
         refreshCooldowns('guest');
-        addLog('「' + active.name + '」已部署 ' + planes + ' 架侦察机，侦察区持续 2 个自己的回合', 'is-system');
+        if (flight.zones.length) addLog('「' + active.name + '」已部署 ' + flight.zones.length + ' 架侦察机，侦察区持续 2 个自己的回合', 'is-system');
         renderBattle();
         if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
         return;
@@ -9415,6 +9451,7 @@
         host: cleanShipStun(g && g.shipStun && g.shipStun.host),
         guest: cleanShipStun(g && g.shipStun && g.shipStun.guest),
       },
+      scoutUses: Object.assign({}, g && g.scoutUses),
       scoutBonus: {
         host: cleanShipStun(g && g.scoutBonus && g.scoutBonus.host),
         guest: cleanShipStun(g && g.scoutBonus && g.scoutBonus.guest),
@@ -9718,6 +9755,7 @@
         host: cleanShipStun(g.shipStun && g.shipStun.host),
         guest: cleanShipStun(g.shipStun && g.shipStun.guest),
       },
+      scoutUses: Object.assign({}, g && g.scoutUses),
       scoutBonus: {
         host: cleanShipStun(g.scoutBonus && g.scoutBonus.host),
         guest: cleanShipStun(g.scoutBonus && g.scoutBonus.guest),
@@ -9812,6 +9850,8 @@
       S.log = [];
       S.loggedSeq = 0;
       S.results = {};
+      S.scoutRequest = null;
+      S.lastScoutReport = null;
       S.overShown = false;
       S.lastShot = null;
       clearPending();
@@ -9982,6 +10022,8 @@
       S.log = [];
       S.loggedSeq = 0;
       S.results = {};
+      S.scoutRequest = null;
+      S.lastScoutReport = null;
       S.selKey = firstUnplaced();
       setScreen('place');
       renderAll();
@@ -10087,6 +10129,8 @@
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
+    S.scoutRequest = null;
+    S.lastScoutReport = null;
     S.overShown = false;
     S.pending = null;
     S.armedSkill = null;
@@ -10144,6 +10188,8 @@
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
+    S.scoutRequest = null;
+    S.lastScoutReport = null;
     S.overShown = false;
     S.pending = null;
     S.armedSkill = null;
@@ -10202,6 +10248,8 @@
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
+    S.scoutRequest = null;
+    S.lastScoutReport = null;
     S.overShown = false;
     S.pending = null;
     S.armedSkill = null;
@@ -10702,7 +10750,15 @@
       return;
     }
     if (msg.stun) S.game.stun[otherSide()] = true;
-    if (msg.airPatrolUsed) {
+    if (msg.scoutFlight) {
+      // 客机可能先收到房主快照，防空次数以快照为准，回执仅补充战报。
+      if (S.lastScoutReport === msg.scoutId) return;
+      if (S.role === 'host' && (!S.pending || S.pending.seq !== msg.seq || S.pending.skill !== msg.skill)) return;
+      S.lastScoutReport = msg.scoutId;
+      logScoutLoss(msg.scoutLost, true);
+      if (S.role === 'host' && msg.scoutSanshiki) S.game.sanshiki[otherSide()] = true;
+    }
+    if (msg.airPatrolUsed && (!msg.scoutFlight || S.role === 'host')) {
       S.game.airPatrolUses[otherSide()] =
         (Number(S.game.airPatrolUses[otherSide()]) || 0) + 1;
     }
@@ -11235,7 +11291,25 @@
     }
 
     if ((B.SKILLS[skill] || {}).scout) {
-      if (!battleMoveEnabled()) {
+      // 反应弹窗期间可能重发指令，一次出击只询问、结算一次。
+      const id = [S.game.epoch, S.game.turnCount, msg.by, msg.seq, msg.attacker, skill, r, c].join('/');
+      if (S.scoutRequest === id) {
+        const cached = S.results[msg.seq];
+        if (cached && cached.scoutId === id && S.net) S.net.publishResult(msg.from, cached);
+        return;
+      }
+      S.scoutRequest = id;
+      const side = mySide();
+      const blocked = cabotPatrolActive(side);
+      const patrol = !blocked && await askAirPatrolAsync(side, skill);
+      if (!blocked) await askSanshikiAsync(side, skill);
+      if (S.game.phase !== 'battle' || S.game.turn !== msg.by || S.game.seq !== msg.seq) return;
+      const flight = resolveScoutFlight(S.board, prior, atkDef, skill, r, c, side, patrol);
+      const zones = flight.zones;
+      logScoutLoss(flight.lost, false);
+      const report = { scoutFlight: true, scoutId: id, scoutLost: flight.lost,
+        airPatrolUsed: patrol, scoutSanshiki: sanshikiActive(side) };
+      if (!battleMoveEnabled() && zones.length) {
         // 休闲模式：旧玩法 —— 一次性 3×3 侦察（炮弹记录，格子标记永久显示）
         const shots = buildAirScoutShots(S.board, [r, c], prior,
           msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
@@ -11246,7 +11320,7 @@
         });
         const result = {
           seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
-          shots: shots, allSunk: false, guardDamage: 0,
+          ...report, shots: shots, allSunk: false, guardDamage: 0,
           attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
         };
         S.results[msg.seq] = result;
@@ -11254,9 +11328,6 @@
         if (S.role === 'host') hostCommitResult(result);
         return;
       }
-      // 防守方只抽取一次随机位置，房主按同一组区域同步双方的视野。
-      const planes = matchSkill(atkDef, B.SKILLS[skill]).planes || 1;
-      const zones = B.scoutZonesFor(r, c, planes);
       const zset = {};
       zones.forEach(z => z.cells.forEach(p => { zset[p[0] + ',' + p[1]] = true; }));
       const spotted = [];
@@ -11269,7 +11340,7 @@
       });
       const result = {
         seq: msg.seq, by: msg.by, action: 'skill', skill: skill,
-        shots: [], scoutZone: zones[0], scoutZones: zones, scoutSpotted: spotted,
+        ...report, shots: [], scoutZone: zones[0], scoutZones: zones, scoutSpotted: spotted,
         allSunk: false, guardDamage: 0,
         attacker: msg.attacker || '', attackerName: (atkDef && atkDef.name) || '',
       };
@@ -11366,12 +11437,13 @@
     if (res.invalid && isSurfaceTorpedoSkill(res.skill)) return;
 
     // 侦察机：结果没有炮弹记录，只登记“持续侦察区”与此刻抓到的舰船
-    if (res.scoutZone) {
+    if (res.scoutZone || Array.isArray(res.scoutZones)) {
       if (actionUsed(res.by, 'skill')) return;
       const next = cloneGame(S.game);
       if (!next.scoutSpotted) next.scoutSpotted = { host: [], guest: [] };
       if (!next.scoutSpotted[res.by]) next.scoutSpotted[res.by] = [];
       const tc = Number(next.turnCount) || 0;
+      recordScoutUse(next, res.by, res.attacker, res.skill);
       storeScoutZones(next, res.by, res.scoutZones || [res.scoutZone], res.attacker);
       (res.scoutSpotted || []).forEach(function (x) {
         if (!x || !x.ship) return;
@@ -11621,6 +11693,8 @@
     S.log = [];
     S.loggedSeq = 0;
     S.results = {};
+    S.scoutRequest = null;
+    S.lastScoutReport = null;
     S.overShown = false;
     ['createDialog', 'joinDialog', 'rulesDialog', 'overDialog'].forEach(closeDialog);
     setUrl(null);
