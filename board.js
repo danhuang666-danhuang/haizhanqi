@@ -25,6 +25,8 @@
     fr: { key: 'fr', name: '法国', flag: 'assets/flags/fr.svg' },
     // 德意志帝国（1871–1918）黑-白-红三色旗：用于一战时期的德国舰（如拿骚级）
     de_empire: { key: 'de_empire', name: '德意志帝国', flag: 'assets/flags/de-empire.svg' },
+    // 以后若加德三旗（如俾斯麦级等）：为避免审核限制，不得使用万字旗 ——
+    // 用「红底 + 白圆 + 黑色斜十字（X）」的替代图案。
     cn: { key: 'cn', name: '中国', flag: 'assets/flags/cn.svg' },
     su: { key: 'su', name: '苏联', flag: 'assets/flags/su.svg' },
   };
