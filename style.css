@@ -1206,6 +1206,30 @@ main {
   background: rgba(12, 36, 52, 0.32);
 }
 
+.skill-hint.torpedo-hint { color: #86f4de; font-size: 12px; }
+.grid-enemy.aiming-torpedo .ship-sprite { pointer-events: none; }
+.grid-enemy.aiming-torpedo .cell[data-r] { cursor: crosshair; }
+.grid-enemy.aiming-torpedo .cell.torpedo-entry,
+.grid-enemy.aiming-torpedo .cell.torpedo-origin {
+  z-index: 9;
+  outline: 2px solid #5eead4;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 30px #14b8a64d;
+}
+.grid-enemy.aiming-torpedo .cell.torpedo-entry:hover,
+.grid-enemy.aiming-torpedo .cell.torpedo-origin {
+  outline-color: #ffe495;
+  box-shadow: inset 0 0 0 30px #ffc55769;
+  cursor: pointer;
+}
+.grid-enemy.aiming-torpedo .cell.torpedo-origin::after {
+  content: '';
+  position: absolute;
+  inset: 23%;
+  border-radius: 50%;
+  border: 2px solid #fff2b6;
+  background: #b7650c;
+}
 .grid-enemy.firing { cursor: progress; }
 .grid-enemy.firing .cell { pointer-events: none; }
 

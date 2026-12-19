@@ -874,7 +874,7 @@
       resolve: function () { return {}; },
     },
     fletcherTorpedo: {
-      name: '鱼雷', desc: '向指定目标发射 1 枚鱼雷（线杀伤），3 伤；从两图相接的内侧边进入，沿航路命中第一艘敌舰，角度误差 ±12.5°；冷却 1 个自己的回合',
+      name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±12.5°；冷却 1 个自己的回合',
       uses: 3, cooldown: 1, torpedo: true, angleError: 12.5,
       resolve: function () { return { damage: 3 }; },
     },
