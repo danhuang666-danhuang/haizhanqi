@@ -101,6 +101,7 @@
     longisland: { key: 'longisland', name: '长岛级', hull: 'CVE-1', nation: 'us', rarity: 1, category: 'carrier', move: 2, len: 4, width: 1, hp: 5, damage: 0, art: 'longisland', skills: ['longislandBomb', 'airScout4'] },
     casablanca: { key: 'casablanca', name: '卡萨布兰卡级', hull: 'CVE-55', nation: 'us', rarity: 1, category: 'carrier', move: 2, len: 4, width: 1, hp: 5, damage: 0, art: 'casablanca', skills: ['escortBomb', 'airScout5'] },
     taiyo: { key: 'taiyo', name: '大鹰级', hull: 'CVE', nation: 'jp', rarity: 1, category: 'carrier', move: 2, len: 4, width: 1, hp: 4, damage: 0, art: 'taiyo', skills: ['taiyoBomb', 'airScout3cd3', 'reserveForce', 'subVulnerable', 'slowTarget'] },
+    arkroyal: { key: 'arkroyal', name: '皇家方舟级', hull: '91', nation: 'gb', rarity: 4, category: 'carrier', move: 3, len: 5, width: 2, hp: 7, damage: 0, art: 'arkroyal', skills: ['shokakuBomb', 'arkroyalTorpedoBomber', 'airScout'] },
     shokaku: { key: 'shokaku', name: '翔鹤级', hull: '翔鹤', nation: 'jp', rarity: 4, category: 'carrier', move: 4, len: 5, width: 2, hp: 6, damage: 0, art: 'shokaku', kamikazeUses: 4, skills: ['shokakuBomb', 'shokakuTorpedoBomber', 'airScout', 'kamikaze'] },
     shoho: { key: 'shoho', name: '祥凤级', hull: '祥凤', nation: 'jp', rarity: 2, category: 'carrier', move: 3, len: 4, width: 1, hp: 4, damage: 0, art: 'shoho', kamikazeUses: 2, skills: ['shohoBomb', 'airScout5cd3', 'kamikaze'] },
     ryuho: { key: 'ryuho', name: '龙凤级', hull: '龙凤', nation: 'jp', rarity: 2, category: 'carrier', move: 3, len: 4, width: 1, hp: 5, damage: 0, art: 'ryuho', kamikazeUses: 2, skills: ['ryuhoBomb', 'airScout5cd3', 'kamikaze'] },
@@ -695,6 +696,12 @@
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
+    arkroyalTorpedoBomber: {
+      name: '鱼雷轰炸机', desc: '1 架鱼雷机投放 1 枚鱼雷，沿航路命中第一艘敌舰，角度误差 ±12.5°，造成 3 伤。命中后有 1/4 概率为哑弹，提示命中但不造成伤害。冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
+      angleError: 12.5, torpedoBomber: true, dudChance: 0.25,
+      resolve: function () { return { damage: 3 }; },
+    },
     shokakuTorpedoBomber: {
       name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷（线杀伤），鱼雷沿航路命中第一艘敌舰，角度误差 ±12.5°，3 伤；命中后有 1/4 概率是哑弹；冷却 5 个自己的回合',
       uses: Infinity, cooldown: 5, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
@@ -856,6 +863,53 @@
 
   function skillDef(key) {
     return SKILLS[key] || null;
+  }
+
+  // 舰级和功勋舰共用侦察配置，不能直接改写其他舰种也在使用的 SKILLS。
+  const BATTLE_SCOUTS = {
+    soryu: { planes: 2, cooldown: 3 },
+    hiryu: { planes: 2, cooldown: 3 },
+    shokaku: { planes: 2, cooldown: 2 },
+    arkroyal: { planes: 2, cooldown: 2 },
+    essex: { planes: 3, cooldown: 2 },
+  };
+
+  function skillForMode(def, sk, mode) {
+    if (mode !== 'battle' || !sk || !sk.scout || !def || def.category !== 'carrier') return sk;
+    const config = BATTLE_SCOUTS[def.classKey || def.key];
+    const planes = config ? config.planes : 1;
+    const cooldown = config ? config.cooldown : sk.cooldown;
+    const targets = planes === 1 ? '侦察指定位置' :
+      '首架侦察指定位置，另 ' + (planes - 1) + ' 架各侦察一个随机位置';
+    const desc = '出动 ' + planes + ' 架侦察机。' + targets +
+      '。每架覆盖 3×3 区域，持续 2 个自己的回合，敌舰进入时立即被发现。不限次数，冷却 ' + cooldown + ' 个自己的回合。';
+    return Object.assign({}, sk, { uses: Infinity, planes: planes, cooldown: cooldown,
+      desc: desc, descByMode: Object.assign({}, sk.descByMode, { battle: desc }) });
+  }
+
+  function scoutZonesFor(r, c, planes) {
+    if (!inBounds(r, c)) return [];
+    const centers = [[r, c]];
+    // 从内圈抽取，保证附加区域完整，且同批的侦察区不重叠。
+    while (centers.length < planes) {
+      const options = [];
+      for (let i = 1; i < SIZE - 1; i++) {
+        for (let j = 1; j < SIZE - 1; j++) {
+          if (centers.every(p => Math.abs(i - p[0]) > 2 || Math.abs(j - p[1]) > 2)) options.push([i, j]);
+        }
+      }
+      if (!options.length) break;
+      centers.push(options[Math.floor(Math.random() * options.length)]);
+    }
+    return centers.map(function (center) {
+      const cells = [];
+      for (let i = center[0] - 1; i <= center[0] + 1; i++) {
+        for (let j = center[1] - 1; j <= center[1] + 1; j++) {
+          if (inBounds(i, j)) cells.push([i, j]);
+        }
+      }
+      return { r: center[0], c: center[1], cells: cells };
+    });
   }
 
   function skillUses(key) {
@@ -1367,6 +1421,8 @@
     fleetDef: fleetDef,
     baseFleetDef: baseFleetDef,
     skillDef: skillDef,
+    skillForMode: skillForMode,
+    scoutZonesFor: scoutZonesFor,
     skillUses: skillUses,
     inBounds: inBounds,
     linePath: linePath,
