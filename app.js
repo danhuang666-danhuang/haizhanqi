@@ -4375,8 +4375,10 @@
         }
       } else if (autoRadarMap[key]) {
         const radar = autoRadarMap[key];
-        if (battleMoveEnabled() && !visionFresh(radar)) { cls += ' scouted'; mark = '·'; }
-        else if (radar.contact) { cls += ' contact'; mark = '?'; }
+        // 对海搜索雷达搜到的“敌人格”（黄色 contact 标记）和命中变黄一样保留 4 个回合：
+        // autoRadarMap 已按 shotMarkExpired 过滤，所以 4 回合后自动消失；只有空格的蓝/灰标记仍只亮落定那一回合。
+        if (radar.contact) { cls += ' contact'; mark = '?'; }
+        else if (battleMoveEnabled() && !visionFresh(radar)) { cls += ' scouted'; mark = '·'; }
         else { cls += ' radar-scouted'; mark = '·'; }
       } else if (subMoves[key]) {
         cls += ' sub-move';
