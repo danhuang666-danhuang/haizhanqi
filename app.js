@@ -4888,8 +4888,9 @@
     // 按每艘存活声呐舰的范围独立检查，舰体任意格均可探测。
     return (board || []).some(function (ship) {
       const def = B.fleetDef(ship.key);
-      if (!def || !def.skills.includes('gearingSonar') || ship.ghost || sunk.has(ship.key)) return false;
-      const range = (def.skills.includes('hunterKiller') ? 4 : 3) - Number(silent);
+      const sonarSkills = def ? def.skills : [];
+      if (!def || (!sonarSkills.includes('gearingSonar') && !sonarSkills.includes('hunterKiller')) || ship.ghost || sunk.has(ship.key)) return false;
+      const range = (sonarSkills.includes('hunterKiller') ? 4 : 3) - Number(silent);
       return B.cellsOfShip(ship).some(p => cells.some(q =>
         Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) <= range));
     });
@@ -5425,12 +5426,13 @@
     recordShipMove(ship);
     const enemySub = S.subs[otherSide()];
     const subReport = refreshSubIntel(enemySub,S.board,ship,true);
-    const sonarContact = !!(!lost && enemySub && !enemySub.exposed && def.skills.includes('gearingSonar') &&
+    const hasSonarSkill = def.skills.includes('gearingSonar') || def.skills.includes('hunterKiller');
+    const sonarContact = !!(!lost && enemySub && !enemySub.exposed && hasSonarSkill &&
       sonarDetects([ship], subShapeCells(enemySub), subSunkSet(S.board, otherSide()), enemySub));
     if (sonarContact) {
       enemySub.exposed = true;
       S.game.subs[otherSide()] = enemySub;
-      addLog(def.name + '探测声呐发现敌方潜艇', 'is-system');
+      addLog(def.name + (def.skills.includes('hunterKiller') ? '猎潜专精' : '探测声呐') + '发现敌方潜艇', 'is-system');
     }
     spendAp(me, cost);
     // 被侦察机发现过的船一旦移动，对方对它的“已发现”信息作废（贴图位置刷新，重新变为未发现）
@@ -11514,7 +11516,7 @@
         applySubReport(S.subs.host,msg.subReport);
         if (lost && finishDepthLoss('guest')) return;
         if (fast && !lost) actedShips('guest')['fast:' + msg.ship] = true;
-        if (msg.sonarContact && moveDef.skills.includes('gearingSonar') && S.subs.host) {
+        if (msg.sonarContact && (moveDef.skills.includes('gearingSonar') || moveDef.skills.includes('hunterKiller')) && S.subs.host) {
           S.subs.host.exposed = true;
           S.game.subs.host = S.subs.host;
         }

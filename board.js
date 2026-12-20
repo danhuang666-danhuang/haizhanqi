@@ -162,7 +162,7 @@
     mogador: {key: 'mogador', name: '莫加多尔级', hull: '莫加多尔', nation: 'fr', rarity: 3, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'mogador', torpedoSelfDestructAt: 8, torpedoRange: 16, skills: ['mogadorGun', 'mogadorTorpedo', 'aaBarrage', 'fastManeuver']},
     sumner: {key: 'sumner', name: '艾伦萨姆那级', hull: 'DD-692', nation: 'us', rarity: 4, category: 'destroyer', move: 4, len: 3, width: 1, hp: 3, damage: 1, art: 'sumner', torpedoSelfDestructAt: 8, torpedoRange: 18, radarCells: 8, radarEvery: 5, skills: ['sumnerGun', 'fletcherTorpedo', 'depthCharge', 'denseAA', 'vtAntiAir', 'surfaceRadar', 'radarGuide']},
     akizuki: {key: 'akizuki', name: '秋月级', hull: '秋月', nation: 'jp', rarity: 4, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'akizuki', torpedoSelfDestructAt: 12, torpedoRange: 18, skills: ['akizukiGun', 'akizukiTorpedo', 'depthCharge', 'aaNet', 'aaDirector']},
-    gearing: {key: 'gearing', name: '基林级', hull: 'DD-710', nation: 'us', rarity: 5, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', torpedoSelfDestructAt: 8, torpedoRange: 18, radarCells: 8, radarEvery: 5, skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar', 'denseAA', 'vtAntiAir', 'surfaceRadar', 'calibratedRadar', 'radarGuide', 'hunterKiller']},
+    gearing: {key: 'gearing', name: '基林级', hull: 'DD-710', nation: 'us', rarity: 5, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', torpedoSelfDestructAt: 8, torpedoRange: 18, radarCells: 8, radarEvery: 5, skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'vtAntiAir', 'surfaceRadar', 'calibratedRadar', 'hunterKiller']},
     battle: {key: 'battle', name: '战斗级', hull: '战斗', nation: 'gb', rarity: 5, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'battle', torpedoSelfDestructAt: 7, torpedoRange: 16, radarCells: 6, radarEvery: 5, skills: ['battleGun', 'battleTorpedo', 'depthCharge', 'gearingSonar', 'denseAA', 'escortCommand', 'surfaceRadar', 'calibratedRadar']},
   };
 
@@ -488,7 +488,7 @@
     akizukiTorpedo: surfaceTorpedo(2, 10, true),
     battleTorpedo: surfaceTorpedo(4, 12.5, false, 5),
     specialType: passiveSkill('特型驱逐舰', '本舰鱼雷冷却减少 1 个自己的回合，最低为 0。'),
-    hunterKiller: passiveSkill('猎潜专精', '本舰声呐探测范围由 3 格增至 4 格，深水炸弹由 5 次增至 7 次。'),
+    hunterKiller: passiveSkill('猎潜专精', '敌方潜艇进入本舰 4 格内即被发现；深水炸弹使用次数由 5 次增至 7 次。'),
     aaDirector: passiveSkill('高射装置', '防空网对每架飞机的击落概率提升至 30%，对本舰的轰炸散布额外增加 1 格，共增加 2 格。'),
     escortCommand: passiveSkill('护航指挥', '本舰存活时，攻击或侦察其他友舰的敌机每架有 15% 概率被击落，轰炸散布增加 1 格，鱼雷角度误差增加 5°。'),
     fletcherGun: {
@@ -1221,7 +1221,6 @@
     const skills = def && def.skills || [];
     if (skills.includes('hunterKiller')) {
       if (sk === SKILLS.depthCharge) return { ...sk, uses: 7, desc: sk.desc.replace('5 次', '7 次') };
-      if (sk === SKILLS.gearingSonar) return { ...sk, desc: sk.desc.replace('3 格', '4 格') };
     }
     if (sk === SKILLS.aaNet && skills.includes('aaDirector')) {
       return { ...sk, desc: '含高射装置加成，攻击或侦察本舰的飞机每架有 30% 概率被击落，轰炸散布增加 2 格。' };
