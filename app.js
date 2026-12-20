@@ -6517,16 +6517,10 @@
     return (S.hostPresence && S.hostPresence.id) || '';
   }
 
-  function pickRadarCells(count) {
-    const all = [];
-    for (let r = 0; r < B.SIZE; r++) {
-      for (let c = 0; c < B.SIZE; c++) all.push([r, c]);
-    }
-    for (let i = all.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = all[i]; all[i] = all[j]; all[j] = t;
-    }
-    return all.slice(0, count);
+  function battleRadarCells(count, board, side) {
+    const targetSide = side === 'host' ? 'guest' : 'host';
+    const incoming = S.game.shots.filter(s => s.by === side);
+    return B.pickRadarCells(count, board, targetSide, S.game.turnCount, B.sunkKeys(board, incoming));
   }
 
   // 按雷达来源给命中的舰船记时，联机只在防守方结算，不发送额外舰位。
@@ -6609,9 +6603,9 @@
 
   function fireShipRadar(side, shipDef) {
     const radarCount = radarCountOf(shipDef);
-    const cells = pickRadarCells(radarCount);
     if (S.mode === 'solo') {
       const board = side === 'guest' ? S.board : S.aiBoard;
+      const cells = battleRadarCells(radarCount, board, side);
       if (board) mergeAutoRadar(side, resolveRadarCells(board, cells, [shipDef], side));
       if (side === mySide()) {
         addLog('对海搜索雷达启动：随机点亮敌方 ' + radarCount + ' 个格子', 'is-system');
@@ -6622,7 +6616,9 @@
     if (S.mode === 'online' && side === mySide() && S.net) {
       const target = radarTargetId();
       if (!target) return false;
-      const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now(), source: shipDef.key, count: radarCount };
+      // 对战模式由防守方按本地舰位抽格，只回传本次扫描结果。
+      const msg = { action: 'autoRadar', by: side, seq: -Date.now(), source: shipDef.key,
+        count: radarCount, turnCount: S.game.turnCount, epoch: S.game.epoch };
       S.net.publishShot(target, msg).then(function (ok) {
         if (!ok) {
           delete S.autoRadarFired[side][shipDef.key];
@@ -6652,7 +6648,7 @@
       S.autoRadarSent[side] = true;
       if (!ships.length) return;
       const radarCount = ships.reduce(function (n, d) { return n + radarCountOf(d); }, 0);
-      const cells = pickRadarCells(radarCount);
+      const cells = B.pickRadarCells(radarCount);
       if (S.mode === 'solo') {
         const board = side === 'guest' ? S.board : S.aiBoard;
         if (board) mergeAutoRadar(side, resolveRadarCells(board, cells, ships, side));
@@ -11478,19 +11474,37 @@
       return;
     }
     if (msg.action === 'autoRadar') {
-      if (!S.board || !Array.isArray(msg.cells)) return;
-      const sources = radarShipsOf(msg.by).filter(d => !battleMoveEnabled() || d.key === msg.source);
+      if (!S.board || msg.by !== otherSide() || S.game.phase !== 'battle') return;
+      const battle = battleMoveEnabled();
+      const sources = radarShipsOf(msg.by).filter(d => !battle || d.key === msg.source);
       const cap = sources.reduce((total, d) => total + radarCountOf(d), 0);
-      const cells = msg.cells.filter(function (p) {
-        return Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]));
-      }).slice(0, cap);
-      const result = {
-        seq: Number(msg.seq) || 0,
-        by: msg.by,
-        action: 'autoRadar',
-        radarResults: resolveRadarCells(S.board, cells, sources, msg.by),
-      };
-      if (S.net) S.net.publishResult(msg.from, result);
+      if (!cap) return;
+      let radarResults;
+      if (battle) {
+        if (S.game.turn !== msg.by || (msg.turnCount != null && msg.turnCount !== S.game.turnCount) ||
+            (msg.epoch != null && msg.epoch !== S.game.epoch)) return;
+        const every = radarEveryOf(sources[0]);
+        const turn = turnsStartedFor(msg.by);
+        if (every ? turn % every !== 0 : turn !== 1) return;
+        // 重发请求复用同一回合、同一部雷达的扫描结果。
+        if (S.radarScanGame !== S.game.epoch || S.radarScanTurn !== S.game.turnCount || !S.radarScans) {
+          S.radarScanGame = S.game.epoch;
+          S.radarScanTurn = S.game.turnCount;
+          S.radarScans = new Map();
+        }
+        if (!S.radarScans.has(msg.source)) {
+          const cells = battleRadarCells(cap, S.board, msg.by);
+          S.radarScans.set(msg.source, resolveRadarCells(S.board, cells, sources, msg.by));
+        }
+        radarResults = S.radarScans.get(msg.source);
+      } else {
+        if (!Array.isArray(msg.cells)) return;
+        const cells = msg.cells.filter(p => Array.isArray(p) && B.inBounds(Number(p[0]), Number(p[1]))).slice(0, cap);
+        radarResults = resolveRadarCells(S.board, cells, sources, msg.by);
+      }
+      if (S.net) S.net.publishResult(msg.from, {
+        seq: Number(msg.seq) || 0, by: msg.by, action: 'autoRadar', radarResults
+      });
       return;
     }
     if (S.game.turn !== msg.by) return;

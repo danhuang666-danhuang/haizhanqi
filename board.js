@@ -1158,7 +1158,9 @@
     }
     if (def && sk === SKILLS.surfaceRadar) {
       const when = mode === 'casual' ? '开局一次' : '每 ' + def.radarEvery + ' 个自己的回合';
-      return Object.assign({}, sk, { descByMode: null, desc: when + '，自动搜索敌方海域 ' + def.radarCells + ' 格，不消耗技能点。' });
+      const bonus = mode === 'battle'
+        ? '敌舰连续 3、5、8 个敌方回合未移动时，其舰体各格被选中的概率分别升至原来的 1.25、1.5、2 倍。移动或转向后重新计时。' : '';
+      return Object.assign({}, sk, { descByMode: null, desc: when + '，自动搜索敌方海域 ' + def.radarCells + ' 格，不消耗技能点。' + bonus });
     }
     if (mode !== 'battle' || !sk || !sk.scout || !def || def.category !== 'carrier') return sk;
     const config = BATTLE_SCOUTS[def.classKey || def.key];
@@ -1615,6 +1617,54 @@
   /**
    * 侦察一格：只返回是否有敌舰，不造成伤害。
    */
+  // turnCount 是已经结束的双方回合总数，移动当回合不计入静止时间。
+  function radarMultiplier(ship, targetSide, turnCount) {
+    const finished = Math.floor((turnCount + (targetSide === 'host' ? 1 : 0)) / 2);
+    const last = Number.isInteger(ship.lastMovedAt) ? Math.floor(ship.lastMovedAt / 2) + 1 : 0;
+    const idle = finished - last;
+    return idle >= 8 ? 2 : idle >= 5 ? 1.5 : idle >= 3 ? 1.25 : 1;
+  }
+
+  function pickRadarCells(count, board, targetSide, turnCount, sunk = new Set()) {
+    const total = SIZE * SIZE;
+    count = Math.min(total, Math.max(0, Math.floor(count)));
+    if (!count) return [];
+    const cells = Array.from({length: total}, (_, i) => [Math.floor(i / SIZE), i % SIZE]);
+    const weights = new Map();
+    let extra = 0;
+    for (const ship of board || []) {
+      const boost = ship.ghost || ship.fixed || sunk.has(ship.key) ? 1 : radarMultiplier(ship, targetSide, turnCount);
+      for (const [r,c] of cellsOfShip(ship)) {
+        const id = r * SIZE + c;
+        if (!inBounds(r,c) || weights.has(id)) continue;
+        weights.set(id, boost);
+        extra += boost - 1;
+      }
+    }
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    const water = total - weights.size;
+    if (!extra || water < extra || count * 2 > total) return cells.slice(0, count);
+
+    // 随机起点等距抽样。每格的入选概率恰为 count / total × 倍率。
+    // 增量由空海格均摊，乘以 4 × 空格数后区间均为整数，单次扫描绝不重复。
+    const step = total * 4 * water;
+    let next = Math.floor(Math.random() * step);
+    let end = 0;
+    const picked = [];
+    for (const cell of cells) {
+      const weight = weights.get(cell[0] * SIZE + cell[1]);
+      end += count * 4 * (weight ? water * weight : water - extra);
+      if (next < end) {
+        picked.push(cell);
+        next += step;
+      }
+    }
+    return picked;
+  }
+
   function resolveRecon(ships, r, c) {
     const idx = shipAt(ships, r, c);
     if (idx < 0) {
@@ -1886,6 +1936,7 @@
     fleetDef: fleetDef,
     baseFleetDef: baseFleetDef,
     skillDef: skillDef,
+    radarMultiplier, pickRadarCells,
     airDefense, airIntercept, airInterference,
     scoutAirDefense: scoutAirDefense,
     skillForMode: skillForMode,
