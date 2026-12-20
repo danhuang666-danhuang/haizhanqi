@@ -1300,9 +1300,6 @@ main {
 .ship-sprite[data-ship="whitefish"] .ship-art { background-image: url("assets/ships/whitefish.png?v=20261212whitefish2"); }
 .ship-sprite[data-ship="fletcher"] .ship-art { background-image: url("assets/ships/fletcher.png?v=20261209fletcher3"); }
 .ship-sprite[data-ship="gearing"] .ship-art { background-image: url("assets/ships/gearing.png?v=20261210gearing4"); }
-.ship-sprite[data-ship="cleveland"] .ship-art { background-image: url("assets/ships/cleveland.png"); }
-.ship-sprite[data-ship="baltimore"] .ship-art { background-image: url("assets/ships/baltimore.png?v=20261209balt2"); }
-.ship-sprite[data-ship="omaha"] .ship-art { background-image: url("assets/ships/omaha.png?v=20261210omaha1"); }
 .ship-sprite[data-ship="yorktown"] .ship-art { background-image: url("assets/ships/yorktown.png?v=20261209cvdeck"); }
 .ship-sprite[data-ship="essex"] .ship-art { background-image: url("assets/ships/essex.png?v=20261209cvdeck"); }
 .ship-sprite[data-ship="longisland"] .ship-art { background-image: url("assets/ships/longisland.png?v=20261209final1"); }
@@ -2987,7 +2984,7 @@ main {
 .ship-sprite[data-ship="hiryu"].dir-v .ship-art {
   transform: none !important;
 }
-.codex-model-art img.codex-art-vertical:is(.codex-art-kinggeorgev,.codex-art-bismarck,.codex-art-veneto,.codex-art-richelieu,.codex-art-vanguard),
+.codex-model-art img.codex-art-vertical:is(.codex-art-omaha,.codex-art-konigsberg,.codex-art-dido,.codex-art-brooklyn,.codex-art-mogami,.codex-art-neworleans,.codex-art-cleveland,.codex-art-zara,.codex-art-takao,.codex-art-baltimore,.codex-art-tone,.codex-art-desmoines,.codex-art-kinggeorgev,.codex-art-bismarck,.codex-art-veneto,.codex-art-richelieu,.codex-art-vanguard),
 .codex-model-art img.codex-art-vertical.codex-art-illustrious,
 .codex-model-art img.codex-art-vertical.codex-art-arkroyal,
 .codex-model-art img.codex-art-vertical.codex-art-shoho,
@@ -3188,6 +3185,21 @@ main {
   transform: none;
 }
 .ship-sprite[data-ship="richelieu"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="omaha"] .ship-art { --cruiser-h: url("assets/ships/omaha.png?v=cr1"); --cruiser-v: url("assets/ships/omaha-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="konigsberg"] .ship-art { --cruiser-h: url("assets/ships/konigsberg.png?v=cr1"); --cruiser-v: url("assets/ships/konigsberg-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="dido"] .ship-art { --cruiser-h: url("assets/ships/dido.png?v=cr1"); --cruiser-v: url("assets/ships/dido-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="brooklyn"] .ship-art { --cruiser-h: url("assets/ships/brooklyn.png?v=cr1"); --cruiser-v: url("assets/ships/brooklyn-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="mogami"] .ship-art { --cruiser-h: url("assets/ships/mogami.png?v=cr1"); --cruiser-v: url("assets/ships/mogami-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="neworleans"] .ship-art { --cruiser-h: url("assets/ships/neworleans.png?v=cr1"); --cruiser-v: url("assets/ships/neworleans-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="cleveland"] .ship-art { --cruiser-h: url("assets/ships/cleveland.png?v=cr1"); --cruiser-v: url("assets/ships/cleveland-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="zara"] .ship-art { --cruiser-h: url("assets/ships/zara.png?v=cr1"); --cruiser-v: url("assets/ships/zara-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="takao"] .ship-art { --cruiser-h: url("assets/ships/takao.png?v=cr1"); --cruiser-v: url("assets/ships/takao-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="baltimore"] .ship-art { --cruiser-h: url("assets/ships/baltimore.png?v=cr1"); --cruiser-v: url("assets/ships/baltimore-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="tone"] .ship-art { --cruiser-h: url("assets/ships/tone.png?v=cr1"); --cruiser-v: url("assets/ships/tone-vertical.png?v=cr1"); }
+.ship-sprite[data-ship="desmoines"] .ship-art { --cruiser-h: url("assets/ships/desmoines.png?v=cr1"); --cruiser-v: url("assets/ships/desmoines-vertical.png?v=cr1"); }
+.ship-sprite:is([data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]) .ship-art { background-image: var(--cruiser-h); }
+.ship-sprite:is([data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]):is(.dir-v,.dir-u) .ship-art { inset: 0; width: 100%; height: 100%; background: var(--cruiser-v) center / 100% 100% no-repeat; transform: none; }
+.ship-sprite:is([data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]).dir-v .ship-art { transform: rotate(180deg); }
 .ship-sprite[data-ship="vanguard"] .ship-art { background-image: url("assets/ships/vanguard.png"); }
 .ship-sprite[data-ship="vanguard"]:is(.dir-v,.dir-u) .ship-art {
   inset: 0;

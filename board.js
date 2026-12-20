@@ -130,11 +130,20 @@
     nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'airScout3cd2', 'secondaryBattery', 'aaBarrage'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
+    omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo', 'airScout3', 'closeAA']},
+    konigsberg: {key: 'konigsberg', name: '柯尼斯堡级', hull: '柯尼斯堡', nation: 'de', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'konigsberg', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['konigsbergGun', 'konigsbergTorpedo', 'airScout3', 'closeAA']},
+    dido: {key: 'dido', name: '狄多级', hull: '狄多', nation: 'gb', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'dido', torpedoSelfDestructAt: 7, torpedoRange: 16, skills: ['didoGun', 'didoTorpedo', 'dualPurpose', 'denseBarrage']},
+    brooklyn: {key: 'brooklyn', name: '布鲁克林级', hull: 'CL-40', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'brooklyn', secondaryShells: 4, skills: ['brooklynGun', 'secondaryBattery', 'airScout4', 'calibratedRadar', 'concentratedFire', 'denseBarrage']},
+    mogami: {key: 'mogami', name: '最上级', hull: '最上', nation: 'jp', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'mogami', torpedoSelfDestructAt: 12, torpedoRange: 18, skills: ['mogamiGun', 'mogamiRefit', 'longLance', 'airScout3cd2', 'aaBarrage']},
+    neworleans: {key: 'neworleans', name: '新奥尔良级', hull: 'CA-32', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'neworleans', secondaryShells: 4, torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['neworleansGun', 'secondaryBattery', 'neworleansTorpedo', 'airScout4', 'calibratedRadar', 'denseBarrage']},
+    cleveland: {key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'cleveland', secondaryShells: 5, radarCells: 8, radarEvery: 5, skills: ['clevelandGun', 'secondaryBattery', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir', 'radarGuide']},
+    zara: {key: 'zara', name: '扎拉级', hull: '扎拉', nation: 'it', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'zara', secondaryShells: 5, torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['zaraGun', 'secondaryBattery', 'zaraTorpedo', 'airScout3', 'heavyArmor', 'pugliese', 'aaBarrage']},
+    takao: {key: 'takao', name: '高雄级', hull: '高雄', nation: 'jp', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'takao', secondaryShells: 4, torpedoSelfDestructAt: 12, torpedoRange: 18, skills: ['takaoGun', 'secondaryBattery', 'longLance', 'airScout3cd2', 'aaBarrage', 'flagship']},
+    baltimore: {key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'baltimore', secondaryShells: 5, radarCells: 12, radarEvery: 5, skills: ['baltimoreGun', 'secondaryBattery', 'surfaceRadar', 'calibratedRadar', 'denseAA', 'vtAntiAir', 'radarLink']},
+    tone: {key: 'tone', name: '利根级', hull: '利根', nation: 'jp', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'tone', torpedoSelfDestructAt: 12, torpedoRange: 18, skills: ['toneGun', 'forwardBattery', 'toneTorpedo', 'airScoutTone', 'aviationCruiser', 'spotting', 'aaBarrage']},
+    desmoines: {key: 'desmoines', name: '德梅因级', hull: 'CA-134', nation: 'us', rarity: 5, category: 'cruiser', move: 4, len: 4, width: 1, hp: 6, damage: null, art: 'desmoines', secondaryShells: 5, radarCells: 15, radarEvery: 4, skills: ['desmoinesGun', 'secondaryBattery', 'surfaceRadar', 'calibratedRadar', 'denseAA', 'vtAntiAir', 'autoloader', 'radarGuide']},
     fletcher: { key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', move: 4, len: 3, hp: 3, damage: 2, art: 'fletcher', skills: ['fletcherGun', 'fletcherTorpedo'] },
     gearing: { key: 'gearing', name: '基林级', hull: 'DD-710', nation: 'us', rarity: 5, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'gearing', skills: ['gearingGun', 'fletcherTorpedo', 'depthCharge', 'gearingSonar'] },
-    cleveland: { key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 3, len: 4, hp: 5, damage: null, art: 'cleveland', prototype: true, skills: ['clevelandGun', 'vtAntiAir'] },
-    baltimore: { key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 3, len: 4, hp: 5, damage: null, art: 'baltimore', prototype: true, skills: ['baltimoreGun', 'calibratedRadar'] },
-    omaha: { key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoRange: 14, skills: ['omahaGun', 'fletcherTorpedo', 'airScout3'] },
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -308,6 +317,29 @@
   const FLEET = Object.keys(SHIPS).map(fleetDef);
 
   // 技能：每艘功勋号一个，resolve 返回这一发要追加的伤害/侦察信息。
+  function cruiserGun(shells, damageMin, damageMax, spread, gunTier, cooldown, caliber) {
+    const damage = damageMin === damageMax ? damageMin : damageMin + '–' + damageMax;
+    return {
+      name: (caliber || '') + '主炮齐射', uses: Infinity, gun: true,
+      shells, damageMin, damageMax, spread, gunTier, cooldown,
+      desc: shells + ' 发炮弹，每发 ' + damage + ' 伤，散布 0–' + spread + ' 格，冷却 ' + cooldown + ' 个自己的回合。',
+      resolve: function () { return { damage: damageMin === damageMax ? damageMin : damageMin + Math.floor(Math.random() * 2) }; }
+    };
+  }
+
+  function cruiserTorpedo(uses, angleError, oxygen) {
+    return {
+      name: oxygen ? '九三式氧气鱼雷' : '鱼雷', uses, angleError, torpedo: true, cooldown: 1,
+      dudChance: oxygen ? 0.1 : 0.25,
+      desc: '先选交界边格，再选目标。命中首舰造成 3 伤，偏差 ±' + angleError + '°，哑弹率 ' + (oxygen ? '1/10' : '1/4') + '，冷却 1 个自己的回合。',
+      resolve: function () { return { damage: 3 }; }
+    };
+  }
+
+  function cruiserPassive(name, desc) {
+    return { name, desc, passive: true, resolve: function () { return {}; } };
+  }
+
   const SKILLS = {
     carrier: {
       name: '空袭', desc: '命中 2 伤；打空侦察 3×3',
@@ -375,16 +407,41 @@
       uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
     },
-    baltimoreGun: {
-      name: '火炮齐射', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 1–2 伤',
-      uses: Infinity, cooldown: 0, shells: 5, spread: 2, damageMin: 1, damageMax: 2, gun: true, gunTier: 3,
-      resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
+    omahaGun: cruiserGun(5, 0, 1, 3, 2, 0),
+    konigsbergGun: cruiserGun(4, 0, 1, 2, 2, 0),
+    didoGun: cruiserGun(5, 0, 1, 3, 2, 0),
+    brooklynGun: cruiserGun(6, 0, 1, 3, 2, 1),
+    mogamiGun: cruiserGun(6, 0, 1, 3, 2, 1, '155mm'),
+    mogamiHeavyGun: cruiserGun(6, 1, 2, 2, 3, 1, '203mm'),
+    neworleansGun: cruiserGun(4, 1, 1, 3, 3, 1),
+    clevelandGun: cruiserGun(6, 0, 1, 2, 2, 0),
+    zaraGun: cruiserGun(4, 1, 2, 3, 3, 1),
+    takaoGun: cruiserGun(4, 1, 2, 2, 3, 1),
+    baltimoreGun: cruiserGun(5, 2, 2, 2, 3, 1),
+    toneGun: cruiserGun(4, 1, 2, 3, 3, 1),
+    desmoinesGun: cruiserGun(6, 2, 2, 2, 3, 0),
+    omahaTorpedo: cruiserTorpedo(3, 12.5),
+    konigsbergTorpedo: cruiserTorpedo(4, 12.5),
+    didoTorpedo: cruiserTorpedo(2, 12.5),
+    neworleansTorpedo: cruiserTorpedo(3, 12.5),
+    zaraTorpedo: cruiserTorpedo(3, 15),
+    longLance: cruiserTorpedo(4, 10, true),
+    toneTorpedo: cruiserTorpedo(5, 10, true),
+    mogamiRefit: {
+      name: '主炮换装', uses: 1, cooldown: 0,
+      desc: '永久换装 203mm 主炮，齐射 6 发，每发 1–2 伤，散布 0–2 格，3 档射程，冷却 1。下个己方回合全队不恢复技能点，只能移动。',
+      resolve: function () { return {}; }
     },
-    clevelandGun: {
-      name: '火炮齐射', desc: '5 发炮弹，散布 0–3 格；命中后每发造成 1 伤',
-      uses: Infinity, cooldown: 0, shells: 5, spread: 3, damageMin: 1, damageMax: 1, gun: true, gunTier: 2,
-      resolve: function () { return { damage: 1 }; },
+    airScoutTone: {
+      name: '侦察机侦察', uses: 4, cooldown: 2, planes: 2, scout: true,
+      desc: '共 4 次，每次出动 2 架，分别侦察指定和随机的两个不重叠 3×3 区域，冷却 2 个自己的回合。',
+      resolve: function () { return {}; }
     },
+    aviationCruiser: cruiserPassive('航空巡洋舰', '每次出动 2 架侦察机，首架侦察指定区域，另一架随机侦察。'),
+    spotting: cruiserPassive('弹着观测', '主炮瞄准本舰侦察机覆盖的格子时，散布减少 1 格。'),
+    flagship: cruiserPassive('旗舰设施', '本舰存活时，其他友舰每轮炮击有 50% 概率使主副炮散布均减少 1 格，同类效果不叠加。'),
+    pugliese: cruiserPassive('普列塞水下防护', '受到水面、潜艇或机载鱼雷攻击时，每枚有效鱼雷减伤 1，最低为 0。'),
+    autoloader: cruiserPassive('自动装填机', '主炮齐射无需冷却，每个己方回合均可开火。'),
     coloradoGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
@@ -1001,11 +1058,6 @@
       uses: Infinity, cooldown: 0, shells: 6, spread: 2, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
     },
-    omahaGun: {
-      name: '主炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 1 伤',
-      uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 1, damageMax: 1, gun: true, gunTier: 2,
-      resolve: function () { return { damage: 1 }; },
-    },
     depthCharge: {
       name: '深水炸弹', desc: '5 次：向自身 4 格内投放深水炸弹，覆盖目标及周围共 9 格；敌方潜艇进入即被击沉',
       uses: 5, cooldown: 0, depth: true,
@@ -1055,6 +1107,10 @@
   };
 
   function skillForMode(def, sk, mode) {
+    if (def && sk && sk.torpedo && def.category === 'cruiser' && def.torpedoRange) {
+      return Object.assign({}, sk, { desc: sk.desc + '射程 ' + def.torpedoSelfDestructAt + '–' + def.torpedoRange +
+        '（第 ' + def.torpedoSelfDestructAt + ' 格起有自爆风险，最远 ' + def.torpedoRange + ' 格）。' });
+    }
     if (def && sk === SKILLS.surfaceRadar) {
       const when = mode === 'casual' ? '开局一次' : '每 ' + def.radarEvery + ' 个自己的回合';
       return Object.assign({}, sk, { descByMode: null, desc: when + '，自动搜索敌方海域 ' + def.radarCells + ' 格，不消耗技能点。' });
@@ -1647,6 +1703,8 @@
       if (ignoreBonus) dealt = Math.max(0, normal + Math.min(0, airModifier || 0));
       if (!pierce) dealt = applyArmoredHangar(weakDef, dealt);
     }
+    if (targetClass && targetClass.skills.includes('pugliese') && skillKey &&
+        (SKILLS[skillKey].torpedo || SKILLS[skillKey].torpedoBomber)) dealt = Math.max(0, dealt - 1);
     dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];
     const sunk = damage >= maxHp;
