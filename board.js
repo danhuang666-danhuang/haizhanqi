@@ -128,7 +128,16 @@
     nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['nassauGun', 'nassauTorpedo', 'secondaryBattery'] },
     nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', secondaryShells: 4, skills: ['nelsonGun', 'nelsonTorpedo', 'secondaryBattery', 'calibratedRadar', 'closeAA'] },
     nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'airScout3cd2', 'secondaryBattery', 'aaBarrage'] },
-    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo'] },
+    uclass: { key: 'uclass', name: 'U级', hull: 'U级', nation: 'gb', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'uclass', skills: ['torpedo', 'smallSub'] },
+    viia: { key: 'viia', name: 'VII型早期', hull: 'VII型早期', nation: 'de', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viia', skills: ['torpedo', 'deckGun'] },
+    serie600: { key: 'serie600', name: '600型', hull: '600型', nation: 'it', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'serie600', skills: ['torpedo', 'ambush'] },
+    ixc: { key: 'ixc', name: 'IX型', hull: 'IX型', nation: 'de', rarity: 2, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'ixc', skills: ['torpedo', 'subMine'] },
+    i15: { key: 'i15', name: '伊-15型', hull: '伊-15型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'i15', skills: ['torpedo', 'airScoutSub'] },
+    i400: { key: 'i400', name: '伊-400型', hull: '伊-400型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 3, hp: 1, damage: 1, art: 'i400', skills: ['torpedo', 'subBomb'] },
+    viic41: { key: 'viic41', name: 'VII型后期', hull: 'VII型后期', nation: 'de', rarity: 3, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viic41', skills: ['torpedo', 'bubbleDecoy', 'silentRun'] },
+    tclass: { key: 'tclass', name: 'T级', hull: 'T级', nation: 'gb', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'tclass', skills: ['torpedo', 'periscope', 'subMine'] },
+    xxi: { key: 'xxi', name: 'XXI型', hull: 'XXI型', nation: 'de', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'xxi', skills: ['singleTorpedo', 'subSprint', 'silentRun', 'listening'] },
+    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo', 'hydrophone'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
     omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo', 'airScout3', 'closeAA']},
     konigsberg: {key: 'konigsberg', name: '柯尼斯堡级', hull: '柯尼斯堡', nation: 'de', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'konigsberg', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['konigsbergGun', 'konigsbergTorpedo', 'airScout3', 'closeAA']},
@@ -161,14 +170,14 @@
   // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
   const SHIPS = {
     cavalla: {
-      key: 'cavalla', name: 'SS-244 卡瓦拉号', classKey: 'gato', rarity: 1, skills: ['torpedo'],
+      key: 'cavalla', name: 'SS-244 卡瓦拉号', classKey: 'gato', rarity: 1, skills: ['torpedo', 'carrierHunter'],
       branches: {
         normal: '普通齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
         advanced: '进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
       },
     },
     harder: {
-      key: 'harder', name: 'SS-257 哈德号', classKey: 'gato', rarity: 2, skills: ['torpedo'],
+      key: 'harder', name: 'SS-257 哈德号', classKey: 'gato', rarity: 2, skills: ['torpedo', 'destroyerHunter'],
       branches: {
         normal: '普通齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
         advanced: '哈德号进阶齐射：从潜艇位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格；每枚 3 伤。',
@@ -215,7 +224,53 @@
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
   const DRAFT_SIZE = 7;
-  const SUBMARINE_CLASS_KEYS = { submarine: true, gato: true, balao: true };
+
+  /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
+   * 肉鸽对战暂时和「对战模式」并存，用来单独测流程；数值/节奏类参数都集中放这里，
+   * 以后想调开局编成、星级上限、抽卡节奏，只改这个对象，不用动流程代码。
+   * 抽卡节奏（第几回合发牌、几选几）后续也加在这个对象里。
+   */
+  const ROGUE = {
+    // 配置版本：改动开局配置时 +1，方便排查/以后做联机时的版本校验
+    rev: 'rogue-1',
+    // 开局舰队：按 slots 顺序逐个类别抽。这里 = 两驱一巡。
+    startFleet: {
+      slots: ['destroyer', 'destroyer', 'cruiser'],
+      maxRarity: 3, // 星级上限（含）；按 SHIP_CLASSES 的型号星级过滤
+      // 只从 SHIP_CLASSES（基础型号）里抽，功勋号 SHIPS 不在池内 —— 即「不抽功勋舰」。
+    },
+  };
+  let rogueUnitSeq = 0;
+
+  /** 肉鸽开局候选：某类别、星级不超过上限的「基础型号」classKey 列表（不含功勋号）。 */
+  function rogueStartPool(category, cfg) {
+    const conf = cfg || ROGUE.startFleet;
+    const maxRarity = Math.max(1, Number(conf.maxRarity) || 5);
+    const out = [];
+    Object.keys(SHIP_CLASSES).forEach(function (classKey) {
+      const cls = SHIP_CLASSES[classKey];
+      if (!cls || cls.category !== category) return;
+      if ((Number(cls.rarity) || 1) > maxRarity) return;
+      out.push(classKey);
+    });
+    return out;
+  }
+
+  /** 按 ROGUE.startFleet 抽一支肉鸽初始舰队（基础型号；同型号允许重复，但实例 key 唯一）。 */
+  function drawRogueStartFleet() {
+    const conf = ROGUE.startFleet;
+    const out = [];
+    (conf.slots || []).forEach(function (category) {
+      const pool = rogueStartPool(category, conf);
+      if (!pool.length) return;
+      const classKey = pool[Math.floor(Math.random() * pool.length)];
+      rogueUnitSeq++;
+      out.push(baseFleetDef(classKey, rogueUnitSeq));
+    });
+    return out;
+  }
+
+  const SUBMARINE_CLASS_KEYS = Object.fromEntries(['submarine', ...Object.keys(SHIP_CLASSES).filter(k => SHIP_CLASSES[k].category === 'submarine')].map(k => [k, true]));
 
   function baseFleetDef(classKey, index) {
     const cls = SHIP_CLASSES[classKey];
@@ -466,6 +521,28 @@
       desc: '永久换装 203mm 主炮，齐射 6 发，每发 1–2 伤，散布 0–2 格，3 档射程，冷却 1。下个己方回合全队不恢复技能点，只能移动。',
       resolve: function () { return {}; }
     },
+    smallSub: passiveSkill('小型艇体', '敌方声呐对本艇的探测距离减少 1 格。'),
+    silentRun: passiveSkill('静默航行', '本回合移动不超过 1 格且未攻击时，敌方声呐探测距离减少 1 格。直接接触仍会暴露。'),
+    ambush: passiveSkill('伏击', '连续 2 个自己的回合未移动，下次鱼雷齐射的扇面角度减半。'),
+    hydrophone: passiveSkill('水听器', '艇艏基础视野外 1 格可额外监听敌舰信号。'),
+    carrierHunter: passiveSkill('航母猎手', '艇艏声呐对航母的探测距离额外增加 2 格，并识别航母。'),
+    destroyerHunter: passiveSkill('驱逐舰猎手', '瞄准驱逐舰时鱼雷扇面角度减半，击沉驱逐舰后立即重新隐藏。'),
+    subSprint: passiveSkill('水下高速', '连续 2 个自己的回合未攻击，下次移动距离增加 2 格，使用后重新积累。'),
+    listening: passiveSkill('被动监听', '敌舰在艇艏 5 格内结束移动，随机显示其一个舰体格，持续至下个己方回合结束。'),
+    deckGun: { name: '甲板炮', gun: true, gunTier: 1, gunRange: 5, shells: 3, spread: 1, damageMin: 0, damageMax: 1,
+      desc: '艇艏 5 格内发射 3 枚炮弹，散布 0–1 格，每枚 0–1 伤。开火后暴露 1 个敌方回合，冷却 2 个自己的回合。',
+      uses: Infinity, cooldown: 2, resolve: () => ({ damage: Math.floor(Math.random()*2) }) },
+    subBomb: { name: '舰载攻击机', air: true, carrierBomb: true, shells: 3, spread: 1, damageMin: 2, damageMax: 2,
+      desc: '出动 3 架攻击机，散布 0–1 格，每枚 2 伤。受防空影响，起飞后暴露 1 个敌方回合，限 1 次。',
+      uses: 1, cooldown: 0, resolve: () => ({damage: 2}) },
+    airScoutSub: { name: '水上侦察机', uses: Infinity, cooldown: 4, planes: 1, scout: true,
+      desc: '出动 1 架侦察机，侦察指定 3×3 区域，受防空影响，不限次数，冷却 4 个自己的回合。', resolve: () => ({}) },
+    subMine: { name: '潜艇布雷', subTool: true, uses: 3, cooldown: 3,
+      desc: '在艇身相邻空格布置水雷，保留 10 个自己的回合。敌舰压中时引爆造成 2 伤。限 3 次，冷却 3 个自己的回合。休闲模式改为潜望镜侦察。', resolve: () => ({}) },
+    bubbleDecoy: { name: '气泡诱饵', subTool: true, uses: 3, cooldown: 4,
+      desc: '在艇艏 3 格内制造假潜艇信号，能被敌方声呐探测，受攻击消失，不触发深水炸弹。持续 3 个自己的回合，限 3 次，冷却 4 个自己的回合。', resolve: () => ({}) },
+    periscope: { name: '潜望镜侦察', subTool: true, uses: Infinity, cooldown: 3,
+      desc: '侦察艇艏 5 格内指定位置周围 3×3 区域，持续 2 个自己的回合。不限次数，冷却 3 个自己的回合。', resolve: () => ({}) },
     airScoutTone: {
       name: '侦察机侦察', uses: 4, cooldown: 2, planes: 2, scout: true,
       desc: '共 4 次，每次出动 2 架，分别侦察指定和随机的两个不重叠 3×3 区域，冷却 2 个自己的回合。',
@@ -1929,6 +2006,9 @@
     SHIP_CATEGORIES: SHIP_CATEGORIES,
     SHIPS: SHIPS,
     DRAFT_SIZE: DRAFT_SIZE,
+    ROGUE: ROGUE,
+    rogueStartPool: rogueStartPool,
+    drawRogueStartFleet: drawRogueStartFleet,
     drawFleet: drawFleet,
     fixedFleet: fixedFleet,
     LETTERS: LETTERS,
@@ -1993,7 +2073,6 @@
     coord: coord,
   };
 });
-
 
 
 

@@ -3246,3 +3246,13 @@ main {
 .ship-sprite[data-ship="vanguard"].dir-v .ship-art { transform: rotate(180deg); }
 .ship-sprite[data-ship="nagato"] .ship-art { background-image: url("assets/ships/nagato.png"); }
 .ship-sprite[data-ship="nelson"] .ship-art { background-image: url("assets/ships/nelson.png"); }
+
+.ship-sprite[data-ship="uclass"] .ship-art { background-image: url("assets/ships/uclass.png"); }
+.ship-sprite[data-ship="viia"] .ship-art { background-image: url("assets/ships/viia.png"); }
+.ship-sprite[data-ship="serie600"] .ship-art { background-image: url("assets/ships/serie600.png"); }
+.ship-sprite[data-ship="ixc"] .ship-art { background-image: url("assets/ships/ixc.png"); }
+.ship-sprite[data-ship="i15"] .ship-art { background-image: url("assets/ships/i15.png"); }
+.ship-sprite[data-ship="i400"] .ship-art { background-image: url("assets/ships/i400.png"); }
+.ship-sprite[data-ship="viic41"] .ship-art { background-image: url("assets/ships/viic41.png"); }
+.ship-sprite[data-ship="tclass"] .ship-art { background-image: url("assets/ships/tclass.png"); }
+.ship-sprite[data-ship="xxi"] .ship-art { background-image: url("assets/ships/xxi.png"); }
