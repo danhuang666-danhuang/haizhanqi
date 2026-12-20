@@ -3179,7 +3179,7 @@ main {
   background: url("assets/ships/kinggeorgev-vertical.png") center / 100% 100% no-repeat;
   transform: none;
 }
-.ship-sprite[data-ship="kinggeorgev"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="kinggeorgev"].dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="bismarck"] .ship-art { background-image: url("assets/ships/bismarck.png"); }
 .ship-sprite[data-ship="bismarck"]:is(.dir-v,.dir-u) .ship-art {
   inset: 0;
@@ -3188,7 +3188,7 @@ main {
   background: url("assets/ships/bismarck-vertical.png") center / 100% 100% no-repeat;
   transform: none;
 }
-.ship-sprite[data-ship="bismarck"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="bismarck"].dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="veneto"] .ship-art { background-image: url("assets/ships/veneto.png"); }
 .ship-sprite[data-ship="veneto"]:is(.dir-v,.dir-u) .ship-art {
   inset: 0;
@@ -3197,7 +3197,7 @@ main {
   background: url("assets/ships/veneto-vertical.png") center / 100% 100% no-repeat;
   transform: none;
 }
-.ship-sprite[data-ship="veneto"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="veneto"].dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="richelieu"] .ship-art { background-image: url("assets/ships/richelieu.png"); }
 .ship-sprite[data-ship="richelieu"]:is(.dir-v,.dir-u) .ship-art {
   inset: 0;
@@ -3206,7 +3206,7 @@ main {
   background: url("assets/ships/richelieu-vertical.png") center / 100% 100% no-repeat;
   transform: none;
 }
-.ship-sprite[data-ship="richelieu"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="richelieu"].dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="wickes"] .ship-art { --hull-h: url("assets/ships/wickes.png?v=dd3grid"); --hull-v: url("assets/ships/wickes-vertical.png?v=dd3grid"); }
 .ship-sprite[data-ship="z1934"] .ship-art { --hull-h: url("assets/ships/z1934.png?v=dd3grid"); --hull-v: url("assets/ships/z1934-vertical.png?v=dd3grid"); }
 .ship-sprite[data-ship="navigatori"] .ship-art { --hull-h: url("assets/ships/navigatori.png?v=dd3grid"); --hull-v: url("assets/ships/navigatori-vertical.png?v=dd3grid"); }
@@ -3234,7 +3234,7 @@ main {
 .ship-sprite[data-ship="desmoines"] .ship-art { --hull-h: url("assets/ships/desmoines.png?v=cr1"); --hull-v: url("assets/ships/desmoines-vertical.png?v=cr1"); }
 .ship-sprite:is([data-ship="wickes"],[data-ship="z1934"],[data-ship="navigatori"],[data-ship="fletcher"],[data-ship="kagero"],[data-ship="tribal"],[data-ship="benson"],[data-ship="fubuki"],[data-ship="mogador"],[data-ship="sumner"],[data-ship="akizuki"],[data-ship="gearing"],[data-ship="battle"],[data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]) .ship-art { background-image: var(--hull-h); }
 .ship-sprite:is([data-ship="wickes"],[data-ship="z1934"],[data-ship="navigatori"],[data-ship="fletcher"],[data-ship="kagero"],[data-ship="tribal"],[data-ship="benson"],[data-ship="fubuki"],[data-ship="mogador"],[data-ship="sumner"],[data-ship="akizuki"],[data-ship="gearing"],[data-ship="battle"],[data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]):is(.dir-v,.dir-u) .ship-art { inset: 0; width: 100%; height: 100%; background: var(--hull-v) center / 100% 100% no-repeat; transform: none; }
-.ship-sprite:is([data-ship="wickes"],[data-ship="z1934"],[data-ship="navigatori"],[data-ship="fletcher"],[data-ship="kagero"],[data-ship="tribal"],[data-ship="benson"],[data-ship="fubuki"],[data-ship="mogador"],[data-ship="sumner"],[data-ship="akizuki"],[data-ship="gearing"],[data-ship="battle"],[data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]).dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite:is([data-ship="wickes"],[data-ship="z1934"],[data-ship="navigatori"],[data-ship="fletcher"],[data-ship="kagero"],[data-ship="tribal"],[data-ship="benson"],[data-ship="fubuki"],[data-ship="mogador"],[data-ship="sumner"],[data-ship="akizuki"],[data-ship="gearing"],[data-ship="battle"],[data-ship="omaha"],[data-ship="konigsberg"],[data-ship="dido"],[data-ship="brooklyn"],[data-ship="mogami"],[data-ship="neworleans"],[data-ship="cleveland"],[data-ship="zara"],[data-ship="takao"],[data-ship="baltimore"],[data-ship="tone"],[data-ship="desmoines"]).dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="vanguard"] .ship-art { background-image: url("assets/ships/vanguard.png"); }
 .ship-sprite[data-ship="vanguard"]:is(.dir-v,.dir-u) .ship-art {
   inset: 0;
@@ -3243,7 +3243,7 @@ main {
   background: url("assets/ships/vanguard-vertical.png") center / 100% 100% no-repeat;
   transform: none;
 }
-.ship-sprite[data-ship="vanguard"].dir-v .ship-art { transform: rotate(180deg); }
+.ship-sprite[data-ship="vanguard"].dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="nagato"] .ship-art { background-image: url("assets/ships/nagato.png"); }
 .ship-sprite[data-ship="nelson"] .ship-art { background-image: url("assets/ships/nelson.png"); }
 
