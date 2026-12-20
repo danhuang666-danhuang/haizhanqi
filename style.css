@@ -3207,19 +3207,19 @@ main {
   transform: none;
 }
 .ship-sprite[data-ship="richelieu"].dir-v .ship-art { transform: rotate(180deg); }
-.ship-sprite[data-ship="wickes"] .ship-art { --hull-h: url("assets/ships/wickes.png?v=dd1"); --hull-v: url("assets/ships/wickes-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="z1934"] .ship-art { --hull-h: url("assets/ships/z1934.png?v=dd1"); --hull-v: url("assets/ships/z1934-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="navigatori"] .ship-art { --hull-h: url("assets/ships/navigatori.png?v=dd1"); --hull-v: url("assets/ships/navigatori-vertical.png?v=dd1"); }
+.ship-sprite[data-ship="wickes"] .ship-art { --hull-h: url("assets/ships/wickes.png?v=dd3grid"); --hull-v: url("assets/ships/wickes-vertical.png?v=dd3grid"); }
+.ship-sprite[data-ship="z1934"] .ship-art { --hull-h: url("assets/ships/z1934.png?v=dd3grid"); --hull-v: url("assets/ships/z1934-vertical.png?v=dd3grid"); }
+.ship-sprite[data-ship="navigatori"] .ship-art { --hull-h: url("assets/ships/navigatori.png?v=dd3grid"); --hull-v: url("assets/ships/navigatori-vertical.png?v=dd3grid"); }
 .ship-sprite[data-ship="fletcher"] .ship-art { --hull-h: url("assets/ships/fletcher.png?v=dd1"); --hull-v: url("assets/ships/fletcher-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="kagero"] .ship-art { --hull-h: url("assets/ships/kagero.png?v=dd1"); --hull-v: url("assets/ships/kagero-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="tribal"] .ship-art { --hull-h: url("assets/ships/tribal.png?v=dd1"); --hull-v: url("assets/ships/tribal-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="benson"] .ship-art { --hull-h: url("assets/ships/benson.png?v=dd1"); --hull-v: url("assets/ships/benson-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="fubuki"] .ship-art { --hull-h: url("assets/ships/fubuki.png?v=dd1"); --hull-v: url("assets/ships/fubuki-vertical.png?v=dd1"); }
+.ship-sprite[data-ship="kagero"] .ship-art { --hull-h: url("assets/ships/kagero.png?v=dd3grid"); --hull-v: url("assets/ships/kagero-vertical.png?v=dd3grid"); }
+.ship-sprite[data-ship="tribal"] .ship-art { --hull-h: url("assets/ships/tribal.png?v=dd3grid"); --hull-v: url("assets/ships/tribal-vertical.png?v=dd3grid"); }
+.ship-sprite[data-ship="benson"] .ship-art { --hull-h: url("assets/ships/benson.png?v=dd3grid"); --hull-v: url("assets/ships/benson-vertical.png?v=dd3grid"); }
+.ship-sprite[data-ship="fubuki"] .ship-art { --hull-h: url("assets/ships/fubuki.png?v=dd3grid"); --hull-v: url("assets/ships/fubuki-vertical.png?v=dd3grid"); }
 .ship-sprite[data-ship="mogador"] .ship-art { --hull-h: url("assets/ships/mogador.png?v=dd1"); --hull-v: url("assets/ships/mogador-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="sumner"] .ship-art { --hull-h: url("assets/ships/sumner.png?v=dd1"); --hull-v: url("assets/ships/sumner-vertical.png?v=dd1"); }
+.ship-sprite[data-ship="sumner"] .ship-art { --hull-h: url("assets/ships/sumner.png?v=dd3grid"); --hull-v: url("assets/ships/sumner-vertical.png?v=dd3grid"); }
 .ship-sprite[data-ship="akizuki"] .ship-art { --hull-h: url("assets/ships/akizuki.png?v=dd1"); --hull-v: url("assets/ships/akizuki-vertical.png?v=dd1"); }
 .ship-sprite[data-ship="gearing"] .ship-art { --hull-h: url("assets/ships/gearing.png?v=dd1"); --hull-v: url("assets/ships/gearing-vertical.png?v=dd1"); }
-.ship-sprite[data-ship="battle"] .ship-art { --hull-h: url("assets/ships/battle.png?v=dd1"); --hull-v: url("assets/ships/battle-vertical.png?v=dd1"); }
+.ship-sprite[data-ship="battle"] .ship-art { --hull-h: url("assets/ships/battle.png?v=dd3grid"); --hull-v: url("assets/ships/battle-vertical.png?v=dd3grid"); }
 .ship-sprite[data-ship="omaha"] .ship-art { --hull-h: url("assets/ships/omaha.png?v=cr1"); --hull-v: url("assets/ships/omaha-vertical.png?v=cr1"); }
 .ship-sprite[data-ship="konigsberg"] .ship-art { --hull-h: url("assets/ships/konigsberg.png?v=cr1"); --hull-v: url("assets/ships/konigsberg-vertical.png?v=cr1"); }
 .ship-sprite[data-ship="dido"] .ship-art { --hull-h: url("assets/ships/dido.png?v=cr1"); --hull-v: url("assets/ships/dido-vertical.png?v=cr1"); }

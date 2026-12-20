@@ -3745,7 +3745,7 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=yamato6-20261219012409';
+    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=dd3grid';
   }
 
   function codexGroups() {
@@ -3975,7 +3975,7 @@
     img.alt = model.name;
     const verticalCodexArt = ['wickes', 'z1934', 'navigatori', 'fletcher', 'kagero', 'tribal', 'benson', 'fubuki', 'mogador', 'sumner', 'akizuki', 'gearing', 'battle', 'omaha', 'konigsberg', 'dido', 'brooklyn', 'mogami', 'neworleans', 'cleveland', 'zara', 'takao', 'baltimore', 'tone', 'desmoines', 'kinggeorgev', 'bismarck', 'veneto', 'richelieu', 'vanguard', 'illustrious', 'arkroyal', 'shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
-      img.src = 'assets/ships/' + artKey + '-vertical.png?v=yamato6-20261219012409';
+      img.src = 'assets/ships/' + artKey + '-vertical.png?v=dd3grid';
       img.className = 'codex-art-vertical codex-art-' + artKey;
     } else {
       img.src = shipArtPath(artKey);
@@ -5121,7 +5121,7 @@
     const side = mySide();
     const before = B.cellsOfShip(ship);
     ship.dir = next;
-    recordShipMove(ship);
+    saveBoard(); // 原地转向只保存朝向，不刷新位移时间。
     // 转向只处理新扫到的格子，避免原地投弹后未移动就误伤。
     const cells = B.cellsOfShip(ship).filter(p => !before.some(q => p[0] === q[0] && p[1] === q[1]));
     const hits = depthContacts(side, cells);
@@ -6162,7 +6162,6 @@
         return;
       }
       raid.dir = next;
-      raid.lastMovedAt = S.game.turnCount;
       if (S.mode === 'solo') { renderBattle(); return; }
       if (S.role === 'host') {
         S.game.ts = Date.now();
@@ -6195,7 +6194,7 @@
       return;
     }
     ship.dir = next;
-    recordShipMove(ship);
+    saveBoard(); // 原地转向只保存朝向，不刷新位移时间。
     renderBattle();
   }
 
@@ -11209,7 +11208,7 @@
       } else if (local === 'columbiaRotate') {
         if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
         const rotRaid = S.game.raiders.guest;
-        if (rotRaid && !rotRaid.expired && ['h', 'v', 'l', 'u'].indexOf(String(msg.dir)) >= 0) { rotRaid.dir = String(msg.dir); rotRaid.lastMovedAt = S.game.turnCount; }
+        if (rotRaid && !rotRaid.expired && ['h', 'v', 'l', 'u'].indexOf(String(msg.dir)) >= 0) { rotRaid.dir = String(msg.dir); }
       } else if (local === 'columbiaHit') {
         if (!S.game.raiders) S.game.raiders = { host: null, guest: null };
         const hitRaid = S.game.raiders.host;
