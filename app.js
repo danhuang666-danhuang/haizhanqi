@@ -2777,9 +2777,15 @@
       ([id, turn]) => id.startsWith(side + '/') && turn === due));
   }
 
+  /* 休闲模式的旧玩法：水面舰不能移动，也没有行动点/前压。跟水面移动有关的技能在休闲模式不显示、也不可用。 */
+  const CASUAL_HIDDEN_SKILLS = { fastManeuver: 1, forwardBattery: 1, woundedCharge: 1, rudderHit: 1 };
+
   function battleSkills(side, def) {
-    const skills = def.skills && def.skills.length ? def.skills : [def.skill || def.key];
-    if (!battleMoveEnabled() && skills.includes('subMine')) return [...new Set(skills.map(k => k === 'subMine' ? 'periscope' : k))];
+    let skills = def.skills && def.skills.length ? def.skills : [def.skill || def.key];
+    if (!battleMoveEnabled()) {
+      if (skills.includes('subMine')) skills = [...new Set(skills.map(k => k === 'subMine' ? 'periscope' : k))];
+      skills = skills.filter(function (k) { return !CASUAL_HIDDEN_SKILLS[k]; });
+    }
     if (!refitTurn(side, def.key)) return skills;
     return skills.filter(k => k !== 'mogamiRefit').map(k => k === 'mogamiGun' ? 'mogamiHeavyGun' : k);
   }
@@ -3997,8 +4003,11 @@
     const skillKeys = shipDef
       ? ((shipDef.skills && shipDef.skills.length) ? shipDef.skills : [shipDef.skill])
       : (cls.skills || []);
-    const displayKeys = S.codexMode === 'casual' && skillKeys.includes('subMine')
+    const modeKeys = S.codexMode === 'casual' && skillKeys.includes('subMine')
       ? [...new Set(skillKeys.map(k => k === 'subMine' ? 'periscope' : k))] : skillKeys;
+    // 休闲模式不显示移动相关技能（高速机动 / 全前置主炮 / 负伤冲锋 / 命中舵机）
+    const displayKeys = S.codexMode === 'casual'
+      ? modeKeys.filter(function (k) { return !CASUAL_HIDDEN_SKILLS[k]; }) : modeKeys;
     const skillDefs = displayKeys.map(function (k) {
       return { key: k, def: B.skillForMode(shipDef || cls, B.SKILLS[k], S.codexMode) };
     }).filter(function (x) { return !!x.def; });
