@@ -91,7 +91,84 @@
       scoutZones: { host: [], guest: [] },
       // 被活跃侦察区抓到的舰船（对该区主人可见）；until = 失效的 turnCount
       scoutSpotted: { host: [], guest: [] },
+      // 肉鸽对战：手牌 / 已发过的抽卡回合 / 当前待选的抽卡
+      rogue: blankRogue(),
     };
+  }
+
+  /** 肉鸽对战的跨端共享状态（手牌、抽卡进度）。只在模式 rogue 下使用。 */
+  function blankRogue() {
+    return {
+      effects: { host: { used: {} }, guest: { used: {} } },
+      cardSeq: 0,
+      hand: { host: [], guest: [] },       // [{ id, type }]
+      drafted: { host: [], guest: [] },     // 已经发过抽卡的「自己的回合数」
+      draft: { host: null, guest: null },   // { ownTurn, options:[type...], picks } 待选
+    };
+  }
+
+  function cleanRogueCards(list) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach(function (c) {
+      if (!c || typeof c.type !== 'string') return;
+      if (!(B.ROGUE && B.ROGUE.cards && B.ROGUE.cards[c.type])) return;
+      const id = c.id != null ? String(c.id) : '';
+      if (!id || out.some(function (x) { return x.id === id; })) return;
+      out.push({ id: id, type: c.type });
+    });
+    return out;
+  }
+
+  function cleanRogueDraft(d) {
+    if (!d || !Array.isArray(d.options)) return null;
+    const options = d.options.filter(function (t) {
+      return typeof t === 'string' && B.ROGUE && B.ROGUE.cards && B.ROGUE.cards[t];
+    });
+    if (!options.length) return null;
+    return {
+      ownTurn: Math.max(0, Number(d.ownTurn) || 0),
+      options: options,
+      picks: Math.max(1, Math.min(options.length, Number(d.picks) || 1)),
+    };
+  }
+
+  /** 清洗肉鸽共享状态（老快照没有 rogue 字段时自动补成空状态）。 */
+  function cleanRogue(r) {
+    const src = r && typeof r === 'object' ? r : {};
+    const drafted = { host: [], guest: [] };
+    ['host', 'guest'].forEach(function (side) {
+      const list = Array.isArray(src.drafted && src.drafted[side]) ? src.drafted[side] : [];
+      list.forEach(function (n) {
+        n = Number(n);
+        if (Number.isFinite(n) && n > 0 && drafted[side].indexOf(n) < 0) drafted[side].push(n);
+      });
+    });
+    return {
+      effects: { host: cleanCardEffects(src.effects?.host), guest: cleanCardEffects(src.effects?.guest) },
+      cardSeq: Math.max(0, Number(src.cardSeq) || 0),
+      hand: {
+        host: cleanRogueCards(src.hand && src.hand.host),
+        guest: cleanRogueCards(src.hand && src.hand.guest),
+      },
+      drafted: drafted,
+      draft: {
+        host: cleanRogueDraft(src.draft && src.draft.host),
+        guest: cleanRogueDraft(src.draft && src.draft.guest),
+      },
+    };
+  }
+
+  /** 取（必要时补齐）对局里的肉鸽状态。 */
+  function ensureRogueState(g) {
+    const gg = g || S.game;
+    if (!gg) return blankRogue();
+    const cur = gg.rogue;
+    // 只在缺失/字段不全时才重建，避免每次调用都换新对象、让调用方拿着旧引用改丢数据
+    if (!cur || !cur.effects || typeof cur !== 'object' || !cur.hand || !cur.hand.host || !cur.hand.guest ||
+      !cur.drafted || !cur.draft || !Array.isArray(cur.drafted.host) || !Array.isArray(cur.drafted.guest)) {
+      gg.rogue = cleanRogue(cur);
+    }
+    return gg.rogue;
   }
 
   const S = {
@@ -172,6 +249,15 @@
     columbiaMoveMode: false,
     subsPlaced: false,
     redeployShip: '',
+    // 肉鸽卡牌（本机 UI 状态，不进共享快照）
+    rogueCardArmed: '',      // 已点击选中的卡牌 id（抽出一半并高亮，等待点地图使用）
+    rogueDraftSel: [],       // 多选抽卡时已勾选的选项下标
+    rogueDraftKey: '',       // 当前已渲染的抽卡（变化时重建弹窗）
+    rogueDraftSending: false,// 客机已上报选择，等待房主快照
+    rogueDir: 'h',           // 增援卡放置朝向
+    rogueDrawn: null,        // 增援卡抽到的舰船（等待放置）
+    rogueDrawnCardId: '',
+    rogueDrawCache: {},      // cardId -> 已抽到的增援舰船（防止来回点同一张卡重抽）
   };
 
   function surfaceFleet(fleet) {
@@ -807,6 +893,28 @@
     return container.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]');
   }
 
+  /**
+   * 把点击事件换成棋盘坐标 (r,c)。优先用 .cell[data-r]；
+   * 点到的若是盖在格子上的舰船贴图（.ship-sprite 不在 .cell 里面），则按格子间距换算。
+   */
+  function rogueCellFromEvent(grid, e) {
+    if (!grid || !e) return null;
+    const hit = e.target && e.target.closest ? e.target.closest('.cell[data-r]') : null;
+    if (hit) return { r: Number(hit.dataset.r), c: Number(hit.dataset.c) };
+    const cells = grid.querySelectorAll('.cell[data-r]');
+    if (cells.length < 2) return null;
+    const a = cells[0].getBoundingClientRect();
+    const b = cells[1].getBoundingClientRect();       // (0,1) → 横向步长
+    const d = cells[Math.min(B.SIZE, cells.length - 1)].getBoundingClientRect(); // (1,0) → 纵向步长
+    const dx = b.left - a.left;
+    const dy = d.top - a.top;
+    if (!(dx > 0) || !(dy > 0)) return null;
+    const c = Math.floor((e.clientX - a.left) / dx);
+    const r = Math.floor((e.clientY - a.top) / dy);
+    if (r < 0 || r >= B.SIZE || c < 0 || c >= B.SIZE) return null;
+    return { r: r, c: c };
+  }
+
   /* ---------------- 像素舰船贴图 ---------------- */
 
   function makeShipSprite(ship, sunk) {
@@ -823,16 +931,11 @@
     el.dataset.ship = subArt
       ? (def.category === 'submarine' ? def.art : 'submarine')
       : (def.art || ship.key);
-    if (dir === 'l') {
-      el.style.left = ((ship.c + 1 - shipLen) * cellPct) + '%';
-      el.style.top = ((ship.r + 1) * cellPct) + '%';
-    } else if (dir === 'u') {
-      el.style.left = ((ship.c + 1) * cellPct) + '%';
-      el.style.top = ((ship.r + 1 - shipLen) * cellPct) + '%';
-    } else {
-      el.style.left = ((ship.c + 1) * cellPct) + '%';
-      el.style.top = ((ship.r + 1) * cellPct) + '%';
-    }
+    // 锚点本身已占一格，反向只回退 len - 1 格。首行首列为坐标栏。
+    const left = ship.c - (dir === 'l' ? shipLen - 1 : 0);
+    const top = ship.r - (dir === 'u' ? shipLen - 1 : 0);
+    el.style.left = ((left + 1) * cellPct) + '%';
+    el.style.top = ((top + 1) * cellPct) + '%';
     if (dir === 'v' || dir === 'u') {
       el.style.width = (w * cellPct) + '%';
       el.style.height = (shipLen * cellPct) + '%';
@@ -1132,7 +1235,7 @@
   function animateAirStrike(shots, role) {
     if (!shots || !shots.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const bombSkills = { subBomb: 1, taranto: 1, yorktownBomb: 1, essexBomb: 1, essexTorpedoBomber: 1, escortBomb: 1, longislandBomb: 1, independenceBomb: 1, doolittleRaid: 1, taiyoBomb: 1, illustriousBomb: 1, shokakuBomb: 1, shohoBomb: 1, ryuhoBomb: 1, sableBomb: 1, pearlHarbor: 1, soryuBomb: 1, hiryuBomb: 1, kamikaze: 1, arkroyalTorpedoBomber: 1, illustriousTorpedoBomber: 1, shokakuTorpedoBomber: 1 };
+    const bombSkills = { subBomb: 1, taranto: 1, yorktownBomb: 1, essexBomb: 1, essexTorpedoBomber: 1, escortBomb: 1, longislandBomb: 1, independenceBomb: 1, doolittleRaid: 1, taiyoBomb: 1, illustriousBomb: 1, shokakuBomb: 1, shohoBomb: 1, ryuhoBomb: 1, sableBomb: 1, pearlHarbor: 1, soryuBomb: 1, hiryuBomb: 1, kamikaze: 1, arkroyalTorpedoBomber: 1, illustriousTorpedoBomber: 1, shokakuTorpedoBomber: 1, rogueLandAir: 1 };
     const bombs = shots.filter(function (s) {
       return s && bombSkills[s.skill] && s.by === mySide();
     });
@@ -1326,6 +1429,9 @@
     const enemyGrid = $('#enemyGrid');
     const targetGrid = last.selfFire ? ownGrid : enemyGrid;
     let start = ship ? shipCenter(ownGrid, ship) : null;
+    if (last.skill === 'deckGun' && S.subs[mySide()]?.key === last.attacker) {
+      start = cellCenter(enemyGrid,...subBow(S.subs[mySide()]));
+    }
     if (!start) {
       // 负伤冲锋后的哥伦比亚号是“突入舰”，不在 S.board 里，炮击动画要从它在敌方海域的位置起飞。
       const raider = S.game && S.game.raiders && S.game.raiders[mySide()];
@@ -1825,8 +1931,10 @@
     }
     const rotateBtn = $('#btnRotateMove');
     if (rotateBtn) {
-      rotateBtn.hidden = !(S.shipMoveMode || S.subMoveMode);
-      rotateBtn.disabled = !(S.shipMoveMode || S.subMoveMode);
+      const rogueReinforceArmed = !!(S.rogueCardArmed &&
+        isReinforcement(rogueFindCard(mySide(), S.rogueCardArmed)));
+      rotateBtn.hidden = !(S.shipMoveMode || S.subMoveMode || rogueReinforceArmed);
+      rotateBtn.disabled = !(S.shipMoveMode || S.subMoveMode || rogueReinforceArmed);
     }
     const subBtn = $('#btnSubMove');
     if (subBtn) {
@@ -1875,6 +1983,21 @@
         hint.textContent = 'CV-6 企业号·灰色幽灵已就绪：点击己方海域重新放置';
       } else if (S.game.phase === 'over') {
         hint.textContent = '';
+      } else if (S.rogueCardArmed) {
+        const rc = rogueFindCard(mySide(), S.rogueCardArmed);
+        if (rc && rc.type === 'landAir') {
+          hint.textContent = '【A · 路基飞机支援】点击敌方海域任意格子（不需要已侦察）：3 架飞机轰炸，每枚 2–3 伤，散布 0–1。再点卡牌或按 Esc 取消';
+        } else if (rc && rc.type === 'upgrade') {
+          hint.textContent = '【B · 舰船升级】点击己方海域场上的舰船（已沉没的不能选）：抽同类型且星级不低于它的舰船并替换。再点卡牌或按 Esc 取消';
+        } else if (isReinforcement(rc)) {
+          const d = S.rogueDrawn;
+          hint.textContent = d
+            ? '【' + rogueCardDef(rc.type).name + '】抽到 ' + d.name + '（★' + d.rarity + '）：点击己方海域放置，按 R 旋转朝向（当前' +
+              (S.rogueDir === 'v' ? '竖向' : '横向') + '）。再点卡牌或按 Esc 取消'
+            : '【C · 舰船支援】点击己方海域放置增援舰';
+        } else {
+          hint.textContent = (rc ? rogueCardDef(rc.type).desc : '') + ' 再点卡牌或按 Esc 取消';
+        }
       } else if (S.armedSkill && B.SKILLS[S.armedSkillId || (B.fleetDef(S.armedSkill) || {}).skill]) {
         const def = B.fleetDef(S.armedSkill);
         const skKey = S.armedSkillId || def.skill || def.key;
@@ -1882,7 +2005,7 @@
         let reachText = '';
         if (sk && sk.gun && skKey !== 'deckGun') {
           const fwd = gunForwardDeployed(mySide(), def.key);
-          const tier = B.gunEffectiveTier(B.fleetDef(def.key), skKey, fwd);
+          const tier = Math.min(4, B.gunEffectiveTier(B.fleetDef(def.key), skKey, fwd) + Number(rogueGunBuff(mySide(), 'calibration')));
           reachText = '【' + tier + ' 档 · ' + gunRangeText(gunRangeOf(def.key, skKey, fwd)) +
             (fwd ? ' · 已前压' : '') + '】';
         }
@@ -1902,7 +2025,7 @@
         if (mvDef && mvDef.skills.includes('fastManeuver')) hint.textContent = '高速机动 · 1–2 格耗 2 点，可继续开主炮。3–4 格耗 ' + B.moveCostOf(mvDef) + ' 点，结束本舰行动。Esc 取消';
       } else if (S.subMoveMode) {
         hint.textContent = S.torpedoMovePending
-          ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到移动力范围内的位置（点潜艇可取消移动）'
+          ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到移动力范围内的位置'
           : '请点击高亮的格子，把潜艇移动到移动力范围内的位置（点潜艇可取消移动）';
       } else if (skillDone) {
         hint.textContent = '本回合技能点已用完，可点击「结束回合」交出回合。';
@@ -2064,23 +2187,12 @@
   let baseUnitSeq = 0;
 
   function rollRarity() {
-    const roll = Math.random() * 100;
-    if (roll < 30) return 1;
-    if (roll < 55) return 2;
-    if (roll < 75) return 3;
-    if (roll < 90) return 4;
-    return 5;
+    // 与肉鸽卡牌抽船共用同一套“正常概率”（board.js ROGUE.gacha）
+    return B.rollGachaRarity();
   }
 
   function pickRarity(items, tier) {
-    const exact = (items || []).filter(function (d) { return d.rarity === tier; });
-    if (exact.length) return exact[Math.floor(Math.random() * exact.length)];
-    const sorted = (items || []).slice().sort(function (a, b) {
-      return Math.abs(a.rarity - tier) - Math.abs(b.rarity - tier);
-    });
-    const nearest = sorted.length ? Math.abs(sorted[0].rarity - tier) : 99;
-    const pool = sorted.filter(function (d) { return Math.abs(d.rarity - tier) === nearest; });
-    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    return B.pickGachaRarity(items, tier);
   }
 
   function gachaCandidates(category) {
@@ -2105,7 +2217,7 @@
     GACHA_SLOTS.forEach(function (category) {
       const pool = gachaCandidates(category);
       const availableNamed = pool.named.filter(function (k) { return !usedNamed[k]; });
-      const wantNamed = availableNamed.length > 0 && Math.random() < 0.4;
+      const wantNamed = availableNamed.length > 0 && Math.random() < B.gachaHonoredChance();
       const tier = rollRarity();
       if (wantNamed) {
         const namedDefs = availableNamed.map(function (k) { return B.fleetDef(k); }).filter(Boolean);
@@ -2581,6 +2693,7 @@
     } else {
       renderAll();
     }
+    rogueTurnTick();
   }
 
   function applyTurnHeals() {
@@ -2915,13 +3028,15 @@
 
   function apOf(side) {
     ensureAp();
-    return Math.max(0, Number(S.game.ap[side]) || 0);
+    return Math.max(0, Number(S.game.ap[side]) || 0) + rogueBonus(side);
   }
 
   function spendAp(side, n) {
     ensureAp();
     const cost = Math.max(0, Number(n) || 0);
-    S.game.ap[side] = Math.max(0, (Number(S.game.ap[side]) || 0) - cost);
+    const extra = Math.min(cost, rogueBonus(side));
+    if (extra) ensureRogueState().effects[side].bonus -= extra;
+    S.game.ap[side] = Math.max(0, S.game.ap[side] - (cost - extra));
   }
 
   /* ---------------- 技能点（SP） ----------------
@@ -4130,6 +4245,9 @@
     if (g.phase === 'battle') setTimeout(maybeTriggerAutoRadar, 180);
     if (g.phase === 'battle' && S.mode === 'online') setTimeout(ensureOnlineSubPlacement, 220);
     if (g.phase === 'battle' && g.turn === me) setTimeout(applyTurnHeals, 120);
+    // 肉鸽：每到自己回合开始时检查是否该发牌（单机 / 联机房主权威侧）
+    if (g.phase === 'battle' && normBattleMode(g.battleMode) === 'rogue' &&
+      (S.mode === 'solo' || S.role === 'host')) setTimeout(rogueTurnTick, 160);
     if (g.phase === 'battle' && g.stun && g.stun[g.turn] && !S.stunTimer &&
       (S.mode === 'solo' || S.role === 'host')) {
       S.stunTimer = setTimeout(skipStunnedTurn, 900);
@@ -4213,6 +4331,8 @@
     const battleScreen = $('#screen-battle');
     const guestView = online && S.role === 'guest';
     battleScreen.classList.toggle('guest-perspective', guestView);
+    // 肉鸽模式：棋盘稍微收窄，给屏幕最左/最右列的卡牌腾位置
+    battleScreen.classList.toggle('rogue-mode', normBattleMode(g.battleMode) === 'rogue');
     const ownTitle = $('#ownBoardTitle');
     const enemyTitle = $('#enemyBoardTitle');
     if (ownTitle && enemyTitle) {
@@ -4252,6 +4372,10 @@
       bcls += ' is-waiting';
     } else {
       btext = '等待开局';
+    }
+    if (g.phase === 'battle' && normBattleMode(g.battleMode) === 'rogue') {
+      // 抽卡使用各自的回合数。
+      btext += ' · 第 ' + turnsStartedFor(g.turn) + ' 回合';
     }
     banner.className = bcls;
     banner.textContent = btext;
@@ -4416,7 +4540,8 @@
     });
     eachCell(enemyGrid, function (cell, r, c) {
       const key = r + ',' + c;
-      const shot = myMap[key];
+      const recent = myMap[key];
+      const shot = autoRadarMap[key]?.cardScan && autoRadarMap[key].at > recent?.at ? null : recent;
       let cls = 'cell';
       let mark = '';
       if (gunReach !== null && !gunDepthOk(me, c, gunReach)) cls += ' out-of-reach';
@@ -4563,6 +4688,8 @@
     syncScoutFlights(enemyGrid, me);
     animateAirStrike(myShots, 'attacker');
     animateAirStrike(foeShots, 'defender');
+    renderRogueRail();
+    renderRogueDraftState();
   }
 
   /* ---------------- 单人演习 ---------------- */
@@ -5548,6 +5675,8 @@
       S.game.fightMary[side] = false;
       resetActions();
       renderAll();
+      // AI 行动完把回合交还玩家：立刻检查是否到了发牌回合（不依赖渲染里的兜底定时器）
+      rogueTurnTick();
       return;
     }
     S.game.ts = Date.now();
@@ -6566,6 +6695,9 @@
     if (!S.enemyFleet || !S.enemyFleet.length) S.enemyFleet = drawNewFleet();
     S.aiBoard = B.randomFleet(surfaceFleet(S.enemyFleet));
     deploySoloSubs();
+    S.torpedoMovePending = false;
+    S.diveMovePending = false;
+    S.subPreviewDir = '';
     S.subMoveMode = false;
     S.shipMoveMode = false; S.shipMoveKey = '';
     S.aiQueue = [];
@@ -6573,6 +6705,7 @@
     S.game = {
       phase: 'battle', epoch: S.game.epoch + 1, turn: 'host', seq: 0, shots: [],
       battleMode: normBattleMode(S.battleMode),
+      rogue: blankRogue(),
       winner: null, hostReady: true, guestReady: true, hostId: 'you', guestId: 'ai', ts: Date.now(),
       actions: { host: { recon: false, skill: false }, guest: { recon: false, skill: false } },
       cooldowns: { host: [], guest: [] },
@@ -6639,11 +6772,11 @@
   }
 
   function autoRadarList(side) {
-    return (S.autoRadar && S.autoRadar[side]) || [];
+    return ((S.autoRadar && S.autoRadar[side]) || []).concat(rogueIntel(side));
   }
 
   function autoRadarCell(side, r, c) {
-    return autoRadarList(side).find(function (x) {
+    return autoRadarList(side).slice().reverse().find(function (x) {
       return Number(x.r) === Number(r) && Number(x.c) === Number(c);
     }) || null;
   }
@@ -6857,6 +6990,7 @@
 
   function isScoutedCell(prior, r, c, side) {
     const owner = side === undefined ? mySide() : side;
+    if (rogueIntel(owner).some(x => x.r === r && x.c === c)) return true;
     if (!battleMoveEnabled()) {
       // 休闲模式：旧玩法 —— 雷达 / 侦察过 / 命中过 / 接触过的格子都算已侦察
       if (autoRadarCell(owner, r, c)) return true;
@@ -7183,7 +7317,10 @@
 
   /** 实际射程（格），含前压加成；4 档恒为全图。 */
   function gunRangeOf(attackerKey, skillKey, forward) {
-    return B.gunRange(B.fleetDef(attackerKey), skillKey, !!forward);
+    const def = B.fleetDef(attackerKey);
+    const base = B.gunRange(def, skillKey, !!forward);
+    if (!rogueGunBuff(S.game?.turn, 'calibration')) return base;
+    return Math.max(base, B.GUN_TIER_RANGE[Math.min(4, B.gunEffectiveTier(def, skillKey, forward) + 1)]);
   }
 
   /** 目标列是否在这门炮的射程内。 */
@@ -7561,7 +7698,7 @@
     return key === 'subBomb' || key === 'yorktownBomb' || key === 'essexBomb' || key === 'essexTorpedoBomber' ||
       key === 'taranto' || key === 'illustriousBomb' || key === 'shokakuBomb' || key === 'shohoBomb' || key === 'ryuhoBomb' || key === 'sableBomb' || key === 'pearlHarbor' || key === 'soryuBomb' || key === 'hiryuBomb' || key === 'kamikaze' || key === 'arkroyalTorpedoBomber' || key === 'illustriousTorpedoBomber' || key === 'shokakuTorpedoBomber' || key === 'lexingtonFire' ||
       key === 'escortBomb' || key === 'longislandBomb' || key === 'independenceBomb' ||
-      key === 'doolittleRaid' || key === 'taiyoBomb';
+      key === 'doolittleRaid' || key === 'taiyoBomb' || key === 'rogueLandAir';
   }
 
   /** 某方舰队里带三式防空弹的舰（大和级）。 */
@@ -8109,6 +8246,9 @@
     }
     if (behead) spread = Math.max(0, spread - 1);
     if (supportSpread) spread = Math.max(0, spread - 1);
+    const shooter = defSide === 'host' ? 'guest' : 'host';
+    if (sk.gun && rogueGunBuff(shooter, 'barrage')) shells += 2;
+    if (sk.gun && rogueGunBuff(shooter, 'calibration')) spread = Math.max(0, spread - 1);
     const shots = [];
     for (let i = 0; i < shells; i++) {
       const focus = i >= 2 && atkDef && atkDef.skills.includes('concentratedFire') &&
@@ -9296,9 +9436,774 @@
     renderBattle();
   }
 
+  /* ================= 肉鸽对战：局内抽卡与卡牌结算 =================
+   * 卡牌 / 抽卡节奏全部来自 B.ROGUE（board.js）的配置。
+   * 规则：卡牌不消耗技能点、不占「本回合已行动」，同一回合可以用多张；
+   *      但必须是自己回合、且没有等待对手回执时才能用。
+   * 结算归属：单机/房主本地直接改 S.game；客人把结果上报房主，由房主并入共享快照。
+   */
+
+  function cleanCardEffects(src) {
+    const used = {};
+    for (const type of Object.keys(B.ROGUE.cards)) {
+      if (Number.isInteger(src?.used?.[type])) used[type] = src.used[type];
+    }
+    return {
+      used,
+      bonus: Math.max(0, Math.min(2, Number(src?.bonus) || 0)),
+      barrage: Number(src?.barrage) || 0,
+      calibration: Number(src?.calibration) || 0,
+      intel: Array.isArray(src?.intel) ? src.intel.filter(x => x && B.inBounds(x.r, x.c)).slice(-30).map(x => ({ ...x })) : []
+    };
+  }
+
+  function isReinforcement(card) {
+    return card && (card.type === 'reinforce' || card.type === 'capital');
+  }
+
+  function rogueUsed(side, type) {
+    const turn = ensureRogueState().effects[side].used[type];
+    return turn != null && (type === 'assault' || turn === turnsStartedFor(side));
+  }
+
+  function canPlayRogue(side, card) {
+    const g = S.game;
+    return g?.battleMode === 'rogue' && g.phase === 'battle' && g.turn === side &&
+      !g.stun?.[side] && card && rogueFindCard(side, card.id)?.type === card.type && !rogueUsed(side, card.type);
+  }
+
+  function rogueBonus(side) {
+    if (S.game?.battleMode !== 'rogue' || S.game.turn !== side || !rogueUsed(side, 'speed')) return 0;
+    return ensureRogueState().effects[side].bonus || 0;
+  }
+
+  function rogueIntel(side) {
+    if (S.game?.battleMode !== 'rogue') return [];
+    return (ensureRogueState().effects[side].intel || []).filter(x => S.game.turnCount - x.at < 4);
+  }
+
+  // 从出牌时的战报位置开始检查，预览、取消瞄准和网络重试都不消耗加成。
+  function rogueGunBuff(side, type) {
+    if (S.game?.battleMode !== 'rogue' || side !== S.game.turn) return false;
+    const fx = ensureRogueState().effects[side];
+    if (fx.used[type] == null || turnsStartedFor(side) - fx.used[type] > (type === 'calibration' ? 1 : 0)) return false;
+    return !S.game.shots.slice(fx[type]).some(s => s.by === side && B.SKILLS[s.skill]?.gun);
+  }
+
+  function rogueScan(board, card, r, c) {
+    const cells = [];
+    if (card.type === 'recon') {
+      if (!Number.isInteger(r) || !Number.isInteger(c) || !B.inBounds(r, c)) return [];
+      for (let i = r - 1; i <= r + 1; i++) for (let j = c - 1; j <= c + 1; j++) {
+        if (B.inBounds(i, j)) cells.push([i, j]);
+      }
+    } else {
+      const pool = Array.from({ length: B.SIZE ** 2 }, (_, i) => [Math.floor(i / B.SIZE), i % B.SIZE]);
+      while (cells.length < 6) cells.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    }
+    return resolveRadarCells(board, cells, []);
+  }
+
+  function validRogueEffect(side, card, ship) {
+    if (!canPlayRogue(side, card)) return false;
+    const def = rogueCardDef(card.type);
+    if (def.heal) {
+      const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+      const target = fleet.find(d => d.key === ship);
+      const damage = damageShotsAgainst(side, ship).reduce((sum, s) => sum + Number(s.dmg), 0);
+      return !!target && damage > 0 && damage < target.hp && !sunkShipKeys(side)[ship];
+    }
+    if (card.type === 'privilege') return !refitLocked(side) && (actionUsed(side, 'skill') || !spOf(side));
+    if (card.type === 'calibration' && rogueGunBuff(side, 'calibration')) return false;
+    return def.instant || card.type === 'recon';
+  }
+
+  function commitRogueEffect(side, card, ship, intel) {
+    if (!validRogueEffect(side, card, ship)) return;
+    const g = S.game, fx = ensureRogueState().effects[side], def = rogueCardDef(card.type);
+    if (def.heal) repairShipDamage(side, ship, def.heal);
+    else if (card.type === 'speed') fx.bonus = 2;
+    else if (card.type === 'barrage' || card.type === 'calibration') fx[card.type] = g.shots.length;
+    else if (card.type === 'privilege' || card.type === 'assault') {
+      ensureSp();
+      g.actions[side].skill = false;
+      g.sp[side] = SP_MAX;
+      if (card.type === 'assault') {
+        ensureAp();
+        g.ap[side] = AP_MAX;
+        actedShips(side);
+        g.shipActed[side] = {};
+      }
+    } else {
+      if (!Array.isArray(intel) || !intel.length || intel.length > 9) return;
+      fx.intel = rogueIntel(side).concat(intel.map(x => ({ r: x.r, c: x.c, contact: !!x.contact,
+        ship: x.ship || '', shipName: x.shipName || '', cardScan: true, at: g.turnCount })));
+    }
+    removeRogueCard(side, card.id);
+    addLog((side === mySide() ? '你' : '对方') + '使用了「' + def.name + '」', 'is-system');
+    g.ts = Math.max(Date.now(), g.ts + 1);
+    if (S.mode === 'online') {
+      saveHostGame();
+      S.net.publishState(g);
+    }
+    renderAll();
+    return true;
+  }
+
+  function playRogueEffect(card, r, c, ship) {
+    const side = mySide();
+    if (!validRogueEffect(side, card, ship)) {
+      toast(rogueCardDef(card.type).heal ? '请选择未沉且受损的己方舰船' :
+        card.type === 'privilege' ? '请先使用舰船技能，换装锁定期间无法恢复技能点' : '炮术校正仍在生效', true);
+      return false;
+    }
+    const scan = card.type === 'sonar' || card.type === 'recon';
+    disarmRogueCard(true);
+    if (S.mode === 'online' && (scan || side === 'guest')) {
+      if (!S.net || !targetId()) return toast('等待对手重新连接', true);
+      S.pending = { action: 'rogueEffect', seq: S.game.seq, cardId: card.id, attacker: ship,
+        r, c, attempts: 0, timer: 0 };
+      resendShot();
+      armPendingTimer();
+      renderBattle();
+      return true;
+    }
+    return commitRogueEffect(side, card, ship, scan ? rogueScan(S.aiBoard, card, r, c) : null);
+  }
+
+  function receiveRogueEffect(msg) {
+    const card = rogueFindCard(msg.by, msg.cardId);
+    if (!card || msg.turnCount !== S.game.turnCount || msg.seq !== S.game.seq ||
+        !validRogueEffect(msg.by, card, msg.attacker)) {
+      if (S.role === 'host') S.net.publishState(S.game);
+      return;
+    }
+    const scan = card.type === 'sonar' || card.type === 'recon';
+    const intel = scan ? rogueScan(S.board, card, msg.r, msg.c) : null;
+    if (S.role === 'host') commitRogueEffect(msg.by, card, msg.attacker, intel);
+    else if (scan) S.net.publishResult(msg.from, { action: 'rogueEffect', by: msg.by, cardId: card.id, intel, seq: msg.seq });
+  }
+
+  function rogueCardDef(type) {
+    return (B.ROGUE && B.ROGUE.cards && B.ROGUE.cards[type]) || null;
+  }
+
+  function rogueHandOf(side) {
+    const r = ensureRogueState();
+    if (!r.hand[side]) r.hand[side] = [];
+    return r.hand[side];
+  }
+
+  function rogueFindCard(side, cardId) {
+    if (!cardId) return null;
+    return rogueHandOf(side).find(function (c) { return c.id === cardId; }) || null;
+  }
+
+  /** 本局已经用过的功勋号 key（当前舰队 + 战报里出现的船/开火舰），抽卡时排除，避免抽出重复实例。 */
+  function rogueExcludeKeys(side) {
+    const out = [];
+    const fleet = side === mySide() ? S.fleet : S.enemyFleet;
+    (fleet || []).forEach(function (d) { if (d && d.key) out.push(d.key); });
+    ((S.game && S.game.shots) || []).forEach(function (s) {
+      if (s && s.ship) out.push(s.ship);
+      if (s && s.attacker) out.push(s.attacker);
+    });
+    return out;
+  }
+
+  /* ---------------- 抽卡（发牌） ---------------- */
+
+  function rogueDraftRoundDue(side) {
+    const rounds = (B.ROGUE && B.ROGUE.draft && B.ROGUE.draft.rounds) || [];
+    if (!rounds.length) return null;
+    const r = ensureRogueState();
+    const own = turnsStartedFor(side);
+    for (let i = 0; i < rounds.length; i++) {
+      const rd = rounds[i];
+      if (!rd || Number(rd.ownTurn) !== own) continue;
+      if (r.drafted[side].indexOf(own) >= 0) continue;
+      return rd;
+    }
+    return null;
+  }
+
+  function rogueStage(turn) {
+    return B.ROGUE.draft.rounds.filter(rd => rd.ownTurn <= turn).pop() || B.ROGUE.draft.rounds[0] || {};
+  }
+
+  function rogueCopies(type, turn) {
+    return rogueCardDef(type).rarity === 1 ? rogueStage(turn).lowCopies || 1 : 1;
+  }
+
+  function rogueDraftOptions(round, side) {
+    const bag = Object.keys(B.ROGUE.cards).filter(t => t !== 'assault' ||
+      (!rogueHandOf(side).some(c => c.type === t) && !ensureRogueState().effects[side].used.assault));
+    const weights = round.weights || [1, 1, 1, 1, 1];
+    const out = [];
+    while (bag.length && out.length < round.options) {
+      const tiers = weights.map((weight, i) => ({
+        weight, cards: bag.filter(t => rogueCardDef(t).rarity === i + 1)
+      })).filter(t => t.cards.length && t.weight > 0);
+      if (!tiers.length) break;
+      let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
+      const pool = (tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1]).cards;
+      const type = pool[Math.floor(Math.random() * pool.length)];
+      bag.splice(bag.indexOf(type), 1);
+      out.push(type);
+    }
+    return out;
+  }
+
+  /** 某方的「自己回合开始」检查：到配置里的回合就发牌。单机/联机房主（权威侧）调用，幂等。 */
+  function rogueTurnTick() {
+    const g = S.game;
+    if (!g || g.phase !== 'battle') return;
+    if (normBattleMode(g.battleMode) !== 'rogue') return;
+    if (S.mode !== 'solo' && !(S.mode === 'online' && S.role === 'host')) return;
+    if (S.screen !== 'battle') return;
+    const side = g.turn;
+    const r = ensureRogueState(g);
+    if (r.draft[side]) return; // 正在等这一方选牌
+    const round = rogueDraftRoundDue(side);
+    if (!round) return;
+    const own = turnsStartedFor(side);
+    r.drafted[side].push(own);
+    r.draft[side] = {
+      ownTurn: own,
+      options: rogueDraftOptions(round, side),
+      picks: Math.max(1, Math.min(round.options || 3, Number(round.picks) || 1)),
+    };
+    g.ts = Date.now();
+    if (S.mode === 'solo' && side === 'guest') {
+      // AI 不会主动用卡：自动随机选，然后继续它的回合
+      const n = r.draft[side].options.length;
+      const pool = [];
+      for (let i = 0; i < n; i++) pool.push(i);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+      }
+      resolveRogueDraftPick('guest', pool.slice(0, r.draft[side].picks));
+      renderAll();
+      return;
+    }
+    addLog(side === mySide()
+      ? '抽卡时间：从 ' + r.draft[side].options.length + ' 张卡里选 ' + r.draft[side].picks + ' 张'
+      : '对方开始抽卡', 'is-system');
+    if (S.mode === 'online' && S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(g);
+    }
+    renderAll();
+  }
+
+  /** 权威侧把某方抽卡的选项下标落成手牌（客人选牌经房主校验后也走这里）。 */
+  function resolveRogueDraftPick(side, indices) {
+    const g = S.game;
+    if (!g || g.battleMode !== 'rogue' || g.phase !== 'battle' || g.turn !== side) return false;
+    const r = ensureRogueState(g);
+    const draft = r.draft[side];
+    if (!draft) return false;
+    const picks = Math.max(1, Number(draft.picks) || 1);
+    if (!Array.isArray(indices) || indices.length !== picks) return false;
+    const seen = {};
+    const types = [];
+    for (let i = 0; i < indices.length; i++) {
+      const idx = Number(indices[i]);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= draft.options.length || seen[idx]) return false;
+      seen[idx] = true;
+      types.push(draft.options[idx]);
+    }
+    for (let i = 0; i < types.length; i++) {
+      if (!rogueCardDef(types[i])) return false;
+    }
+    types.forEach(function (t) {
+      const count = rogueCopies(t, draft.ownTurn);
+      for (let i = 0; i < count; i++) {
+        r.cardSeq++;
+        r.hand[side].push({ id: 'c' + r.cardSeq + '-' + side, type: t });
+      }
+      addLog((side === mySide() ? '你' : '对方') + ' 抽到了卡牌「' + rogueCardDef(t).name + '」×' + count, 'is-system');
+    });
+    r.draft[side] = null;
+    g.ts = Date.now();
+    if (S.mode === 'online' && S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(g);
+    }
+    return true;
+  }
+
+  function rogueDraftChoose(index) {
+    const g = S.game;
+    if (!g || g.phase !== 'battle') return;
+    const r = g.rogue || ensureRogueState(g);
+    const draft = r.draft[mySide()];
+    if (!draft || S.rogueDraftSending) return;
+    const picks = Math.max(1, Number(draft.picks) || 1);
+    if (picks <= 1) { rogueDraftSubmit([index]); return; }
+    const pos = S.rogueDraftSel.indexOf(index);
+    if (pos >= 0) S.rogueDraftSel.splice(pos, 1);
+    else if (S.rogueDraftSel.length < picks) S.rogueDraftSel.push(index);
+    renderRogueDraftState();
+  }
+
+  function rogueDraftSubmit(indices) {
+    const r = S.game && S.game.rogue;
+    const draft = r && r.draft && r.draft[mySide()];
+    if (!draft || S.rogueDraftSending) return;
+    const picks = Math.max(1, Number(draft.picks) || 1);
+    if (!Array.isArray(indices) || indices.length !== picks) return;
+    if (S.mode === 'solo' || S.role === 'host') {
+      if (!resolveRogueDraftPick(mySide(), indices)) { toast('抽卡选择无效', true); return; }
+      S.rogueDraftSel = [];
+      S.rogueDraftKey = '';
+      renderAll();
+      return;
+    }
+    if (S.net) {
+      S.rogueDraftSending = true;
+      S.net.publishShot(targetId(), {
+        action: 'rogueDraftPick', by: 'guest', seq: S.game.seq,
+        turnCount: S.game.turnCount, indices: indices,
+      });
+      renderBattle();
+    }
+  }
+
+  /* ---------------- 抽卡 / 手牌 的界面 ---------------- */
+
+  function renderRogueDraftState() {
+    const dlg = $('#rogueDraftDialog');
+    if (!dlg) return;
+    const g = S.game;
+    const draft = g && g.rogue && g.rogue.draft && g.rogue.draft[mySide()];
+    if (!draft) {
+      if (dlg.open) closeDialog('rogueDraftDialog');
+      S.rogueDraftKey = '';
+      S.rogueDraftSel = [];
+      S.rogueDraftSending = false;
+      return;
+    }
+    const key = [g.epoch, g.turnCount, draft.ownTurn, draft.options.join(','), draft.picks].join('|');
+    const box = $('#rogueDraftOptions');
+    const note = $('#rogueDraftNote');
+    const title = $('#rogueDraftTitle');
+    const confirm = $('#rogueDraftConfirm');
+    if (S.rogueDraftKey !== key) {
+      S.rogueDraftKey = key;
+      S.rogueDraftSel = [];
+      S.rogueDraftSending = false;
+      if (title) title.textContent = '第 ' + draft.ownTurn + ' 回合 · 抽卡';
+      if (note) note.textContent = '从 ' + draft.options.length + ' 张卡里选 ' + draft.picks +
+        ' 张（卡牌不消耗技能点、不占行动，同名牌每回合限用一次）。';
+      if (box) {
+        box.innerHTML = '';
+        draft.options.forEach(function (type, idx) {
+          const meta = rogueCardDef(type) || { name: type, desc: '', tag: '', icon: '★' };
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'rogue-draft-option';
+          b.dataset.type = type;
+          b.dataset.rarity = meta.rarity;
+          b.dataset.index = String(idx);
+          const head = document.createElement('span'); head.className = 'rogue-card-head';
+          const tag = document.createElement('span'); tag.className = 'rogue-card-tag'; tag.textContent = meta.rarity + '★';
+          const icon = document.createElement('span'); icon.className = 'rogue-draft-icon'; icon.textContent = meta.icon || '★';
+          head.appendChild(tag); head.appendChild(icon);
+          const name = document.createElement('b'); name.className = 'rogue-draft-name'; name.textContent = meta.name + (rogueCopies(type, draft.ownTurn) > 1 ? ' ×' + rogueCopies(type, draft.ownTurn) : '');
+          const desc = document.createElement('span'); desc.className = 'rogue-draft-desc'; desc.textContent = meta.desc || '';
+          b.appendChild(head); b.appendChild(name); b.appendChild(desc);
+          b.addEventListener('click', function () { rogueDraftChoose(idx); });
+          box.appendChild(b);
+        });
+      }
+    }
+    if (box) {
+      Array.prototype.forEach.call(box.children, function (el) {
+        const idx = Number(el.dataset.index);
+        el.classList.toggle('is-selected', S.rogueDraftSel.indexOf(idx) >= 0);
+        el.disabled = !!S.rogueDraftSending;
+      });
+    }
+    if (confirm) {
+      confirm.hidden = !(draft.picks > 1);
+      confirm.disabled = !!S.rogueDraftSending || S.rogueDraftSel.length !== draft.picks;
+      confirm.textContent = S.rogueDraftSending ? '等待房主确认…' : '确认选择（' + S.rogueDraftSel.length + '/' + draft.picks + '）';
+    }
+    if (!dlg.open) openDialog('rogueDraftDialog');
+  }
+
+  function renderRogueRail() {
+    const rail = $('#rogueRail');
+    const handEl = $('#rogueHand');
+    const noteEl = $('#rogueRailHint');
+    if (!rail || !handEl) return;
+    const g = S.game;
+    const rogue = !!(g && normBattleMode(g.battleMode) === 'rogue' && g.phase !== 'lobby');
+    rail.hidden = !rogue;
+    if (!rogue) return;
+    rail.classList.toggle('is-guest', mySide() === 'guest');
+    const hand = rogueHandOf(mySide());
+    rail.classList.toggle('is-empty', !hand.length);
+    handEl.innerHTML = '';
+    const counts = new Map();
+    hand.forEach(c => counts.set(c.type, (counts.get(c.type) || 0) + 1));
+    hand.filter((c, i) => hand.findIndex(x => x.type === c.type) === i).forEach(function (card) {
+      const meta = rogueCardDef(card.type) || {};
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rogue-card' + (S.rogueCardArmed === card.id ? ' is-armed' : '');
+      btn.dataset.cardId = card.id;
+      btn.dataset.rarity = meta.rarity;
+      btn.dataset.type = card.type;
+      btn.title = meta.name + ' · ' + (meta.instant ? '点击立即使用' : '点击后选择目标') + ' · ' + meta.desc;
+      const head = document.createElement('span'); head.className = 'rogue-card-head';
+      const tag = document.createElement('span'); tag.className = 'rogue-card-tag'; tag.textContent = meta.rarity + '★';
+      const icon = document.createElement('span'); icon.className = 'rogue-card-icon'; icon.textContent = meta.icon || '★';
+      head.appendChild(tag); head.appendChild(icon);
+      const name = document.createElement('b'); name.className = 'rogue-card-name'; name.textContent = meta.name + (counts.get(card.type) > 1 ? ' ×' + counts.get(card.type) : '');
+      btn.disabled = rogueUsed(mySide(), card.type);
+      if (btn.disabled) name.textContent += ' · 已用';
+      const desc = document.createElement('span'); desc.className = 'rogue-card-desc'; desc.textContent = (meta.instant ? '点击立即使用。' : '') + meta.desc;
+      btn.appendChild(head); btn.appendChild(name); btn.appendChild(desc);
+      handEl.appendChild(btn);
+    });
+    if (noteEl) {
+      const buffs = ['barrage', 'calibration'].filter(t => rogueGunBuff(mySide(), t)).map(t => rogueCardDef(t).name);
+      noteEl.textContent = buffs.join(' · ') || (!hand.length ? '' : S.rogueCardArmed ? '已选中 · 点地图使用' : '同名牌每回合限用一次');
+    }
+  }
+
+  /* ---------------- 手牌选中 / 点地图使用 ---------------- */
+
+  function disarmRogueCard(silent) {
+    S.rogueCardArmed = '';
+    S.rogueDrawn = null;
+    S.rogueDrawnCardId = '';
+    if (!silent) renderBattle();
+  }
+
+  /** 离开 / 重开一局时清掉卡牌相关的本机 UI 状态。 */
+  function resetRogueUi() {
+    S.rogueCardArmed = '';
+    S.rogueDraftSel = [];
+    S.rogueDraftKey = '';
+    S.rogueDraftSending = false;
+    S.rogueDrawn = null;
+    S.rogueDrawnCardId = '';
+    S.rogueDir = 'h';
+    S.rogueDrawCache = {};
+    closeDialog('rogueDraftDialog');
+  }
+
+  function onRogueCardClick(cardId) {
+    const g = S.game;
+    if (!g || g.phase !== 'battle' || g.turn !== mySide() || normBattleMode(g.battleMode) !== 'rogue') return;
+    if (S.pending || S.actionPending || opponentOffline() || stunnedNow()) return;
+    if (S.torpedoMovePending) { toast('鱼雷已发射！请先点击高亮格子移动潜艇', true); return; }
+    const card = rogueFindCard(mySide(), cardId);
+    if (!card) return;
+    if (rogueUsed(mySide(), card.type)) return;
+    if (S.rogueCardArmed === cardId) { disarmRogueCard(); return; }
+    // 进入卡牌瞄准：清掉技能 / 移动 / 布防等其它瞄准状态
+    S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = ''; S.torpedoEntryRow = null;
+    S.subMoveMode = false; S.shipMoveMode = false; S.shipMoveKey = '';
+    S.depthMode = false; S.columbiaMoveMode = false; S.columbiaRaiderMode = false; S.redeployShip = '';
+    if (rogueCardDef(card.type).instant) {
+      disarmRogueCard(true);
+      return playRogueEffect(card);
+    }
+    S.rogueCardArmed = cardId;
+    S.rogueDrawn = null; S.rogueDrawnCardId = '';
+    S.rogueDir = 'h';
+    if (isReinforcement(card)) {
+      // 点卡时就把增援舰抽出来（同一张卡反复点选不会重抽）
+      let def = S.rogueDrawCache[cardId];
+      if (!def) {
+        def = B.drawRogueReinforce(rogueExcludeKeys(mySide()), card.type, rogueStage(turnsStartedFor(mySide())).shipCap);
+        S.rogueDrawCache[cardId] = def;
+      }
+      if (!def) { S.rogueCardArmed = ''; toast('没有可用的增援舰船', true); return; }
+      S.rogueDrawn = def;
+      S.rogueDrawnCardId = cardId;
+    }
+    renderBattle();
+  }
+
+  function onRogueOwnGridClick(r, c) {
+    const card = rogueFindCard(mySide(), S.rogueCardArmed);
+    if (!card) { disarmRogueCard(); return; }
+    if (rogueCardDef(card.type).heal) {
+      const ship = S.board[B.shipAt(S.board, r, c)];
+      if (!ship) return toast('请选择己方受损舰船', true);
+      return playRogueEffect(card, r, c, ship.key);
+    }
+    if (card.type === 'upgrade') { playRogueUpgrade(card, r, c); return; }
+    if (isReinforcement(card)) { placeRogueReinforce(card, r, c); return; }
+    toast('【' + (rogueCardDef(card.type) || {}).name + '】要点击敌方海域的格子使用', true);
+  }
+
+  function onRogueEnemyGridClick(r, c) {
+    const card = rogueFindCard(mySide(), S.rogueCardArmed);
+    if (!card) { disarmRogueCard(); return; }
+    if (card.type === 'recon') return playRogueEffect(card, r, c);
+    if (card.type === 'landAir') { playRogueLandAir(card, r, c); return; }
+    toast(rogueCardDef(card.type).desc, true);
+  }
+
+  /* ---------------- 卡牌结算 ---------------- */
+
+  function rogueBoardShip(def, r, c, dir) {
+    return {
+      key: def.key, name: def.name, len: def.len, width: Math.max(1, Number(def.width) || 1),
+      hp: def.hp, r: r, c: c, dir: dir,
+    };
+  }
+
+  /** 在场地上找一个能放下 def 的位置（随机顺序扫描，返回棋盘舰船对象或 null）。 */
+  function rogueFindPlacement(board, def) {
+    const starts = [];
+    for (let r = 0; r < B.SIZE; r++) for (let c = 0; c < B.SIZE; c++) starts.push([r, c]);
+    for (let i = starts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = starts[i]; starts[i] = starts[j]; starts[j] = t;
+    }
+    for (let i = 0; i < starts.length; i++) {
+      const dirs = ['h', 'v'];
+      for (let k = 0; k < dirs.length; k++) {
+        const cand = rogueBoardShip(def, starts[i][0], starts[i][1], dirs[k]);
+        if (B.canPlace(board, cand)) return cand;
+      }
+    }
+    return null;
+  }
+
+  function removeRogueCard(side, cardId) {
+    const r = ensureRogueState();
+    const card = rogueFindCard(side, cardId);
+    if (card) r.effects[side].used[card.type] = turnsStartedFor(side);
+    r.hand[side] = (r.hand[side] || []).filter(function (c) { return c.id !== cardId; });
+    delete S.rogueDrawCache[cardId];
+  }
+
+  /** 本地卡牌效果已生效：扣牌 + 同步（客人上报房主，房主/单机直接改权威状态）。 */
+  function completeRogueLocalCard(card, info) {
+    const me = mySide();
+    S.rogueCardArmed = '';
+    S.rogueDrawn = null;
+    S.rogueDrawnCardId = '';
+    if (S.mode === 'online' && S.role === 'guest') {
+      removeRogueCard('guest', card.id);
+      // 不刷新 S.game.ts：让房主随后发来的权威快照（ts 更晚）能通过 applyGame 的时间校验
+      if (S.net) {
+        S.net.publishShot(targetId(), Object.assign({
+          action: 'guestLocal', local: 'rogueCard', by: 'guest',
+          cardId: card.id, cardType: card.type, fleet: fleetSummary(S.fleet),
+        }, info || {}));
+        S.net.setGuestState({ fleet: fleetSummary(S.fleet), boardHash: S.board ? B.hash(S.board) : '' });
+      }
+      renderAll();
+      return;
+    }
+    removeRogueCard(me, card.id);
+    S.game.ts = Date.now();
+    if (S.mode === 'online' && S.role === 'host') {
+      saveHostGame();
+      if (S.net) {
+        S.net.publishState(S.game);
+        S.net.setHostState({
+          lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true,
+          fleet: fleetSummary(S.fleet), battleMode: normBattleMode(S.battleMode),
+        });
+      }
+    }
+    renderAll();
+  }
+
+  /** A · 路基飞机支援：3 架飞机轰炸一个格子（未侦察海域也可打），每枚 2–3 伤，散布 0–1。 */
+  function playRogueLandAir(card, r, c) {
+    if (!canPlayRogue(mySide(), card)) return false;
+    const g = S.game; const me = mySide();
+    if (!g || g.phase !== 'battle' || g.turn !== me) return false;
+    if (!B.inBounds(r, c)) return false;
+    if (S.pending || S.actionPending) return false;
+    if (S.mode === 'online') {
+      if (!S.net || !targetId()) { toast('对手还没进入房间', true); return false; }
+      S.pending = { seq: g.seq, r: r, c: c, action: 'rogueAir', cardId: card.id, attempts: 0, timer: 0 };
+      S.rogueCardArmed = ''; S.rogueDrawn = null; S.rogueDrawnCardId = '';
+      S.lastShot = null;
+      resendShot();
+      armPendingTimer();
+      renderBattle();
+      return true;
+    }
+    // 单机：对 AI 棋盘直接结算
+    const prior = g.shots.filter(function (s) { return s.by === me; });
+    const shots = buildFletcherGunShots(S.aiBoard, [r, c], prior, '', '路基航空队', 'rogueLandAir', 'guest');
+    if (!shots.length) return false;
+    shots.forEach(function (s) { s.by = me; s.at = g.turnCount; });
+    removeRogueCard(me, card.id);
+    shots.forEach(function (s) { g.shots.push(s); });
+    g.seq = g.shots.length;
+    g.ts = Date.now();
+    S.lastShot = shots[shots.length - 1];
+    S.rogueCardArmed = ''; S.rogueDrawn = null; S.rogueDrawnCardId = '';
+    shots.forEach(logShot);
+    S.loggedSeq = g.shots.length;
+    if (shots.some(function (s) { return s.allSunk; })) { g.phase = 'over'; g.winner = me; }
+    renderBattle();
+    if (g.phase === 'over') showOver();
+    return true;
+  }
+
+  /** B · 舰船升级：点己方在场舰船 → 按正常概率抽同类型且星级不低的船 → 原位替换。 */
+  function playRogueUpgrade(card, r, c) {
+    if (!canPlayRogue(mySide(), card)) return false;
+    const g = S.game; const me = mySide();
+    if (!g || g.phase !== 'battle' || g.turn !== me || !S.board) return false;
+    const idx = B.shipAt(S.board, r, c);
+    if (idx < 0) { toast('【舰船升级】请点击己方海域的一艘舰船', true); return false; }
+    const oldShip = S.board[idx];
+    const oldDef = B.fleetDef(oldShip.key);
+    if (!oldDef) return false;
+    const sunk = B.sunkKeys(S.board, g.shots.filter(function (s) { return s.by !== me; }));
+    if (sunk.has(oldShip.key)) { toast('已沉没的舰船不能升级', true); return false; }
+    const drawn = B.drawRogueUpgrade(oldDef, rogueExcludeKeys(me));
+    if (!drawn) { toast('没有可抽的同类型舰船（已是最高星级）', true); return false; }
+    // 先试原位/原朝向 → 原位转朝向 → 自动找合法位置（新船更长时）
+    const rest = S.board.filter(function (s) { return s.key !== oldShip.key; });
+    let placed = rogueBoardShip(drawn, oldShip.r, oldShip.c, oldShip.dir === 'v' ? 'v' : 'h');
+    let moved = false;
+    if (!B.canPlace(rest, placed)) {
+      placed = rogueBoardShip(drawn, oldShip.r, oldShip.c, oldShip.dir === 'v' ? 'h' : 'v');
+      if (!B.canPlace(rest, placed)) {
+        placed = rogueFindPlacement(rest, drawn);
+        moved = true;
+      }
+    }
+    if (!placed) { toast('找不到放得下的位置，升级未执行', true); return false; }
+    S.board = rest.concat([placed]);
+    S.fleet = (S.fleet || []).map(function (d) { return d.key === oldDef.key ? drawn : d; });
+    addLog('【舰船升级】' + oldDef.name + ' → ' + drawn.name + '（★' + drawn.rarity + '）' +
+      (moved ? '，新舰体型不同已自动安放' : ''), 'is-system');
+    toast('升级成功：' + oldDef.name + ' → ' + drawn.name);
+    completeRogueLocalCard(card, { kind: 'upgrade', oldKey: oldDef.key, newKey: drawn.key });
+    return true;
+  }
+
+  /** C · 舰船支援：把抽到的增援舰放到己方海域的点击格（左上角为锚点，朝向 S.rogueDir）。 */
+  function placeRogueReinforce(card, r, c) {
+    if (!canPlayRogue(mySide(), card)) return false;
+    const me = mySide();
+    const def = S.rogueDrawn;
+    if (!def || S.rogueDrawnCardId !== card.id) { toast('请重新点击增援卡抽取', true); return false; }
+    const cand = rogueBoardShip(def, r, c, S.rogueDir === 'v' ? 'v' : 'h');
+    if (!B.canPlace(S.board || [], cand)) {
+      toast('这里放不下「' + def.name + '」，换个位置或按 R 旋转朝向', true);
+      return false;
+    }
+    S.board = (S.board || []).concat([cand]);
+    S.fleet = (S.fleet || []).concat([def]);
+    addLog('【' + rogueCardDef(card.type).name + '】获得 ' + def.name + '（★' + def.rarity + '），放到 ' + B.coord(r, c), 'is-system');
+    toast('增援到位：' + def.name);
+    completeRogueLocalCard(card, { kind: 'reinforce', newKey: def.key, r: r, c: c, dir: cand.dir });
+    return true;
+  }
+
+  /** 联机防守方：收到对方的「路基飞机支援」请求 → 按自己棋盘结算 → 回执（房主同时入账）。 */
+  async function handleRogueAirRequest(msg) {
+    if (S.mode !== 'online' || !S.board) return;
+    if (msg.by !== otherSide()) return;
+    if (S.game.phase !== 'battle' || S.game.turn !== msg.by) return;
+    if (S.game.battleMode !== 'rogue') return;
+    const rr = Number(msg.r), cc = Number(msg.c);
+    if (!B.inBounds(rr, cc)) return;
+    if (msg.seq !== S.game.seq) {
+      if (msg.seq < S.game.seq) {
+        const cachedOld = S.results[msg.seq];
+        if (cachedOld && cachedOld.action === 'rogueAir' && cachedOld.cardId === msg.cardId && S.net) {
+          S.net.publishResult(msg.from, cachedOld);
+        }
+      }
+      return;
+    }
+    if (!canPlayRogue(msg.by, { id: msg.cardId, type: 'landAir' })) return;
+    const cached = S.results[msg.seq];
+    if (cached && cached.action === 'rogueAir' && cached.cardId === msg.cardId) {
+      if (S.net) S.net.publishResult(msg.from, cached);
+      return;
+    }
+    const patrol = await askAirPatrolAsync(mySide(), 'rogueLandAir');
+    await askSanshikiAsync(mySide(), 'rogueLandAir');
+    if (S.game.phase !== 'battle' || S.game.turn !== msg.by || S.game.seq !== msg.seq) return;
+    const prior = S.game.shots.filter(function (s) { return s.by === msg.by; });
+    const shots = buildFletcherGunShots(S.board, [rr, cc], prior, '', '路基航空队', 'rogueLandAir', mySide(), patrol);
+    shots.forEach(function (s) {
+      s.by = msg.by;
+      const filtered = applyDiveToResult(s, S.board, mySide(), s.r, s.c);
+      Object.keys(filtered).forEach(function (k) { s[k] = filtered[k]; });
+      const guarded = applyGuardToResult(s, mySide(), s.r, s.c);
+      Object.keys(guarded).forEach(function (k) { s[k] = guarded[k]; });
+    });
+    const result = {
+      seq: msg.seq, by: msg.by, action: 'rogueAir', cardId: msg.cardId, r: rr, c: cc,
+      shots: shots, allSunk: shots.some(function (s) { return s.allSunk; }),
+      airPatrolUsed: patrol,
+    };
+    S.results[msg.seq] = result;
+    if (S.net) S.net.publishResult(msg.from, result);
+    if (S.role === 'host') hostCommitResult(result);
+  }
+
+  /** 房主把「路基飞机支援」的回执并入共享快照：扣牌、记炮弹、不扣技能点、不记舰船已行动。 */
+  function rogueCommitAirResult(res) {
+    const g = S.game;
+    if (res.seq !== g.seq) {
+      if (res.seq < g.seq && S.net) S.net.publishState(g);
+      return;
+    }
+    if (!canPlayRogue(res.by, { id: res.cardId, type: 'landAir' })) return;
+    const shots = (res.shots || []).map(cleanShot).filter(Boolean);
+    if (!shots.length) return;
+    shots.forEach(function (s) { s.by = res.by; if (s.at == null) s.at = Number(g.turnCount) || 0; });
+    const next = cloneGame(g);
+    shots.forEach(function (s) { next.shots.push(s); });
+    next.seq = next.shots.length;
+    next.rogue.effects[res.by].used.landAir = turnsStartedFor(res.by);
+    next.rogue.hand[res.by] = next.rogue.hand[res.by].filter(function (c) { return c.id !== res.cardId; });
+    B.applySurvival(next, shots);
+    applyGame(next);
+    if (res.allSunk || shots.some(function (s) { return s.allSunk; }) ||
+      sideFleetDefeated(res.by === 'host' ? 'guest' : 'host')) {
+      S.game.phase = 'over';
+      S.game.winner = res.by;
+    }
+    refreshCooldowns('host');
+    refreshCooldowns('guest');
+    refreshBuoys();
+    S.game.ts = Date.now();
+    saveHostGame();
+    if (S.net) {
+      S.net.publishState(S.game);
+      S.net.setHostState({
+        lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true,
+      });
+    }
+    renderAll();
+  }
+
   function doEndTurn() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (S.pending || S.actionPending) return;
+    if (S.game.rogue && S.game.rogue.draft && S.game.rogue.draft[mySide()]) {
+      toast('请先完成抽卡', true);
+      return;
+    }
+    // 结束回合时取消尚未使用的卡牌瞄准（不会消耗卡）
+    S.rogueCardArmed = '';
+    S.rogueDrawn = null;
+    S.rogueDrawnCardId = '';
     // 鱼雷发射后必须先移动潜艇；否则把移动模式带进下一回合，点敌方格子会被当成移动，看起来像卡死。
     if (S.torpedoMovePending) {
       const subNow = S.subs[mySide()];
@@ -9331,6 +10236,7 @@
       S.game.ts = Date.now();
       renderBattle();
       S.aiTimer = setTimeout(soloAiTurn, 720);
+      rogueTurnTick();
       return;
     }
     if (S.role === 'host') {
@@ -9350,6 +10256,7 @@
         S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
       }
       renderAll();
+      rogueTurnTick();
       return;
     }
     S.actionPending = true;
@@ -9726,6 +10633,7 @@
     S.loggedSeq = S.game.shots.length;
     renderBattle();
     if (S.game.phase === 'over') showOver();
+    rogueTurnTick();
   }
 
   /* ---------------- 对局数据 ---------------- */
@@ -10084,6 +10992,7 @@
         guest: !!(g && g.finalDeclarationUsed && g.finalDeclarationUsed.guest),
       },
       turnCount: Math.max(0, Number(g && g.turnCount) || 0),
+      rogue: cleanRogue(g && g.rogue),
     };
   }
 
@@ -10389,6 +11298,7 @@
         host: !!(g.finalDeclarationUsed && g.finalDeclarationUsed.host),
         guest: !!(g.finalDeclarationUsed && g.finalDeclarationUsed.guest),
       },
+      rogue: cleanRogue(g.rogue),
     };
   }
 
@@ -10407,6 +11317,13 @@
       S.lastShot = null;
       clearPending();
       closeDialog('overDialog');
+      S.rogueCardArmed = '';
+      S.rogueDraftSel = [];
+      S.rogueDraftKey = '';
+      S.rogueDraftSending = false;
+      S.rogueDrawn = null;
+      S.rogueDrawnCardId = '';
+      S.rogueDrawCache = {};
     }
 
     const wasBattle = prev.phase === 'battle' && !epochChanged;
@@ -10428,6 +11345,7 @@
     if (!S.game.fightMary) S.game.fightMary = { host: false, guest: false };
     if (!S.game.disabled) S.game.disabled = { host: {}, guest: {} };
     if (!S.game.finalDeclarationUsed) S.game.finalDeclarationUsed = { host: false, guest: false };
+    ensureRogueState(S.game);
     S.subs.host = S.game.subs.host ||
       (!(S.game.subSunk && S.game.subSunk.host) ? prevSubs.host : null);
     S.subs.guest = S.game.subs.guest ||
@@ -10435,6 +11353,15 @@
     if (S.actionPending) S.actionPending = false;
     if (S.armedSkill && (next.phase !== 'battle' || next.turn !== mySide())) {
       S.armedSkill = null;
+    }
+    if (S.rogueCardArmed) {
+      const myHand = (S.game.rogue.hand[mySide()]) || [];
+      if (next.phase !== 'battle' || next.turn !== mySide() ||
+        !myHand.some(function (c) { return c.id === S.rogueCardArmed; })) {
+        S.rogueCardArmed = '';
+        S.rogueDrawn = null;
+        S.rogueDrawnCardId = '';
+      }
     }
 
     if (next.phase === 'battle' && !wasBattle) {
@@ -10457,7 +11384,9 @@
 
     // 快照已经换边，说明上一发已经结算；清掉可能残留的等待回执，
     // 否则技能按钮会一直因为 pending 被禁用。
-    if (S.pending && (next.seq > S.pending.seq ||
+    if (S.pending?.action === 'rogueEffect') {
+      if (!rogueFindCard(mySide(), S.pending.cardId) || next.turn !== mySide()) clearPending();
+    } else if (S.pending && (next.seq > S.pending.seq ||
       (next.turn === mySide() && next.seq >= S.pending.seq))) clearPending();
 
     if (next.phase === 'over' && !S.overShown) {
@@ -10575,6 +11504,7 @@
       S.results = {};
       S.scoutRequest = null;
       S.lastScoutReport = null;
+      resetRogueUi();
       S.selKey = firstUnplaced();
       setScreen('place');
       renderAll();
@@ -10592,6 +11522,7 @@
     stopStateHeartbeat();
     S.armedSkill = null;
     S.activeShip = null;
+    resetRogueUi();
     const guestId = S.game.guestId || (S.guestPresence && S.guestPresence.id) || null;
     S.ready = false;
     S.lobbyReady = false;
@@ -11228,6 +12159,7 @@
       forward: !!S.pending.forward,
       supportSpread: !!S.pending.supportSpread,
       sub: S.pending.sub || null, subDir: S.pending.subDir,
+      cardId: S.pending.cardId || '', turnCount: S.game.turnCount,
     });
   }
 
@@ -11271,6 +12203,13 @@
   function onResultMessage(msg) {
     if (S.mode !== 'online') return;
     if (msg.by !== mySide()) return;
+    if (msg.action === 'rogueEffect') {
+      if (S.role !== 'host' || S.pending?.action !== 'rogueEffect' || S.pending.cardId !== msg.cardId ||
+          msg.seq !== S.game.seq) return;
+      const card = rogueFindCard(mySide(), msg.cardId);
+      clearPending();
+      return commitRogueEffect(mySide(), card, '', msg.intel);
+    }
     if (msg.invalid && isSurfaceTorpedoSkill(msg.skill)) {
       if (S.pending && msg.seq === S.pending.seq) clearPending();
       toast('鱼雷起点无效，请重新选择起点和目标', true);
@@ -11377,6 +12316,29 @@
       // 注意：传输层会把 kind 固定写成 'shot'（net.js publishShot），
       // 所以业务类型必须放在 local 字段里，不能用 kind。
       const local = msg.local || '';
+      if (local === 'rogueCard') {
+        // 客人用掉了升级/增援卡：扣掉客人手牌、并入对方新舰队摘要（舰位是客人私有，房主只记编成）
+        if (S.game.phase !== 'battle' || msg.by !== 'guest') return;
+        const rr = ensureRogueState();
+        const hand = rr.hand.guest || [];
+        const ci = hand.findIndex(function (c) { return c.id === msg.cardId; });
+        if (ci < 0) return; // 已经处理过/无效
+        if (!canPlayRogue('guest', hand[ci]) || hand[ci].type !== msg.cardType ||
+            !(isReinforcement(hand[ci]) || msg.cardType === 'upgrade')) return;
+        const nf = fleetFromSummary(msg.fleet);
+        if (!nf) return;
+        const oldN = (S.enemyFleet || []).length;
+        if (oldN && msg.cardType === 'upgrade' && nf.length !== oldN) return;
+        if (oldN && isReinforcement(hand[ci]) && nf.length !== oldN + 1) return;
+        removeRogueCard('guest', msg.cardId);
+        S.enemyFleet = nf;
+        addLog(msg.cardType === 'upgrade' ? '对方升级了一艘舰船' : '对方获得了一艘增援舰船', 'is-system');
+        S.game.ts = Date.now();
+        saveHostGame();
+        if (S.net) S.net.publishState(S.game);
+        renderAll();
+        return;
+      }
       if (local === 'depthTurn') {
         const def = B.fleetDef(msg.ship);
         if (!def || S.game.phase !== 'battle' || S.game.turn !== 'guest' ||
@@ -11586,6 +12548,16 @@
     }
     if (msg.by !== otherSide()) return;
     if (S.game.phase !== 'battle') return;
+    if (msg.action === 'rogueEffect') return receiveRogueEffect(msg);
+    if (msg.action === 'rogueAir') { await handleRogueAirRequest(msg); return; }
+    if (msg.action === 'rogueDraftPick') {
+      if (S.role !== 'host' || S.game.turn !== 'guest') return;
+      if (msg.turnCount != null && Number(msg.turnCount) !== Number(S.game.turnCount)) return;
+      const rr = ensureRogueState();
+      if (!rr.draft.guest) return;
+      if (resolveRogueDraftPick('guest', msg.indices)) renderAll();
+      return;
+    }
     if (msg.action === 'finalDeclare') {
       if (S.role !== 'host' || S.game.turn !== 'guest') return;
       // 防重复：同一条终战宣告即使被重发/连点，也只结算一次。
@@ -11810,6 +12782,8 @@
         S.net.setHostState({ lobbyReady: S.lobbyReady, phase: S.game.phase, guestId: S.game.guestId || null, ready: true });
       }
       renderAll();
+      // 客人结束回合 → 房主翻到自己的回合（或客人的第 6 回合）：立刻检查发牌
+      rogueTurnTick();
       return;
     }
 
@@ -12066,6 +13040,7 @@
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
     if (res.by !== S.game.turn) return;
+    if (res.action === 'rogueAir') { rogueCommitAirResult(res); return; }
     if (res.subTool) {
       const sub = S.subs[res.by];
       const def = sub && B.fleetDef(sub.key);
@@ -12350,6 +13325,7 @@
     S.results = {};
     S.scoutRequest = null;
     S.lastScoutReport = null;
+    resetRogueUi();
     S.overShown = false;
     ['createDialog', 'joinDialog', 'rulesDialog', 'overDialog'].forEach(closeDialog);
     setUrl(null);
@@ -12460,6 +13436,10 @@
 
     if (S.screen === 'place') renderPlace();
     else if (S.screen === 'battle') renderBattle();
+    if (S.screen !== 'battle') {
+      const rr = $('#rogueRail');
+      if (rr) rr.hidden = true;
+    }
   }
 
   /* ---------------- 弹窗 ---------------- */
@@ -12840,6 +13820,10 @@
       const shipKey = card.dataset.ship;
       const def = B.fleetDef(shipKey);
       if (!def) return;
+      // 选了技能/舰船 → 取消肉鸽卡牌的瞄准
+      S.rogueCardArmed = '';
+      S.rogueDrawn = null;
+      S.rogueDrawnCardId = '';
       S.activeShip = shipKey;
       S.armedSkill = S.armedSkill === shipKey ? null : shipKey;
       S.armedSkillId = '';
@@ -12863,6 +13847,9 @@
       if (S.pending || S.actionPending || opponentOffline()) return;
       const def = B.fleetDef(bar.dataset.ship);
       if (!def) return;
+      S.rogueCardArmed = '';
+      S.rogueDrawn = null;
+      S.rogueDrawnCardId = '';
       openShipSkills(def, e.clientX, e.clientY);
     });
 
@@ -12870,6 +13857,12 @@
       if (S.screen !== 'battle' || S.mode !== 'solo' && S.mode !== 'online') return;
       if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
       if (S.pending || S.actionPending || opponentOffline()) return;
+      // 肉鸽卡牌瞄准中：点己方海域 = 对这张卡使用（升级选船 / 增援放置）
+      if (S.rogueCardArmed) {
+        const roguePos = rogueCellFromEvent(e.currentTarget, e);
+        if (roguePos) onRogueOwnGridClick(roguePos.r, roguePos.c);
+        return;
+      }
       // 舰船移动模式：点自家海域的格子选终点
       if (S.shipMoveMode) {
         const mvCell = e.target.closest('.cell[data-r]');
@@ -12939,6 +13932,10 @@
     $('#btnRotateMove').addEventListener('click', function () {
       if (S.shipMoveMode) rotateShipMove();
       else if (S.subMoveMode) rotateSubMove();
+      else if (S.rogueCardArmed && isReinforcement(rogueFindCard(mySide(), S.rogueCardArmed))) {
+        S.rogueDir = S.rogueDir === 'h' ? 'v' : 'h';
+        renderBattle();
+      }
     });
   $('#btnGhostRedeploy').addEventListener('click', function () {
     if (!autoRedeployGhost()) toast('当前没有合法位置可放置企业号', true);
@@ -12964,6 +13961,10 @@
             return;
           }
           if (S.subMoveMode) {
+            if (S.torpedoMovePending || S.diveMovePending) {
+              toast('请点击高亮格完成潜艇移动');
+              return;
+            }
             // 高亮的目标格可能正好被潜艇贴图盖住（潜艇另一节）：这时应当移动，而不是取消
             const cell = e.target.closest('.cell[data-r]');
             if (cell && mySub) {
@@ -12994,6 +13995,12 @@
       }
       if (S.pending || S.actionPending) return;
 
+      // 肉鸽卡牌瞄准中：点敌方海域任意格子 = 对这张卡使用（路基飞机支援选目标；点在船贴图上也算）
+      if (S.rogueCardArmed) {
+        const roguePos = rogueCellFromEvent(e.currentTarget, e);
+        if (roguePos) onRogueEnemyGridClick(roguePos.r, roguePos.c);
+        return;
+      }
       const targetR = Number(cell.dataset.r);
       const targetC = Number(cell.dataset.c);
       if (S.columbiaMoveMode && S.columbiaRaiderMode) {
@@ -13060,6 +14067,19 @@
     });
 
     $('#btnLeave').addEventListener('click', function () { goHome(false); });
+    // 肉鸽卡牌：手牌栏点击选中/取消，抽卡弹窗的确认（多选时用）
+    const rogueHandEl = $('#rogueHand');
+    if (rogueHandEl) rogueHandEl.addEventListener('click', function (e) {
+      const cardBtn = e.target.closest('.rogue-card');
+      if (!cardBtn) return;
+      onRogueCardClick(cardBtn.dataset.cardId);
+    });
+    const rogueDraftConfirmBtn = $('#rogueDraftConfirm');
+    if (rogueDraftConfirmBtn) rogueDraftConfirmBtn.addEventListener('click', function () {
+      rogueDraftSubmit(S.rogueDraftSel.slice());
+    });
+    const rogueDraftDialogEl = $('#rogueDraftDialog');
+    if (rogueDraftDialogEl) rogueDraftDialogEl.addEventListener('cancel', function (e) { e.preventDefault(); });
     $('#turnBanner').addEventListener('click', function () {
       if (S.game.phase === 'over') {
         S.overShown = false;
@@ -13078,7 +14098,17 @@
     // 键盘
     document.addEventListener('keydown', function (e) {
       if (isTyping(e.target)) return;
-      if ((e.key === 'r' || e.key === 'R') && S.screen === 'place') {
+      if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' && S.rogueCardArmed &&
+        isReinforcement(rogueFindCard(mySide(), S.rogueCardArmed))) {
+        e.preventDefault();
+        S.rogueDir = S.rogueDir === 'h' ? 'v' : 'h';
+        renderBattle();
+      } else if (e.key === 'Escape' && S.screen === 'battle' && S.rogueCardArmed) {
+        S.rogueCardArmed = '';
+        S.rogueDrawn = null;
+        S.rogueDrawnCardId = '';
+        renderBattle();
+      } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'place') {
         e.preventDefault();
         rotateShip();
       } else if ((e.key === 'r' || e.key === 'R') && S.screen === 'battle' && S.redeployShip) {
@@ -13157,6 +14187,14 @@
       liveScoutSpotted: liveScoutSpotted,
       visionFresh: visionFresh,
       scoutZoneCatchForMove: scoutZoneCatchForMove,
+      // 肉鸽卡牌（调试/自检用）
+      rogueTurnTick: rogueTurnTick,
+      rogueDraftPick: resolveRogueDraftPick,
+      rogueCardClick: onRogueCardClick,
+      rogueLandAir: playRogueLandAir,
+      rogueUpgrade: playRogueUpgrade,
+      rogueReinforce: placeRogueReinforce,
+      rogueState: ensureRogueState,
     },
   };
 
@@ -13202,6 +14240,12 @@
     setConn('idle');
     setScreen('home');
     renderAll();
+    // 肉鸽发牌兜底：无论哪条回合切换路径，只要到了该发牌的自己的回合，0.6 秒内一定补上（幂等）
+    setInterval(function () {
+      try { rogueTurnTick(); } catch (e) {
+        if (window.console && console.warn) console.warn('[rogueTurnTick]', e);
+      }
+    }, 600);
 
     const params = new URLSearchParams(location.search);
     const room = N.normalizeCode(params.get('room') || '');
@@ -13230,24 +14274,3 @@
     init();
   }
 })();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

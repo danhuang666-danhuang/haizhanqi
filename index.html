@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261220220332";</script>
+<script>window.__BUILD__="20261221100001";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="20×20 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261220220332" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261220220332">
+<link rel="icon" href="favicon.svg?v=20261221100001" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261221100001">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
@@ -181,6 +181,7 @@
         <button id="btnLeave" class="btn btn-danger btn-block" type="button">离开对局</button>
       </aside>
     </div>
+
   </section>
 </main>
 
@@ -259,7 +260,7 @@
         <li><b>两种对战模式</b>（首页切换）：<b>休闲模式</b> = 旧玩法，水面舰不能移动、只有潜艇能移动、没有行动点、格子标记不会过期；<b>对战模式</b> = 所有舰船都能移动（消耗行动点），侦查 / 炮击标记 4 回合后消失。联机时以房主选的模式为准。</li>
         <li>行动点：双方开局各 6 点，每个自己的回合恢复 1 点（上限 6）。点己方舰船，在技能列表最下面的「移动」进入移动模式：驱逐舰消耗 1 点（莫加多尔级短移 1–2 格消耗 2 点，可继续使用主炮）、巡洋舰 2 点、战列舰 2~3 点（无畏/叙弗朗/拿骚 2 点，其余 3 点）、航母 3 点（与距离无关）。移动力（各舰不同）：航母 2~4 格（埃塞克斯/约克城 3，翔鹤/苍龙/飞龙 4，独立/龙凤/塞班/祥凤 3，大鹰/卡萨布兰卡/长岛 2）；战列舰 大和 3 / 衣阿华 4 / 北卡罗来纳 3 / 科罗拉多 2 / 长门 3 / 纳尔逊 2 / 无畏 2 / 叙弗朗 2 / 拿骚 2；巡洋舰 4 格；驱逐舰 4 格；潜艇 2 格（曼哈顿距离，R 旋转朝向，Esc 取消）。移动后该舰本回合不能再行动，其他舰仍可行动。</li>
         <li>敌方海域上「侦查过 / 炮击过」的格子标记超过 4 个回合后会自动恢复默认；被击沉的敌舰永久显示。</li>
-      <li>潜艇停靠位置与敌舰相邻会暴露并永久失去移动能力；鱼雷齐射自曝后同样不能再移动。暴露的潜艇可被海域主人点击自己棋盘反潜。潜艇不计入胜负，胜负只看 6 艘水面舰。</li>
+      <li>潜艇接近敌舰或进入敌方声呐范围会暴露，仍可移动。鱼雷发射后会留下大致位置，移动可消除该提示。可在己方海域攻击潜艇，或用深水炸弹封锁航路。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
         <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 7、衣阿华 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>技能点：上限 1，每个自己的回合恢复 1 点；使用技能消耗 1 点技能点（好斗玛丽等描述为“不消耗技能机会”的技能不消耗）。技能点用完后本回合不能再使用技能，但还能用行动点移动舰船。</li>
@@ -285,7 +286,7 @@
         <li>侦察机只要接触到目标任意一格，就会点亮整艘船的位置并暴露具体型号；敌舰沉没后同样显示型号。</li>
         <li>SS-244 卡瓦拉号 / SS-257 哈德号·鱼雷齐射：潜艇从自身位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格，每枚 3 伤；暴露潜艇大致位置，但可再次移动隐藏。</li>
         <li>白鱼级·单发鱼雷 + 下潜：单发鱼雷从潜艇位置发射，射程 7–10 格，3 次机会；暴露大致位置，但可再次移动隐藏。下潜为一次性主动技能，仅在潜艇被发现后可用，触发后重新隐藏并立即转移到 2 格内的安全位置。</li>
-        <li>SS-311 射水鱼号·精准射击：从潜艇位置发射 1 枚鱼雷，射程 7–10 格，只能打已侦察格；3 伤。</li>
+        <li>SS-311 射水鱼号的精准射击为被动技能。单发鱼雷瞄准已发现目标时，角度误差为 0°。</li>
         <li>BB-45 科罗拉多号·固定炮台：被动，被击毁后留在原地，仍可发动炮击。</li>
         <li>BB-46 马里兰号·好斗玛丽：被动，受到伤害后，本个自己的回合炮击不消耗技能机会；仍需冷却。</li>
         <li>BB-63 密苏里号·受降：被动，敌方仅剩 1 艘舰船存活时立刻判负；即使密苏里号已被击沉也能触发。</li>
@@ -435,9 +436,30 @@
 
 <div id="pingBadge" class="ping-badge" hidden>PING <b id="pingValue">--</b> ms</div>
 
-<script src="lib/mqtt.min.js?v=20261220220332"></script>
-<script src="net.js?v=20261220220332"></script>
-<script src="board.js?v=20261220220332"></script>
-<script src="app.js?v=20261220220332"></script>
+<!-- 肉鸽对战：手牌栏（放在 body 下才能相对视口 fixed；主机在屏幕最左列，客机在右侧由 .is-guest 切换） -->
+<aside id="rogueRail" class="rogue-rail" aria-label="肉鸽手牌" hidden>
+  <div class="rogue-rail-title">卡牌</div>
+  <div id="rogueHand" class="rogue-hand"></div>
+  <div id="rogueRailHint" class="rogue-rail-hint"></div>
+</aside>
+
+<!-- 肉鸽对战：到自己的回合开始时抽卡（选项由 board.js ROGUE.draft 配置驱动） -->
+<dialog id="rogueDraftDialog" class="dialog dialog-rogue-draft">
+  <div class="dialog-head">
+    <div>
+      <h2 id="rogueDraftTitle">抽卡</h2>
+      <p class="dialog-note" id="rogueDraftNote"></p>
+    </div>
+  </div>
+  <div id="rogueDraftOptions" class="rogue-draft-options"></div>
+  <div class="dialog-actions">
+    <button id="rogueDraftConfirm" class="btn btn-primary" type="button" hidden>确认选择</button>
+  </div>
+</dialog>
+
+<script src="lib/mqtt.min.js?v=20261221100001"></script>
+<script src="net.js?v=20261221100001"></script>
+<script src="board.js?v=20261221100001"></script>
+<script src="app.js?v=20261221100001"></script>
 </body>
 </html>

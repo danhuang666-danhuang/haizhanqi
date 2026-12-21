@@ -228,17 +228,55 @@
   /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
    * 肉鸽对战暂时和「对战模式」并存，用来单独测流程；数值/节奏类参数都集中放这里，
    * 以后想调开局编成、星级上限、抽卡节奏，只改这个对象，不用动流程代码。
-   * 抽卡节奏（第几回合发牌、几选几）后续也加在这个对象里。
+   * weights 按 1–5 星排列，lowCopies 为每份一星卡的张数，shipCap 为本阶段增援星级上限。
    */
   const ROGUE = {
     // 配置版本：改动开局配置时 +1，方便排查/以后做联机时的版本校验
-    rev: 'rogue-1',
+    rev: 'rogue-4',
     // 开局舰队：按 slots 顺序逐个类别抽。这里 = 两驱一巡。
     startFleet: {
       slots: ['destroyer', 'destroyer', 'cruiser'],
       maxRarity: 3, // 星级上限（含）；按 SHIP_CLASSES 的型号星级过滤
       // 只从 SHIP_CLASSES（基础型号）里抽，功勋号 SHIPS 不在池内 —— 即「不抽功勋舰」。
     },
+    // 局内抽卡节奏：到「自己的第 ownTurn 回合」开始时发一次抽卡，options 选 picks。
+    // 按回合升序排列。某星级的可选卡耗尽后，按剩余权重重新分配。
+    draft: {
+      rounds: [
+        { ownTurn: 6, weights: [70, 25, 5, 0, 0], shipCap: 2, lowCopies: 1, options: 3, picks: 1 },
+        { ownTurn: 11, weights: [48, 30, 17, 5, 0], shipCap: 3, lowCopies: 1, options: 3, picks: 1 },
+        { ownTurn: 16, weights: [26, 24, 21, 17, 12], shipCap: 4, lowCopies: 2, options: 5, picks: 2 },
+        { ownTurn: 21, weights: [22, 21, 20, 19, 18], shipCap: 5, lowCopies: 3, options: 5, picks: 2 },
+      ],
+    },
+    // 卡牌定义（名称/说明/参数）。对象 key 就是卡牌类型 id。
+    cards: {
+      damageControl: { rarity: 1, name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
+      speed: { rarity: 1, name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
+      recon: { rarity: 1, name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
+      barrage: { rarity: 1, name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
+      sonar: { rarity: 1, name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
+      calibration: { rarity: 2, name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
+      repair: { rarity: 2, name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
+      privilege: { rarity: 4, name: '舰长特权', icon: '⚑', instant: true, desc: '清除本回合已用技能标记，补 1 技能点。' },
+      capital: { rarity: 5, name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘 2–3 星战列舰或航母，放到己方海域。' },
+      assault: { rarity: 5, name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
+      landAir: {
+        rarity: 3, name: '路基飞机支援', icon: '✈',
+        desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
+      },
+      upgrade: {
+        rarity: 4, name: '舰船升级', icon: '▲',
+        desc: '选择己方一艘在场舰船：按正常概率抽一艘同类型、星级不低于它的舰船替换它（可出功勋舰）。',
+      },
+      reinforce: {
+        rarity: 3, name: '舰船支援', icon: '＋',
+        desc: '随机获得一艘巡洋舰或驱逐舰，星级上限随阶段提升，放到己方海域。',
+        pool: ['cruiser', 'destroyer'], // 增援卡可抽的类别
+      },
+    },
+    // 普通抽船概率（卡牌与常规抽船共用）：1–5 星百分比；单槽出功勋号的概率
+    gacha: { rarity: [30, 25, 20, 15, 10], honoredChance: 0.4 },
   };
   let rogueUnitSeq = 0;
 
@@ -268,6 +306,114 @@
       out.push(baseFleetDef(classKey, rogueUnitSeq));
     });
     return out;
+  }
+
+  /* ---------------- 肉鸽卡牌：按普通概率抽船 ---------------- */
+
+  /** 普通抽船的星级（1–5）：概率取自 ROGUE.gacha.rarity（百分比）。 */
+  function rollGachaRarity() {
+    const w = (ROGUE.gacha && ROGUE.gacha.rarity) || [30, 25, 20, 15, 10];
+    let roll = Math.random() * 100;
+    for (let i = 0; i < w.length; i++) {
+      roll -= Math.max(0, Number(w[i]) || 0);
+      if (roll < 0) return i + 1;
+    }
+    return w.length;
+  }
+
+  /** 按星级抽一个（与普通抽船原逻辑一致：先取同星，没有就取最近的星级）。 */
+  function pickGachaRarity(items, tier) {
+    const list = items || [];
+    const exact = list.filter(function (d) { return d.rarity === tier; });
+    if (exact.length) return exact[Math.floor(Math.random() * exact.length)];
+    const sorted = list.slice().sort(function (a, b) {
+      return Math.abs(a.rarity - tier) - Math.abs(b.rarity - tier);
+    });
+    const nearest = sorted.length ? Math.abs(sorted[0].rarity - tier) : 99;
+    const pool = sorted.filter(function (d) { return Math.abs(d.rarity - tier) === nearest; });
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  }
+
+  function gachaHonoredChance() {
+    const c = Number(ROGUE.gacha && ROGUE.gacha.honoredChance);
+    return Number.isFinite(c) ? Math.max(0, Math.min(1, c)) : 0.4;
+  }
+
+  /** 某类别、星级 ≥ minRarity 的功勋号定义（去掉 excludeKeys 里的重复 key）。 */
+  function rogueNamedPool(category, minRarity, excludeKeys) {
+    const out = [];
+    const skip = excludeKeys || [];
+    Object.keys(SHIPS).forEach(function (key) {
+      const d = fleetDef(key);
+      if (!d || d.category !== category) return;
+      if (d.rarity < minRarity) return;
+      if (skip.indexOf(d.key) >= 0) return;
+      out.push(d);
+    });
+    return out;
+  }
+
+  /** 某类别、星级 ≥ minRarity 的基础型号候选（rarity 取型号星级）。 */
+  function rogueBasePool(category, minRarity) {
+    const out = [];
+    Object.keys(SHIP_CLASSES).forEach(function (classKey) {
+      const cls = SHIP_CLASSES[classKey];
+      if (!cls || cls.category !== category) return;
+      if ((Number(cls.rarity) || 1) < minRarity) return;
+      out.push(baseFleetDef(classKey, 0));
+    });
+    return out;
+  }
+
+  /** 基础型号落成新的唯一实例；功勋号直接复制一份定义。 */
+  function rogueInstantiate(picked) {
+    if (!picked) return null;
+    if (picked.base) {
+      rogueUnitSeq++;
+      return baseFleetDef(picked.classKey, rogueUnitSeq);
+    }
+    return picked;
+  }
+
+  /**
+   * 舰船升级卡抽卡：同类型、星级 ≥ 当前舰船；按普通概率（含功勋号概率）；
+   * 不抽回原船本身（基础型号排除同型号，功勋号排除自己与 excludeKeys）。
+   */
+  function drawRogueUpgrade(currentDef, excludeKeys) {
+    if (!currentDef) return null;
+    const category = currentDef.category;
+    const minRarity = Math.max(1, Number(currentDef.rarity) || 1);
+    const skip = (excludeKeys || []).slice();
+    if (!currentDef.base) skip.push(currentDef.key);
+    const named = rogueNamedPool(category, minRarity, skip);
+    let bases = rogueBasePool(category, minRarity);
+    if (currentDef.base) bases = bases.filter(function (d) { return d.classKey !== currentDef.classKey; });
+    if (!named.length && !bases.length) return null;
+    let tier = rollGachaRarity();
+    if (tier < minRarity) tier = minRarity;
+    let picked = null;
+    if (named.length && Math.random() < gachaHonoredChance()) picked = pickGachaRarity(named, tier);
+    if (!picked) picked = pickGachaRarity(bases, tier);
+    if (!picked) picked = pickGachaRarity(named, tier);
+    return rogueInstantiate(picked);
+  }
+
+  /** 舰船支援卡抽卡：随机一个巡洋舰或驱逐舰（普通概率，任意星级，可出功勋号）。 */
+  function drawRogueReinforce(excludeKeys, type, cap) {
+    const cfg = (ROGUE.cards && ROGUE.cards[type || "reinforce"]) || {};
+    const pool = Array.isArray(cfg.pool) && cfg.pool.length ? cfg.pool : ['cruiser', 'destroyer'];
+    const category = pool[Math.floor(Math.random() * pool.length)];
+    const min = type === 'capital' ? 2 : 1;
+    const max = Math.min(cap || 5, type === 'capital' ? 3 : 5);
+    const named = rogueNamedPool(category, min, excludeKeys || []).filter(d => d.rarity <= max);
+    const bases = rogueBasePool(category, min).filter(d => d.rarity <= max);
+    if (!named.length && !bases.length) return null;
+    const tier = rollGachaRarity();
+    let picked = null;
+    if (named.length && Math.random() < gachaHonoredChance()) picked = pickGachaRarity(named, tier);
+    if (!picked) picked = pickGachaRarity(bases, tier);
+    if (!picked) picked = pickGachaRarity(named, tier);
+    return rogueInstantiate(picked);
   }
 
   const SUBMARINE_CLASS_KEYS = Object.fromEntries(['submarine', ...Object.keys(SHIP_CLASSES).filter(k => SHIP_CLASSES[k].category === 'submarine')].map(k => [k, true]));
@@ -855,6 +1001,13 @@
       name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3,
       resolve: function () { return { damage: 3 }; },
+    },
+    // 肉鸽卡牌「路基飞机支援」的轰炸结算：不占舰船技能、无冷却；3 架飞机各 1 枚，2–3 伤，散布 0–1
+    rogueLandAir: {
+      name: '路基飞机支援', air: true, cardOnly: true,
+      desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
+      uses: Infinity, cooldown: 0, shells: 3, spread: 1, damageMin: 2, damageMax: 3,
+      resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     essexBomb: {
       name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
@@ -2008,6 +2161,11 @@
     ROGUE: ROGUE,
     rogueStartPool: rogueStartPool,
     drawRogueStartFleet: drawRogueStartFleet,
+    rollGachaRarity: rollGachaRarity,
+    pickGachaRarity: pickGachaRarity,
+    gachaHonoredChance: gachaHonoredChance,
+    drawRogueUpgrade: drawRogueUpgrade,
+    drawRogueReinforce: drawRogueReinforce,
     drawFleet: drawFleet,
     fixedFleet: fixedFleet,
     LETTERS: LETTERS,
@@ -2072,9 +2230,6 @@
     coord: coord,
   };
 });
-
-
-
 
 
 
