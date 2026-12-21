@@ -489,9 +489,45 @@ main {
 
 .board-column { width: fit-content; min-width: 0; }
 
+.engagement-gap:not([hidden]) {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 7px;
+  color: #96b6c9;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.engagement-gap strong { color: var(--gold); font-size: 18px; }
+.engagement-gap small { font-size: 10px; }
+.engagement-gap::before, .engagement-gap::after {
+  content: "";
+  width: 42px;
+  height: 1px;
+  background: #426579;
+}
+#screen-battle.guest-perspective .engagement-gap { order: 1; }
+#screen-battle.guest-perspective .enemy-board { order: 0; }
+@media (min-width: 1060px), (orientation: landscape) and (max-height: 600px) {
+  #screen-battle .battle-layout {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 10px;
+  }
+  #screen-battle .battle-layout:has(.engagement-gap:not([hidden])) {
+    grid-template-columns: auto 64px auto;
+    column-gap: 4px;
+  }
+  .battle-layout .log-panel { grid-column: 1 / -1; }
+  .engagement-gap { flex-direction: column; }
+  .engagement-gap::before, .engagement-gap::after { width: 1px; height: 54px; }
+  .battle-layout .grid { --cell: min(30px, calc((100vw - 160px) / 44)); }
+}
+
 /* 鑱旀満鍥哄畾涓绘満鍦ㄥ乏銆佸鏈哄湪鍙筹紱瀹㈡満瑙嗚鎶婅嚜宸辩殑妫嬬洏鎷嶅埌鍙充晶銆?*/
 #screen-battle.guest-perspective .own-board { order: 2; }
-#screen-battle.guest-perspective .enemy-board { order: 1; }
 #screen-battle.guest-perspective .log-panel { order: 3; }
 
 .place-layout .board-shell { max-width: 100%; }
@@ -873,14 +909,14 @@ main {
 .board-shell::after { right: -2px; bottom: -2px; border-width: 0 3px 3px 0; }
 
 .grid {
-  --cell: min(30px, calc((100vw - 80px) / 21));
+  --cell: min(30px, calc((100vw - 80px) / 22));
   position: relative;
   display: grid;
-  grid-template-columns: repeat(21, var(--cell));
-  grid-template-rows: repeat(21, var(--cell));
+  grid-template-columns: repeat(22, var(--cell));
+  grid-template-rows: repeat(22, var(--cell));
   gap: 0;
-  width: calc(var(--cell) * 21);
-  height: calc(var(--cell) * 21);
+  width: calc(var(--cell) * 22);
+  height: calc(var(--cell) * 22);
   padding: 0;
   border-radius: 0;
   background-color: #0a2231;
@@ -2629,7 +2665,7 @@ main {
   .board-head h2 { font-size: 12px; }
   .board-hint { font-size: 10px; }
   .board-shell { padding: 2px; border-width: 1px; }
-  .grid { --cell: min(3.45vh, calc((100vw - 118px) / 42)); }
+  .battle-layout .grid { --cell: min(3.45vh, calc((100vw - 168px) / 44)); }
   .cell { font-size: min(9px, calc(var(--cell) * 0.5)); }
   .battle-layout .log-panel { display: none; }
   .screen-battle .battle-status { padding: 3px 6px; font-size: 11px; }
@@ -2639,7 +2675,7 @@ main {
   .place-layout .fleet-list { grid-template-columns: 1fr; }
   .place-layout .place-tools { gap: 4px; }
   .place-layout .place-tools .btn { min-height: 36px; padding: 6px 8px; }
-  .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / 21)); }
+  .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / 22)); }
   .place-layout .board-head h2 { font-size: 12px; }
   .place-layout .board-hint { display: none; }
   .screen-home { min-height: calc(100vh - 70px); padding: 8px 0; }
@@ -3291,7 +3327,7 @@ main {
 
 /* ================= 肉鸽对战：手牌栏 & 抽卡弹窗 ================= */
 /* 有手牌栏时把两个棋盘略微缩一点，给屏幕最左/最右列的手牌留出位置 */
-#screen-battle.rogue-mode .grid { --cell: min(30px, calc((100vw - 420px) / 42)); }
+#screen-battle.rogue-mode .grid { --cell: min(30px, calc((100vw - 420px) / 44)); }
 
 .rogue-rail {
   position: fixed;
@@ -3409,7 +3445,7 @@ main {
   .rogue-card-icon { font-size: 16px; }
   .rogue-card-tag { width: 15px; height: 15px; font-size: 10px; }
   .rogue-rail-hint { font-size: 9px; }
-  #screen-battle.rogue-mode .grid { --cell: min(3.45vh, calc((100vw - 230px) / 42)); }
+  #screen-battle.rogue-mode .grid { --cell: min(3.45vh, calc((100vw - 286px) / 44)); }
   .rogue-draft-options { grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); }
   .rogue-draft-icon { font-size: 24px; }
   .rogue-draft-name { font-size: 15px; }

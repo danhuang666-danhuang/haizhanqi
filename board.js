@@ -1,10 +1,10 @@
 /* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
- * 20×20 海域，每局固定 7 艘舰艇：
+ * 21×21 海域，每局固定 7 艘舰艇：
  *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 2 · 驱逐舰 3
  *
- * 坐标约定：r = 行（0..19，显示为 1..20），c = 列（0..19，显示为 A..T）。
+ * 坐标约定：r = 行（0..20，显示为 1..21），c = 列（0..20，显示为 A..U）。
  * 舰艇用 { key, name, len, hp, r, c, dir } 表示，dir 为 'h' 横放 / 'v' 竖放。
  * 采用血条制：每次命中（即使打在同一格）扣 1 HP，HP 归零即沉没。
  * ============================================================= */
@@ -15,7 +15,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const SIZE = 20;
+  const SIZE = 21;
   const NATIONS = {
     us: { key: 'us', name: '美国', flag: 'assets/flags/us.svg' },
     jp: { key: 'jp', name: '日本', flag: 'assets/flags/jp.svg' },
@@ -33,15 +33,17 @@
   let ATTACKER_CONTEXT = '';
   function setAttackContext(key) { ATTACKER_CONTEXT = key || ''; }
 
-  /* ---------------- 舰炮射程档位 ----------------
-   * 舰炮只能打到敌方靠交界线的一段纵深；单位为“格”，从两军交界线往里数。
-   * 这里写死格数而不是按地图比例算：以后换更大的地图，射程保持不变。
-   *   1 档 7 格（≈1/3）  2 档 10 格（≈1/2）  3 档 14 格（≈2/3）  4 档全图
-   * 开火舰如果前压到自己海域靠敌方的 1/3 区域（7 格）内，档位 +1（最高 4 档）：
-   *   1 档 → 2 档 10 格　2 档 → 3 档 14 格　3 档 → 4 档全图　4 档仍全图
-   * 注意：只作用于舰炮（gun: true），鱼雷和舰载机不受限。
-   */
-  const GUN_TIER_RANGE = { 1: 7, 2: 10, 3: 14, 4: Infinity };
+  // 对战的档位射程为开局可覆盖的纵深。第 28 大回合开始，每轮双方同时接近一格。
+  const GUN_TIER_RANGE = { 1: 6, 2: 9, 3: 12, 4: 15, 5: 18 };
+  const CASUAL_GUN_RANGE = { 1: 7, 2: 10, 3: 14, 4: Infinity, 5: Infinity };
+  const GUN_MAX_TIER = 5;
+  const INITIAL_GAP = 15;
+  const CLOSING_ROUND = 28;
+
+  function engagementGap(round) {
+    return Math.max(0, INITIAL_GAP - Math.max(0, round - CLOSING_ROUND + 1));
+  }
+
   const GUN_FORWARD_TIER_BONUS = 1;
   const GUN_FORWARD_DEPTH = 7;
 
@@ -58,36 +60,25 @@
     return gunSeamDepth(attackerSide, c) < n;
   }
 
-  /** 这门舰炮的档位：舰船覆盖 > 技能默认 > 4 档。 */
   function gunTier(def, skillKey) {
-    const shipTier = Number(def && def.gunTier);
-    if (Number.isFinite(shipTier) && shipTier >= 1) return Math.min(4, Math.floor(shipTier));
-    const skillTier = Number((SKILLS[skillKey] || {}).gunTier);
-    if (Number.isFinite(skillTier) && skillTier >= 1) return Math.min(4, Math.floor(skillTier));
-    return 4;
+    const tier = Number(def?.gunTier) || Number(SKILLS[skillKey]?.gunTier) || 4;
+    return Math.max(1, Math.min(GUN_MAX_TIER, tier));
   }
 
-  /**
-   * 这艘舰这门炮的实际档位：前压时 +1，最高 4 档。
-   */
-  function gunEffectiveTier(def, skillKey, forward) {
-    const tier = gunTier(def, skillKey);
-    if (!forward) return tier;
-    return Math.min(4, tier + GUN_FORWARD_TIER_BONUS);
+  function gunEffectiveTier(def, skillKey, forward, calibrated = false) {
+    return Math.min(GUN_MAX_TIER, gunTier(def,skillKey) +
+      (forward ? GUN_FORWARD_TIER_BONUS : 0) + (calibrated ? 1 : 0));
   }
 
-  /**
-   * 实际射程（格）。
-   * 自定义格数（gunRange）是绝对值，不吃档位加成；否则按（前压后的）档位查表。
-   */
-  function gunRange(def, skillKey, forward) {
-    const sk = SKILLS[skillKey] || {};
-    const customShip = Number(def && def.gunRange);
-    const customSkill = Number(sk.gunRange);
-    if (Number.isFinite(customShip) && customShip > 0) return customShip;
-    if (Number.isFinite(customSkill) && customSkill > 0) return customSkill;
-    return GUN_TIER_RANGE[gunEffectiveTier(def, skillKey, forward)];
+  // round 为 null 时沿用休闲模式射程。艇艏甲板炮等固定射程不参与缩距。
+  function gunRange(def, skillKey, forward, round = 1, calibrated = false) {
+    if (def?.gunRange > 0) return Number(def.gunRange);
+    if (SKILLS[skillKey]?.gunRange > 0) return Number(SKILLS[skillKey].gunRange);
+    const tier = gunEffectiveTier(def,skillKey,forward,calibrated);
+    if (round === null) return CASUAL_GUN_RANGE[tier];
+    return Math.min(SIZE, GUN_TIER_RANGE[tier] + INITIAL_GAP - engagementGap(round));
   }
+
 
 
   // 型号：长度、血量、普通伤害、默认贴图。功勋号继承型号，可单独覆盖。
@@ -222,7 +213,7 @@
     cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'fragileHull', 'cabotPatrol'] },
   };
 
-  const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTU';
   const DRAFT_SIZE = 7;
 
   /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
@@ -2320,7 +2311,7 @@
     SIZE: SIZE,
     FLEET: FLEET,
     NATIONS: NATIONS,
-    GUN_TIER_RANGE: GUN_TIER_RANGE,
+    GUN_TIER_RANGE, GUN_MAX_TIER, engagementGap, INITIAL_GAP, CLOSING_ROUND,
     GUN_FORWARD_TIER_BONUS: GUN_FORWARD_TIER_BONUS,
     GUN_FORWARD_DEPTH: GUN_FORWARD_DEPTH,
     gunSeamDepth: gunSeamDepth,

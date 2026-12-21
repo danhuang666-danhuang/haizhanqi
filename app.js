@@ -939,7 +939,7 @@
   function makeShipSprite(ship, sunk) {
     const def = B.fleetDef(ship.key);
     if (!def) return null;
-    const cellPct = 100 / (B.SIZE + 1); // 21 列：1 列坐标 + 20 列棋盘
+    const cellPct = 100 / (B.SIZE + 1); // 额外一列为坐标栏
     const w = Math.max(1, Number(ship.width) || def.width || 1);
     const el = document.createElement('div');
     const dir = ship.dir === 'v' || ship.dir === 'u' || ship.dir === 'l' ? ship.dir : 'h';
@@ -1877,7 +1877,7 @@
         (sortieTarget && !sortieTarget.value) || (skillKey === 'deckRepair' && !taken) ||
         (skillDone && !freeFight) || left <= 0 || disabled ||
         (skillKey === 'dive' && diveLocked);
-      btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + battleSkillDesc(def, sk) + '</small></span>' +
+      btn.innerHTML = '<span><b>' + sk.name + '</b><small>' + currentGunReachText(def, skillKey) + battleSkillDesc(def, sk) + '</small></span>' +
         '<small>' + (disabled ? (lateArrivalLocked(def.key) ? '第 6 回合解锁' : '已禁用') : (skillKey === 'dive' && diveLocked ? '未暴露' :
           (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))))) + '</small>';
       btn.addEventListener('click', function () {
@@ -2188,13 +2188,7 @@
         const def = B.fleetDef(S.armedSkill);
         const skKey = S.armedSkillId || def.skill || def.key;
         const sk = B.SKILLS[skKey];
-        let reachText = '';
-        if (sk && sk.gun && skKey !== 'deckGun') {
-          const fwd = gunForwardDeployed(mySide(), def.key);
-          const tier = Math.min(4, B.gunEffectiveTier(B.fleetDef(def.key), skKey, fwd) + Number(rogueGunBuff(mySide(), 'calibration')));
-          reachText = '【' + tier + ' 档 · ' + gunRangeText(gunRangeOf(def.key, skKey, fwd)) +
-            (fwd ? ' · 已前压' : '') + '】';
-        }
+        const reachText = currentGunReachText(def, skKey);
         hint.textContent = B.tarantoReady(S.game, mySide()) ? '塔兰托之夜击沉敌舰，请重新选择敌方格子继续攻击' : '已选择 ' + (def ? def.name : '') + '·' + sk.name +
           '：点击敌方海域释放；' + reachText + battleSkillDesc(def, sk);
       } else if (S.pending || S.actionPending) {
@@ -4399,7 +4393,7 @@
           var secN = Math.max(0, Number((shipDef || cls).secondaryShells) || 0);
           psDesc = psDesc.replace('数发', secN + ' 发');
         }
-        text.textContent = psDesc;
+        text.textContent = codexGunRangeText(shipDef || cls, item.key) + psDesc;
         row.appendChild(name);
         row.appendChild(text);
         passiveBox.appendChild(row);
@@ -4439,7 +4433,7 @@
           (sk.uses != null ? ' · ' + (sk.uses === Infinity ? '∞' : sk.uses) + ' 次' : '');
         const descEl = document.createElement('div');
         descEl.className = 'codex-skill-desc';
-        descEl.textContent = skillDescFor(sk, S.codexMode);
+        descEl.textContent = codexGunRangeText(shipDef || cls, item.key) + skillDescFor(sk, S.codexMode);
         row.appendChild(nameEl);
         row.appendChild(descEl);
         box.appendChild(row);
@@ -4634,7 +4628,8 @@
     } else {
       btext = '等待开局';
     }
-    if (g.phase === 'battle' && normBattleMode(g.battleMode) === 'rogue') {
+    renderEngagementGap();
+    if (g.phase === 'battle' && battleMoveEnabled()) {
       // 双方各行动一次才进入下个大回合。
       btext = '第 ' + bigRound() + ' 大回合  ·  ' + btext;
     }
@@ -7801,12 +7796,38 @@
     return B.gunTier(B.fleetDef(attackerKey), skillKey);
   }
 
-  /** 实际射程（格），含前压加成；4 档恒为全图。 */
+  function renderEngagementGap() {
+    const panel = $('#engagementGap');
+    if (!panel) return;
+    panel.hidden = !battleMoveEnabled();
+    if (panel.hidden) return;
+    const round = bigRound();
+    const gap = B.engagementGap(round);
+    const bonus = B.INITIAL_GAP - gap;
+    $('#gapValue').textContent = gap + ' 格';
+    $('#gapNote').textContent = !gap ? '全图射程' : bonus ? '射程 +' + bonus : (B.CLOSING_ROUND - round) + ' 轮后接近';
+    panel.title = '第 ' + B.CLOSING_ROUND + ' 大回合起，每轮距离减少 1 格，各档舰炮射程增加 1 格，直到距离为 0。';
+  }
+
+  function currentGunReachText(def, key) {
+    if (!B.SKILLS[key]?.gun || key === 'deckGun') return '';
+    const forward = gunForwardDeployed(mySide(), def.key);
+    const tier = B.gunEffectiveTier(def,key,forward,rogueGunBuff(mySide(),'calibration'));
+    return '【' + tier + ' 档 · ' + gunRangeText(gunRangeOf(def.key,key,forward)) +
+      (forward ? ' · 已前压' : '') + '】';
+  }
+
+  function codexGunRangeText(def, key) {
+    if (!B.SKILLS[key]?.gun || key === 'deckGun') return '';
+    const casual = S.codexMode === 'casual';
+    return '【' + B.gunTier(def,key) + ' 档 · ' + (casual ? '射程 ' : '初始射程 ') +
+      gunRangeText(B.gunRange(def,key,false,casual ? null : 1)) + '】';
+  }
+
   function gunRangeOf(attackerKey, skillKey, forward) {
     const def = B.fleetDef(attackerKey);
-    const base = B.gunRange(def, skillKey, !!forward);
-    if (!rogueGunBuff(S.game?.turn, 'calibration')) return base;
-    return Math.max(base, B.GUN_TIER_RANGE[Math.min(4, B.gunEffectiveTier(def, skillKey, forward) + 1)]);
+    return B.gunRange(def,skillKey,!!forward,battleMoveEnabled() ? bigRound() : null,
+      skillKey !== 'secondaryBattery' && rogueGunBuff(S.game?.turn,'calibration'));
   }
 
   /** 目标列是否在这门炮的射程内。 */
@@ -7822,7 +7843,7 @@
     return attackerSide === 'guest' ? (B.SIZE - 1 - maxDepth) : maxDepth;
   }
 
-  /** 射程的人类可读描述，用于提示与日志。最深只能到第 19 格，≥20 格即全图。 */
+  /** 覆盖整个敌方海域后，直接显示全图。 */
   function gunRangeText(range) {
     if (range === Infinity || range >= B.SIZE) return '全图';
     return range + ' 格';
@@ -8950,7 +8971,7 @@
     const attackerSide = defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : '');
     const boardOwner = board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : '');
     if (secShells > 0 && hasSecondary && mainIsGun && attackerSide && boardOwner !== attackerSide) {
-      const secRange = B.gunRange(atkDef, 'secondaryBattery', !!forward);
+      const secRange = gunRangeOf(attacker, 'secondaryBattery', !!forward);
       if (B.gunInReach(attackerSide, center[1], secRange)) {
         const secSkill = 'secondaryBattery';
         // 副炮也是单格打击：稳定支援同样 -1 格
@@ -14238,8 +14259,8 @@
     const lede = document.getElementById('heroLede');
     if (lede) {
       lede.textContent = cur === 'rogue'
-        ? '20×20 海域 · 肉鸽对战（临时）：开局 ' + rogueStartText() + '，其余暂同对战模式。'
-        : '20×20 海域，每局固定 7 艘战舰。轮流开火，先击沉对方全部舰艇者胜。';
+        ? '21×21 海域 · 肉鸽对战（临时）：开局 ' + rogueStartText() + '，其余暂同对战模式。'
+        : '21×21 海域，每局固定 7 艘战舰。轮流开火，先击沉对方全部舰艇者胜。';
     }
   }
 
