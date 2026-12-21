@@ -1987,8 +1987,10 @@
         const rc = rogueFindCard(mySide(), S.rogueCardArmed);
         if (rc && rc.type === 'landAir') {
           hint.textContent = '【A · 路基飞机支援】点击敌方海域任意格子（不需要已侦察）：3 架飞机轰炸，每枚 2–3 伤，散布 0–1。按 Esc 取消';
-        } else if (rc && rc.type === 'upgrade') {
-          hint.textContent = '【B · 舰船升级】点击己方海域场上的舰船（已沉没的不能选）：抽同类型且星级不低于它的舰船并替换。按 Esc 取消';
+        } else if (isReplacement(rc)) {
+          const meta = rogueCardDef(rc.type);
+          hint.textContent = '【' + meta.name + '】' + meta.desc + ' 点击己方舰船' +
+            (S.subs[mySide()] ? '或敌方海域内的己方潜艇' : '') + '，按 Esc 取消';
         } else if (isReinforcement(rc)) {
           const d = S.rogueDrawn;
           hint.textContent = d
@@ -3254,7 +3256,7 @@
     requestAnimationFrame(frame);
   }
 
-  function startGacha(fleet, cardTitle) {
+  function startGacha(fleet, cardTitle, cardRange) {
     if (gachaActive || !fleet || !fleet.length) return;
     const overlay = $('#gachaOverlay');
     const track = $('#gachaTrack');
@@ -3265,7 +3267,7 @@
     gachaActive = true;
     overlay.querySelector('h2').textContent = cardTitle || '舰队抽选';
     overlay.querySelector('.gacha-sub').textContent = cardTitle
-      ? (cardTitle.startsWith('舰船升级') ? '抽取同类舰船，替换原舰' : '抽选结束后，在己方海域放置新舰')
+      ? (cardTitle.startsWith('舰船升级') || cardTitle.startsWith('舰船刷新') ? '抽取同类舰船，替换原舰' : fleet[0].category === 'submarine' ? '潜艇自动部署到敌方海域' : '抽选结束后，在己方海域放置新舰')
       : '传送带停下时选中的舰船会加入本局舰队';
     if (!cardTitle && S.mode === 'online' && !S.drafted) S.drafted = true;
     if (!cardTitle && S.mode === 'online') {
@@ -3292,7 +3294,7 @@
       const category = slots[index];
       const finalDef = fleet[index];
       const finalModel = finalDef.base ? finalDef : B.baseFleetDef(finalDef.classKey, 0);
-      const stage = cardTitle && rogueShipStage();
+      const stage = cardRange || (cardTitle && rogueShipStage());
       const defs = gachaCardDefs(category).filter(d => !stage || (d.rarity >= stage.min && d.rarity <= stage.max));
       if (!defs.some(function (d) { return d.base && d.classKey === finalDef.classKey; })) {
         if (finalModel) defs.push(finalModel);
@@ -6590,6 +6592,7 @@
     if (enemySub.hp <= 0) {
       S.subs[foeSide] = null;
       S.game.subs[foeSide] = null;
+      if (S.game.battleMode === 'rogue') S.game.subSunk[foeSide] = true;
       addLog('反潜攻击命中：击沉暴露的敌方潜艇', 'is-sunk');
     } else {
       addLog('反潜攻击命中：敌方潜艇受损，位置仍暴露', 'is-hit');
@@ -6652,7 +6655,41 @@
     return attackSubmarine(mySide(), r, c, S.armedSkill ? S.armedSkillId : '');
   }
 
+  function deployCardSub(owner, def, board) {
+    const sub = makeSubState(def, owner, owner === 'host' ? 'guest' : 'host');
+    [sub.r, sub.c, sub.dir] = randomSubCell(board, def);
+    sub.sonar = subSonarResults(board, sub);
+    sub.exposed = sonarDetects(board, subShapeCells(sub), subSunkSet(board, owner), sub);
+    S.subs[owner] = S.game.subs[owner] = sub;
+    return sub;
+  }
+
+  function addRogueSub(card, def) {
+    const side = mySide();
+    const previous = subShip(S.fleet);
+    if (previous && !S.game.subSunk[side] && !isReplacement(card)) return false;
+    S.fleet = surfaceFleet(S.fleet).concat(def);
+    S.game.subSunk[side] = false;
+    S.subs[side] = S.game.subs[side] = null;
+    if (S.mode === 'online' && side === 'host') ensureRogueState().effects.host.subKey = def.key;
+    if (S.mode === 'solo') deployCardSub(side, def, S.aiBoard);
+    addLog('【' + rogueCardDef(card.type).name + '】' + def.name + ' 自动部署到敌方海域', 'is-system');
+    completeRogueLocalCard(card, { oldKey: previous?.key || '', newKey: def.key });
+    return true;
+  }
+
   function ensureOnlineSubPlacement() {
+    // 房主的潜艇由持有敌方私有棋盘的客机部署，客机的潜艇在房主收牌时部署。
+    if (S.mode === 'online' && S.game?.battleMode === 'rogue') {
+      if (S.role !== 'guest' || S.game.phase !== 'battle' || !S.board || S.game.subSunk.host || S.game.subs.host) return;
+      const key = ensureRogueState().effects.host.subKey;
+      const def = key && B.fleetDef(key);
+      const target = radarTargetId();
+      if (def?.category !== 'submarine' || !target || !S.net) return;
+      const sub = S.subs.host?.key === key ? S.subs.host : deployCardSub('host', def, S.board);
+      S.net.publishShot(target, { action: 'subPlace', by: 'guest', sub });
+      return;
+    }
     if (S.mode !== 'online' || !S.game || S.game.phase !== 'battle' || !S.board || S.subsPlaced) return;
     if (S.role === 'host' && !S.subs.guest) {
       const def = subShip(S.enemyFleet);
@@ -8367,7 +8404,7 @@
     // 副炮射击（被动）：主炮打的目标落在副炮（1 档炮）射程内时，同一轮追加几发 0–1 伤的炮弹。
     // 朝自己海域开火（误伤）时不触发。
     const secShells = Math.max(0, Number(atkDef && atkDef.secondaryShells) || 0);
-    const hasSecondary = !!(atkDef && (atkDef.skills || []).indexOf('secondaryBattery') >= 0);
+    const hasSecondary = atkDef && atkDef.category === 'battleship' && atkDef.skills.includes('secondaryBattery');
     const mainIsGun = !!(B.SKILLS[key] || {}).gun;
     const attackerSide = defSide === 'host' ? 'guest' : (defSide === 'guest' ? 'host' : '');
     const boardOwner = board === S.board ? mySide() : (board === S.aiBoard ? 'guest' : '');
@@ -9457,6 +9494,7 @@
     }
     return {
       used,
+      subKey: typeof src?.subKey === 'string' ? src.subKey : '',
       bonus: Math.max(0, Math.min(2, Number(src?.bonus) || 0)),
       barrage: Number(src?.barrage) || 0,
       calibration: Number(src?.calibration) || 0,
@@ -9465,18 +9503,22 @@
   }
 
   function isReinforcement(card) {
-    return card && (card.type === 'reinforce' || card.type === 'capital');
+    return !!card && rogueCardDef(card.type)?.category === '补船';
+  }
+
+  function isReplacement(card) {
+    return !!card && rogueCardDef(card.type)?.category === '舰船升级';
   }
 
   function rogueUsed(side, type) {
     const turn = ensureRogueState().effects[side].used[type];
-    return turn != null && (type === 'assault' || turn === turnsStartedFor(side));
+    return turn != null && (rogueCardDef(type)?.once || turn === turnsStartedFor(side));
   }
 
   function canPlayRogue(side, card) {
     const g = S.game;
     return g?.battleMode === 'rogue' && g.phase === 'battle' && g.turn === side &&
-      !g.stun?.[side] && card && rogueFindCard(side, card.id)?.type === card.type && !rogueUsed(side, card.type);
+      !g.stun?.[side] && card && bigRound() >= (rogueCardDef(card.type)?.from || 1) && rogueFindCard(side, card.id)?.type === card.type && !rogueUsed(side, card.type);
   }
 
   function rogueBonus(side) {
@@ -9616,6 +9658,7 @@
     const out = [];
     const fleet = side === mySide() ? S.fleet : S.enemyFleet;
     (fleet || []).forEach(function (d) { if (d && d.key) out.push(d.key); });
+    if (side === mySide()) Object.values(S.rogueDrawCache).forEach(d => { if (d?.key) out.push(d.key); });
     ((S.game && S.game.shots) || []).forEach(function (s) {
       if (s && s.ship) out.push(s.ship);
       if (s && s.attacker) out.push(s.attacker);
@@ -9659,8 +9702,8 @@
     const { cards, draft } = B.ROGUE;
     // 专场只抽舰队类，普通场所有卡按星级权重竞争，不预留位置。
     const weights = round.weights || [1, 1, 1, 1, 1];
-    const bag = Object.keys(cards).filter(t => t !== 'assault' ||
-      (!rogueHandOf(side).some(c => c.type === t) && !ensureRogueState().effects[side].used.assault));
+    const bag = Object.keys(cards).filter(t => !cards[t].once ||
+      (!rogueHandOf(side).some(c => c.type === t) && !rogueUsed(side, t)));
 
     const out = [];
     const fleetPool = round.fleetOnly && bag.filter(t => draft.fleetCategories.includes(cards[t].category));
@@ -9749,7 +9792,10 @@
       types.push(draft.options[idx]);
     }
     for (let i = 0; i < types.length; i++) {
-      if (!rogueCardDef(types[i])) return false;
+      const type = types[i];
+      if (!rogueCardDef(type)) return false;
+      if (rogueCardDef(type).once && (types.indexOf(type) !== i || rogueUsed(side, type) ||
+          r.hand[side].some(c => c.type === type))) return false;
     }
     types.forEach(function (t) {
       const count = rogueCopies(t, draft.ownTurn);
@@ -9907,6 +9953,7 @@
       const name = document.createElement('b'); name.className = 'rogue-card-name'; name.textContent = meta.name + (counts.get(card.type) > 1 ? ' ×' + counts.get(card.type) : '');
       btn.classList.toggle('is-used', rogueUsed(mySide(), card.type));
       if (btn.classList.contains('is-used')) name.textContent += ' · 已用';
+      else if (bigRound() < meta.from) name.textContent += ' · 第' + meta.from + '回合解锁';
       const desc = document.createElement('span'); desc.className = 'rogue-card-desc'; desc.textContent = (meta.instant ? '拖入战斗区使用。' : '') + meta.desc;
       btn.appendChild(head); btn.appendChild(name); btn.appendChild(desc);
       handEl.appendChild(btn);
@@ -9928,6 +9975,7 @@
 
   /** 离开 / 重开一局时清掉卡牌相关的本机 UI 状态。 */
   function resetRogueUi() {
+    closeDialog('rogueShipDialog');
     S.closeCardPreview?.();
     S.rogueCardArmed = '';
     S.rogueDraftSel = [];
@@ -9963,7 +10011,7 @@
         rogueHandOf(mySide()).filter(c => c.type === card.type).length + ' 张';
       preview.querySelector('strong').textContent = def.icon + '  ' + def.name;
       preview.querySelector('span').textContent = def.desc;
-      preview.querySelector('em').textContent = rogueUsed(mySide(), card.type) ? '本回合已使用' :
+      preview.querySelector('em').textContent = bigRound() < def.from ? '第 ' + def.from + ' 大回合起可用' : rogueUsed(mySide(), card.type) ? '本回合已使用' :
         S.game.turn !== mySide() ? '等待你的回合' : def.instant ? '拖到战斗区松开使用' : '拖到战斗区松开，再点地图选目标';
       preview.hidden = false;
       preview.style.left = mySide() === 'guest' ? 'auto' : rail.getBoundingClientRect().right + 12 + 'px';
@@ -10027,7 +10075,30 @@
     S.closeCardPreview = close;
   }
 
-  function onRogueCardClick(cardId) {
+  function chooseRogueShip(card, hasSub) {
+    const meta = rogueCardDef(card.type);
+    const box = $('#rogueShipOptions');
+    box.replaceChildren();
+    $('#rogueShipTitle').textContent = meta.name + ' · 选择舰种';
+    for (const key of meta.pool) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-primary';
+      btn.textContent = B.SHIP_CATEGORIES.find(c => c.key === key).name;
+      if (key === 'submarine' && hasSub) {
+        btn.disabled = true;
+        btn.textContent += '（已在场）';
+      }
+      btn.onclick = () => {
+        closeDialog('rogueShipDialog');
+        onRogueCardClick(card.id, key);
+      };
+      box.appendChild(btn);
+    }
+    openDialog('rogueShipDialog');
+  }
+
+  function onRogueCardClick(cardId, choice) {
     const g = S.game;
     if (!g || g.phase !== 'battle' || g.turn !== mySide() || normBattleMode(g.battleMode) !== 'rogue') return;
     if (gachaActive || S.pending || S.actionPending || opponentOffline() || stunnedNow()) return;
@@ -10035,6 +10106,13 @@
     const card = rogueFindCard(mySide(), cardId);
     if (!card) return;
     if (rogueUsed(mySide(), card.type)) return;
+    const meta = rogueCardDef(card.type);
+    if (bigRound() < meta.from) return toast('第 ' + meta.from + ' 大回合起才能使用', true);
+    const hasSub = !!subShip(S.fleet) && !g.subSunk?.[mySide()];
+    if (meta.choose && !choice && !S.rogueDrawCache[cardId]) {
+      disarmRogueCard(true);
+      return chooseRogueShip(card, hasSub);
+    }
     if (S.rogueCardArmed === cardId) { disarmRogueCard(); return; }
     // 进入卡牌瞄准：清掉技能 / 移动 / 布防等其它瞄准状态
     S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = ''; S.torpedoEntryRow = null;
@@ -10050,13 +10128,14 @@
     if (isReinforcement(card)) {
       // 点卡时就把增援舰抽出来（同一张卡反复点选不会重抽）
       let def = S.rogueDrawCache[cardId];
-      const stage = rogueShipStage();
+      const stage = B.rogueShipRange(card.type, rogueShipStage());
       if (!def || def.rarity < stage.min || def.rarity > stage.max) {
-        def = B.drawRogueReinforce(rogueExcludeKeys(mySide()), card.type, stage);
-        if (def) startGacha([def], rogueCardDef(card.type).name);
+        def = B.drawRogueReinforce(rogueExcludeKeys(mySide()), card.type, stage, choice || def?.category, hasSub);
+        if (def) startGacha([def], meta.name, stage);
         S.rogueDrawCache[cardId] = def;
       }
       if (!def) { S.rogueCardArmed = ''; toast('没有可用的增援舰船', true); return; }
+      if (def.category === 'submarine') return addRogueSub(card, def);
       S.rogueDrawn = def;
       S.rogueDrawnCardId = cardId;
     }
@@ -10071,7 +10150,7 @@
       if (!ship) return toast('请选择己方受损舰船', true);
       return playRogueEffect(card, r, c, ship.key);
     }
-    if (card.type === 'upgrade') { playRogueUpgrade(card, r, c); return; }
+    if (isReplacement(card)) { playRogueUpgrade(card, r, c); return; }
     if (isReinforcement(card)) { placeRogueReinforce(card, r, c); return; }
     toast('【' + (rogueCardDef(card.type) || {}).name + '】要点击敌方海域的格子使用', true);
   }
@@ -10079,6 +10158,8 @@
   function onRogueEnemyGridClick(r, c) {
     const card = rogueFindCard(mySide(), S.rogueCardArmed);
     if (!card) { disarmRogueCard(); return; }
+    if (isReplacement(card) && S.subs[mySide()] && subShapeCells(S.subs[mySide()]).some(p => p[0] === r && p[1] === c))
+      return playRogueUpgrade(card, r, c, true);
     if (card.type === 'recon') return playRogueEffect(card, r, c);
     if (card.type === 'landAir') { playRogueLandAir(card, r, c); return; }
     toast(rogueCardDef(card.type).desc, true);
@@ -10121,6 +10202,8 @@
 
   /** 本地卡牌效果已生效：扣牌 + 同步（客人上报房主，房主/单机直接改权威状态）。 */
   function completeRogueLocalCard(card, info) {
+    saveFleet();
+    saveBoard();
     const me = mySide();
     S.rogueCardArmed = '';
     S.rogueDrawn = null;
@@ -10190,19 +10273,24 @@
   }
 
   /** B · 舰船升级：点己方在场舰船 → 按正常概率抽同类型且星级不低的船 → 原位替换。 */
-  function playRogueUpgrade(card, r, c) {
+  function playRogueUpgrade(card, r, c, submarine = false) {
     if (!canPlayRogue(mySide(), card)) return false;
     const g = S.game; const me = mySide();
     if (!g || g.phase !== 'battle' || g.turn !== me || !S.board) return false;
-    const idx = B.shipAt(S.board, r, c);
-    if (idx < 0) { toast('【舰船升级】请点击己方海域的一艘舰船', true); return false; }
-    const oldShip = S.board[idx];
+    const oldShip = submarine ? S.subs[me] : S.board[B.shipAt(S.board, r, c)];
+    if (!oldShip) { toast('请选择在场的己方舰船', true); return false; }
+    const meta = rogueCardDef(card.type);
     const oldDef = B.fleetDef(oldShip.key);
     if (!oldDef) return false;
     const sunk = B.sunkKeys(S.board, g.shots.filter(function (s) { return s.by !== me; }));
     if (sunk.has(oldShip.key)) { toast('已沉没的舰船不能升级', true); return false; }
-    const drawn = B.drawRogueUpgrade(oldDef, rogueExcludeKeys(me), rogueShipStage());
+    const range = B.rogueShipRange(card.type, rogueShipStage(), oldDef);
+    const drawn = B.drawRogueUpgrade(oldDef, rogueExcludeKeys(me), range, card.type);
     if (!drawn) { toast('当前星级范围内没有可替换的同类舰船', true); return false; }
+    if (submarine) {
+      startGacha([drawn], meta.name + ' · ' + oldDef.name, range);
+      return addRogueSub(card, drawn);
+    }
     // 先试原位/原朝向 → 原位转朝向 → 自动找合法位置（新船更长时）
     const rest = S.board.filter(function (s) { return s.key !== oldShip.key; });
     let placed = rogueBoardShip(drawn, oldShip.r, oldShip.c, oldShip.dir === 'v' ? 'v' : 'h');
@@ -10217,9 +10305,9 @@
     if (!placed) { toast('找不到放得下的位置，升级未执行', true); return false; }
     S.board = rest.concat([placed]);
     S.fleet = (S.fleet || []).map(function (d) { return d.key === oldDef.key ? drawn : d; });
-    addLog('【舰船升级】' + oldDef.name + ' → ' + drawn.name + '（★' + drawn.rarity + '）' +
+    addLog('【' + meta.name + '】' + oldDef.name + ' → ' + drawn.name + '（★' + drawn.rarity + '）' +
       (moved ? '，新舰体型不同已自动安放' : ''), 'is-system');
-    startGacha([drawn], '舰船升级 · ' + oldDef.name);
+    startGacha([drawn], meta.name + ' · ' + oldDef.name, range);
     completeRogueLocalCard(card, { kind: 'upgrade', oldKey: oldDef.key, newKey: drawn.key });
     return true;
   }
@@ -12456,15 +12544,29 @@
         const ci = hand.findIndex(function (c) { return c.id === msg.cardId; });
         if (ci < 0) return; // 已经处理过/无效
         if (!canPlayRogue('guest', hand[ci]) || hand[ci].type !== msg.cardType ||
-            !(isReinforcement(hand[ci]) || msg.cardType === 'upgrade')) return;
+            !(isReinforcement(hand[ci]) || isReplacement(hand[ci]))) return;
         const nf = fleetFromSummary(msg.fleet);
         if (!nf) return;
-        const oldN = (S.enemyFleet || []).length;
-        if (oldN && msg.cardType === 'upgrade' && nf.length !== oldN) return;
-        if (oldN && isReinforcement(hand[ci]) && nf.length !== oldN + 1) return;
+        const card = hand[ci], prior = S.enemyFleet || [];
+        const added = nf.find(d => d.key === msg.newKey) || nf.find(d => !prior.some(x => x.key === d.key));
+        if (!added) return;
+        const old = msg.oldKey && B.fleetDef(msg.oldKey);
+        const meta = rogueCardDef(card.type);
+        if (isReplacement(card) && (!old || added.category !== old.category)) return;
+        if (isReinforcement(card) && !meta.pool.includes(added.category)) return;
+        const range = B.rogueShipRange(card.type, rogueShipStage(), old);
+        if (added.rarity < range.min || added.rarity > range.max) return;
+        // 客机在线状态可能先于出牌消息送达，此时舰队摘要已包含新舰。
+        const expected = prior.filter(d => d.key !== msg.oldKey && d.key !== added.key);
+        if (nf.length !== expected.length + 1 || expected.some(d => !nf.some(x => x.key === d.key))) return;
+        if (added.category === 'submarine') {
+          if (isReinforcement(card) && S.game.subs.guest && !S.game.subSunk.guest) return;
+          S.game.subSunk.guest = false;
+          deployCardSub('guest', added, S.board);
+        }
         removeRogueCard('guest', msg.cardId);
         S.enemyFleet = nf;
-        addLog(msg.cardType === 'upgrade' ? '对方升级了一艘舰船' : '对方获得了一艘增援舰船', 'is-system');
+        addLog('对方使用了「' + meta.name + '」', 'is-system');
         S.game.ts = Date.now();
         saveHostGame();
         if (S.net) S.net.publishState(S.game);
@@ -12770,6 +12872,11 @@
     }
     if (msg.action === 'subPlace') {
       if (S.role !== 'host' || !msg.sub) return;
+      if (S.game.battleMode === 'rogue') {
+        const fx = ensureRogueState().effects.host;
+        if (S.game.subSunk?.host || msg.sub.key !== fx.subKey || msg.sub.key !== subShip(S.fleet)?.key) return;
+        fx.subKey = '';
+      }
       S.subs.host = msg.sub;
       S.game.subs.host = msg.sub;
       S.game.ts = Date.now();
@@ -14200,6 +14307,7 @@
 
     $('#btnLeave').addEventListener('click', function () { goHome(false); });
     bindRogueCards();
+    $('#rogueShipCancel').onclick = () => closeDialog('rogueShipDialog');
     const rogueDraftConfirmBtn = $('#rogueDraftConfirm');
     if (rogueDraftConfirmBtn) rogueDraftConfirmBtn.addEventListener('click', function () {
       rogueDraftSubmit(S.rogueDraftSel.slice());

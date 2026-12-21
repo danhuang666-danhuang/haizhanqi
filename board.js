@@ -142,15 +142,15 @@
     omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo', 'airScout3', 'closeAA']},
     konigsberg: {key: 'konigsberg', name: '柯尼斯堡级', hull: '柯尼斯堡', nation: 'de', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'konigsberg', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['konigsbergGun', 'konigsbergTorpedo', 'airScout3', 'closeAA']},
     dido: {key: 'dido', name: '狄多级', hull: '狄多', nation: 'gb', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'dido', torpedoSelfDestructAt: 7, torpedoRange: 16, skills: ['didoGun', 'didoTorpedo', 'dualPurpose', 'denseBarrage']},
-    brooklyn: {key: 'brooklyn', name: '布鲁克林级', hull: 'CL-40', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'brooklyn', secondaryShells: 4, skills: ['brooklynGun', 'secondaryBattery', 'airScout4', 'calibratedRadar', 'concentratedFire', 'denseBarrage']},
+    brooklyn: {key: 'brooklyn', name: '布鲁克林级', hull: 'CL-40', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'brooklyn', skills: ['brooklynGun', 'airScout4', 'calibratedRadar', 'concentratedFire', 'denseBarrage']},
     mogami: {key: 'mogami', name: '最上级', hull: '最上', nation: 'jp', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'mogami', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['mogamiGun', 'mogamiRefit', 'longLance', 'airScout3cd2', 'aaBarrage']},
-    neworleans: {key: 'neworleans', name: '新奥尔良级', hull: 'CA-32', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'neworleans', secondaryShells: 4, torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['neworleansGun', 'secondaryBattery', 'neworleansTorpedo', 'airScout4', 'calibratedRadar', 'denseBarrage']},
-    cleveland: {key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'cleveland', secondaryShells: 5, radarCells: 8, radarEvery: 5, skills: ['clevelandGun', 'secondaryBattery', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir', 'radarGuide']},
-    zara: {key: 'zara', name: '扎拉级', hull: '扎拉', nation: 'it', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'zara', secondaryShells: 5, torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['zaraGun', 'secondaryBattery', 'zaraTorpedo', 'airScout3', 'heavyArmor', 'pugliese', 'aaBarrage']},
-    takao: {key: 'takao', name: '高雄级', hull: '高雄', nation: 'jp', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'takao', secondaryShells: 4, torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['takaoGun', 'secondaryBattery', 'longLance', 'airScout3cd2', 'aaBarrage', 'flagship']},
-    baltimore: {key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'baltimore', secondaryShells: 5, skills: ['baltimoreGun', 'secondaryBattery', 'calibratedRadar', 'denseAA']},
+    neworleans: {key: 'neworleans', name: '新奥尔良级', hull: 'CA-32', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'neworleans', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['neworleansGun', 'neworleansTorpedo', 'airScout4', 'calibratedRadar', 'denseBarrage']},
+    cleveland: {key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'cleveland', radarCells: 8, radarEvery: 5, skills: ['clevelandGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir', 'radarGuide']},
+    zara: {key: 'zara', name: '扎拉级', hull: '扎拉', nation: 'it', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'zara', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['zaraGun', 'zaraTorpedo', 'airScout3', 'heavyArmor', 'pugliese', 'aaBarrage']},
+    takao: {key: 'takao', name: '高雄级', hull: '高雄', nation: 'jp', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'takao', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['takaoGun', 'longLance', 'airScout3cd2', 'aaBarrage', 'flagship']},
+    baltimore: {key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'baltimore', skills: ['baltimoreGun', 'calibratedRadar', 'denseAA']},
     tone: {key: 'tone', name: '利根级', hull: '利根', nation: 'jp', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'tone', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['toneGun', 'forwardBattery', 'toneTorpedo', 'airScoutTone', 'aviationCruiser', 'spotting', 'aaBarrage']},
-    desmoines: {key: 'desmoines', name: '德梅因级', hull: 'CA-134', nation: 'us', rarity: 5, category: 'cruiser', move: 4, len: 4, width: 1, hp: 6, damage: null, art: 'desmoines', secondaryShells: 5, radarCells: 8, radarEvery: 4, skills: ['desmoinesGun', 'secondaryBattery', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir', 'radarGuide']},
+    desmoines: {key: 'desmoines', name: '德梅因级', hull: 'CA-134', nation: 'us', rarity: 5, category: 'cruiser', move: 4, len: 4, width: 1, hp: 6, damage: null, art: 'desmoines', radarCells: 8, radarEvery: 4, skills: ['desmoinesGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir', 'radarGuide']},
     wickes: {key: 'wickes', name: '威克斯级', hull: 'DD-75', nation: 'us', rarity: 1, category: 'destroyer', move: 4, len: 3, width: 1, hp: 2, damage: 1, art: 'wickes', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['wickesGun', 'wickesTorpedo', 'closeAA']},
     z1934: {key: 'z1934', name: 'Z级', hull: '1934型', nation: 'de', rarity: 1, category: 'destroyer', move: 4, len: 3, width: 1, hp: 2, damage: 1, art: 'z1934', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['z1934Gun', 'z1934Torpedo', 'closeAA']},
     navigatori: {key: 'navigatori', name: '航海家级', hull: '航海家', nation: 'it', rarity: 1, category: 'destroyer', move: 4, len: 3, width: 1, hp: 2, damage: 1, art: 'navigatori', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['navigatoriGun', 'navigatoriTorpedo', 'closeAA']},
@@ -270,18 +270,36 @@
       calibration: { rarity: 2, category: '行动支援', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
       repair: { rarity: 2, category: '场外支援', name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
       privilege: { rarity: 4, category: '行动支援', name: '舰长特权', icon: '⚑', instant: true, desc: '补 1 技能点，用过技能的舰船可再次使用可用技能。保留移动限制、冷却和剩余次数。' },
-      capital: { rarity: 5, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘 战列舰或航母（星级随大回合变化），放到己方海域。' },
-      assault: { rarity: 5, category: '行动支援', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
+      capital: { rarity: 4, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘战列舰或航母（星级随大回合变化），放到己方海域。' },
+      refresh: { rarity: 1, category: '舰船升级', name: '舰船刷新', icon: '↻', refresh: true,
+        desc: '按当前大回合的星级范围重抽同类舰船，可出功勋舰，也可能降星。' },
+      refresh2: { rarity: 4, category: '舰船升级', name: '舰船刷新2', icon: '↻', refresh: true, uniform: true, range: [1, 5],
+        desc: '重抽同类舰船，1–5 星等概率，不受大回合限制，可出功勋舰。' },
+      upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true,
+        desc: '在当前星级范围内抽取同类且星级更高的舰船，可出功勋舰。' },
+      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5],
+        desc: '将一艘在场舰船替换为同类 5 星舰船，可出功勋舰。' },
+      reinforce2: { rarity: 3, category: '补船', name: '舰船支援2', icon: '＋', pool: ['cruiser'],
+        desc: '随机获得一艘巡洋舰，星级随大回合变化，放到己方海域。' },
+      reinforce3: { rarity: 4, category: '补船', name: '舰船支援3', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key),
+        desc: '随机获得一艘舰船，星级随大回合变化。潜艇自动部署到敌方海域。' },
+      reinforce4: { rarity: 5, category: '补船', name: '舰船支援4', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key), choose: true, once: true,
+        desc: '自选舰种，星级随大回合变化。潜艇自动部署到敌方海域。每局限抽一次。' },
+      capital2: { rarity: 5, category: '补船', name: '主力舰增援2', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true,
+        desc: '自选战列舰或航母，星级随大回合变化，放到己方海域。每局限抽一次。' },
+      capital3: { rarity: 5, category: '补船', name: '主力舰增援3', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true, range: [4, 5], from: 20,
+        desc: '第 20 大回合起可用。自选战列舰或航母，按概率抽取 4 或 5 星，放到己方海域。每局限抽一次。' },
+      assault: { once: true, rarity: 5, category: '行动支援', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
       landAir: {
         rarity: 3, category: '场外支援', name: '路基飞机支援', icon: '✈',
         desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
       },
       upgrade: {
-        rarity: 4, category: '舰船升级', name: '舰船升级', icon: '▲',
+        rarity: 3, category: '舰船升级', name: '舰船升级', icon: '▲',
         desc: '选择己方一艘在场舰船：按正常概率抽一艘同类型、星级不低于它的舰船替换它（可出功勋舰）。',
       },
       reinforce: {
-        rarity: 3, category: '补船', name: '舰船支援', icon: '＋',
+        rarity: 2, category: '补船', name: '舰船支援', icon: '＋',
         desc: '随机获得一艘巡洋舰或驱逐舰，星级随大回合变化，放到己方海域。',
         pool: ['cruiser', 'destroyer'], // 增援卡可抽的类别
       },
@@ -386,46 +404,46 @@
     return picked;
   }
 
-  /**
-   * 舰船升级卡抽卡：同类型、星级 ≥ 当前舰船；按普通概率（含功勋号概率）；
-   * 不抽回原船本身（基础型号排除同型号，功勋号排除自己与 excludeKeys）。
-   */
-  function drawRogueUpgrade(currentDef, excludeKeys, stage) {
-    if (!currentDef) return null;
-    const category = currentDef.category;
-    const minRarity = Math.max(stage?.min || 1, Number(currentDef.rarity) || 1);
-    const skip = (excludeKeys || []).slice();
-    if (!currentDef.base) skip.push(currentDef.key);
-    const eligible = d => d.rarity <= (stage?.max || 5);
-    const named = rogueNamedPool(category, minRarity, skip).filter(eligible);
-    let bases = rogueBasePool(category, minRarity).filter(eligible);
-    if (currentDef.base) bases = bases.filter(function (d) { return d.classKey !== currentDef.classKey; });
-    if (!named.length && !bases.length) return null;
-    let tier = rollGachaRarity();
-    if (tier < minRarity) tier = minRarity;
-    let picked = null;
-    if (named.length && Math.random() < gachaHonoredChance()) picked = pickGachaRarity(named, tier);
-    if (!picked) picked = pickGachaRarity(bases, tier);
-    if (!picked) picked = pickGachaRarity(named, tier);
-    return rogueInstantiate(picked);
+  function rogueShipRange(type, stage, current) {
+    const rule = ROGUE.cards[type];
+    let min = rule.range?.[0] || stage?.min || 1;
+    const max = rule.range?.[1] || stage?.max || 5;
+    if (current && !rule.refresh) min = Math.max(min, current.rarity + (rule.strict ? 1 : 0));
+    return { min, max };
   }
 
-  /** 舰船支援卡抽卡：随机一个巡洋舰或驱逐舰（普通概率，任意星级，可出功勋号）。 */
-  function drawRogueReinforce(excludeKeys, type, stage) {
-    const cfg = (ROGUE.cards && ROGUE.cards[type || "reinforce"]) || {};
-    const pool = Array.isArray(cfg.pool) && cfg.pool.length ? cfg.pool : ['cruiser', 'destroyer'];
-    const category = pool[Math.floor(Math.random() * pool.length)];
-    const min = stage?.min || 1;
-    const max = stage?.max || 5;
-    const named = rogueNamedPool(category, min, excludeKeys || []).filter(d => d.rarity <= max);
-    const bases = rogueBasePool(category, min).filter(d => d.rarity <= max);
-    if (!named.length && !bases.length) return null;
-    const tier = rollGachaRarity();
-    let picked = null;
-    if (named.length && Math.random() < gachaHonoredChance()) picked = pickGachaRarity(named, tier);
-    if (!picked) picked = pickGachaRarity(bases, tier);
-    if (!picked) picked = pickGachaRarity(named, tier);
-    return rogueInstantiate(picked);
+  // 先在有合法候选的星级间分配概率，再判定是否抽中同星功勋舰。
+  function drawRogueShip(category, excludeKeys, stage, type, current) {
+    const rule = ROGUE.cards[type];
+    const { min, max } = rogueShipRange(type, stage, current);
+    const skip = (excludeKeys || []).concat(current ? [current.key] : []);
+    const named = rogueNamedPool(category, min, skip).filter(d => d.rarity <= max);
+    const bases = rogueBasePool(category, min).filter(d => d.rarity <= max &&
+      (rule.refresh || !current?.base || d.classKey !== current.classKey));
+    const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
+      weight: rule.uniform ? 1 : weight,
+      named: named.filter(d => d.rarity === i + 1),
+      bases: bases.filter(d => d.rarity === i + 1)
+    })).filter(t => t.weight && (t.named.length || t.bases.length));
+    if (!tiers.length) return null;
+    let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
+    const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
+    const pool = tier.named.length && (!tier.bases.length || Math.random() < gachaHonoredChance())
+      ? tier.named : tier.bases;
+    return rogueInstantiate(pool[Math.floor(Math.random() * pool.length)]);
+  }
+
+  function drawRogueUpgrade(current, excludeKeys, stage, type = 'upgrade') {
+    if (!current || ROGUE.cards[type]?.category !== '舰船升级') return null;
+    return drawRogueShip(current.category, excludeKeys, stage, type, current);
+  }
+
+  function drawRogueReinforce(excludeKeys, type = 'reinforce', stage, choice, hasSub) {
+    const rule = ROGUE.cards[type];
+    const pool = rule?.pool?.filter(c => !hasSub || c !== 'submarine');
+    if (!pool?.length || (rule.choose && !pool.includes(choice))) return null;
+    const category = rule.choose ? choice : pool[Math.floor(Math.random() * pool.length)];
+    return drawRogueShip(category, excludeKeys, stage, type);
   }
 
   const SUBMARINE_CLASS_KEYS = Object.fromEntries(['submarine', ...Object.keys(SHIP_CLASSES).filter(k => SHIP_CLASSES[k].category === 'submarine')].map(k => [k, true]));
@@ -2176,6 +2194,7 @@
     rollGachaRarity: rollGachaRarity,
     pickGachaRarity: pickGachaRarity,
     gachaHonoredChance: gachaHonoredChance,
+    rogueShipRange,
     drawRogueUpgrade: drawRogueUpgrade,
     drawRogueReinforce: drawRogueReinforce,
     drawFleet: drawFleet,
