@@ -650,6 +650,7 @@ main {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 .skill-popover[hidden] { display: none; }
+.cell.wake-watch { outline: 2px dashed #ffc45b; outline-offset: -3px; }
 .skill-popover-head {
   display: flex;
   align-items: center;
