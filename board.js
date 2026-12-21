@@ -249,14 +249,15 @@
     ],
     draft: {
       fleetCategories: ['舰船升级', '补船'],
+      rarityCaps: { 4: 2, 5: 1 }, // 每轮候选上限，普通与专场共用
       rounds: [
-        { ownTurn: 4, fleetOnly: true, options: 3, picks: 1 },
+        { ownTurn: 4, fleetOnly: true, weights: [55, 30, 14, 1, 0], options: 3, picks: 1 },
         { ownTurn: 7, weights: [68, 25, 5, 2, 0], lowCopies: 1, options: 3, picks: 1 },
         { ownTurn: 10, weights: [48, 30, 17, 5, 0], lowCopies: 1, options: 3, picks: 1 },
-        { ownTurn: 13, fleetOnly: true, options: 3, picks: 1 },
+        { ownTurn: 13, fleetOnly: true, weights: [38, 30, 21, 9, 2], options: 3, picks: 1 },
         { ownTurn: 16, weights: [26, 24, 21, 17, 12], lowCopies: 2, options: 5, picks: 2 },
         { ownTurn: 19, weights: [26, 24, 21, 17, 12], lowCopies: 2, options: 5, picks: 2 },
-        { ownTurn: 22, fleetOnly: true, options: 5, picks: 2 },
+        { ownTurn: 22, fleetOnly: true, weights: [24, 23, 25, 21, 7], options: 5, picks: 2 },
         { ownTurn: 25, weights: [22, 21, 20, 19, 18], lowCopies: 3, options: 5, picks: 2 },
       ],
     },
@@ -278,7 +279,7 @@
       upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true,
         desc: '在当前星级范围内抽取同类且星级更高的舰船，可出功勋舰。' },
       upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5],
-        desc: '将一艘在场舰船替换为同类 5 星舰船，可出功勋舰。' },
+        desc: '先抽取同舰种的 5 星基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
       reinforce2: { rarity: 3, category: '补船', name: '舰船支援2', icon: '＋', pool: ['cruiser'],
         desc: '随机获得一艘巡洋舰，星级随大回合变化，放到己方海域。' },
       reinforce3: { rarity: 4, category: '补船', name: '舰船支援3', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key),
@@ -417,9 +418,18 @@
     const rule = ROGUE.cards[type];
     const { min, max } = rogueShipRange(type, stage, current);
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
-    const named = rogueNamedPool(category, min, skip).filter(d => d.rarity <= max);
     const bases = rogueBasePool(category, min).filter(d => d.rarity <= max &&
       (rule.refresh || !current?.base || d.classKey !== current.classKey));
+    if (type === 'upgrade3') {
+      if (!bases.length) return null;
+      const model = bases[Math.floor(Math.random() * bases.length)];
+      if (Math.random() < gachaHonoredChance()) {
+        const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
+        if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
+      }
+      return rogueInstantiate(model);
+    }
+    const named = rogueNamedPool(category, min, skip).filter(d => d.rarity <= max);
     const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
       weight: rule.uniform ? 1 : weight,
       named: named.filter(d => d.rarity === i + 1),

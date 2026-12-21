@@ -3386,7 +3386,8 @@
           pickedDefs.push(finalDef);
           const chip = document.createElement('span');
           chip.textContent = finalDef.name;
-          chip.appendChild(rarityStars(finalDef.rarity, 'gacha-picked-rarity'));
+          if (cardTitle && !finalDef.base) chip.textContent += '（型号★' + modelRarity(finalDef) + '，功勋★' + finalDef.rarity + '）';
+          else chip.appendChild(rarityStars(finalDef.rarity, 'gacha-picked-rarity'));
           picked.appendChild(chip);
           index++;
           showRound();
@@ -9700,33 +9701,26 @@
 
   function rogueDraftOptions(round, side, random = Math.random) {
     const { cards, draft } = B.ROGUE;
-    // 专场只抽舰队类，普通场所有卡按星级权重竞争，不预留位置。
     const weights = round.weights || [1, 1, 1, 1, 1];
-    const bag = Object.keys(cards).filter(t => !cards[t].once ||
-      (!rogueHandOf(side).some(c => c.type === t) && !rogueUsed(side, t)));
-
+    const bag = Object.keys(cards).filter(type => {
+      const card = cards[type];
+      if (round.fleetOnly && !draft.fleetCategories.includes(card.category)) return false;
+      return !card.once || (!rogueHandOf(side).some(c => c.type === type) && !rogueUsed(side, type));
+    });
+    // 每次先抽星级，再从该星级不放回抽取卡名。达到上限或抽空的星级不再参与。
+    const tiers = weights.map((weight, i) => ({
+      weight, remaining: draft.rarityCaps[i + 1] ?? Infinity,
+      types: bag.filter(type => cards[type].rarity === i + 1)
+    }));
     const out = [];
-    const fleetPool = round.fleetOnly && bag.filter(t => draft.fleetCategories.includes(cards[t].category));
-    const remaining = fleetPool && fleetPool.slice();
     while (out.length < round.options) {
-      let pool;
-      if (round.fleetOnly) {
-        // 专场卡种不足时，所有种类各出现一次后再开始下一轮。
-        if (!remaining.length) remaining.push(...fleetPool);
-        pool = remaining;
-      } else {
-        const tiers = weights.map((weight, i) => ({
-          weight, types: bag.filter(t => cards[t].rarity === i + 1)
-        })).filter(t => t.weight > 0 && t.types.length);
-        if (!tiers.length) break;
-        let roll = random() * tiers.reduce((sum, t) => sum + t.weight, 0);
-        pool = (tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1]).types;
-      }
-      if (!pool.length) break;
-      const type = pool[Math.floor(random() * pool.length)];
-      const source = round.fleetOnly ? remaining : bag;
-      source.splice(source.indexOf(type), 1);
-      out.push(type);
+      const available = tiers.filter(t => t.weight > 0 && t.remaining > 0 && t.types.length);
+      if (!available.length) break;
+      let roll = random() * available.reduce((sum, t) => sum + t.weight, 0);
+      const tier = available.find(t => (roll -= t.weight) < 0) || available[available.length - 1];
+      const index = Math.floor(random() * tier.types.length);
+      out.push(tier.types.splice(index, 1)[0]);
+      tier.remaining--;
     }
     return out;
   }
@@ -10305,7 +10299,8 @@
     if (!placed) { toast('找不到放得下的位置，升级未执行', true); return false; }
     S.board = rest.concat([placed]);
     S.fleet = (S.fleet || []).map(function (d) { return d.key === oldDef.key ? drawn : d; });
-    addLog('【' + meta.name + '】' + oldDef.name + ' → ' + drawn.name + '（★' + drawn.rarity + '）' +
+    const stars = drawn.base ? '★' + drawn.rarity : '型号★' + modelRarity(drawn) + '，功勋★' + drawn.rarity;
+    addLog('【' + meta.name + '】' + oldDef.name + ' → ' + drawn.name + '（' + stars + '）' +
       (moved ? '，新舰体型不同已自动安放' : ''), 'is-system');
     startGacha([drawn], meta.name + ' · ' + oldDef.name, range);
     completeRogueLocalCard(card, { kind: 'upgrade', oldKey: oldDef.key, newKey: drawn.key });
@@ -12555,7 +12550,8 @@
         if (isReplacement(card) && (!old || added.category !== old.category)) return;
         if (isReinforcement(card) && !meta.pool.includes(added.category)) return;
         const range = B.rogueShipRange(card.type, rogueShipStage(), old);
-        if (added.rarity < range.min || added.rarity > range.max) return;
+        const tier = card.type === 'upgrade3' ? modelRarity(added) : added.rarity;
+        if (tier < range.min || tier > range.max) return;
         // 客机在线状态可能先于出牌消息送达，此时舰队摘要已包含新舰。
         const expected = prior.filter(d => d.key !== msg.oldKey && d.key !== added.key);
         if (nf.length !== expected.length + 1 || expected.some(d => !nf.some(x => x.key === d.key))) return;
