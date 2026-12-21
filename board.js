@@ -114,20 +114,20 @@
     soryu: { key: 'soryu', name: '苍龙级', hull: '苍龙', nation: 'jp', rarity: 3, category: 'carrier', move: 4, len: 5, width: 1, hp: 5, damage: 0, art: 'soryu', kamikazeUses: 3, skills: ['soryuBomb', 'airScout', 'weakHull', 'kamikaze'] },
     hiryu: { key: 'hiryu', name: '飞龙级', hull: '飞龙', nation: 'jp', rarity: 3, category: 'carrier', move: 4, len: 5, width: 1, hp: 5, damage: 0, art: 'hiryu', kamikazeUses: 3, skills: ['hiryuBomb', 'airScout', 'kamikaze'] },
     independence: { key: 'independence', name: '独立级', hull: 'CVL-22', nation: 'us', rarity: 2, category: 'carrier', move: 3, len: 5, width: 1, hp: 5, damage: 0, art: 'independence', skills: ['independenceBomb', 'airScout6cd2', 'fragileHull'] },
-    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', move: 2, len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 3, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery', 'closeAA'] },
-    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', move: 4, len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 5, radarCells: 15, radarEvery: 4, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery', 'denseAA', 'fastManeuver'] },
-    yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 3, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 7, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand'] },
-    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 3, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery', 'denseBarrage', 'radarGuide'] },
-    kinggeorgev: {key: 'kinggeorgev', name: '乔治五世级', hull: '乔治五世', nation: 'gb', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 1, hp: 7, damage: null, art: 'kinggeorgev', secondaryShells: 4, radarCells: 8, radarEvery: 6, skills: ['kinggeorgevGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar', 'closeAA', 'concentratedFire']},
+    colorado: { key: 'colorado', name: '科罗拉多级', hull: 'BB-45', nation: 'us', rarity: 2, category: 'battleship', move: 2, len: 4, width: 2, hp: 6, damage: null, art: 'colorado', secondaryShells: 3, skills: ['coloradoGun', 'airScout3', 'calibratedRadar', 'secondaryBattery', 'closeAA', 'steadySalvo'] },
+    iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', move: 4, len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 5, radarCells: 15, radarEvery: 4, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery', 'denseAA', 'fastManeuver', 'fireDirector'] },
+    yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 3, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 7, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand', 'yamatoFocus'] },
+    northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 3, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: 6, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery', 'denseBarrage', 'radarGuide', 'radarLink', 'areaBarrage'] },
+    kinggeorgev: {key: 'kinggeorgev', name: '乔治五世级', hull: '乔治五世', nation: 'gb', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 1, hp: 7, damage: null, art: 'kinggeorgev', secondaryShells: 4, radarCells: 8, radarEvery: 6, skills: ['kinggeorgevGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar', 'closeAA', 'concentratedFire', 'plotLock']},
     bismarck: {key: 'bismarck', name: '俾斯麦级', hull: '俾斯麦', nation: 'de', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'bismarck', secondaryShells: 6, radarCells: 0, radarEvery: 0, skills: ['bismarckGun', 'secondaryBattery', 'airScout4', 'turtleback', 'closeQuarters', 'aaBarrage']},
     veneto: {key: 'veneto', name: '维内托级', hull: '维内托', nation: 'it', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 1, hp: 6, damage: null, art: 'veneto', secondaryShells: 5, radarCells: 0, radarEvery: 0, skills: ['venetoGun', 'secondaryBattery', 'airScout3cd2', 'highVelocityAP', 'aaBarrage']},
     richelieu: {key: 'richelieu', name: '黎塞留级', hull: '黎塞留', nation: 'fr', rarity: 4, category: 'battleship', move: 4, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'richelieu', secondaryShells: 4, radarCells: 8, radarEvery: 6, skills: ['richelieuGun', 'secondaryBattery', 'forwardBattery', 'denseAA', 'surfaceRadar']},
-    vanguard: {key: 'vanguard', name: '前卫级', hull: '前卫', nation: 'gb', rarity: 4, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'vanguard', secondaryShells: 5, radarCells: 15, radarEvery: 5, skills: ['vanguardGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar', 'denseAA', 'dualPurpose', 'radarLink']},
+    vanguard: {key: 'vanguard', name: '前卫级', hull: '前卫', nation: 'gb', rarity: 4, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'vanguard', secondaryShells: 5, radarCells: 15, radarEvery: 5, skills: ['vanguardGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar', 'denseAA', 'dualPurpose', 'radarLink', 'radarSweep']},
     dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', secondaryShells: 4, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['dreadnoughtGun', 'airScout2cd3', 'dreadnoughtTorpedo', 'secondaryBattery'] },
     suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['suffrenGun', 'suffrenTorpedo', 'secondaryBattery'] },
-    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['nassauGun', 'nassauTorpedo', 'secondaryBattery'] },
-    nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', secondaryShells: 4, skills: ['nelsonGun', 'nelsonTorpedo', 'secondaryBattery', 'calibratedRadar', 'closeAA'] },
-    nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'airScout3cd2', 'secondaryBattery', 'aaBarrage'] },
+    nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['nassauGun', 'nassauTorpedo', 'secondaryBattery', 'lightBelt'] },
+    nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', secondaryShells: 4, skills: ['nelsonGun', 'nelsonTorpedo', 'secondaryBattery', 'calibratedRadar', 'closeAA', 'bowArmor'] },
+    nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'airScout3cd2', 'secondaryBattery', 'aaBarrage', 'floatSpot'] },
     uclass: { key: 'uclass', name: 'U级', hull: 'U级', nation: 'gb', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'uclass', skills: ['torpedo', 'smallSub'] },
     viia: { key: 'viia', name: 'VII型早期', hull: 'VII型早期', nation: 'de', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viia', skills: ['torpedo', 'deckGun'] },
     serie600: { key: 'serie600', name: '600型', hull: '600型', nation: 'it', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'serie600', skills: ['torpedo', 'ambush'] },
@@ -139,18 +139,18 @@
     xxi: { key: 'xxi', name: 'XXI型', hull: 'XXI型', nation: 'de', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'xxi', skills: ['singleTorpedo', 'subSprint', 'silentRun', 'listening'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo', 'hydrophone'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive'] },
-    omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo']},
-    konigsberg: {key: 'konigsberg', name: '柯尼斯堡级', hull: '柯尼斯堡', nation: 'de', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'konigsberg', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['konigsbergGun', 'konigsbergTorpedo', 'sternFire']},
+    omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo', 'airScout3']},
+    konigsberg: {key: 'konigsberg', name: '柯尼斯堡级', hull: '柯尼斯堡', nation: 'de', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'konigsberg', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['konigsbergGun', 'konigsbergTorpedo', 'airScout3', 'sternFire']},
     dido: {key: 'dido', name: '狄多级', hull: '狄多', nation: 'gb', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'dido', torpedoSelfDestructAt: 7, torpedoRange: 16, skills: ['didoGun', 'didoTorpedo', 'dualPurpose', 'denseBarrage']},
-    brooklyn: {key: 'brooklyn', name: '布鲁克林级', hull: 'CL-40', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'brooklyn', skills: ['brooklynGun', 'calibratedRadar', 'concentratedFire']},
+    brooklyn: {key: 'brooklyn', name: '布鲁克林级', hull: 'CL-40', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'brooklyn', skills: ['brooklynGun', 'airScout3', 'calibratedRadar', 'concentratedFire']},
     mogami: {key: 'mogami', name: '最上级', hull: '最上', nation: 'jp', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'mogami', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['mogamiGun', 'mogamiRefit', 'longLance', 'airScout3cd2', 'aaBarrage']},
-    neworleans: {key: 'neworleans', name: '新奥尔良级', hull: 'CA-32', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'neworleans', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['neworleansGun', 'calibratedRadar', 'denseBarrage', 'citadelGuard']},
+    neworleans: {key: 'neworleans', name: '新奥尔良级', hull: 'CA-32', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'neworleans', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['neworleansGun', 'airScout3', 'calibratedRadar', 'denseBarrage', 'citadelGuard']},
     cleveland: {key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'cleveland', radarCells: 8, radarEvery: 5, skills: ['clevelandGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir']},
     zara: {key: 'zara', name: '扎拉级', hull: '扎拉', nation: 'it', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'zara', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['zaraGun', 'zaraTorpedo', 'airScout3', 'heavyArmor', 'aaBarrage']},
     takao: {key: 'takao', name: '高雄级', hull: '高雄', nation: 'jp', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'takao', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['takaoGun', 'longLance', 'aaBarrage', 'flagship']},
     baltimore: {key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'baltimore', skills: ['baltimoreGun', 'calibratedRadar', 'denseAA']},
     tone: {key: 'tone', name: '利根级', hull: '利根', nation: 'jp', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'tone', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['toneGun', 'forwardBattery', 'toneTorpedo', 'airScoutTone', 'spotting', 'aaBarrage']},
-    desmoines: {key: 'desmoines', name: '德梅因级', hull: 'CA-134', nation: 'us', rarity: 5, category: 'cruiser', move: 4, len: 4, width: 1, hp: 6, damage: null, art: 'desmoines', radarCells: 8, radarEvery: 4, skills: ['desmoinesGun', 'surfaceRadar', 'calibratedRadar']},
+    desmoines: {key: 'desmoines', name: '德梅因级', hull: 'CA-134', nation: 'us', rarity: 5, category: 'cruiser', move: 4, len: 4, width: 1, hp: 6, damage: null, art: 'desmoines', radarCells: 8, radarEvery: 4, skills: ['desmoinesGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir']},
     wickes: {key: 'wickes', name: '威克斯级', hull: 'DD-75', nation: 'us', rarity: 1, category: 'destroyer', move: 4, len: 3, width: 1, hp: 2, damage: 1, art: 'wickes', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['wickesGun', 'wickesTorpedo']},
     z1934: {key: 'z1934', name: 'Z级', hull: '1934型', nation: 'de', rarity: 1, category: 'destroyer', move: 4, len: 3, width: 1, hp: 2, damage: 1, art: 'z1934', moveCost: 2, torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['z1934Gun', 'z1934Torpedo']},
     navigatori: {key: 'navigatori', name: '航海家级', hull: '航海家', nation: 'it', rarity: 1, category: 'destroyer', move: 5, len: 3, width: 1, hp: 2, damage: 1, art: 'navigatori', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['navigatoriGun', 'navigatoriTorpedo', 'visualSearch']},
@@ -793,9 +793,18 @@
       resolve: function () { return { damage: 2 }; },
     },
     concentratedFire: { name: '集中齐射', passive: true, desc: '本轮主炮前两发均命中同一艘舰船时，后续主炮散布 −1，可与火控雷达叠加。', resolve: function () { return {}; } },
-    turtleback: { name: '穹甲防护', passive: true, desc: '受到原始档位为 1 或 2 的舰炮攻击时，每发有 50% 概率减伤 1 点。前压不改变判定。', resolve: function () { return {}; } },
-    closeQuarters: { name: '近距离交战', passive: true, desc: '副炮散布从 0–3 格缩小至 0–2 格。', resolve: function () { return {}; } },
-    highVelocityAP: { name: '高速穿甲弹', passive: true, desc: '主炮每次命中有 25% 概率无视穹甲防护、重甲、装甲板和装甲机库。', resolve: function () { return {}; } },
+    lightBelt: passiveSkill('轻炮防护', '每局首次被单发伤害上限为 1 的舰炮命中时减伤 1，最低为 0。'),
+    steadySalvo: passiveSkill('停船校炮', '上个己方回合至今未移动且未开主炮时，本轮首枚命中且基础伤害为 2 的主炮弹重新判定一次伤害。'),
+    bowArmor: passiveSkill('舰艏装甲', '上个己方回合未移动时，每轮炮击抵消首次落在舰艏一排的炮弹伤害。鱼雷与空袭不受影响。'),
+    floatSpot: passiveSkill('水上机校射', '本舰侦察机发现的敌舰在侦察区内时，本舰对其主炮散布减少 1 格。休闲模式仅对侦察命中的格子生效。'),
+    plotLock: passiveSkill('坐标锁定', '搜索雷达锁定首次发现的一个敌舰格。至下个己方回合结束，下一轮主炮瞄准该格时散布额外减少 1 格，转火或开炮后失效。'),
+    radarSweep: passiveSkill('航迹复查', '从第二次雷达搜索起，优先复查上次首个接触点周围 3×3 海域，剩余格数随机搜索。'),
+    fireDirector: passiveSkill('火控分配', '短移 1–2 格后，本回合主炮散布减少 1 格。可在技能表把加成改给一艘友舰，二选一，同类不叠加。'),
+    yamatoFocus: { ...navalGun(4, 3, 3, 1, 4, 2), name: '决战齐射', uses: 1,
+      desc: '全局限一次，集中发射 4 枚炮弹，每发 3 伤，散布 0–1 格。与普通主炮共用 2 个自己的回合冷却。' },
+    turtleback: passiveSkill('穹甲防护', '本舰受击格距交界线不超过 7 格时，原始档位 1–2 的舰炮每发有 50% 概率减伤 1。远距离炮击和空袭不触发。'),
+    closeQuarters: passiveSkill('近距离交战', '副炮散布缩至 0–2 格，瞄准驱逐舰或巡洋舰时进一步缩至 0–1 格。'),
+    highVelocityAP: passiveSkill('高速穿甲弹', '主炮对重甲或装甲板有 35% 概率无视防护，对穹甲和装甲机库为 25%。不额外增加伤害。'),
     forwardBattery: { name: '全前置主炮', passive: true, desc: '前压时，除射程提升外，主炮散布再减少 1 格。', resolve: function () { return {}; } },
     radarGuide: { name: '雷达引导', passive: true, desc: '本舰搜索雷达发现敌舰后，至下个己方回合结束，本舰主炮攻击该舰时散布 −1。', resolve: function () { return {}; } },
     radarLink: { name: '雷达协同', passive: true, desc: '本舰搜索雷达发现敌舰后，至下个己方回合结束，其他友舰主炮攻击该舰时散布 −1，不与火控雷达或雷达引导叠加。', resolve: function () { return {}; } },
@@ -1220,7 +1229,7 @@
     },
     sanshikiAA: {
       name: '三式防空弹',
-      desc: '主动反应：敌方舰载机或侦察机来袭时询问是否使用；使用后每架敌机 20% 概率被拦截、敌方轰炸散布 +2，但本舰主炮散布 +1；效果持续到大和级沉没或对局结束，之后不再询问',
+      desc: '主动反应：装填后，仅拦截瞄准本舰的敌机和覆盖本舰的侦察机。每架拦截率 20%，来袭轰炸散布 +2，本舰主炮散布 +1。持续至沉没。',
       reaction: true, uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
@@ -1427,6 +1436,9 @@
   function skillForMode(def, sk, mode) {
     const skills = def && def.skills || [];
     const model = def && (def.classKey || def.key);
+    if (model === 'iowa' && sk === SKILLS.heavyArmor) {
+      return { ...sk, desc: '每发来袭炮弹有 35% 概率减伤 1，最低为 0。' };
+    }
     if (model === 'dido' && sk === SKILLS.dualPurpose) {
       return { ...sk, desc: '掩护与本舰相邻的其他友舰（含斜角），使来袭轰炸散布增加 1 格，机载鱼雷偏差增加 5°。仅干扰，同类不叠加。' };
     }
@@ -1497,6 +1509,7 @@
     const liveTarget = !!target && !target.ghost && !sunk.has(target.key);
     return {
       vt: liveTarget && allies.has('vtAntiAir'), priorityVT, net: net,
+      sanshiki: liveTarget && self.has('sanshikiAA'),
       focused, area: liveTarget && area, escort: liveTarget && allies.has('escortCommand'),
       close: self.has('closeAA'), dense: self.has('denseAA'),
       fixed: net || self.has('denseBarrage'), barrage: self.has('aaBarrage'),
@@ -1534,9 +1547,9 @@
     const escorts = ships.filter(s => s.skills.includes('escortCommand'));
     return zones.filter(zone => {
       if (defense.patrol && Math.random() < 0.5) return false;
-      if (defense.sanshiki && Math.random() < 0.2) return false;
       const covered = ships.filter(s => s.cells.some(p =>
         zone.cells.some(q => p[0] === q[0] && p[1] === q[1])));
+      if (defense.sanshiki && covered.some(s => s.skills.includes('sanshikiAA')) && Math.random() < 0.2) return false;
       if (airIntercept({
         net: covered.some(s => s.skills.includes('aaNet')),
         focused: escorts.some(e => covered.some(s => s.key === e.escortTarget)),
@@ -2039,7 +2052,7 @@
    *   damage = 该船累计伤害；hp = 剩余血量；dmg = 这一发实际伤害。
    *   scan / radar 只在对应技能侦察时出现。
    */
-  function resolveShot(ships, r, c, priorShots, skill, baseDamage, airModifier, turnCount, beforeVolley) {
+  function resolveShot(ships, r, c, priorShots, skill, baseDamage, airModifier, turnCount, beforeVolley, volley) {
     const skillKey = skill && SKILLS[skill] ? skill : '';
     const base = Math.max(1, Math.min(5, Number(baseDamage) || 1));
     const idx = shipAt(ships, r, c);
@@ -2069,11 +2082,16 @@
     let dealt = effect.damage == null ? base : Number(effect.damage);
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
     const history = beforeVolley || priorShots;
+    const targetClass = fleetDef(ship.key);
+    const thick = targetClass?.skills.some(k => k === 'heavyArmor' || k === 'armorPlate');
+    if (volley?.steady && skillKey === 'coloradoGun' && dealt === 2) {
+      dealt = SKILLS.coloradoGun.resolve().damage;
+      volley.steady = false;
+    }
     const ignoreBonus = ignoresBonus(history, ship.key);
     const pierce = swordfishActive(history, ATTACKER_CONTEXT, skillKey) ||
-      (skillKey === 'venetoGun' && Math.random() < 0.25);
+      (skillKey === 'venetoGun' && Math.random() < (thick ? 0.35 : 0.25));
     const normal = dealt;
-    const targetClass = fleetDef(ship.key);
     if (ATTACKER_CONTEXT === 'victorious' && targetClass && skillKey &&
         (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber) &&
         ['carrier', 'battleship'].includes(targetClass.category)) dealt++;
@@ -2086,12 +2104,23 @@
     }
     if (!pierce && skillKey && SKILLS[skillKey].gun) {
       const targetDef = targetClass;
-      if (targetDef && targetDef.skills.includes('turtleback') && SKILLS[skillKey].gunTier <= 2 && Math.random() < 0.5) {
+      if (targetDef?.skills.includes('lightBelt') && SKILLS[skillKey].damageMax <= 1 &&
+          !(priorShots || []).some(s => s.ship === ship.key && s.hit && SKILLS[s.skill]?.gun && SKILLS[s.skill].damageMax <= 1)) {
+        dealt = Math.max(0, dealt - 1);
+      }
+      if (targetDef?.skills.includes('bowArmor') && (ship.lastMovedAt == null || ship.lastMovedAt < turnCount - 1) &&
+          !volley?.protectedBows.has(ship.key) && cellsOfShip(ship).slice(-(ship.width || 1)).some(([y,x]) => y === r && x === c)) {
+        dealt = 0;
+        if (volley) volley.protectedBows.add(ship.key);
+      }
+      if (targetDef && targetDef.skills.includes('turtleback') && SKILLS[skillKey].gunTier <= 2 &&
+          gunInReach(volley?.side || 'host', c, 7) && Math.random() < 0.5) {
         dealt = Math.max(0, dealt - 1);
       }
       if (targetDef && targetDef.skills.indexOf('armorPlate') >= 0) dealt = Math.max(0, dealt - 1);
       if (targetDef && targetDef.skills.indexOf('heavyArmor') >= 0) {
-        const chance = targetDef.classKey === 'zara' ? (SKILLS[skillKey].damageMax <= 1 ? 0.75 : 0.25) : 0.5;
+        const chance = targetDef.classKey === 'zara' ? (SKILLS[skillKey].damageMax <= 1 ? 0.75 : 0.25) :
+          targetDef.classKey === 'iowa' ? 0.35 : 0.5;
         if (Math.random() < chance) dealt = Math.max(0, dealt - 1);
       }
     }
