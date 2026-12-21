@@ -752,7 +752,7 @@
     }
 
     if (shot.scout) {
-      if (mine) addLog(tag + who + '你 侦察机 ' + place + '：' + contactText, 'is-you');
+      if (mine) addLog(tag + who + (shot.skill === 'visualSearch' ? '你 目视搜索 ' : '你 侦察机 ') + place + '：' + contactText, 'is-you');
       return;
     }
 
@@ -1112,7 +1112,7 @@
       // 休闲模式的侦察只结算一次，绕行一圈便返航。
       const shots = g.shots;
       const last = shots[shots.length - 1];
-      if (!last || !last.scout || last.by !== side) return;
+      if (!last || !last.scout || last.by !== side || last.skill === 'visualSearch') return;
       const id = prefix + shots.length;
       if (lastCasualScout === id) return;
       lastCasualScout = id;
@@ -1686,6 +1686,33 @@
     list.appendChild(info);
 
     const skills = battleSkills(me, def);
+    if (skills.includes('escortCommand')) {
+      const escort = S.board.find(s => s.key === def.key);
+      const sunk = B.sunkKeys(S.board, foeShots);
+      const targets = S.board.filter(s => s !== escort && !s.ghost && !sunk.has(s.key));
+      if (escort && targets.length) {
+        const label = document.createElement('label');
+        label.textContent = '重点护航（拦截率 40%）';
+        const select = document.createElement('select');
+        select.className = 'skill-dialog-btn';
+        select.add(new Option('选择友舰 · 不消耗技能点', ''));
+        for (const target of targets) {
+          const name = battleShipName(B.fleetDef(target.key));
+          select.add(new Option(name + ' · ' + (target.r + 1) + ',' + (target.c + 1), target.key));
+        }
+        select.value = targets.some(t => t.key === escort.escortTarget) ? escort.escortTarget : '';
+        select.disabled = !canAct || refitting || escort.escortTurn === S.game.turnCount;
+        select.onchange = function () {
+          if (!select.value || S.game.turn !== me || escort.escortTurn === S.game.turnCount) return;
+          escort.escortTarget = select.value;
+          escort.escortTurn = S.game.turnCount;
+          select.disabled = true;
+          saveBoard();
+        };
+        label.appendChild(select);
+        list.appendChild(label);
+      }
+    }
     skills.forEach(function (skillKey) {
       const sk = B.SKILLS[skillKey];
       if (!sk || sk.passive || sk.auto || sk.reaction) return;
@@ -1817,7 +1844,9 @@
           ' 格内的位置（消耗 ' + mvCost + ' 点行动点；移动后本回合不能再行动）</small></span>' +
           '<small>' + (!mvPts ? '无法移动' : mvActed ? '本回合已行动' :
             mvAp < mvCost ? '行动点不足' : '耗 ' + mvCost + ' 点') + '</small>';
-        if (fast) {
+        if (def.skills.includes('sternFire')) {
+          mvBtn.querySelector('small').textContent = '移动最多 ' + mvPts + ' 格，消耗 ' + mvCost + ' 点。向己方后场撤退后仍可开一次主炮。';
+        } else if (fast) {
           mvBtn.innerHTML = '<span><b>高速机动</b><small>移动 1–2 格消耗 2 点，仍可开主炮。移动 3–4 格消耗 ' + B.moveCostOf(def) + ' 点并结束本舰行动。</small></span>' +
             '<small>' + (mvActed ? '已移动' : mvAp < mvCost ? '行动点不足' : '按距离消耗') + '</small>';
         }
@@ -2440,6 +2469,10 @@
     }
     const uses = sk && sk.depth ? matchSkill(def, sk).uses : B.skillUses(skillKey);
     let left = Math.max(0, uses - skillUsedCount(side, def.key, skillKey));
+    if (skillKey === 'focusedSalvo' || skillKey === 'fanSalvo') {
+      const other = skillKey === 'focusedSalvo' ? 'fanSalvo' : 'focusedSalvo';
+      return Math.max(0, left - skillUsedCount(side, def.key, other));
+    }
     // 大鹰号·侦察机补充：被击沉后给指定友舰的侦察技能 +2 次。
     if (/^airScout/.test(skillKey)) {
       left -= Number((S.game.scoutUses || {})[[side, def.key, skillKey].join('/')]) || 0;
@@ -2475,6 +2508,7 @@
   }
 
   function skillCooldownKey(shipKey, skillKey) {
+    if (skillKey === 'fanSalvo') skillKey = 'focusedSalvo';
     return String(shipKey) + ':' + String(skillKey);
   }
 
@@ -2894,7 +2928,7 @@
   }
 
   /* 休闲模式的旧玩法：水面舰不能移动，也没有行动点/前压。跟水面移动有关的技能在休闲模式不显示、也不可用。 */
-  const CASUAL_HIDDEN_SKILLS = { fastManeuver: 1, forwardBattery: 1, woundedCharge: 1, rudderHit: 1 };
+  const CASUAL_HIDDEN_SKILLS = { fastManeuver: 1, sternFire: 1, forwardBattery: 1, woundedCharge: 1, rudderHit: 1 };
 
   function battleSkills(side, def) {
     let skills = def.skills && def.skills.length ? def.skills : [def.skill || def.key];
@@ -5288,6 +5322,15 @@
     return def && def.skills.includes('fastManeuver') && distance <= 2 ? 2 : B.moveCostOf(def);
   }
 
+  function canFireAfterMove(def, distance, retreat) {
+    return (def.skills.includes('fastManeuver') && [1, 2].includes(distance)) ||
+      (def.skills.includes('sternFire') && retreat && distance >= 1 && distance <= def.move);
+  }
+
+  function retreats(side, fromCol, toCol) {
+    return side === 'host' ? toCol < fromCol : toCol > fromCol;
+  }
+
   function movedShort(side, key) {
     return !!actedShips(side)['fast:' + key];
   }
@@ -5596,7 +5639,8 @@
     if (!legal[r + ',' + c]) { toast('只能移动到高亮的格子', true); return; }
     const def = B.fleetDef(ship.key);
     const distance = Math.abs(ship.r - r) + Math.abs(ship.c - c);
-    const fast = def.skills.includes('fastManeuver') && distance <= 2;
+    const retreat = def.skills.includes('sternFire') && retreats(me, ship.c, c);
+    const fast = canFireAfterMove(def, distance, retreat);
     const cost = fastMoveCost(def, distance);
     ensureAp();
     if (apOf(me) < cost) {
@@ -5641,7 +5685,7 @@
       S.game.ts = Date.now();
       if (S.mode === 'online' && S.role === 'guest' && S.net) {
         S.net.publishShot(targetId(), { action: 'guestLocal', local: 'shipMove', by: me,
-          ship: ship.key, cost, distance, depthHits, subReport, sonarContact, caught: caught || null, turnCount: S.game.turnCount });
+          ship: ship.key, cost, distance, retreat, depthHits, subReport, sonarContact, caught: caught || null, turnCount: S.game.turnCount });
       } else if (S.mode === 'online' && S.role === 'host') {
         saveHostGame();
         if (S.net) S.net.publishState(S.game);
@@ -7574,7 +7618,8 @@
       if (!target) return { invalid: true, shots: [] };
       const col = attacker === 'columbia' && S.game.columbiaActive &&
         (S.game.columbiaActive.host || S.game.columbiaActive.guest);
-      targets.push([target[0], target[1], col ? 1 : 3]);
+      const count = skillKey === 'focusedSalvo' || skillKey === 'fanSalvo' ? 3 : 1;
+      for (let i = 0; i < count; i++) targets.push([target[0], target[1], col ? 1 : 3]);
     } else if (isSingle) {
       if (!target) return { invalid: true, shots: [] };
       targets.push([target[0], target[1], 3]);
@@ -7617,7 +7662,7 @@
     const baseAngle = torpedoAngleOf(attacker, skillKey);
     for (let i = 0; i < targets.length; i++) {
       // 鱼雷线杀伤：从入水点看向目标的航向 ± 角度误差
-      const ang = randTorpedoAngle(baseAngle);
+      const ang = randTorpedoAngle(baseAngle) + (skillKey === 'fanSalvo' ? (i - 1) * 15 : 0);
       const aim = [targets[i][0], targets[i][1]];
       let entry;
       let endpoint;
@@ -8247,6 +8292,33 @@
     return shots;
   }
 
+  // 同一次主炮及其副炮共用 actionId。按历史命中判断，重连后仍只触发一次。
+  function applyCitadelGuard(board, prior, shots) {
+    for (const ship of board) {
+      if (ship.ghost || !B.fleetDef(ship.key)?.skills.includes('citadelGuard')) continue;
+      const cannonHit = s => s.hit && s.ship === ship.key && B.SKILLS[s.skill]?.gun;
+      const hits = shots.filter(cannonHit);
+      if (hits.length < 2) continue;
+      const seen = new Set();
+      const spent = (prior || []).some(s => {
+        if (!s.actionId || !cannonHit(s)) return false;
+        if (seen.has(s.actionId)) return true;
+        seen.add(s.actionId);
+        return false;
+      });
+      const last = hits[hits.length - 1];
+      if (spent || last.dmg <= 0 || hits.some(s => s.debutSink)) continue;
+      last.dmg--;
+      last.damage--;
+      last.hp = Math.max(0, last.maxHp - last.damage);
+      if (last.sunk && last.hp > 0) {
+        last.sunk = false;
+        last.cells = null;
+        for (const s of shots) s.allSunk = false;
+      }
+    }
+  }
+
   function buildFletcherGunShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, airPatrol, forward, supportSpread) {
     B.setAttackContext(attacker);
     if ((B.SKILLS[skillKey] || {}).torpedoBomber) {
@@ -8323,12 +8395,11 @@
         damageShotsAgainst(side, d.key).reduce((sum, hit) => sum + Number(hit.dmg), 0) < d.hp);
       flagshipBonus = supported && Math.random() < 0.5 ? 1 : 0;
       spread = Math.max(0, spread - flagshipBonus);
-      if (atkDef.skills.includes('spotting')) {
-        const observed = battleMoveEnabled()
-          ? activeScoutZones(side).some(z => z.attacker === attacker && z.cells.some(p => p[0] === center[0] && p[1] === center[1]))
-          : prior.some(s => s.scout && s.attacker === attacker && s.r === center[0] && s.c === center[1]);
-        if (observed) spread = Math.max(0, spread - 1);
-      }
+      const spotter = key => B.fleetDef(key)?.skills.includes('spotting');
+      const observed = battleMoveEnabled()
+        ? activeScoutZones(side).some(z => spotter(z.attacker) && z.cells.some(p => p[0] === center[0] && p[1] === center[1]))
+        : prior.some(s => s.scout && s.r === center[0] && s.c === center[1] && spotter(s.attacker));
+      if (observed) spread = Math.max(0, spread - 1);
     }
     if (behead) spread = Math.max(0, spread - 1);
     if (supportSpread) spread = Math.max(0, spread - 1);
@@ -8509,6 +8580,7 @@
         shots.forEach(function (s) { s.allSunk = allSunk; });
       }
     }
+    if (sk.gun) applyCitadelGuard(board, prior, shots);
     // 拒绝沉没：整轮齐射（含多枚炮弹、首秀追加伤害）都结算完后再统一封顶。
     // 震慑（大和级）：敌方每艘舰首次被本舰击中 → 压制 3 个敌方回合（turnCount 每行动 +1，3 个敌方回合 = +6）
     if (atkDef && (atkDef.skills || []).indexOf('deterrence') >= 0) {
@@ -8543,6 +8615,7 @@
   function resolveScoutFlight(board, prior, def, skill, r, c, side, patrol) {
     const planes = battleMoveEnabled() || skill === 'airScoutTone' ? matchSkill(def, B.SKILLS[skill]).planes || 1 : 1;
     const zones = B.scoutZonesFor(r, c, planes);
+    if (skill === 'visualSearch') return { zones, lost: 0 };
     const survivors = B.scoutAirDefense(board, prior, zones, {
       cabot: cabotPatrolActive(side), patrol: patrol, sanshiki: sanshikiActive(side)
     });
@@ -8572,7 +8645,7 @@
         const res = B.resolveRecon(board, r, c);
         let contact = !!res.contact;
         let revealCells = null;
-        if (contact && !seenShips[res.ship]) {
+        if (contact && skillKey !== 'visualSearch' && !seenShips[res.ship]) {
           seenShips[res.ship] = true;
           const ship = board.find(function (s) { return s.key === res.ship; });
           revealCells = ship ? B.cellsOfShip(ship) : null;
@@ -9074,7 +9147,7 @@
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const incoming = S.game.shots.filter(s => s.by === 'host');
       const sunk = B.sunkKeys(S.aiBoard, incoming);
-      const canReact = !cabotPatrolActive('guest');
+      const canReact = skillKey !== 'visualSearch' && !cabotPatrolActive('guest');
       const patrol = canReact && airPatrolAvailable('guest') && !sunk.has('hornet12') && Math.random() < 0.55;
       if (patrol) S.game.airPatrolUses.guest++;
       const aa = sanshikiShip('guest');
@@ -9082,7 +9155,7 @@
       else if (canReact && aa && !sanshikiActive('guest') && Math.random() < 0.55) S.game.sanshiki.guest = true;
       const flight = resolveScoutFlight(S.aiBoard, incoming, active, skillKey, r, c, 'guest', patrol);
       logScoutLoss(flight.lost, true);
-      if (battleMoveEnabled() || !flight.zones.length) {
+      if ((battleMoveEnabled() && skillKey !== 'visualSearch') || !flight.zones.length) {
         recordScoutUse(S.game, 'host', active.key, skillKey);
         if (flight.zones.length) {
           storeScoutZones(S.game, 'host', flight.zones, active.key);
@@ -9102,7 +9175,7 @@
         if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
         return;
       }
-      // 休闲模式：旧玩法 —— 一次性的 3×3 侦察，炮弹记录（格子标记永久显示）
+      // 目视搜索和休闲模式侦察只记录当次结果，不生成持续侦察区。
       const prior = S.game.shots.filter(function (s) { return s.by === 'host'; });
       const shots = casualScoutShots(S.aiBoard, flight.zones, prior, active.key, active.name, skillKey);
       if (!shots.length) return;
@@ -12749,9 +12822,9 @@
         // 客机的舰船在自家海域移动：舰位是客机私有的，房主只记消耗的行动点和“该舰已行动”
         const moveDef = B.fleetDef(msg.ship);
         if (!moveDef || movedShort('guest', msg.ship) || actedShips('guest')[msg.ship]) return;
-        const fast = moveDef.skills.includes('fastManeuver') && [1, 2].includes(msg.distance);
+        const fast = canFireAfterMove(moveDef, msg.distance, msg.retreat === true);
         if ((fast || msg.depthHits?.length) && msg.turnCount !== S.game.turnCount) return;
-        const cost = fast ? 2 : B.moveCostOf(moveDef);
+        const cost = fastMoveCost(moveDef, msg.distance);
         if (apOf('guest') < cost) return;
         spendAp('guest', cost);
         const lost = detonateFriendly('guest', moveDef, msg.depthHits);
@@ -13181,7 +13254,7 @@
       }
       S.scoutRequest = id;
       const side = mySide();
-      const blocked = cabotPatrolActive(side);
+      const blocked = skill === 'visualSearch' || cabotPatrolActive(side);
       const patrol = !blocked && await askAirPatrolAsync(side, skill);
       if (!blocked) await askSanshikiAsync(side, skill);
       if (S.game.phase !== 'battle' || S.game.turn !== msg.by || S.game.seq !== msg.seq) return;
@@ -13190,8 +13263,8 @@
       logScoutLoss(flight.lost, false);
       const report = { scoutFlight: true, scoutId: id, scoutLost: flight.lost,
         airPatrolUsed: patrol, scoutSanshiki: sanshikiActive(side) };
-      if (!battleMoveEnabled() && zones.length) {
-        // 休闲模式：旧玩法 —— 一次性 3×3 侦察（炮弹记录，格子标记永久显示）
+      if ((!battleMoveEnabled() || skill === 'visualSearch') && zones.length) {
+        // 目视搜索和休闲模式侦察只记录当次结果。
         const shots = casualScoutShots(S.board, zones, prior,
           msg.attacker || '', (atkDef && atkDef.name) || msg.attackerName || '', skill);
         shots.forEach(function (s2) {
