@@ -1376,8 +1376,8 @@
       resolve: function () { return { damage: 3 }; },
     },
     dreadnoughtTorpedo: {
-      name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±20°；射程 10–15 格（10 格起有自爆风险，最远 15 格）；弹速缓慢，容易被舰船躲避 —— 命中后有 1/2 概率为哑弹，不造成伤害；5 次使用，冷却 2 个自己的回合',
-      uses: 5, cooldown: 2, torpedo: true, angleError: 20, dudChance: 0.5,
+      name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±25°；射程 10–15 格（10 格起有自爆风险，最远 15 格）；弹速缓慢，容易被舰船躲避 —— 命中后有 1/2 概率为哑弹，不造成伤害；4 次使用，冷却 2 个自己的回合',
+      uses: 4, cooldown: 2, torpedo: true, angleError: 25, dudChance: 0.5,
       resolve: function () { return { damage: 3 }; },
     },
     gearingGun: {
