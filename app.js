@@ -1986,17 +1986,17 @@
       } else if (S.rogueCardArmed) {
         const rc = rogueFindCard(mySide(), S.rogueCardArmed);
         if (rc && rc.type === 'landAir') {
-          hint.textContent = '【A · 路基飞机支援】点击敌方海域任意格子（不需要已侦察）：3 架飞机轰炸，每枚 2–3 伤，散布 0–1。再点卡牌或按 Esc 取消';
+          hint.textContent = '【A · 路基飞机支援】点击敌方海域任意格子（不需要已侦察）：3 架飞机轰炸，每枚 2–3 伤，散布 0–1。按 Esc 取消';
         } else if (rc && rc.type === 'upgrade') {
-          hint.textContent = '【B · 舰船升级】点击己方海域场上的舰船（已沉没的不能选）：抽同类型且星级不低于它的舰船并替换。再点卡牌或按 Esc 取消';
+          hint.textContent = '【B · 舰船升级】点击己方海域场上的舰船（已沉没的不能选）：抽同类型且星级不低于它的舰船并替换。按 Esc 取消';
         } else if (isReinforcement(rc)) {
           const d = S.rogueDrawn;
           hint.textContent = d
             ? '【' + rogueCardDef(rc.type).name + '】抽到 ' + d.name + '（★' + d.rarity + '）：点击己方海域放置，按 R 旋转朝向（当前' +
-              (S.rogueDir === 'v' ? '竖向' : '横向') + '）。再点卡牌或按 Esc 取消'
+              (S.rogueDir === 'v' ? '竖向' : '横向') + '）。按 Esc 取消'
             : '【C · 舰船支援】点击己方海域放置增援舰';
         } else {
-          hint.textContent = (rc ? rogueCardDef(rc.type).desc : '') + ' 再点卡牌或按 Esc 取消';
+          hint.textContent = (rc ? rogueCardDef(rc.type).desc : '') + ' 按 Esc 取消';
         }
       } else if (S.armedSkill && B.SKILLS[S.armedSkillId || (B.fleetDef(S.armedSkill) || {}).skill]) {
         const def = B.fleetDef(S.armedSkill);
@@ -2984,9 +2984,11 @@
     return out;
   }
 
-  function markShipActed(side, key) {
+  // 快照会把已行动值转为正数。肉鸽中区分技能与移动，便于舰长特权只解除技能锁。
+  const ROGUE_SKILL_ACTED = 2;
+  function markShipActed(side, key, moved) {
     if (!key) return;
-    actedShips(side)[key] = true;
+    actedShips(side)[key] = S.game.battleMode === 'rogue' && !moved ? ROGUE_SKILL_ACTED : true;
   }
 
   function resetActions() {
@@ -5602,7 +5604,7 @@
     }
     // 移动只消耗行动点，不消耗技能点（不调用 markAction(side,'skill')）
     if (S.mode === 'solo') {
-      switchAfterSkill(me, ship.key);
+      switchAfterSkill(me, ship.key, false, true);
       return;
     }
     if (S.role === 'host') {
@@ -5645,7 +5647,7 @@
     return true;
   }
 
-  function switchAfterSkill(side, actingKey) {
+  function switchAfterSkill(side, actingKey, _skill, moved) {
     if (S.game.phase === 'over') return;
     // 手动结束回合模型：玩家行动（技能 / 移动）后不再自动换手，由玩家点「结束回合」交出回合。
     // 只有单机 AI（guest）行动后仍在这里结束它的回合。
@@ -5659,7 +5661,7 @@
       ensureSp();
       S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
       if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
-    } else markShipActed(side, actingNow);
+    } else markShipActed(side, actingNow, moved);
     if (S.mode === 'solo' && side === 'guest') {
       // AI 的回合：行动完就结束回合
       S.game.turn = 'host';
@@ -5920,7 +5922,7 @@
     recordSubTravel(sub, {...travel,oldDir});
     sub.sonar = subSonarResults(board, sub);
     if (checkDepthCharges(side === 'host' ? 'guest' : 'host')) {
-      switchAfterSkill(side, sub.key);
+      switchAfterSkill(side, sub.key, false, true);
       return;
     }
     if (travel.collision) {
@@ -5933,7 +5935,7 @@
     } else {
       addLog('潜艇已移动至 ' + B.LETTERS[c] + (r + 1) + '，艇艏视野已更新', 'is-system');
     }
-    switchAfterSkill(side, sub.key);
+    switchAfterSkill(side, sub.key, false, true);
   }
 
   function columbiaMoves(ship) {
@@ -9094,7 +9096,7 @@
     if (S.game.turn === 'guest') S.aiTimer = setTimeout(soloAiTurn, 720);
   }
 
-  function hostAfterAction(side, actingKey) {
+  function hostAfterAction(side, actingKey, _skill, moved) {
     if (S.mode !== 'online' || S.role !== 'host') return;
     if (S.game.phase !== 'battle') return;
     // 手动结束回合模型：行动后不再自动换手（由玩家点「结束回合」）。
@@ -9108,7 +9110,7 @@
       ensureSp();
       S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
       if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
-    } else markShipActed(side, actingNow);
+    } else markShipActed(side, actingNow, moved);
     refreshBuoys();
     S.game.ts = Date.now();
     saveHostGame();
@@ -9528,7 +9530,12 @@
       ensureSp();
       g.actions[side].skill = false;
       g.sp[side] = SP_MAX;
-      if (card.type === 'assault') {
+      if (card.type === 'privilege') {
+        const acted = actedShips(side);
+        for (const key of Object.keys(acted)) {
+          if (acted[key] === ROGUE_SKILL_ACTED) delete acted[key];
+        }
+      } else {
         ensureAp();
         g.ap[side] = AP_MAX;
         actedShips(side);
@@ -9635,22 +9642,42 @@
     return rogueCardDef(type).rarity === 1 ? rogueStage(turn).lowCopies || 1 : 1;
   }
 
-  function rogueDraftOptions(round, side) {
-    const bag = Object.keys(B.ROGUE.cards).filter(t => t !== 'assault' ||
-      (!rogueHandOf(side).some(c => c.type === t) && !ensureRogueState().effects[side].used.assault));
+  function rogueDraftOptions(round, side, random = Math.random) {
+    const { cards, draft } = B.ROGUE;
+    const guarantee = draft.guaranteedWeights;
     const weights = round.weights || [1, 1, 1, 1, 1];
-    const out = [];
-    while (bag.length && out.length < round.options) {
+    const bag = Object.keys(cards).filter(t => t !== 'assault' ||
+      (!rogueHandOf(side).some(c => c.type === t) && !ensureRogueState().effects[side].used.assault));
+
+    function weighted(entries) {
+      let roll = random() * entries.reduce((total, item) => total + item.weight, 0);
+      return entries.find(item => (roll -= item.weight) < 0) || entries[entries.length - 1];
+    }
+
+    function pick(pool, guaranteed) {
       const tiers = weights.map((weight, i) => ({
-        weight, cards: bag.filter(t => rogueCardDef(t).rarity === i + 1)
-      })).filter(t => t.cards.length && t.weight > 0);
-      if (!tiers.length) break;
-      let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
-      const pool = (tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1]).cards;
-      const type = pool[Math.floor(Math.random() * pool.length)];
-      bag.splice(bag.indexOf(type), 1);
+        weight, types: pool.filter(t => cards[t].rarity === i + 1)
+      })).filter(t => t.types.length && t.weight > 0);
+      // 第六回合普通池没有四星，保底位仍可抽到舰船升级。
+      const choices = tiers.length ? weighted(tiers).types : (guaranteed ? pool : []);
+      return choices.length ? choices[Math.floor(random() * choices.length)] : null;
+    }
+
+    const groups = Object.entries(guarantee).map(([category, weight]) => ({
+      weight, pool: bag.filter(t => cards[t].category === category)
+    })).filter(group => group.weight > 0 && group.pool.length);
+    const reserved = pick(weighted(groups).pool, true);
+    const out = [reserved];
+    while (out.length < round.options) {
+      const pool = bag.filter(t => !out.includes(t) &&
+        (round.options !== 3 || !guarantee[cards[t].category]));
+      const type = pick(pool, false);
+      if (!type) break;
       out.push(type);
     }
+    // 保底牌的位置也随机。
+    const slot = Math.floor(random() * out.length);
+    [out[0], out[slot]] = [out[slot], out[0]];
     return out;
   }
 
@@ -9810,7 +9837,9 @@
           const head = document.createElement('span'); head.className = 'rogue-card-head';
           const tag = document.createElement('span'); tag.className = 'rogue-card-tag'; tag.textContent = meta.rarity + '★';
           const icon = document.createElement('span'); icon.className = 'rogue-draft-icon'; icon.textContent = meta.icon || '★';
-          head.appendChild(tag); head.appendChild(icon);
+          const category = document.createElement('small');
+          category.textContent = meta.category;
+          head.append(tag, category, icon);
           const name = document.createElement('b'); name.className = 'rogue-draft-name'; name.textContent = meta.name + (rogueCopies(type, draft.ownTurn) > 1 ? ' ×' + rogueCopies(type, draft.ownTurn) : '');
           const desc = document.createElement('span'); desc.className = 'rogue-draft-desc'; desc.textContent = meta.desc || '';
           b.appendChild(head); b.appendChild(name); b.appendChild(desc);
@@ -9842,6 +9871,9 @@
     const g = S.game;
     const rogue = !!(g && normBattleMode(g.battleMode) === 'rogue' && g.phase !== 'lobby');
     rail.hidden = !rogue;
+    const preview = $('#roguePreview');
+    if (preview && !preview.hidden && (!rogue || g.phase !== 'battle' ||
+        !rogueFindCard(mySide(), preview.dataset.cardId))) S.closeCardPreview?.();
     if (!rogue) return;
     rail.classList.toggle('is-guest', mySide() === 'guest');
     const hand = rogueHandOf(mySide());
@@ -9857,21 +9889,21 @@
       btn.dataset.cardId = card.id;
       btn.dataset.rarity = meta.rarity;
       btn.dataset.type = card.type;
-      btn.title = meta.name + ' · ' + (meta.instant ? '点击立即使用' : '点击后选择目标') + ' · ' + meta.desc;
+      btn.title = meta.category + ' · ' + meta.name + ' · ' + (meta.instant ? '拖入战斗区使用' : '拖入战斗区后选择目标') + ' · ' + meta.desc;
       const head = document.createElement('span'); head.className = 'rogue-card-head';
       const tag = document.createElement('span'); tag.className = 'rogue-card-tag'; tag.textContent = meta.rarity + '★';
       const icon = document.createElement('span'); icon.className = 'rogue-card-icon'; icon.textContent = meta.icon || '★';
       head.appendChild(tag); head.appendChild(icon);
       const name = document.createElement('b'); name.className = 'rogue-card-name'; name.textContent = meta.name + (counts.get(card.type) > 1 ? ' ×' + counts.get(card.type) : '');
-      btn.disabled = rogueUsed(mySide(), card.type);
-      if (btn.disabled) name.textContent += ' · 已用';
-      const desc = document.createElement('span'); desc.className = 'rogue-card-desc'; desc.textContent = (meta.instant ? '点击立即使用。' : '') + meta.desc;
+      btn.classList.toggle('is-used', rogueUsed(mySide(), card.type));
+      if (btn.classList.contains('is-used')) name.textContent += ' · 已用';
+      const desc = document.createElement('span'); desc.className = 'rogue-card-desc'; desc.textContent = (meta.instant ? '拖入战斗区使用。' : '') + meta.desc;
       btn.appendChild(head); btn.appendChild(name); btn.appendChild(desc);
       handEl.appendChild(btn);
     });
     if (noteEl) {
       const buffs = ['barrage', 'calibration'].filter(t => rogueGunBuff(mySide(), t)).map(t => rogueCardDef(t).name);
-      noteEl.textContent = buffs.join(' · ') || (!hand.length ? '' : S.rogueCardArmed ? '已选中 · 点地图使用' : '同名牌每回合限用一次');
+      noteEl.textContent = buffs.join(' · ') || (!hand.length ? '' : S.rogueCardArmed ? '已选中 · 点地图使用' : '点击查看 · 拖入海域使用');
     }
   }
 
@@ -9886,6 +9918,7 @@
 
   /** 离开 / 重开一局时清掉卡牌相关的本机 UI 状态。 */
   function resetRogueUi() {
+    S.closeCardPreview?.();
     S.rogueCardArmed = '';
     S.rogueDraftSel = [];
     S.rogueDraftKey = '';
@@ -9895,6 +9928,93 @@
     S.rogueDir = 'h';
     S.rogueDrawCache = {};
     closeDialog('rogueDraftDialog');
+  }
+
+  // 手牌和大图共用拖放入口。捕获指针的节点在战斗重绘时不会被重建。
+  function bindRogueCards() {
+    const rail = $('#rogueRail');
+    const preview = $('#roguePreview');
+    const zone = $('#screen-battle .battle-layout');
+    if (!rail || !preview || !zone) return;
+    let drag = null;
+    function close() {
+      drag = null;
+      preview.hidden = true;
+      preview.classList.remove('dragging', 'ready');
+      zone.classList.remove('card-drop', 'card-ready');
+    }
+    function show(id) {
+      const card = rogueFindCard(mySide(), id);
+      if (!card) return close();
+      const def = rogueCardDef(card.type);
+      preview.dataset.cardId = id;
+      preview.dataset.rarity = def.rarity;
+      preview.querySelector('small').textContent = def.category + '  ·  ' + def.rarity + ' ★  ·  ' +
+        rogueHandOf(mySide()).filter(c => c.type === card.type).length + ' 张';
+      preview.querySelector('strong').textContent = def.icon + '  ' + def.name;
+      preview.querySelector('span').textContent = def.desc;
+      preview.querySelector('em').textContent = rogueUsed(mySide(), card.type) ? '本回合已使用' :
+        S.game.turn !== mySide() ? '等待你的回合' : def.instant ? '拖到战斗区松开使用' : '拖到战斗区松开，再点地图选目标';
+      preview.hidden = false;
+      preview.style.left = mySide() === 'guest' ? 'auto' : rail.getBoundingClientRect().right + 12 + 'px';
+      preview.style.right = mySide() === 'guest' ? innerWidth - rail.getBoundingClientRect().left + 12 + 'px' : 'auto';
+      preview.style.top = '50%';
+    }
+    function inside(e) {
+      const a = $('#ownGrid').getBoundingClientRect(), b = $('#enemyGrid').getBoundingClientRect();
+      return e.clientX >= Math.min(a.left, b.left) && e.clientX <= Math.max(a.right, b.right) &&
+        e.clientY >= Math.min(a.top, b.top) && e.clientY <= Math.max(a.bottom, b.bottom);
+    }
+    function start(e) {
+      const btn = e.target.closest('.rogue-card, #roguePreview');
+      if (!btn || drag || !e.isPrimary || e.button !== 0) return;
+      e.preventDefault();
+      const id = btn.dataset.cardId;
+      drag = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, moving: false,
+        toggle: !preview.hidden && preview.dataset.cardId === id };
+      rail.setPointerCapture(e.pointerId);
+    }
+    rail.addEventListener('pointerdown', start);
+    preview.addEventListener('pointerdown', start);
+    rail.addEventListener('pointermove', e => {
+      if (!drag || drag.pointer !== e.pointerId) return;
+      if (!drag.moving) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 12) return;
+        if (!canPlayRogue(mySide(), rogueFindCard(mySide(), drag.id)) || S.pending || S.actionPending) return;
+        drag.moving = true;
+        show(drag.id);
+        if (!drag) return;
+        preview.classList.add('dragging');
+        zone.classList.add('card-drop');
+      }
+      preview.style.left = e.clientX + 'px';
+      preview.style.right = 'auto';
+      preview.style.top = e.clientY + 'px';
+      const ready = inside(e);
+      zone.classList.toggle('card-ready', ready);
+      preview.classList.toggle('ready', ready);
+      preview.querySelector('em').textContent = ready ? '松开使用' : '拖入海域使用 · 区外松开取消';
+    });
+    rail.addEventListener('pointerup', e => {
+      if (!drag || drag.pointer !== e.pointerId) return;
+      const { id, moving, toggle } = drag;
+      close();
+      if (moving) {
+        if (inside(e)) onRogueCardClick(id);
+      } else if (!toggle) show(id);
+    });
+    rail.addEventListener('lostpointercapture', () => { if (drag) close(); });
+    rail.addEventListener('pointercancel', close);
+    rail.addEventListener('click', e => {
+      const btn = e.target.closest('.rogue-card');
+      if (btn && e.detail === 0) show(btn.dataset.cardId);
+    });
+    document.addEventListener('pointerdown', e => {
+      if (!drag && !preview.hidden && !e.target.closest('.rogue-card, #roguePreview')) close();
+    }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    window.addEventListener('blur', close);
+    S.closeCardPreview = close;
   }
 
   function onRogueCardClick(cardId) {
@@ -12239,7 +12359,7 @@
       S.subs.host = msg.sub;
       S.game.subs.host = msg.sub;
       checkDepthCharges('guest');
-      switchAfterSkill('host', msg.sub.key);
+      switchAfterSkill('host', msg.sub.key, false, true);
       return;
     }
     if (msg.action === 'autoRadar') {
@@ -12507,7 +12627,7 @@
       S.game.seq = S.game.shots.length;
       S.game.ts = Date.now();
       if (local !== 'shipMove') markAction('guest', 'skill');
-      if (local !== 'shipMove' || !movedShort('guest', msg.ship)) switchAfterSkill('guest', ['shipMove', 'unsinkable', 'fullRepair', 'mogamiRefit', 'depthCharge'].includes(local) ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined));
+      if (local !== 'shipMove' || !movedShort('guest', msg.ship)) switchAfterSkill('guest', ['shipMove', 'unsinkable', 'fullRepair', 'mogamiRefit', 'depthCharge'].includes(local) ? msg.ship : (local === 'selfFire' ? (msg.ship || '') : undefined), false, local === 'shipMove');
       saveHostGame();
       if (S.net) S.net.publishState(S.game);
       renderAll();
@@ -12679,7 +12799,7 @@
         S.game.subs[msg.by] = sub;
         checkDepthCharges('host');
         // 潜艇移动不消耗技能点（只算“该舰本回合已行动”）
-        switchAfterSkill(msg.by, sub.key);
+        switchAfterSkill(msg.by, sub.key, false, true);
       } else {
         S.subs[msg.by] = sub;
         replySub({ sub: sub });
@@ -14067,13 +14187,7 @@
     });
 
     $('#btnLeave').addEventListener('click', function () { goHome(false); });
-    // 肉鸽卡牌：手牌栏点击选中/取消，抽卡弹窗的确认（多选时用）
-    const rogueHandEl = $('#rogueHand');
-    if (rogueHandEl) rogueHandEl.addEventListener('click', function (e) {
-      const cardBtn = e.target.closest('.rogue-card');
-      if (!cardBtn) return;
-      onRogueCardClick(cardBtn.dataset.cardId);
-    });
+    bindRogueCards();
     const rogueDraftConfirmBtn = $('#rogueDraftConfirm');
     if (rogueDraftConfirmBtn) rogueDraftConfirmBtn.addEventListener('click', function () {
       rogueDraftSubmit(S.rogueDraftSel.slice());

@@ -232,7 +232,7 @@
    */
   const ROGUE = {
     // 配置版本：改动开局配置时 +1，方便排查/以后做联机时的版本校验
-    rev: 'rogue-4',
+    rev: 'rogue-6',
     // 开局舰队：按 slots 顺序逐个类别抽。这里 = 两驱一巡。
     startFleet: {
       slots: ['destroyer', 'destroyer', 'cruiser'],
@@ -242,6 +242,8 @@
     // 局内抽卡节奏：到「自己的第 ownTurn 回合」开始时发一次抽卡，options 选 picks。
     // 按回合升序排列。某星级的可选卡耗尽后，按剩余权重重新分配。
     draft: {
+      // 每轮先抽一个舰队保底位。三选一时，余下位置排除这两类。
+      guaranteedWeights: { '舰船升级': 2, '补船': 1 },
       rounds: [
         { ownTurn: 6, weights: [70, 25, 5, 0, 0], shipCap: 2, lowCopies: 1, options: 3, picks: 1 },
         { ownTurn: 11, weights: [48, 30, 17, 5, 0], shipCap: 3, lowCopies: 1, options: 3, picks: 1 },
@@ -251,26 +253,26 @@
     },
     // 卡牌定义（名称/说明/参数）。对象 key 就是卡牌类型 id。
     cards: {
-      damageControl: { rarity: 1, name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
-      speed: { rarity: 1, name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
-      recon: { rarity: 1, name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
-      barrage: { rarity: 1, name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
-      sonar: { rarity: 1, name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
-      calibration: { rarity: 2, name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
-      repair: { rarity: 2, name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
-      privilege: { rarity: 4, name: '舰长特权', icon: '⚑', instant: true, desc: '清除本回合已用技能标记，补 1 技能点。' },
-      capital: { rarity: 5, name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘 2–3 星战列舰或航母，放到己方海域。' },
-      assault: { rarity: 5, name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
+      damageControl: { rarity: 1, category: '场外支援', name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
+      speed: { rarity: 1, category: '行动支援', name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
+      recon: { rarity: 1, category: '场外支援', name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
+      barrage: { rarity: 1, category: '行动支援', name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
+      sonar: { rarity: 1, category: '场外支援', name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
+      calibration: { rarity: 2, category: '行动支援', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
+      repair: { rarity: 2, category: '场外支援', name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
+      privilege: { rarity: 4, category: '行动支援', name: '舰长特权', icon: '⚑', instant: true, desc: '补 1 技能点，用过技能的舰船可再次使用可用技能。保留移动限制、冷却和剩余次数。' },
+      capital: { rarity: 5, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘 2–3 星战列舰或航母，放到己方海域。' },
+      assault: { rarity: 5, category: '行动支援', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
       landAir: {
-        rarity: 3, name: '路基飞机支援', icon: '✈',
+        rarity: 3, category: '场外支援', name: '路基飞机支援', icon: '✈',
         desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
       },
       upgrade: {
-        rarity: 4, name: '舰船升级', icon: '▲',
+        rarity: 4, category: '舰船升级', name: '舰船升级', icon: '▲',
         desc: '选择己方一艘在场舰船：按正常概率抽一艘同类型、星级不低于它的舰船替换它（可出功勋舰）。',
       },
       reinforce: {
-        rarity: 3, name: '舰船支援', icon: '＋',
+        rarity: 3, category: '补船', name: '舰船支援', icon: '＋',
         desc: '随机获得一艘巡洋舰或驱逐舰，星级上限随阶段提升，放到己方海域。',
         pool: ['cruiser', 'destroyer'], // 增援卡可抽的类别
       },

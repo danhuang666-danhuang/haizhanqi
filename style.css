@@ -3301,7 +3301,23 @@ main {
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, filter .18s ease;
   will-change: transform;
 }
-.rogue-card:disabled { opacity: .55; cursor: not-allowed; }
+.rogue-card.is-used { opacity: .55; }
+.rogue-hand .rogue-card, #roguePreview { touch-action: none; user-select: none; cursor: grab; }
+#roguePreview {
+  position: fixed; z-index: 110; transform: translateY(-50%);
+  width: min(266px, calc(100vw - 134px)); box-sizing: border-box;
+  padding: 22px; border: 2px solid var(--gold); border-radius: 15px;
+  background: linear-gradient(145deg, #204961, #081a2b 85%);
+  color: #eff8ff; box-shadow: 0 14px 42px #0009;
+}
+#roguePreview:not([hidden]) { display: grid; gap: 16px; }
+#roguePreview small, #roguePreview em { color: var(--gold); font-size: 13px; line-height: 1.5; font-style: normal; }
+#roguePreview strong { font-size: 22px; }
+#roguePreview span { font-size: 16px; line-height: 1.65; }
+#roguePreview.dragging { pointer-events: none; transform: translate(-50%, -50%) scale(.77); opacity: .88; }
+#roguePreview.ready { border-color: #70ffcf; }
+.card-drop .grid { outline: 2px dashed var(--gold); }
+.card-ready .grid { outline: 3px solid #70ffcf; }
 .rogue-card[data-rarity="2"], .rogue-draft-option[data-rarity="2"] { --rank: #83e1ba; }
 .rogue-card[data-rarity="3"], .rogue-draft-option[data-rarity="3"] { --rank: #79cfff; }
 .rogue-card[data-rarity="4"], .rogue-draft-option[data-rarity="4"] { --rank: #d5a4ff; }
@@ -3324,7 +3340,7 @@ main {
 .rogue-card-icon { font-size: 20px; line-height: 1; color: #cfe9f6; text-shadow: 0 0 10px rgba(95, 210, 232, .45); }
 .rogue-card-name { font-size: 12.5px; letter-spacing: .04em; color: #f4e9c8; }
 .rogue-card-desc { display: none; font-size: 10.5px; line-height: 1.4; color: var(--muted); }
-.rogue-card:hover .rogue-card-desc, .rogue-card.is-armed .rogue-card-desc { display: block; }
+.rogue-card.is-armed .rogue-card-desc { display: block; }
 .rogue-rail.is-empty .rogue-rail-title { opacity: .45; }
 
 /* 抽卡弹窗 */
