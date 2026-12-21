@@ -5124,6 +5124,7 @@
       canMove: true,
       moved: false,
       approx: false,
+      bombAt: 0,
       sonar: [],
     };
   }
@@ -5166,13 +5167,20 @@
     return idx;
   }
 
+  // 伊-400 在本回合放飞过舰载攻击机：探测距离 +2（本回合结束前有效）
+  function subSubBombNoisy(sub) {
+    return !!sub && subHas(sub, 'subBomb') && sub.bombAt === turnsStartedFor(sub.owner);
+  }
+
   function subAdjacentToShip(board, sub, side) {
     if (!sub) return false;
     const sunk = subSunkSet(board, side || sub.owner || mySide());
     const cells = subShapeCells(sub);
+    // 放飞飞机后所有敌舰对本艇的探测距离 +2：普通敌舰的接触距离也从 1 格扩大到 3 格
+    const reach = subSubBombNoisy(sub) ? 3 : 1;
     for (let i = 0; i < cells.length; i++) {
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
+      for (let dr = -reach; dr <= reach; dr++) {
+        for (let dc = -reach; dc <= reach; dc++) {
           if (!dr && !dc) continue;
           const r = cells[i][0] + dr;
           const c = cells[i][1] + dc;
@@ -5186,12 +5194,13 @@
   function sonarDetects(board, cells, sunk, sub) {
     const silent = subHas(sub, 'smallSub') ||
       (subHas(sub, 'silentRun') && sub.noisyAt !== turnsStartedFor(sub.owner));
+    const loud = subSubBombNoisy(sub) ? 2 : 0;
     // 按每艘存活声呐舰的范围独立检查，舰体任意格均可探测。
     return (board || []).some(function (ship) {
       const def = B.fleetDef(ship.key);
       const sonarSkills = def ? def.skills : [];
       if (!def || (!sonarSkills.includes('gearingSonar') && !sonarSkills.includes('hunterKiller')) || ship.ghost || sunk.has(ship.key)) return false;
-      const range = (sonarSkills.includes('hunterKiller') ? 4 : 3) - Number(silent);
+      const range = (sonarSkills.includes('hunterKiller') ? 4 : 3) - Number(silent) + loud;
       return B.cellsOfShip(ship).some(p => cells.some(q =>
         Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) <= range));
     });
@@ -5297,6 +5306,8 @@
     const board = boardOfSide(sub.boardSide);
     if (board && subHas(sub,'silentRun') && subAdjacentToShip(board,sub,sub.owner)) sub.exposed = true;
     if (skill === 'deckGun' || skill === 'subBomb') sub.surfaceUntil = S.game.turnCount + 2;
+    // 伊-400 放飞舰载攻击机的这一回合：所有敌舰对本艇的探测距离 +2（到本艇下次回合开始失效）
+    if (skill === 'subBomb') sub.bombAt = turnsStartedFor(sub.owner);
     if (isSubTorpedoSkill(skill)) {
       sub.approx = true;
       if (subHas(sub,'destroyerHunter') && shots.some(s => s.sunk && B.fleetDef(s.ship)?.category === 'destroyer')) {
@@ -10967,6 +10978,7 @@
       await askSanshikiAsync('host',skill);
       const flight = resolveScoutFlight(S.board,prior,def,skill,...target,'host',patrol);
       logScoutLoss(flight.lost,false);
+      recordScoutUse(S.game,'guest',def.key,skill);
       if (battleMoveEnabled()) {
         storeScoutZones(S.game,'guest',flight.zones,def.key);
         detectScoutZonesSolo();
@@ -11406,7 +11418,7 @@
           .map(p => ({direction:p.direction, until:Number(p.until)||0})) : [],
         movedAt: Number(s.movedAt)||0, noisyAt: Number(s.noisyAt)||0,
         attackAt: Number(s.attackAt)||0, sprintAt: Number(s.sprintAt)||0,
-        surfaceUntil: Number(s.surfaceUntil)||0,
+        surfaceUntil: Number(s.surfaceUntil)||0, bombAt: Number(s.bombAt)||0,
         toolUses: {subMine:Number(s.toolUses?.subMine)||0, bubbleDecoy:Number(s.toolUses?.bubbleDecoy)||0},
         decoy: cleanSubPoint(s.decoy), scope: cleanSubPoint(s.scope),
         intel: Array.isArray(s.intel) ? s.intel.map(cleanSubPoint).filter(Boolean) : [],
@@ -14822,6 +14834,9 @@
     shotMessage: onShotMessage,
     resultMessage: onResultMessage,
     debug: {
+      sonarDetects: sonarDetects,
+      subAdjacentToShip: subAdjacentToShip,
+      subAttack: subAttack,
       renderBattle: renderBattle,
       shipMoveCells: shipMoveCells,
       enterShipMove: enterShipMove,
