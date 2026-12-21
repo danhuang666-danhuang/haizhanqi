@@ -663,7 +663,23 @@ main {
   font-size: 14px;
   letter-spacing: 0.06em;
 }
-.skill-popover-head .dialog-close { position: static; }
+.skill-popover-head .dialog-close { position: static; margin-left: auto; flex: none; }
+.skill-popover-head h3 { overflow-wrap: anywhere; }
+.skill-codex {
+  flex: none;
+  color: var(--gold);
+  background: rgba(255, 211, 122, .07);
+  border: 1px solid rgba(255, 211, 122, .55);
+  border-radius: 5px;
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.skill-codex:hover, .skill-codex:focus-visible {
+  background: var(--gold);
+  color: #091724;
+}
 .torpedo-side {
   padding: 6px 0 2px;
   border-top: 1px solid var(--line);

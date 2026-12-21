@@ -1666,6 +1666,7 @@
       !S.pending && !S.actionPending && !opponentOffline();
 
     title.textContent = battleShipName(def);
+    $('#skillCodex').onclick = function () { openShipCodex(def); };
     list.innerHTML = '';
 
     const info = document.createElement('div');
@@ -3169,6 +3170,29 @@
     return defs;
   }
 
+  /**
+   * 抽船动画（轮盘）上可以陈列的候选：只放这一次抽船真正抽得到的基础型号。
+   *   - 普通抽船：该类别全部基础型号（功勋号另有方式展示，不在轮盘里）；
+   *   - stage：卡牌抽船的星级范围，过滤掉范围外的型号；
+   *   - rogueStart：肉鸽开局抽船，只保留 B.ROGUE.startFleet 限定池里的型号（类别 + 星级上限 + 基础型号）。
+   * 最终抽到的舰船必定补进候选，保证轮盘能停到它。轮盘两侧的高星「陪衬」也会从这份候选里取，
+   * 所以肉鸽开局不会再闪出 4、5 星等抽不到的船。
+   */
+  function gachaDisplayDefs(category, finalDef, opts) {
+    const o = opts || {};
+    let defs = gachaCardDefs(category);
+    if (o.stage) defs = defs.filter(function (d) { return d.rarity >= o.stage.min && d.rarity <= o.stage.max; });
+    if (o.rogueStart) {
+      const allow = B.rogueStartPool(category);
+      defs = defs.filter(function (d) { return allow.indexOf(d.classKey) >= 0; });
+    }
+    if (finalDef && !defs.some(function (d) { return d.base && d.classKey === finalDef.classKey; })) {
+      const finalModel = finalDef.base ? finalDef : B.baseFleetDef(finalDef.classKey, 0);
+      if (finalModel) defs.push(finalModel);
+    }
+    return defs;
+  }
+
   function autoScratchCard(card, finalDef, modelDef, callback, instant) {
     if (!card) return callback();
     const old = card.querySelector('.gacha-card-scratch, .gacha-honor-line');
@@ -3295,10 +3319,9 @@
       const finalDef = fleet[index];
       const finalModel = finalDef.base ? finalDef : B.baseFleetDef(finalDef.classKey, 0);
       const stage = cardRange || (cardTitle && rogueShipStage());
-      const defs = gachaCardDefs(category).filter(d => !stage || (d.rarity >= stage.min && d.rarity <= stage.max));
-      if (!defs.some(function (d) { return d.base && d.classKey === finalDef.classKey; })) {
-        if (finalModel) defs.push(finalModel);
-      }
+      // 肉鸽开局抽船（没有卡牌标题、不是测试模式）：轮盘只放 ROGUE.startFleet 能抽到的船
+      const rogueStart = !cardTitle && !S.testMode && isRogueMode();
+      const defs = gachaDisplayDefs(category, finalDef, { stage: stage, rogueStart: rogueStart });
       let selectedIndex = defs.findIndex(function (d) {
         return d.base && d.classKey === finalDef.classKey;
       });
@@ -4211,6 +4234,22 @@
       });
     }
     detail.appendChild(box);
+  }
+
+  function openShipCodex(def) {
+    const cls = B.SHIP_CLASSES[def.classKey];
+    if (!cls) return;
+    S.codexMode = battleMoveEnabled() ? 'battle' : 'casual';
+    S.codexEra = cls.era || 'ww2';
+    S.codexCategory = cls.category;
+    S.codexClass = cls.key;
+    S.codexShip = B.SHIPS[def.key] ? def.key : '';
+    S.codexDepth = 3;
+    openCodex();
+    $('#codexDetail').scrollTop = 0;
+    const selected = $('#codexClasses .codex-ship-item.is-active') ||
+      $('#codexClasses .codex-class-item.is-active');
+    if (selected) selected.scrollIntoView({ block: 'nearest' });
   }
 
   function openCodex() {
@@ -12552,7 +12591,7 @@
         if (isReplacement(card) && (!old || added.category !== old.category)) return;
         if (isReinforcement(card) && !meta.pool.includes(added.category)) return;
         const range = B.rogueShipRange(card.type, rogueShipStage(), old);
-        const tier = card.type === 'upgrade3' ? modelRarity(added) : added.rarity;
+        const tier = meta.modelFirst ? modelRarity(added) : added.rarity;
         if (tier < range.min || tier > range.max) return;
         // 客机在线状态可能先于出牌消息送达，此时舰队摘要已包含新舰。
         const expected = prior.filter(d => d.key !== msg.oldKey && d.key !== added.key);
@@ -13713,13 +13752,13 @@
     window.addEventListener('resize', syncFleetBarHeights);
     document.addEventListener('pointerdown', function (e) {
       const pop = $('#skillDialog');
-      if (!pop || pop.hidden) return;
+      if (!pop || pop.hidden || $('#codexDialog').open) return;
       if (pop.contains(e.target)) return;
       if (e.target.closest && e.target.closest('#ownFleetBars')) return;
       closeSkillPopover();
     }, true);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeSkillPopover();
+      if (e.key === 'Escape' && !$('#codexDialog').open) closeSkillPopover();
     });
     $('#btnCreate').addEventListener('click', openCreateDialog);
     $('#btnJoin').addEventListener('click', function () { openJoinDialog('', ''); });

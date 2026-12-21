@@ -276,9 +276,9 @@
         desc: '按当前大回合的星级范围重抽同类舰船，可出功勋舰，也可能降星。' },
       refresh2: { rarity: 4, category: '舰船升级', name: '舰船刷新2', icon: '↻', refresh: true, uniform: true, range: [1, 5],
         desc: '重抽同类舰船，1–5 星等概率，不受大回合限制，可出功勋舰。' },
-      upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true,
-        desc: '在当前星级范围内抽取同类且星级更高的舰船，可出功勋舰。' },
-      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5],
+      upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true, modelFirst: true,
+        desc: '在当前星级范围内，先抽取同舰种且星级更高的基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
+      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5], modelFirst: true,
         desc: '先抽取同舰种的 5 星基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
       reinforce2: { rarity: 3, category: '补船', name: '舰船支援2', icon: '＋', pool: ['cruiser'],
         desc: '随机获得一艘巡洋舰，星级随大回合变化，放到己方海域。' },
@@ -409,7 +409,10 @@
     const rule = ROGUE.cards[type];
     let min = rule.range?.[0] || stage?.min || 1;
     const max = rule.range?.[1] || stage?.max || 5;
-    if (current && !rule.refresh) min = Math.max(min, current.rarity + (rule.strict ? 1 : 0));
+    if (current && !rule.refresh) {
+      const rarity = rule.modelFirst ? SHIP_CLASSES[current.classKey].rarity : current.rarity;
+      min = Math.max(min, rarity + (rule.strict ? 1 : 0));
+    }
     return { min, max };
   }
 
@@ -420,16 +423,8 @@
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
     const bases = rogueBasePool(category, min).filter(d => d.rarity <= max &&
       (rule.refresh || !current?.base || d.classKey !== current.classKey));
-    if (type === 'upgrade3') {
-      if (!bases.length) return null;
-      const model = bases[Math.floor(Math.random() * bases.length)];
-      if (Math.random() < gachaHonoredChance()) {
-        const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
-        if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
-      }
-      return rogueInstantiate(model);
-    }
-    const named = rogueNamedPool(category, min, skip).filter(d => d.rarity <= max);
+    // 型号优先的卡只让基础型号参与星级抽取，功勋舰随后在该型号内独立抽取。
+    const named = rule.modelFirst ? [] : rogueNamedPool(category, min, skip).filter(d => d.rarity <= max);
     const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
       weight: rule.uniform ? 1 : weight,
       named: named.filter(d => d.rarity === i + 1),
@@ -438,6 +433,14 @@
     if (!tiers.length) return null;
     let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
     const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
+    if (rule.modelFirst) {
+      const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
+      if (Math.random() < gachaHonoredChance()) {
+        const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
+        if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
+      }
+      return rogueInstantiate(model);
+    }
     const pool = tier.named.length && (!tier.bases.length || Math.random() < gachaHonoredChance())
       ? tier.named : tier.bases;
     return rogueInstantiate(pool[Math.floor(Math.random() * pool.length)]);
