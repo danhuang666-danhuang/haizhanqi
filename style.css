@@ -3383,3 +3383,72 @@ main {
   .rogue-draft-name { font-size: 15px; }
   .rogue-draft-desc { font-size: 11px; }
 }
+
+/* 肉鸽卡牌：稀有度边框（与抽船卡一致：白/绿/蓝/橙/红） */
+.rogue-draft-option { position: relative; }
+.rogue-card[data-rarity="1"], .rogue-draft-option[data-rarity="1"], #roguePreview[data-rarity="1"] { --rank: #e8f4f7; --rank-glow: rgba(232, 244, 247, .42); }
+.rogue-card[data-rarity="2"], .rogue-draft-option[data-rarity="2"], #roguePreview[data-rarity="2"] { --rank: #63d98a; --rank-glow: rgba(99, 217, 138, .45); }
+.rogue-card[data-rarity="3"], .rogue-draft-option[data-rarity="3"], #roguePreview[data-rarity="3"] { --rank: #5fa8ff; --rank-glow: rgba(95, 168, 255, .48); }
+.rogue-card[data-rarity="4"], .rogue-draft-option[data-rarity="4"], #roguePreview[data-rarity="4"] { --rank: #ffa64d; --rank-glow: rgba(255, 166, 77, .58); }
+.rogue-card[data-rarity="5"], .rogue-draft-option[data-rarity="5"], #roguePreview[data-rarity="5"] { --rank: #ff5d5d; --rank-glow: rgba(255, 93, 93, .62); }
+
+.rogue-card[data-rarity], .rogue-draft-option[data-rarity], #roguePreview[data-rarity] {
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--rank);
+  box-shadow: 0 0 0 1px var(--rank-glow), 0 0 15px var(--rank-glow), 0 6px 18px rgba(0, 0, 0, .45);
+}
+.rogue-card[data-rarity]:enabled:hover, .rogue-draft-option[data-rarity]:hover:not(:disabled) {
+  border-color: var(--rank);
+  filter: brightness(1.1);
+}
+.rogue-card.is-armed[data-rarity] {
+  border-color: #ffe6a8;
+  box-shadow: 0 0 0 2px rgba(255, 224, 140, .55), 0 0 28px var(--rank-glow), 0 10px 24px rgba(0, 0, 0, .5);
+}
+.rogue-draft-option.is-selected[data-rarity] {
+  border-color: #ffe6a8;
+  box-shadow: 0 0 0 2px rgba(255, 224, 140, .5), 0 0 22px var(--rank-glow);
+}
+#roguePreview.ready[data-rarity] { border-color: #70ffcf; }
+
+/* 橙色 / 红色：边框上的两颗星光沿边框跳转并旋转闪烁 */
+:is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::before,
+:is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::after {
+  content: '✦';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--rank);
+  text-shadow: 0 0 5px var(--rank), 0 0 10px var(--rank-glow);
+  pointer-events: none;
+  z-index: 3;
+  animation: rogue-border-orbit 3.4s linear infinite, rogue-border-twinkle .85s ease-in-out infinite alternate;
+}
+:is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::after {
+  animation-delay: -1.7s, -.4s;
+}
+.rogue-card:is([data-rarity="4"], [data-rarity="5"]) { z-index: 1; }
+@keyframes rogue-border-orbit {
+  0% { top: 0; left: 0; }
+  25% { top: 0; left: 100%; }
+  50% { top: 100%; left: 100%; }
+  75% { top: 100%; left: 0; }
+  100% { top: 0; left: 0; }
+}
+@keyframes rogue-border-twinkle {
+  from { transform: translate(-50%, -50%) rotate(0deg) scale(.78); opacity: .62; }
+  to { transform: translate(-50%, -50%) rotate(180deg) scale(1.22); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::before,
+  :is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::after { animation: none; }
+  :is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::before { top: 0; left: 100%; transform: translate(-50%, -50%); }
+  :is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::after { top: 100%; left: 0; transform: translate(-50%, -50%); }
+}
