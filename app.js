@@ -6811,6 +6811,8 @@
       if (sub && sonarDetects(subBoardFor(owner), subShapeCells(sub), new Set(), sub)) sub.exposed = true;
     }
     S.game.subs = { host: S.subs.host, guest: S.subs.guest };
+    // 从首页重开可能复用上局的 epoch，必须在绘制棋盘和判定目标前清掉旧情报。
+    resetAutoRadarForEpoch(true);
     addLog('演习开始 · 你先手', 'is-system');
     setScreen('battle');
     renderAll();
@@ -6826,9 +6828,9 @@
     }) || null;
   }
 
-  function resetAutoRadarForEpoch() {
+  function resetAutoRadarForEpoch(force = false) {
     const epoch = Number(S.game && S.game.epoch) || 0;
-    if (S.autoRadarEpoch === epoch) return;
+    if (!force && S.autoRadarEpoch === epoch) return;
     S.autoRadarEpoch = epoch;
     S.autoRadar = { host: [], guest: [] };
     S.autoRadarSent = { host: false, guest: false };
