@@ -128,16 +128,16 @@
     nassau: { key: 'nassau', name: '拿骚级', hull: '拿骚', nation: 'de_empire', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'nassau', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['nassauGun', 'nassauTorpedo', 'secondaryBattery', 'lightBelt'] },
     nelson: { key: 'nelson', name: '纳尔逊级', hull: '纳尔逊', nation: 'gb', rarity: 2, category: 'battleship', move: 2, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nelson', secondaryShells: 4, skills: ['nelsonGun', 'nelsonTorpedo', 'secondaryBattery', 'calibratedRadar', 'closeAA', 'bowArmor'] },
     nagato: { key: 'nagato', name: '长门级', hull: '长门', nation: 'jp', rarity: 2, category: 'battleship', move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: null, art: 'nagato', secondaryShells: 4, skills: ['nagatoGun', 'airScout3cd2', 'secondaryBattery', 'floatSpot'] },
-    uclass: { key: 'uclass', name: 'U级', hull: 'U级', nation: 'gb', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'uclass', skills: ['torpedo'] },
-    viia: { key: 'viia', name: 'VII型早期', hull: 'VII型早期', nation: 'de', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viia', skills: ['torpedo', 'deckGun'] },
-    serie600: { key: 'serie600', name: '600型', hull: '600型', nation: 'it', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'serie600', skills: ['torpedo', 'ambush'] },
-    ixc: { key: 'ixc', name: 'IX型', hull: 'IX型', nation: 'de', rarity: 2, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'ixc', skills: ['torpedo', 'subMine'] },
-    i15: { key: 'i15', name: '伊-15型', hull: '伊-15型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'i15', skills: ['torpedo', 'airScoutSub'] },
-    i400: { key: 'i400', name: '伊-400型', hull: '伊-400型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 3, hp: 1, damage: 1, art: 'i400', skills: ['torpedo', 'subBomb'] },
-    viic41: { key: 'viic41', name: 'VII型后期', hull: 'VII型后期', nation: 'de', rarity: 3, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viic41', skills: ['torpedo', 'bubbleDecoy', 'silentRun'] },
-    tclass: { key: 'tclass', name: 'T级', hull: 'T级', nation: 'gb', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'tclass', skills: ['torpedo', 'periscope', 'subMine'] },
+    uclass: { key: 'uclass', name: 'U级', hull: 'U级', nation: 'gb', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'uclass', skills: ['singleTorpedo'] },
+    viia: { key: 'viia', name: 'VII型早期', hull: 'VII型早期', nation: 'de', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viia', skills: ['singleTorpedo', 'torpedo', 'deckGun'] },
+    serie600: { key: 'serie600', name: '600型', hull: '600型', nation: 'it', rarity: 1, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'serie600', skills: ['singleTorpedo', 'torpedo', 'ambush'] },
+    ixc: { key: 'ixc', name: 'IX型', hull: 'IX型', nation: 'de', rarity: 2, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'ixc', skills: ['singleTorpedo', 'subMine'] },
+    i15: { key: 'i15', name: '伊-15型', hull: '伊-15型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'i15', skills: ['singleTorpedo', 'airScoutSub'] },
+    i400: { key: 'i400', name: '伊-400型', hull: '伊-400型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 3, hp: 1, damage: 1, art: 'i400', skills: ['singleTorpedo', 'subBomb'] },
+    viic41: { key: 'viic41', name: 'VII型后期', hull: 'VII型后期', nation: 'de', rarity: 3, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viic41', skills: ['singleTorpedo', 'bubbleDecoy', 'silentRun'] },
+    tclass: { key: 'tclass', name: 'T级', hull: 'T级', nation: 'gb', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'tclass', skills: ['singleTorpedo', 'torpedo', 'periscope', 'subMine'] },
     xxi: { key: 'xxi', name: 'XXI型', hull: 'XXI型', nation: 'de', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'xxi', skills: ['singleTorpedo', 'subSprint', 'silentRun', 'listening'] },
-    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['torpedo', 'hydrophone'] },
+    gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['singleTorpedo', 'torpedo', 'hydrophone'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive', 'hiddenAim'] },
     omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo', 'airScout3']},
     konigsberg: {key: 'konigsberg', name: '柯尼斯堡级', hull: '柯尼斯堡', nation: 'de', rarity: 1, category: 'cruiser', move: 4, len: 3, width: 1, hp: 3, damage: null, art: 'konigsberg', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['konigsbergGun', 'konigsbergTorpedo', 'airScout3', 'sternFire']},
@@ -1444,9 +1444,37 @@
     essex: { planes: 3, cooldown: 2 },
   };
 
+  // 实艇携雷量约按 3:1 折算，T 级向上取整以支持两次完整齐射。
+  // 单发和齐射共用本艇库存，独立装填。齐射的可用次数由剩余枚数决定。
+  const subLoadouts = {
+    uclass:   { ammo:3, single:2 },
+    viia:     { ammo:4, single:2, salvo:3 },
+    serie600: { ammo:4, single:2, salvo:3 },
+    ixc:      { ammo:7, single:1 },
+    i15:      { ammo:6, single:1 },
+    i400:     { ammo:7, single:1 },
+    viic41:   { ammo:5, single:1 },
+    tclass:   { ammo:6, single:1, salvo:2 },
+    xxi:      { ammo:8, single:0 },
+    gato:     { ammo:8, single:1, salvo:3 },
+    balao:    { ammo:8, single:1 },
+  };
+
   function skillForMode(def, sk, mode) {
     const skills = def && def.skills || [];
     const model = def && (def.classKey || def.key);
+    const load = subLoadouts[model];
+    if (load && (sk === SKILLS.singleTorpedo || sk === SKILLS.torpedo)) {
+      const salvo = sk === SKILLS.torpedo;
+      const cost = salvo ? 3 : 1;
+      const uses = salvo && !load.salvo ? 0 : Math.floor(load.ammo / cost);
+      const cooldown = (salvo ? load.salvo : load.single) || 0;
+      const pattern = salvo ? '扇形发射 3 枚（−15° / 0° / +15°）' : '发射 1 枚，角度误差 ±3°';
+      const shared = load.salvo ? '单发与齐射共用 ' + load.ammo + ' 枚鱼雷，分别装填。' : '';
+      const cd = cooldown && uses > 1 ? '冷却 ' + cooldown + ' 个自己的回合。' : '';
+      return {...sk, uses, cooldown:uses > 1 ? cooldown : 0, cost, ammo:load.ammo,
+        desc:pattern + '，每枚 3 伤，最远 10 格，第 7 格起每格有 18% 概率自爆。发射后暴露大致位置。' + shared + cd};
+    }
     if (model === 'iowa' && sk === SKILLS.heavyArmor) {
       return { ...sk, desc: '每发来袭炮弹有 35% 概率减伤 1，最低为 0。' };
     }
@@ -2113,6 +2141,7 @@
     if (airModifier && skillKey && (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber)) {
       dealt = Math.max(0, dealt + airModifier);
     }
+    const beforeArmor = dealt;
     if (!pierce && skillKey && SKILLS[skillKey].gun) {
       const targetDef = targetClass;
       if (targetDef?.skills.includes('lightBelt') && SKILLS[skillKey].damageMax <= 1 &&
@@ -2168,6 +2197,7 @@
           s.ship === ship.key && s.hit && !s.dud && (SKILLS[s.skill]?.torpedo || SKILLS[s.skill]?.torpedoBomber))) {
       dealt = Math.max(0, dealt - 1);
     }
+    const armorBlocked = beforeArmor > 0 && dealt === 0;
     if (targetClass?.skills.includes('damageControl') && prior === 0 && dealt >= maxHp &&
         !(priorShots || []).some(s => s.ship === ship.key && s.hit && s.dmg > 0)) dealt = maxHp - 1;
     dmg[ship.key] = prior + dealt;
@@ -2198,6 +2228,7 @@
       hp: Math.max(0, maxHp - damage),
       maxHp: maxHp,
       skill: skillKey,
+      armorBlocked,
       dmg: dealt,
       scan: effect.scan == null ? null : effect.scan,
       radar: effect.radar || null,

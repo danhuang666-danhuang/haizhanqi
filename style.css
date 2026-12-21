@@ -1106,6 +1106,21 @@ main {
 }
 
 /* ---------------- 鑸拌浇鏈哄姩鐢?---------------- */
+.impact-label {
+  position: absolute;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  text-shadow: 0 1px 3px #00101f, 0 0 5px #00101f;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.impact-label.impact-armor { color: #62bbff; }
+.impact-label.impact-dud { color: #ffe054; }
+.impact-label.impact-zero { color: #bbc3ce; }
+.impact-label.impact-damage { color: #ff6161; font-size: 20px; }
+.impact-label.impact-down { color: #ff973b; }
 .air-layer {
   position: fixed;
   inset: 0;
