@@ -3301,6 +3301,11 @@ main {
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, filter .18s ease;
   will-change: transform;
 }
+.rogue-hand.compact { max-height: calc(100dvh - 104px); overflow-y: auto; scrollbar-width: thin; pointer-events: auto; gap: 4px; }
+.rogue-hand.compact .rogue-card { flex: none; padding: 6px 4px; display: grid; grid-template-columns: auto 1fr; align-items: center; }
+.rogue-hand.compact .rogue-card-icon, .rogue-hand.compact .rogue-card-desc { display: none; }
+.rogue-hand.compact .rogue-card-name { font-size: 11px; letter-spacing: 0; }
+.rogue-rail .rogue-hand.compact .rogue-card.is-armed { transform: none; }
 .rogue-card.is-used { opacity: .55; }
 .rogue-hand .rogue-card, #roguePreview { touch-action: none; user-select: none; cursor: grab; }
 #roguePreview {

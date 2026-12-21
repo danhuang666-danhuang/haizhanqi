@@ -3254,7 +3254,7 @@
     requestAnimationFrame(frame);
   }
 
-  function startGacha(fleet) {
+  function startGacha(fleet, cardTitle) {
     if (gachaActive || !fleet || !fleet.length) return;
     const overlay = $('#gachaOverlay');
     const track = $('#gachaTrack');
@@ -3263,8 +3263,12 @@
     if (!overlay || !track || !picked || !roundEl) return;
     stopGacha();
     gachaActive = true;
-    if (S.mode === 'online' && !S.drafted) S.drafted = true;
-    if (S.mode === 'online') {
+    overlay.querySelector('h2').textContent = cardTitle || '舰队抽选';
+    overlay.querySelector('.gacha-sub').textContent = cardTitle
+      ? (cardTitle.startsWith('舰船升级') ? '抽取同类舰船，替换原舰' : '抽选结束后，在己方海域放置新舰')
+      : '传送带停下时选中的舰船会加入本局舰队';
+    if (!cardTitle && S.mode === 'online' && !S.drafted) S.drafted = true;
+    if (!cardTitle && S.mode === 'online') {
       const lobby = $('#placeLobby');
       const layout = $('#placeLayout');
       if (lobby) lobby.hidden = true;
@@ -3281,14 +3285,15 @@
     function showRound() {
       if (!gachaActive) return;
       if (index >= slots.length) {
-        roundEl.textContent = '舰队已确定';
+        roundEl.textContent = cardTitle ? '抽选完成' : '舰队已确定';
         gachaTimers.push(setTimeout(stopGacha, 620));
         return;
       }
       const category = slots[index];
       const finalDef = fleet[index];
       const finalModel = finalDef.base ? finalDef : B.baseFleetDef(finalDef.classKey, 0);
-      const defs = gachaCardDefs(category);
+      const stage = cardTitle && rogueShipStage();
+      const defs = gachaCardDefs(category).filter(d => !stage || (d.rarity >= stage.min && d.rarity <= stage.max));
       if (!defs.some(function (d) { return d.base && d.classKey === finalDef.classKey; })) {
         if (finalModel) defs.push(finalModel);
       }
@@ -3299,7 +3304,7 @@
       const cycles = 7;
       const reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const durationMs = reduceMotion ? 0 : 8200;
+      const durationMs = reduceMotion ? 0 : (cardTitle ? 1850 : 8200);
       const settlePauseMs = reduceMotion ? 0 : 180;
       const snapMs = reduceMotion ? 0 : 320;
       function makeGachaCard(def, index) {
@@ -4376,8 +4381,8 @@
       btext = '等待开局';
     }
     if (g.phase === 'battle' && normBattleMode(g.battleMode) === 'rogue') {
-      // 抽卡使用各自的回合数。
-      btext += ' · 第 ' + turnsStartedFor(g.turn) + ' 回合';
+      // 双方各行动一次才进入下个大回合。
+      btext = '第 ' + bigRound() + ' 大回合  ·  ' + btext;
     }
     banner.className = bcls;
     banner.textContent = btext;
@@ -6907,7 +6912,7 @@
       S.net.publishShot(target, msg).then(function (ok) {
         if (!ok) {
           delete S.autoRadarFired[side][shipDef.key];
-          gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 900));
+          setTimeout(function () { maybeTriggerAutoRadar(); }, 900);
         }
       }).catch(function () {
         delete S.autoRadarFired[side][shipDef.key];
@@ -6947,14 +6952,14 @@
         const target = radarTargetId();
         if (!target) {
           S.autoRadarSent[side] = false;
-          gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 700));
+          setTimeout(function () { maybeTriggerAutoRadar(); }, 700);
           return;
         }
         const msg = { action: 'autoRadar', by: side, cells: cells, seq: -Date.now(), count: radarCount };
         S.net.publishShot(target, msg).then(function (ok) {
           if (!ok) {
             S.autoRadarSent[side] = false;
-            gachaTimers.push(setTimeout(function () { maybeTriggerAutoRadar(); }, 900));
+            setTimeout(function () { maybeTriggerAutoRadar(); }, 900);
           }
         }).catch(function () {
           S.autoRadarSent[side] = false;
@@ -9624,7 +9629,7 @@
     const rounds = (B.ROGUE && B.ROGUE.draft && B.ROGUE.draft.rounds) || [];
     if (!rounds.length) return null;
     const r = ensureRogueState();
-    const own = turnsStartedFor(side);
+    const own = bigRound();
     for (let i = 0; i < rounds.length; i++) {
       const rd = rounds[i];
       if (!rd || Number(rd.ownTurn) !== own) continue;
@@ -9632,6 +9637,14 @@
       return rd;
     }
     return null;
+  }
+
+  function bigRound() {
+    return Math.floor((Number(S.game?.turnCount) || 0) / 2) + 1;
+  }
+
+  function rogueShipStage() {
+    return B.ROGUE.shipStages.filter(stage => stage.from <= bigRound()).pop();
   }
 
   function rogueStage(turn) {
@@ -9644,40 +9657,34 @@
 
   function rogueDraftOptions(round, side, random = Math.random) {
     const { cards, draft } = B.ROGUE;
-    const guarantee = draft.guaranteedWeights;
+    // 专场只抽舰队类，普通场所有卡按星级权重竞争，不预留位置。
     const weights = round.weights || [1, 1, 1, 1, 1];
     const bag = Object.keys(cards).filter(t => t !== 'assault' ||
       (!rogueHandOf(side).some(c => c.type === t) && !ensureRogueState().effects[side].used.assault));
 
-    function weighted(entries) {
-      let roll = random() * entries.reduce((total, item) => total + item.weight, 0);
-      return entries.find(item => (roll -= item.weight) < 0) || entries[entries.length - 1];
-    }
-
-    function pick(pool, guaranteed) {
-      const tiers = weights.map((weight, i) => ({
-        weight, types: pool.filter(t => cards[t].rarity === i + 1)
-      })).filter(t => t.types.length && t.weight > 0);
-      // 第六回合普通池没有四星，保底位仍可抽到舰船升级。
-      const choices = tiers.length ? weighted(tiers).types : (guaranteed ? pool : []);
-      return choices.length ? choices[Math.floor(random() * choices.length)] : null;
-    }
-
-    const groups = Object.entries(guarantee).map(([category, weight]) => ({
-      weight, pool: bag.filter(t => cards[t].category === category)
-    })).filter(group => group.weight > 0 && group.pool.length);
-    const reserved = pick(weighted(groups).pool, true);
-    const out = [reserved];
+    const out = [];
+    const fleetPool = round.fleetOnly && bag.filter(t => draft.fleetCategories.includes(cards[t].category));
+    const remaining = fleetPool && fleetPool.slice();
     while (out.length < round.options) {
-      const pool = bag.filter(t => !out.includes(t) &&
-        (round.options !== 3 || !guarantee[cards[t].category]));
-      const type = pick(pool, false);
-      if (!type) break;
+      let pool;
+      if (round.fleetOnly) {
+        // 专场卡种不足时，所有种类各出现一次后再开始下一轮。
+        if (!remaining.length) remaining.push(...fleetPool);
+        pool = remaining;
+      } else {
+        const tiers = weights.map((weight, i) => ({
+          weight, types: bag.filter(t => cards[t].rarity === i + 1)
+        })).filter(t => t.weight > 0 && t.types.length);
+        if (!tiers.length) break;
+        let roll = random() * tiers.reduce((sum, t) => sum + t.weight, 0);
+        pool = (tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1]).types;
+      }
+      if (!pool.length) break;
+      const type = pool[Math.floor(random() * pool.length)];
+      const source = round.fleetOnly ? remaining : bag;
+      source.splice(source.indexOf(type), 1);
       out.push(type);
     }
-    // 保底牌的位置也随机。
-    const slot = Math.floor(random() * out.length);
-    [out[0], out[slot]] = [out[slot], out[0]];
     return out;
   }
 
@@ -9693,7 +9700,7 @@
     if (r.draft[side]) return; // 正在等这一方选牌
     const round = rogueDraftRoundDue(side);
     if (!round) return;
-    const own = turnsStartedFor(side);
+    const own = bigRound();
     r.drafted[side].push(own);
     r.draft[side] = {
       ownTurn: own,
@@ -9821,9 +9828,11 @@
       S.rogueDraftKey = key;
       S.rogueDraftSel = [];
       S.rogueDraftSending = false;
-      if (title) title.textContent = '第 ' + draft.ownTurn + ' 回合 · 抽卡';
+      const fleetOnly = rogueStage(draft.ownTurn).fleetOnly;
+      const stage = rogueShipStage();
+      if (title) title.textContent = '第 ' + draft.ownTurn + ' 大回合 · ' + (fleetOnly ? '舰船升级与补船' : '普通抽卡');
       if (note) note.textContent = '从 ' + draft.options.length + ' 张卡里选 ' + draft.picks +
-        ' 张（卡牌不消耗技能点、不占行动，同名牌每回合限用一次）。';
+        ' 张 · 当前抽船 ' + stage.min + '–' + stage.max + ' 星 · 同名牌每回合限用一次';
       if (box) {
         box.innerHTML = '';
         draft.options.forEach(function (type, idx) {
@@ -9881,6 +9890,7 @@
     handEl.innerHTML = '';
     const counts = new Map();
     hand.forEach(c => counts.set(c.type, (counts.get(c.type) || 0) + 1));
+    handEl.classList.toggle('compact', counts.size > 6);
     hand.filter((c, i) => hand.findIndex(x => x.type === c.type) === i).forEach(function (card) {
       const meta = rogueCardDef(card.type) || {};
       const btn = document.createElement('button');
@@ -10020,7 +10030,7 @@
   function onRogueCardClick(cardId) {
     const g = S.game;
     if (!g || g.phase !== 'battle' || g.turn !== mySide() || normBattleMode(g.battleMode) !== 'rogue') return;
-    if (S.pending || S.actionPending || opponentOffline() || stunnedNow()) return;
+    if (gachaActive || S.pending || S.actionPending || opponentOffline() || stunnedNow()) return;
     if (S.torpedoMovePending) { toast('鱼雷已发射！请先点击高亮格子移动潜艇', true); return; }
     const card = rogueFindCard(mySide(), cardId);
     if (!card) return;
@@ -10040,8 +10050,10 @@
     if (isReinforcement(card)) {
       // 点卡时就把增援舰抽出来（同一张卡反复点选不会重抽）
       let def = S.rogueDrawCache[cardId];
-      if (!def) {
-        def = B.drawRogueReinforce(rogueExcludeKeys(mySide()), card.type, rogueStage(turnsStartedFor(mySide())).shipCap);
+      const stage = rogueShipStage();
+      if (!def || def.rarity < stage.min || def.rarity > stage.max) {
+        def = B.drawRogueReinforce(rogueExcludeKeys(mySide()), card.type, stage);
+        if (def) startGacha([def], rogueCardDef(card.type).name);
         S.rogueDrawCache[cardId] = def;
       }
       if (!def) { S.rogueCardArmed = ''; toast('没有可用的增援舰船', true); return; }
@@ -10189,8 +10201,8 @@
     if (!oldDef) return false;
     const sunk = B.sunkKeys(S.board, g.shots.filter(function (s) { return s.by !== me; }));
     if (sunk.has(oldShip.key)) { toast('已沉没的舰船不能升级', true); return false; }
-    const drawn = B.drawRogueUpgrade(oldDef, rogueExcludeKeys(me));
-    if (!drawn) { toast('没有可抽的同类型舰船（已是最高星级）', true); return false; }
+    const drawn = B.drawRogueUpgrade(oldDef, rogueExcludeKeys(me), rogueShipStage());
+    if (!drawn) { toast('当前星级范围内没有可替换的同类舰船', true); return false; }
     // 先试原位/原朝向 → 原位转朝向 → 自动找合法位置（新船更长时）
     const rest = S.board.filter(function (s) { return s.key !== oldShip.key; });
     let placed = rogueBoardShip(drawn, oldShip.r, oldShip.c, oldShip.dir === 'v' ? 'v' : 'h');
@@ -10207,7 +10219,7 @@
     S.fleet = (S.fleet || []).map(function (d) { return d.key === oldDef.key ? drawn : d; });
     addLog('【舰船升级】' + oldDef.name + ' → ' + drawn.name + '（★' + drawn.rarity + '）' +
       (moved ? '，新舰体型不同已自动安放' : ''), 'is-system');
-    toast('升级成功：' + oldDef.name + ' → ' + drawn.name);
+    startGacha([drawn], '舰船升级 · ' + oldDef.name);
     completeRogueLocalCard(card, { kind: 'upgrade', oldKey: oldDef.key, newKey: drawn.key });
     return true;
   }
@@ -10315,7 +10327,7 @@
 
   function doEndTurn() {
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
-    if (S.pending || S.actionPending) return;
+    if (S.pending || S.actionPending || gachaActive) return;
     if (S.game.rogue && S.game.rogue.draft && S.game.rogue.draft[mySide()]) {
       toast('请先完成抽卡', true);
       return;

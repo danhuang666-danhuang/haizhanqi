@@ -228,11 +228,11 @@
   /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
    * 肉鸽对战暂时和「对战模式」并存，用来单独测流程；数值/节奏类参数都集中放这里，
    * 以后想调开局编成、星级上限、抽卡节奏，只改这个对象，不用动流程代码。
-   * weights 按 1–5 星排列，lowCopies 为每份一星卡的张数，shipCap 为本阶段增援星级上限。
+   * weights 按 1–5 星排列，lowCopies 为每份一星卡的张数，shipStages 限定补船和换船的星级。
    */
   const ROGUE = {
     // 配置版本：改动开局配置时 +1，方便排查/以后做联机时的版本校验
-    rev: 'rogue-6',
+    rev: 'rogue-7',
     // 开局舰队：按 slots 顺序逐个类别抽。这里 = 两驱一巡。
     startFleet: {
       slots: ['destroyer', 'destroyer', 'cruiser'],
@@ -241,14 +241,23 @@
     },
     // 局内抽卡节奏：到「自己的第 ownTurn 回合」开始时发一次抽卡，options 选 picks。
     // 按回合升序排列。某星级的可选卡耗尽后，按剩余权重重新分配。
+    shipStages: [
+      { from: 1, min: 1, max: 3 },
+      { from: 6, min: 1, max: 4 },
+      { from: 11, min: 2, max: 5 },
+      { from: 16, min: 3, max: 5 },
+    ],
     draft: {
-      // 每轮先抽一个舰队保底位。三选一时，余下位置排除这两类。
-      guaranteedWeights: { '舰船升级': 2, '补船': 1 },
+      fleetCategories: ['舰船升级', '补船'],
       rounds: [
-        { ownTurn: 6, weights: [70, 25, 5, 0, 0], shipCap: 2, lowCopies: 1, options: 3, picks: 1 },
-        { ownTurn: 11, weights: [48, 30, 17, 5, 0], shipCap: 3, lowCopies: 1, options: 3, picks: 1 },
-        { ownTurn: 16, weights: [26, 24, 21, 17, 12], shipCap: 4, lowCopies: 2, options: 5, picks: 2 },
-        { ownTurn: 21, weights: [22, 21, 20, 19, 18], shipCap: 5, lowCopies: 3, options: 5, picks: 2 },
+        { ownTurn: 4, fleetOnly: true, options: 3, picks: 1 },
+        { ownTurn: 7, weights: [68, 25, 5, 2, 0], lowCopies: 1, options: 3, picks: 1 },
+        { ownTurn: 10, weights: [48, 30, 17, 5, 0], lowCopies: 1, options: 3, picks: 1 },
+        { ownTurn: 13, fleetOnly: true, options: 3, picks: 1 },
+        { ownTurn: 16, weights: [26, 24, 21, 17, 12], lowCopies: 2, options: 5, picks: 2 },
+        { ownTurn: 19, weights: [26, 24, 21, 17, 12], lowCopies: 2, options: 5, picks: 2 },
+        { ownTurn: 22, fleetOnly: true, options: 5, picks: 2 },
+        { ownTurn: 25, weights: [22, 21, 20, 19, 18], lowCopies: 3, options: 5, picks: 2 },
       ],
     },
     // 卡牌定义（名称/说明/参数）。对象 key 就是卡牌类型 id。
@@ -261,7 +270,7 @@
       calibration: { rarity: 2, category: '行动支援', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
       repair: { rarity: 2, category: '场外支援', name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
       privilege: { rarity: 4, category: '行动支援', name: '舰长特权', icon: '⚑', instant: true, desc: '补 1 技能点，用过技能的舰船可再次使用可用技能。保留移动限制、冷却和剩余次数。' },
-      capital: { rarity: 5, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘 2–3 星战列舰或航母，放到己方海域。' },
+      capital: { rarity: 5, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘 战列舰或航母（星级随大回合变化），放到己方海域。' },
       assault: { rarity: 5, category: '行动支援', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
       landAir: {
         rarity: 3, category: '场外支援', name: '路基飞机支援', icon: '✈',
@@ -273,7 +282,7 @@
       },
       reinforce: {
         rarity: 3, category: '补船', name: '舰船支援', icon: '＋',
-        desc: '随机获得一艘巡洋舰或驱逐舰，星级上限随阶段提升，放到己方海域。',
+        desc: '随机获得一艘巡洋舰或驱逐舰，星级随大回合变化，放到己方海域。',
         pool: ['cruiser', 'destroyer'], // 增援卡可抽的类别
       },
     },
@@ -381,14 +390,15 @@
    * 舰船升级卡抽卡：同类型、星级 ≥ 当前舰船；按普通概率（含功勋号概率）；
    * 不抽回原船本身（基础型号排除同型号，功勋号排除自己与 excludeKeys）。
    */
-  function drawRogueUpgrade(currentDef, excludeKeys) {
+  function drawRogueUpgrade(currentDef, excludeKeys, stage) {
     if (!currentDef) return null;
     const category = currentDef.category;
-    const minRarity = Math.max(1, Number(currentDef.rarity) || 1);
+    const minRarity = Math.max(stage?.min || 1, Number(currentDef.rarity) || 1);
     const skip = (excludeKeys || []).slice();
     if (!currentDef.base) skip.push(currentDef.key);
-    const named = rogueNamedPool(category, minRarity, skip);
-    let bases = rogueBasePool(category, minRarity);
+    const eligible = d => d.rarity <= (stage?.max || 5);
+    const named = rogueNamedPool(category, minRarity, skip).filter(eligible);
+    let bases = rogueBasePool(category, minRarity).filter(eligible);
     if (currentDef.base) bases = bases.filter(function (d) { return d.classKey !== currentDef.classKey; });
     if (!named.length && !bases.length) return null;
     let tier = rollGachaRarity();
@@ -401,12 +411,12 @@
   }
 
   /** 舰船支援卡抽卡：随机一个巡洋舰或驱逐舰（普通概率，任意星级，可出功勋号）。 */
-  function drawRogueReinforce(excludeKeys, type, cap) {
+  function drawRogueReinforce(excludeKeys, type, stage) {
     const cfg = (ROGUE.cards && ROGUE.cards[type || "reinforce"]) || {};
     const pool = Array.isArray(cfg.pool) && cfg.pool.length ? cfg.pool : ['cruiser', 'destroyer'];
     const category = pool[Math.floor(Math.random() * pool.length)];
-    const min = type === 'capital' ? 2 : 1;
-    const max = Math.min(cap || 5, type === 'capital' ? 3 : 5);
+    const min = stage?.min || 1;
+    const max = stage?.max || 5;
     const named = rogueNamedPool(category, min, excludeKeys || []).filter(d => d.rarity <= max);
     const bases = rogueBasePool(category, min).filter(d => d.rarity <= max);
     if (!named.length && !bases.length) return null;
