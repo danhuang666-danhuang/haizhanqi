@@ -82,7 +82,7 @@
       // 行动点：开局各 6；apGrant = 已经把“每回合 +1”发放到第几个自己的回合（由 turnCount 推导）
       ap: { host: 6, guest: 6 },
       apGrant: { host: 0, guest: 0 },
-      // 技能点：上限 1，每个自己的回合 +1（恢复 1）；使用技能消耗 1 点（好斗玛丽等特殊技能不消耗）
+      // 技能点：每个自己的回合补满；使用技能消耗 1 点（好斗玛丽等特殊技能不消耗）
       sp: { host: 1, guest: 1 },
       spGrant: { host: 0, guest: 0 },
       // 对战模式：'casual' 休闲（只有潜艇能移动）/ 'battle' 对战（全舰可移动）
@@ -2101,12 +2101,14 @@
     // 对手剩余行动力不显示（信息保密）
     const apCardEl = $('#apCard');
     if (apCardEl) apCardEl.classList.toggle('is-low', apNow <= 0);
-    // 技能点：上限 1，每回合恢复 1
+    // 技能点：每回合补满
     const spCardBox = $('#spCard');
     if (spCardBox) spCardBox.hidden = !(S.game && S.game.phase === 'battle');
     const spNow = spOf(mySide());
     const spEl = $('#spStatus');
     if (spEl) spEl.textContent = String(spNow);
+    const spMax = $('#spMax');
+    if (spMax) spMax.textContent = '/' + spLimit(mySide());
     const spCardEl = $('#spCard');
     if (spCardEl) spCardEl.classList.toggle('is-low', spNow <= 0);
     const endBtn = $('#btnEndTurn');
@@ -3155,7 +3157,10 @@
     if (!S.game.actions[side]) S.game.actions[side] = { recon: false, skill: false };
     S.game.actions[side][type] = true;
     // 使用技能消耗 1 点技能点（免费技能走不调用 markAction 的路径）
-    if (type === 'skill') spendSp(side);
+    if (type === 'skill') {
+      spendSp(side);
+      S.game.actions[side].skill = S.game.sp[side] === 0;
+    }
   }
 
   function actionsDone(side) {
@@ -3251,25 +3256,28 @@
   }
 
   /* ---------------- 技能点（SP） ----------------
-   * 上限 1；每个自己的回合 +1（恢复 1）。使用技能消耗 1 点。
+   * 缩距开始后上限按大回合在 1、2 之间交替，每回合补满。使用技能消耗 1 点。
    * 好斗玛丽等“不消耗技能机会”的技能走免费路径，不扣技能点。
    */
-  const SP_MAX = 1;
+  function spLimit(side) {
+    const round = turnsStartedFor(side);
+    return battleMoveEnabled() && round >= B.CLOSING_ROUND ? 1 + (round - B.CLOSING_ROUND) % 2 : 1;
+  }
 
   function ensureSp() {
     if (!S.game) return;
-    if (!S.game.sp || typeof S.game.sp !== 'object') S.game.sp = { host: SP_MAX, guest: SP_MAX };
+    if (!S.game.sp || typeof S.game.sp !== 'object') S.game.sp = { host: 1, guest: 1 };
     if (!S.game.spGrant || typeof S.game.spGrant !== 'object') S.game.spGrant = { host: 0, guest: 0 };
     ['host', 'guest'].forEach(function (side) {
-      if (!Number.isFinite(Number(S.game.sp[side]))) S.game.sp[side] = SP_MAX;
+      if (!Number.isFinite(Number(S.game.sp[side]))) S.game.sp[side] = spLimit(side);
       if (!Number.isFinite(Number(S.game.spGrant[side]))) S.game.spGrant[side] = 0;
       const started = turnsStartedFor(side);
       const granted = Number(S.game.spGrant[side]) || 0;
       if (started > granted) {
-        S.game.sp[side] = Math.min(SP_MAX, Number(S.game.sp[side]) + (started - granted));
+        S.game.sp[side] = spLimit(side);
         S.game.spGrant[side] = started;
       }
-      S.game.sp[side] = refitLocked(side) ? 0 : Math.max(0, Math.min(SP_MAX, Number(S.game.sp[side]) || 0));
+      S.game.sp[side] = refitLocked(side) ? 0 : Math.max(0, Math.min(spLimit(side), Number(S.game.sp[side]) || 0));
     });
   }
 
@@ -3280,7 +3288,7 @@
 
   function spendSp(side) {
     ensureSp();
-    S.game.sp[side] = 0;
+    S.game.sp[side] = Math.max(0, S.game.sp[side] - 1);
   }
 
   function saveBoard() {
@@ -5967,7 +5975,7 @@
     if (lcApplies) {
       lcNow.used = true;
       ensureSp();
-      S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
+      S.game.sp[side] = Math.min(spLimit(side), (Number(S.game.sp[side]) || 0) + 1);
       if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
       return false;
     }
@@ -5987,11 +5995,11 @@
       lcNow.used = true;
       // 最后之鹤：这次行动不消耗技能点 —— 退回技能点并解除“本回合技能已用”标记
       ensureSp();
-      S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
+      S.game.sp[side] = Math.min(spLimit(side), (Number(S.game.sp[side]) || 0) + 1);
       if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
     } else markShipActed(side, actingNow, moved);
     if (S.mode === 'solo' && side === 'guest') {
-      // AI 的回合：行动完就结束回合
+      if (continueAiSkills()) return;
       S.game.turn = 'host';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
       S.subMoveMode = false;
@@ -7246,6 +7254,7 @@
     S.autoRadar = { host: [], guest: [] };
     S.autoRadarSent = { host: false, guest: false };
     S.autoRadarFired = { host: {}, guest: {} };
+    S.pendingRadar = new Map();
     S.lastHealTurn = -1;
     S.lastHealKey = '';
   }
@@ -7382,17 +7391,28 @@
       const target = radarTargetId();
       if (!target) return false;
       // 对战模式由防守方按本地舰位抽格，只回传本次扫描结果。
-      const msg = { action: 'autoRadar', by: side, seq: -Date.now(), source: shipDef.key,
+      const pending = S.pendingRadar || (S.pendingRadar = new Map());
+      const key = shipDef.key;
+      if (pending.get(key)?.turnCount === S.game.turnCount) return false;
+      S.radarRequestId = Math.max(Date.now(), (S.radarRequestId || 0) + 1);
+      const msg = { action: 'autoRadar', by: side, seq: -S.radarRequestId, source: key,
         count: radarCount, turnCount: S.game.turnCount, epoch: S.game.epoch };
-      S.net.publishShot(target, msg).then(function (ok) {
-        if (!ok) {
-          delete S.autoRadarFired[side][shipDef.key];
-          setTimeout(function () { maybeTriggerAutoRadar(); }, 900);
+      // 舰队摘要可能晚于雷达请求到达。沿用同一请求重试，由防守方复用扫描结果。
+      pending.set(key, msg);
+      function send(attempt) {
+        if (S.pendingRadar !== pending || pending.get(key) !== msg) return;
+        if (attempt >= 5 || !S.net || S.mode !== 'online' || S.game?.phase !== 'battle' ||
+            S.game.epoch !== msg.epoch || S.game.turnCount !== msg.turnCount ||
+            S.game.turn !== side || radarTargetId() !== target ||
+            !radarShipsOf(side).some(d => d.key === key)) {
+          pending.delete(key);
+          return;
         }
-      }).catch(function () {
-        delete S.autoRadarFired[side][shipDef.key];
-      });
-      return true;
+        S.net.publishShot(target, msg).catch(() => {});
+        setTimeout(() => send(attempt + 1), 600 * (attempt + 1));
+      }
+      send(0);
+      return false; // 收到回执后再登记本回合已扫描
     }
     return false;
   }
@@ -7400,7 +7420,7 @@
   /** 自动对海搜索雷达的调度。
    * 休闲模式（旧玩法）：开局各触发一次，该方所有带雷达的舰格数相加成一次雷达。
    * 对战模式：每艘带雷达的舰按自己的周期触发 —— “每 N 回合”指该方自己的回合：第 N、2N… 个自己的回合开始时触发。
-   *   北卡罗来纳级每 6 个自己的回合、衣阿华级每 4 个自己的回合。 */
+   *   按双方各自的回合数计时。 */
   function radarTick(side) {
     if (!S.game || S.game.phase !== 'battle' || S.screen !== 'battle') return;
     const ships = radarShipsOf(side);
@@ -9066,14 +9086,23 @@
     game.scoutUses[id] = (Number(game.scoutUses[id]) || 0) + 1;
   }
 
-  function resolveScoutFlight(board, prior, def, skill, r, c, side, patrol) {
+  function prepareScoutFlight(board, prior, def, skill, r, c, side) {
     const planes = battleMoveEnabled() || skill === 'airScoutTone' ? matchSkill(def, B.SKILLS[skill]).planes || 1 : 1;
     const zones = B.scoutZonesFor(r, c, planes);
-    if (skill === 'visualSearch') return { zones, lost: 0 };
-    const survivors = B.scoutAirDefense(board, prior, zones, {
-      cabot: cabotPatrolActive(side), patrol: patrol, sanshiki: sanshikiActive(side)
-    });
-    return { zones: survivors, lost: planes - survivors.length };
+    // 询问拦截和实际结算共用同一批随机侦察区，不向防守方显示坐标。
+    const coverage = B.scoutCoverage(board, prior, zones);
+    const exposed = skill !== 'visualSearch' && coverage.targets.some(list => list.length);
+    const cabot = exposed && cabotPatrolActive(side);
+    return {
+      canReact: exposed && !cabot,
+      resolve(patrol) {
+        if (!exposed) return { zones, lost: 0 };
+        const survivors = B.scoutAirDefense(board, prior, zones, {
+          cabot, patrol, sanshiki: sanshikiActive(side)
+        }, coverage);
+        return { zones: survivors, lost: planes - survivors.length };
+      }
+    };
   }
 
   function logScoutLoss(lost, mine) {
@@ -9609,13 +9638,14 @@
       if (isSkillCooling('host', active.key, skillKey) || skillLeft('host', active, skillKey) <= 0) return;
       const incoming = S.game.shots.filter(s => s.by === 'host');
       const sunk = B.sunkKeys(S.aiBoard, incoming);
-      const canReact = skillKey !== 'visualSearch' && !cabotPatrolActive('guest');
+      const sortie = prepareScoutFlight(S.aiBoard, incoming, active, skillKey, r, c, 'guest');
+      const canReact = sortie.canReact;
       const patrol = canReact && airPatrolAvailable('guest') && !sunk.has('hornet12') && Math.random() < 0.55;
       if (patrol) S.game.airPatrolUses.guest++;
       const aa = sanshikiShip('guest');
       if (aa && sunk.has(aa.key)) S.game.sanshiki.guest = false;
       else if (canReact && aa && !sanshikiActive('guest') && Math.random() < 0.55) S.game.sanshiki.guest = true;
-      const flight = resolveScoutFlight(S.aiBoard, incoming, active, skillKey, r, c, 'guest', patrol);
+      const flight = sortie.resolve(patrol);
       logScoutLoss(flight.lost, true);
       if ((battleMoveEnabled() && skillKey !== 'visualSearch') || !flight.zones.length) {
         recordScoutUse(S.game, 'host', active.key, skillKey);
@@ -9731,7 +9761,7 @@
       lcFree.used = true;
       // 最后之鹤：这次行动不消耗技能点
       ensureSp();
-      S.game.sp[side] = Math.min(SP_MAX, (Number(S.game.sp[side]) || 0) + 1);
+      S.game.sp[side] = Math.min(spLimit(side), (Number(S.game.sp[side]) || 0) + 1);
       if (S.game.actions && S.game.actions[side]) S.game.actions[side].skill = false;
     } else markShipActed(side, actingNow, moved);
     refreshBuoys();
@@ -10143,7 +10173,7 @@
       const damage = damageShotsAgainst(side, ship).reduce((sum, s) => sum + Number(s.dmg), 0);
       return !!target && damage > 0 && damage < target.hp && !sunkShipKeys(side)[ship];
     }
-    if (card.type === 'privilege') return !refitLocked(side) && (actionUsed(side, 'skill') || !spOf(side));
+    if (card.type === 'privilege') return !refitLocked(side) && (actionUsed(side, 'skill') || spOf(side) < spLimit(side));
     if (card.type === 'calibration' && rogueGunBuff(side, 'calibration')) return false;
     return def.instant || card.type === 'recon';
   }
@@ -10157,7 +10187,7 @@
     else if (card.type === 'privilege' || card.type === 'assault') {
       ensureSp();
       g.actions[side].skill = false;
-      g.sp[side] = SP_MAX;
+      g.sp[side] = Math.min(spLimit(side), g.sp[side] + 1);
       if (card.type === 'privilege') {
         const acted = actedShips(side);
         for (const key of Object.keys(acted)) {
@@ -11111,7 +11141,7 @@
       addLog('对方潜艇在我方海域移动', 'is-system');
     }
     markAction('guest', 'skill');
-    switchAfterSkill('guest');
+    switchAfterSkill('guest', aiSub.key);
     return true;
   }
 
@@ -11126,9 +11156,10 @@
     if (skill === 'airScoutSub') {
       const target = aiPick();
       if (!target) return false;
-      const patrol = await askAirPatrolAsync('host',skill);
-      await askSanshikiAsync('host',skill);
-      const flight = resolveScoutFlight(S.board,prior,def,skill,...target,'host',patrol);
+      const sortie = prepareScoutFlight(S.board,prior,def,skill,target[0],target[1],'host');
+      const patrol = sortie.canReact && await askAirPatrolAsync('host',skill);
+      if (sortie.canReact) await askSanshikiAsync('host',skill);
+      const flight = sortie.resolve(patrol);
       logScoutLoss(flight.lost,false);
       recordScoutUse(S.game,'guest',def.key,skill);
       if (battleMoveEnabled()) {
@@ -11153,6 +11184,16 @@
     const data = resolveSubTool(S.board,'guest',skill,...target);
     if (!data) return false;
     commitSubTool('guest',skill,data);
+    return true;
+  }
+
+  function continueAiSkills() {
+    const g = S.game;
+    if (g.phase !== 'battle' || g.turn !== 'guest' || spLimit('guest') !== 2 ||
+        spOf('guest') !== 1 || g.actions.guest.followUp) return false;
+    g.actions.guest.followUp = true;
+    renderBattle();
+    S.aiTimer = setTimeout(soloAiTurn, 720);
     return true;
   }
 
@@ -11181,7 +11222,8 @@
         return;
       }
     }
-    const aiSub = S.subs.guest;
+    const used = actedShips('guest');
+    const aiSub = used[S.subs.guest?.key] ? null : S.subs.guest;
     if (aiSub && aiSub.canMove && Math.random() < 0.30) {
       const subDef = B.fleetDef(aiSub.key);
       const available = subDef?.skills.filter(k => isSubTorpedoSkill(k) && canFireSub('guest',subDef,k)) || [];
@@ -11209,7 +11251,7 @@
             addCooldown('guest', aiSub.key, subSkill);
             built.shots.forEach(logShot);
             S.game.ts = Date.now();
-            switchAfterSkill('guest');
+            switchAfterSkill('guest', aiSub.key);
             return;
           }
         }
@@ -11220,7 +11262,7 @@
 
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
-    const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key); });
+    const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key) && !used[d.key]; });
     const damage = B.damageByShip(S.aiBoard || [], playerShots);
     for (const d of aiAlive) {
       const support = d.key === 'formidable' && damage[d.key] >= 4 ? 'fullRepair' :
@@ -11235,7 +11277,7 @@
     // AI 选择一艘仍有深弹可用的驱逐舰。
     const aiDepthShip = (S.aiBoard || []).find(function (s) {
       const d = B.fleetDef(s.key);
-      return d && d.skills.includes('depthCharge') && !s.ghost && !aiSunk.has(s.key) &&
+      return d && !used[s.key] && d.skills.includes('depthCharge') && !s.ghost && !aiSunk.has(s.key) &&
         !shipStunned('guest', s.key) && skillLeft('guest', d, 'depthCharge') > 0;
     });
     if (aiDepthShip && !shipStunned('guest', aiDepthShip.key) && S.subs.host && Math.random() < 0.35) {
@@ -11264,7 +11306,7 @@
           S.game.seq = S.game.shots.length;
           markAction('guest', 'skill');
           addLog('对方' + gDef.name + '在 ' + B.coord(target[0], target[1]) + ' 投放深水炸弹', 'is-alert');
-          checkDepthCharges('guest');
+          checkDepthCharges('guest', aiDepthShip.key);
           switchAfterSkill('guest');
           return;
         }
@@ -11410,6 +11452,7 @@
       S.game.seq = S.game.shots.length;
       markAction('guest', 'skill');
       addCooldown('guest', ship.key, ship.skill);
+      markShipActed('guest', ship.key);
       if (skillResult.guardDamage) addGuardDamage('host', skillResult.guardDamage);
       logShot(shot);
       acted = true;
@@ -11423,6 +11466,7 @@
     refreshCooldowns('host');
     refreshCooldowns('guest');
     S.lastShot = S.game.shots[S.game.shots.length - 1];
+    if (acted && continueAiSkills()) return;
     if (S.game.phase !== 'over' && (actionsDone('guest') || !acted)) {
       S.game.turn = 'host';
       S.game.turnCount = (S.game.turnCount || 0) + 1;
@@ -11738,8 +11782,8 @@
         guest: Math.max(0, Number(g && g.apGrant && g.apGrant.guest) || 0),
       },
       sp: {
-        host: Math.max(0, Math.min(1, Number.isFinite(Number(g && g.sp && g.sp.host)) ? Number(g.sp.host) : 1)),
-        guest: Math.max(0, Math.min(1, Number.isFinite(Number(g && g.sp && g.sp.guest)) ? Number(g.sp.guest) : 1)),
+        host: Math.max(0, Math.min(2, Number.isFinite(Number(g && g.sp && g.sp.host)) ? Number(g.sp.host) : 1)),
+        guest: Math.max(0, Math.min(2, Number.isFinite(Number(g && g.sp && g.sp.guest)) ? Number(g.sp.guest) : 1)),
       },
       spGrant: {
         host: Math.max(0, Number(g && g.spGrant && g.spGrant.host) || 0),
@@ -13055,11 +13099,19 @@
     }
     if (msg.action === 'autoRadar') {
       if (!Array.isArray(msg.radarResults)) return;
+      let source;
+      if (battleMoveEnabled()) {
+        source = S.pendingRadar && Array.from(S.pendingRadar.values()).find(m => m.seq === msg.seq);
+        if (!source || source.epoch !== S.game.epoch || source.by !== mySide()) return;
+        S.pendingRadar.delete(source.source);
+        S.autoRadarFired[source.by][source.source] = Math.floor(source.turnCount / 2) + 1;
+      }
       const fresh = msg.radarResults.filter(function (x) {
         return x && B.inBounds(Number(x.r), Number(x.c));
       });
       mergeAutoRadar(mySide(), fresh);
-      addLog('对海搜索雷达启动，搜索敌方 ' + fresh.length + ' 个格子', 'is-system');
+      const name = source && B.fleetDef(source.source)?.name;
+      addLog((name ? name + ' ' : '') + '对海搜索雷达启动，搜索敌方 ' + fresh.length + ' 个格子', 'is-system');
       renderBattle();
       return;
     }
@@ -13739,11 +13791,11 @@
       }
       S.scoutRequest = id;
       const side = mySide();
-      const blocked = skill === 'visualSearch' || cabotPatrolActive(side);
-      const patrol = !blocked && await askAirPatrolAsync(side, skill);
-      if (!blocked) await askSanshikiAsync(side, skill);
+      const sortie = prepareScoutFlight(S.board, prior, atkDef, skill, r, c, side);
+      const patrol = sortie.canReact && await askAirPatrolAsync(side, skill);
+      if (sortie.canReact) await askSanshikiAsync(side, skill);
       if (S.game.phase !== 'battle' || S.game.turn !== msg.by || S.game.seq !== msg.seq) return;
-      const flight = resolveScoutFlight(S.board, prior, atkDef, skill, r, c, side, patrol);
+      const flight = sortie.resolve(patrol);
       const zones = flight.zones;
       logScoutLoss(flight.lost, false);
       const report = { scoutFlight: true, scoutId: id, scoutLost: flight.lost,
