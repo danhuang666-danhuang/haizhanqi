@@ -765,6 +765,17 @@ main {
   cursor: pointer;
 }
 .skill-dialog-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(95, 210, 232, 0.12); }
+select.skill-dialog-btn {
+  color-scheme: dark;
+}
+select.skill-dialog-btn option {
+  background-color: #112332;
+  color: #eff8ff;
+}
+select.skill-dialog-btn option:checked {
+  background-color: #23566b;
+  color: #fff;
+}
 .skill-dialog-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .skill-dialog-btn b { font-size: 13px; }
 .skill-dialog-btn > span:first-child {

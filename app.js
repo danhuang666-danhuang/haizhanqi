@@ -6332,6 +6332,7 @@
   }
 
   function rollWeaponDamage(sk) {
+    if (sk?.rollDamage) return sk.rollDamage();
     const min = Number(sk && sk.damageMin);
     const max = Number(sk && sk.damageMax);
     if (!Number.isFinite(min) || !Number.isFinite(max)) return 1;

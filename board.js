@@ -575,6 +575,14 @@
     };
   }
 
+  // 203mm 主炮共用基础伤害与档位，各舰保留自己的齐射规模、散布和装填速度。
+  function gun203(shells, spread, cooldown, twoDamagePercent = 50) {
+    const gun = navalGun(shells, 1, 2, spread, 3, cooldown, '203mm');
+    const oneDamageChance = (100 - twoDamagePercent) / 100;
+    const rollDamage = () => Math.random() < oneDamageChance ? 1 : 2;
+    return { ...gun, rollDamage, resolve: () => ({damage: rollDamage()}) };
+  }
+
   function surfaceTorpedo(uses, angleError, oxygen = false, dudDenominator = oxygen ? 10 : 4) {
     return {
       name: oxygen ? '九三式氧气鱼雷' : '鱼雷', uses, angleError, torpedo: true, cooldown: 1,
@@ -659,7 +667,7 @@
     fubukiGun: navalGun(5, 0, 1, 3, 1, 0),
     mogadorGun: navalGun(6, 0, 1, 3, 1, 0),
     sumnerGun: navalGun(5, 0, 1, 2, 1, 0),
-    akizukiGun: navalGun(4, 0, 1, 2, 2, 0),
+    akizukiGun: navalGun(4, 0, 1, 2, 1, 0),
     battleGun: navalGun(5, 0, 1, 2, 1, 0),
     wickesTorpedo: surfaceTorpedo(4, 12.5, false, 3),
     z1934Torpedo: surfaceTorpedo(4, 20, false, 5),
@@ -688,17 +696,17 @@
     },
     omahaGun: navalGun(5, 0, 1, 3, 2, 0),
     konigsbergGun: navalGun(4, 0, 1, 2, 2, 0),
-    didoGun: navalGun(4, 0, 1, 3, 2, 0),
+    didoGun: navalGun(4, 0, 1, 3, 1, 0),
     brooklynGun: navalGun(6, 0, 1, 1, 2, 1),
     mogamiGun: navalGun(6, 0, 1, 3, 2, 1, '155mm'),
-    mogamiHeavyGun: navalGun(6, 1, 2, 2, 3, 1, '203mm'),
-    neworleansGun: navalGun(4, 1, 1, 3, 3, 1),
+    mogamiHeavyGun: gun203(6, 2, 1),
+    neworleansGun: gun203(4, 3, 1, 30),
     clevelandGun: navalGun(6, 0, 1, 3, 2, 0),
-    zaraGun: navalGun(4, 1, 2, 3, 3, 1),
-    takaoGun: navalGun(4, 1, 2, 2, 3, 1),
-    baltimoreGun: navalGun(5, 2, 2, 2, 3, 1),
-    toneGun: navalGun(4, 1, 2, 3, 3, 1),
-    desmoinesGun: navalGun(6, 2, 2, 2, 3, 0),
+    zaraGun: gun203(4, 3, 1),
+    takaoGun: gun203(4, 2, 1),
+    baltimoreGun: gun203(5, 2, 1, 70),
+    toneGun: gun203(4, 3, 1),
+    desmoinesGun: gun203(6, 2, 0, 70),
     omahaTorpedo: surfaceTorpedo(3, 12.5),
     konigsbergTorpedo: surfaceTorpedo(4, 12.5),
     didoTorpedo: surfaceTorpedo(2, 12.5),
@@ -747,42 +755,42 @@
     pugliese: passiveSkill('普列塞水下防护', '受到水面、潜艇或机载鱼雷攻击时，每枚有效鱼雷减伤 1，最低为 0。'),
     coloradoGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
-      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
+      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     iowaGun: {
       name: '炮击', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
-      uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
+      uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     northcarolinaGun: {
       name: '炮击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
-      uses: Infinity, cooldown: 1, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
+      uses: Infinity, cooldown: 1, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     kinggeorgevGun: {
-      name: '火炮齐射', desc: '5 发炮弹，散布 0–2 格，每发 2 伤，3 档射程，冷却 2 个自己的回合。',
+      name: '火炮齐射', desc: '5 发炮弹，散布 0–2 格，每发 2 伤，冷却 2 个自己的回合。',
       gun: true, gunTier: 3, shells: 5, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 2,
       resolve: function () { return { damage: 2 }; },
     },
     bismarckGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–2 格，每发 2 伤，3 档射程，冷却 1 个自己的回合。',
-      gun: true, gunTier: 3, shells: 4, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 1,
+      name: '火炮齐射', desc: '4 发炮弹，散布 0–2 格，每发 2 伤，冷却 1 个自己的回合。',
+      gun: true, gunTier: 4, shells: 4, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 1,
       resolve: function () { return { damage: 2 }; },
     },
     venetoGun: {
-      name: '火炮齐射', desc: '5 发炮弹，散布 0–4 格，每发 2–3 伤，4 档射程，冷却 2 个自己的回合。',
+      name: '火炮齐射', desc: '5 发炮弹，散布 0–4 格，每发 2–3 伤，冷却 2 个自己的回合。',
       gun: true, gunTier: 4, shells: 5, spread: 4, damageMin: 2, damageMax: 3, uses: Infinity, cooldown: 2,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     richelieuGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格，每发 2–3 伤，3 档射程，冷却 1 个自己的回合。',
-      gun: true, gunTier: 3, shells: 4, spread: 3, damageMin: 2, damageMax: 3, uses: Infinity, cooldown: 1,
+      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格，每发 2–3 伤，冷却 1 个自己的回合。',
+      gun: true, gunTier: 4, shells: 4, spread: 3, damageMin: 2, damageMax: 3, uses: Infinity, cooldown: 1,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     vanguardGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–2 格，每发 2 伤，3 档射程，冷却 1 个自己的回合。',
-      gun: true, gunTier: 3, shells: 4, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 1,
+      name: '火炮齐射', desc: '4 发炮弹，散布 0–2 格，每发 2 伤，冷却 1 个自己的回合。',
+      gun: true, gunTier: 4, shells: 4, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 1,
       resolve: function () { return { damage: 2 }; },
     },
     concentratedFire: { name: '集中齐射', passive: true, desc: '本轮主炮前两发均命中同一艘舰船时，后续主炮散布 −1，可与火控雷达叠加。', resolve: function () { return {}; } },
@@ -793,7 +801,7 @@
     plotLock: passiveSkill('坐标锁定', '搜索雷达锁定首次发现的一个敌舰格。至下个己方回合结束，下一轮主炮瞄准该格时散布额外减少 1 格，转火或开炮后失效。'),
     radarSweep: passiveSkill('航迹复查', '从第二次雷达搜索起，优先复查上次首个接触点周围 3×3 海域，剩余格数随机搜索。'),
     fireDirector: passiveSkill('火控分配', '短移 1–2 格后，本回合主炮散布减少 1 格。可在技能表把加成改给一艘友舰，二选一，同类不叠加。'),
-    yamatoFocus: { ...navalGun(4, 3, 3, 1, 4, 2), name: '决战齐射', uses: 1,
+    yamatoFocus: { ...navalGun(4, 3, 3, 1, 5, 2), name: '决战齐射', uses: 1,
       desc: '全局限一次，集中发射 4 枚炮弹，每发 3 伤，散布 0–1 格。与普通主炮共用 2 个自己的回合冷却。' },
     turtleback: passiveSkill('穹甲防护', '本舰受击格距交界线不超过 7 格时，原始档位 1–2 的舰炮每发有 50% 概率减伤 1。远距离炮击和空袭不触发。'),
     closeQuarters: passiveSkill('近距离交战', '副炮散布缩至 0–2 格，瞄准驱逐舰或巡洋舰时进一步缩至 0–1 格。'),
@@ -1221,7 +1229,7 @@
     },
     yamatoGun: {
       name: '主炮齐射', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 3 伤；冷却 2 个自己的回合',
-      uses: Infinity, cooldown: 2, shells: 5, spread: 2, damageMin: 3, damageMax: 3, gun: true, gunTier: 4,
+      uses: Infinity, cooldown: 2, shells: 5, spread: 2, damageMin: 3, damageMax: 3, gun: true, gunTier: 5,
       resolve: function () { return { damage: 3 }; },
     },
     armorPlate: {
@@ -1338,13 +1346,13 @@
       resolve: function () { return { damage: 3 }; },
     },
     dreadnoughtGun: {
-      name: '主炮齐射', desc: '4 发炮弹，散布 0–4 格；命中后每发造成 2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
-      uses: Infinity, cooldown: 3, shells: 4, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 2,
+      name: '主炮齐射', desc: '4 发炮弹，散布 0–4 格；命中后每发造成 2 伤；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 4, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 }; },
     },
     nelsonGun: {
-      name: '主炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；3 档射程（14 格）；冷却 2 个自己的回合',
-      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
+      name: '主炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     nelsonTorpedo: {
@@ -1353,13 +1361,13 @@
       resolve: function () { return { damage: 3 }; },
     },
     nagatoGun: {
-      name: '主炮射击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；3 档射程（14 格）；冷却 2 个自己的回合',
-      uses: Infinity, cooldown: 2, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 3,
+      name: '主炮射击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
+      uses: Infinity, cooldown: 2, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     nassauGun: {
-      name: '主炮齐射', desc: '5 发炮弹，散布 0–4 格；命中后每发造成 1–2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
-      uses: Infinity, cooldown: 3, shells: 5, spread: 4, damageMin: 1, damageMax: 2, gun: true, gunTier: 2,
+      name: '主炮齐射', desc: '5 发炮弹，散布 0–4 格；命中后每发造成 1–2 伤；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 5, spread: 4, damageMin: 1, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
     },
     nassauTorpedo: {
@@ -1368,8 +1376,8 @@
       resolve: function () { return { damage: 3 }; },
     },
     suffrenGun: {
-      name: '主炮齐射', desc: '2 发炮弹，散布 0–4 格；命中后每发造成 2 伤；2 档射程（10 格）；冷却 3 个自己的回合',
-      uses: Infinity, cooldown: 3, shells: 2, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 2,
+      name: '主炮齐射', desc: '2 发炮弹，散布 0–4 格；命中后每发造成 2 伤；冷却 3 个自己的回合',
+      uses: Infinity, cooldown: 3, shells: 2, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 }; },
     },
     suffrenTorpedo: {
