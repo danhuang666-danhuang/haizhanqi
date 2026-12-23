@@ -353,8 +353,8 @@
         desc: '重抽同类舰船，1–5 星等概率，不受大回合限制，可出功勋舰。' },
       upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true,
         desc: '在当前星级范围内，先抽取同舰种且星级更高的基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
-      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5],
-        desc: '先抽取同舰种的 5 星基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
+      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5], guaranteedHonor: true,
+        desc: '抽取同舰种的 5 星基础型号，必出该型号的功勋舰，功勋星级不限。若该型号无可用功勋舰，则获得基础舰。' },
       reinforce2: { rarity: 3, category: '补船', name: '舰船支援2', icon: '＋', pool: ['cruiser'],
         desc: '随机获得一艘巡洋舰，星级随大回合变化，放到己方海域。' },
       reinforce3: { rarity: 4, category: '补船', name: '舰船支援3', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key),
@@ -471,11 +471,13 @@
   }
 
   /** 基础型号落成新的唯一实例；功勋号直接复制一份定义。 */
-  function rogueInstantiate(picked) {
+  function rogueInstantiate(picked, skip = []) {
     if (!picked) return null;
     if (picked.base) {
-      rogueUnitSeq++;
-      return baseFleetDef(picked.classKey, rogueUnitSeq);
+      // 重连后序号可能重新开始，不能复用有历史伤害的舰船标识。
+      let ship;
+      do { ship = baseFleetDef(picked.classKey, ++rogueUnitSeq); } while (skip.includes(ship.key));
+      return ship;
     }
     return picked;
   }
@@ -506,11 +508,11 @@
     let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
     const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
     const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
-    if (Math.random() < gachaHonoredChance()) {
+    if (rule.guaranteedHonor || Math.random() < gachaHonoredChance()) {
       const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
       if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
     }
-    return rogueInstantiate(model);
+    return rogueInstantiate(model, skip);
   }
 
   function drawRogueUpgrade(current, excludeKeys, stage, type = 'upgrade') {
@@ -2118,13 +2120,17 @@
       // 优先按炮弹记录里的 ship（命中时记下的舰船 key）归属 —— 舰船移动换格之后旧伤害仍算在它头上。
       // 旧记录 / 没带 ship 的按落点坐标归属（向后兼容）。
       let key = '';
-      if (s.ship && byKey[s.ship]) key = s.ship;
-      else {
+      if (s.ship) {
+        // 被替换的舰船已离场，旧伤不能按坐标转给新舰。
+        if (!byKey[s.ship]) return;
+        key = s.ship;
+      } else {
         const r = Number(s.r);
         const c = Number(s.c);
         if (!Number.isInteger(r) || !Number.isInteger(c)) return;
         const idx = shipAt(ships, r, c);
-        if (idx >= 0) key = ships[idx].key;
+        // 无舰船标识的旧版记录只适用于开局舰船。
+        if (idx >= 0 && ships[idx].joinedAt == null) key = ships[idx].key;
       }
       if (key) dmg[key] = (dmg[key] || 0) + dealt;
     });
@@ -2471,6 +2477,7 @@
     return (ships || []).map(function (s) {
       const data = { key: s.key, r: s.r, c: s.c, dir: s.dir };
       if (Number.isInteger(s.lastMovedAt)) data.lastMovedAt = s.lastMovedAt;
+      if (Number.isInteger(s.joinedAt)) data.joinedAt = s.joinedAt;
       if (s.escortTarget) {
         data.escortTarget = s.escortTarget;
         data.escortTurn = s.escortTurn;
@@ -2494,6 +2501,7 @@
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
       if (Number.isInteger(data[i].lastMovedAt)) out[i].lastMovedAt = data[i].lastMovedAt;
+      if (Number.isInteger(data[i].joinedAt)) out[i].joinedAt = data[i].joinedAt;
       if (def.skills.includes('escortCommand') && typeof data[i].escortTarget === 'string') {
         out[i].escortTarget = data[i].escortTarget;
         out[i].escortTurn = data[i].escortTurn;

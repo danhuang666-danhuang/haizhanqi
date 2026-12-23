@@ -274,68 +274,184 @@ main {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ---------------- 棣栭〉 ---------------- */
-
-.screen-home {
-  display: none;
-  min-height: calc(100vh - 190px);
-  padding: clamp(24px, 5vh, 64px) 0;
+/* 首页和联机大厅共用海景，进入布阵后恢复棋盘布局 */
+.menu-icon {
+  width: 1.22em;
+  height: 1.22em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.screen-home.active {
+#btnCodex .menu-icon, .room-code .menu-icon, #lobbyMode { display: none; }
+body[data-menu] {
+  --menu-width: clamp(310px, 34vw, 460px);
+  --menu-center: max(25%, calc(var(--menu-width) / 2 + 14px));
+  --sea-shade: linear-gradient(90deg, #04132af7, #06203bea 24%, #05203edb 34%, #081b2d23 50%, transparent 57%);
+}
+#harborScene { display: none; }
+#harborScene[data-sky="breeze"] { --sky-edge: #207ac5; }
+#harborScene[data-sky="azure"] { --sky-edge: #1682b9; }
+#harborScene[data-sky="moon"] { --sky-edge: #192864; }
+#harborScene[data-sky="gold"] { --sky-edge: #5167b8; }
+body[data-menu] .sea-bg {
+  background: var(--bg);
+}
+body[data-menu] #harborScene {
+  display: block;
+  position: absolute;
+  inset: 0;
+  image-rendering: pixelated;
+  background-image: var(--ship-image), var(--sea-image), linear-gradient(var(--sky-edge, #1472c0) 50%, #092644 50%);
+  background-size: 100% 56.25vw, 100% 56.25vw, 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+body[data-menu] .sea-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sea-shade);
+}
+#harborName {
+  position: absolute;
+  z-index: 1;
+  top: min(92%, calc(50% + 17.5vw));
+  left: 70.5%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: .5em 0;
+  background: radial-gradient(ellipse, #04203cbb 15%, transparent 72%);
+  color: #f3fcff;
+  text-shadow: 0 1px 3px #00182b, 0 1px 9px #00182b;
+  font: 600 clamp(13px, 1.2vw, 21px)/1.5 var(--font-display);
+  letter-spacing: .1em;
+}
+#harborName::before, #harborName::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 2em;
+  height: 1px;
+  margin: 0 .9em;
+  background: linear-gradient(90deg, transparent, #cbeaff);
+}
+#harborName::after { transform: scaleX(-1); }
+#harborScene:is([data-sky="moon"],[data-sky="gold"]) #harborName { color: #ffe3a4; }
+body[data-menu] :is(.sea-lines, .sea-glow, .footer > :not(#buildTag)) { display: none; }
+body[data-menu]::after { content: none; }
+body[data-menu] .topbar {
+  position: absolute;
+  width: 100%;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: clamp(14px, 3vh, 28px) 4vw;
+}
+body[data-menu="home"] .brand { display: none; }
+body[data-menu="home"] .top-actions { margin-left: auto; }
+body[data-menu] :is(.top-actions .badge, .brand-mark) { background: #061b30d9; }
+body[data-menu] .top-actions .btn {
+  color: #e0edf4;
+  background: #071827be;
+  border-color: #a5c4d74d;
+}
+body[data-menu] .top-actions .btn:hover {
+  background: #173551;
+  border-color: var(--cyan);
+}
+body[data-menu] #btnCodex .menu-icon { display: block; }
+body[data-menu] main {
+  max-width: none;
+  padding: 0;
+}
+body[data-menu] .footer { padding: 0; }
+body[data-menu] .toast {
+  left: 74%;
+  width: max-content;
+  max-width: 44vw;
+  border-radius: 12px;
+}
+body[data-menu] #buildTag {
+  border: 0;
+  background: transparent;
+}
+@keyframes menu-in { from { opacity: 0; } to { opacity: 1; } }
+.screen-home.active, [data-menu="lobby"] #screen-place.active {
+  animation-name: menu-in;
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--menu-width);
+  padding: 84px 0 64px calc(var(--menu-center) - var(--menu-width) / 2);
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.hero { text-align: center; }
+.hero h1 {
+  font: bold min(7.2vw, 11vh, 104px)/1.1 var(--font-display);
+  letter-spacing: .14em;
+  text-indent: .14em;
+  color: #fff5dc;
+  text-shadow: 0 3px #a78151, 0 6px #071526, 0 8px 24px #061221;
+}
+.hero-title-en {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 16px;
+  margin: 16px 0 clamp(30px, 6vh, 66px);
+  font: 600 clamp(12px, 1vw, 16px) Georgia, serif;
+  letter-spacing: .44em;
+  text-indent: .44em;
+  color: var(--gold);
 }
-
-.hero {
-  position: relative;
-  max-width: 680px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.hero h1 {
-  font-family: var(--font-display);
-  font-size: clamp(48px, 9vw, 88px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  line-height: 1.05;
-  text-indent: 0.16em;
-  color: #f2f7f9;
-  text-shadow: 0 0 60px rgba(95, 210, 232, 0.18);
-}
-
-.hero h1::after {
+.hero-title-en::before, .hero-title-en::after {
   content: "";
-  display: block;
-  width: 72px;
-  height: 2px;
-  margin: 20px auto 0;
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  width: 16%;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold));
 }
-
-.lede {
-  max-width: 540px;
-  margin: 20px auto 0;
-  color: var(--muted);
-  font-size: clamp(14px, 1.6vw, 16px);
-}
-
-.hero-actions {
+.hero-title-en::after { transform: scaleX(-1); }
+.mode-switch {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 34px;
+  border-bottom: 1px solid var(--line-strong);
 }
-
-.hero-note {
-  margin-top: 18px;
-  color: var(--faint);
-  font-size: 12px;
-  letter-spacing: 0.02em;
+.mode-btn {
+  flex: 1;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: #aec2d1;
+  font-size: clamp(14px, 1.2vw, 17px);
 }
-
+@media (hover: hover) {
+  .mode-btn:hover { color: white; }
+}
+.mode-btn.is-active { color: #ffda90; border-bottom-color: var(--gold); font-weight: 700; }
+.mode-btn:focus-visible { outline: 2px solid var(--cyan); }
+.mode-note { margin: 13px 0 26px; color: #a9c2d1; font-size: 13px; }
+.hero-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+.hero-actions .btn-lg, #btnLobbyReady {
+  font-size: clamp(16px, 1.25vw, 19px);
+  padding: 14px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.hero-actions .btn-secondary {
+  background: #143850f2;
+  color: #ccf2ff;
+  border-color: #6dbace99;
+}
+.hero-actions .btn-secondary:hover { background: #20506b; }
+.hero-actions .btn-quiet { border: 0; color: #c2d6e3; }
+.hero-actions .btn-quiet:hover { color: white; background: #8bcee815; }
 .dot { color: var(--faint); }
 
 /* ---------------- 鎴块棿鏉?---------------- */
@@ -419,41 +535,90 @@ main {
 
 /* ---------------- 甯冨眬 ---------------- */
 
-.place-lobby {
-  display: flex;
-  justify-content: center;
-  padding: 28px 16px 40px;
+/* 等待页：房间码和玩家共用一个面板 */
+[data-menu="lobby"] .room-panel {
+  padding: clamp(18px, 2vw, 30px);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #102a40ed, #071726eb);
+  box-shadow: var(--shadow);
 }
-.place-lobby[hidden] { display: none; }
-.lobby-card {
-  width: min(460px, 100%);
-  padding: 20px;
-  border: 1px solid rgba(216, 178, 106, 0.28);
-  border-radius: 8px;
-  background: rgba(9, 23, 34, 0.82);
-}
-.lobby-card h2 { margin: 0 0 12px; font-size: 18px; }
-.lobby-players {
+[data-menu="lobby"] .room-bar {
   display: grid;
-  gap: 8px;
-  margin: 0 0 14px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 18px 0;
+  margin: 0 0 20px;
   padding: 0;
-  list-style: none;
+  border: none;
+  background: none;
 }
+[data-menu="lobby"] #lobbyMode {
+  display: block;
+  font-size: 22px;
+  letter-spacing: .06em;
+}
+[data-menu="lobby"] .broker-label { font-size: 12px; color: #a5bdcb; }
+[data-menu="lobby"] .room-code {
+  grid-column: 1/-1;
+  grid-row: 2;
+  padding: 13px 0;
+  border-block: 1px solid var(--line);
+  gap: 6px;
+}
+[data-menu="lobby"] .room-code .label {
+  display: block;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: #acc5d5;
+}
+[data-menu="lobby"] #placeCode {
+  font-size: clamp(22px, 2vw, 32px);
+  line-height: 1;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  margin-left: 4px;
+}
+[data-menu="lobby"] :is(#placePlayers, #btnCopyCode span) { display: none; }
+[data-menu="lobby"] .menu-icon { display: block; }
+[data-menu="lobby"] .btn-mini {
+  gap: 5px;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px 9px;
+  color: #a6e7f6;
+}
+[data-menu="lobby"] #btnCopyCode { border-color: transparent; background: none; }
+[data-menu="lobby"] #btnCopyCode:hover { color: white; background: var(--cyan-dim); }
+[data-menu="lobby"] #btnCopyLink { margin-left: auto; }
+.lobby-players { display: grid; gap: 10px; margin-bottom: 24px; }
 .lobby-player {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 12px;
+  background: #6fb8e10d;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
 }
-.lobby-player.is-ready { border-color: rgba(99, 217, 138, 0.45); }
-.lobby-player .lobby-ready { color: var(--faint); font-size: 11px; }
-.lobby-player.is-ready .lobby-ready { color: #7be0a0; }
-.lobby-card .ready-state { min-height: 20px; margin-top: 8px; text-align: center; }
+.lobby-role {
+  flex: none;
+  font-size: 12px;
+  padding: 2px 6px;
+  color: #91d9ef;
+  background: var(--cyan-dim);
+  border-radius: 3px;
+}
+.lobby-player:first-child .lobby-role { color: var(--gold); background: var(--gold-dim); }
+.lobby-name { overflow-wrap: anywhere; }
+.lobby-ready { margin-left: auto; color: #afc1ce; font-size: 13px; white-space: nowrap; }
+.lobby-ready::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin: 0 6px 2px 0; }
+.lobby-player.is-empty { border-style: dashed; justify-content: center; color: var(--muted); background: none; font-size: 14px; }
+.lobby-player.is-ready { border-color: #63d9a44d; background: #63d9a40d; }
+.is-ready .lobby-ready { color: var(--green); }
+#btnLobbyReady:disabled { opacity: .75; }
+
 .place-layout[hidden] { display: none !important; }
 .place-layout {
   display: grid;
@@ -2348,9 +2513,6 @@ select.skill-dialog-btn option:checked {
   .battle-layout .log-panel {
     width: min(100%, 380px);
   }
-  .hero h1 { letter-spacing: 0.1em; text-indent: 0.1em; }
-  .hero-actions { flex-direction: column; align-items: stretch; }
-  .hero-actions .btn { width: 100%; }
   .fleet-list { grid-template-columns: 1fr; }
   .room-code strong { font-size: 16px; }
   .btn-lg { padding: 12px 20px; }
@@ -2721,9 +2883,6 @@ select.skill-dialog-btn option:checked {
   .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / 22)); }
   .place-layout .board-head h2 { font-size: 12px; }
   .place-layout .board-hint { display: none; }
-  .screen-home { min-height: calc(100vh - 70px); padding: 8px 0; }
-  .hero h1 { font-size: clamp(28px, 7vh, 46px); }
-  .hero p { margin: 6px 0 12px; font-size: 12px; }
 }
 
 /* 绔栧睆鎻愮ず锛氫粛鍏佽鎿嶄綔锛屼絾鎻愮ず鏃嬭浆鍒版í灞忋€?*/
@@ -3184,12 +3343,279 @@ select.skill-dialog-btn option:checked {
 .own-fleet-row .fleet-bars { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
 .own-fleet-row .ap-card { flex: 0 0 auto; }
 
-/* ---------------- 对战模式切换（首页） ---------------- */
-.mode-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 8px auto 4px; }
-.mode-btn { appearance: none; border: 0; background: transparent; color: var(--muted); padding: 7px 20px; font: inherit; font-size: 13px; cursor: pointer; letter-spacing: 0.04em; }
-.mode-btn + .mode-btn { border-left: 1px solid var(--line); }
-.mode-btn.is-active { background: rgba(95, 210, 232, 0.16); color: #a8edfa; font-weight: 700; }
-.mode-note { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
+/* 首页与等待页的窄屏布局 */
+@media (orientation: landscape) and (max-width: 735px) {
+  body[data-menu] #harborScene {
+    background-size: 86% auto, 100% 56.25vw, 100% 100%;
+    background-position: right center, center, center;
+  }
+  #harborName { left: 74.5%; font-size: 12px; }
+}
+@media (orientation: portrait) {
+  body[data-menu] {
+    --menu-center: 50%;
+    --menu-width: min(90vw, 424px);
+    --scene-height: clamp(56.25vw, 48svh, 88vw);
+    --sea-shade: linear-gradient(transparent 0%, transparent 67%, #06111c 100%);
+  }
+  body[data-menu] #harborScene {
+    height: var(--scene-height);
+    background-size: auto 100%;
+    /* 舰体重心在原画横向约 70.5% 处。竖屏只移动舰图，让它落在屏幕中央。 */
+    background-position: calc(50vw - var(--scene-height) * 1.2533) top, right top, center;
+  }
+  body[data-menu] .sea-bg::after { height: var(--scene-height); }
+  #harborName {
+    top: calc(var(--scene-height) * .80);
+    left: 50%;
+    font-size: clamp(12px, 2.5vw, 16px);
+  }
+  body[data-menu] .toast {
+    left: 50%;
+    top: max(60px, calc(var(--scene-height) * .65));
+    bottom: auto;
+    max-width: 90vw;
+  }
+  .screen-home.active, [data-menu="lobby"] #screen-place.active {
+    padding-block: calc(var(--scene-height) * .86) 22px;
+    align-content: center;
+  }
+  .hero h1 { font-size: clamp(44px, 8vh, 78px); }
+  .hero-title-en { margin: 12px 0 22px; }
+  .mode-note { margin: 12px 0 20px; }
+  .hero-actions { gap: 8px 12px; }
+  .hero-actions .btn-lg, #btnLobbyReady { padding-block: 12px; }
+}
+@media (max-width: 730px) {
+  body[data-menu] .topbar {
+    padding: 10px;
+    gap: 4px;
+  }
+  body[data-menu] :is(.brand-text,#btnCodex .menu-icon) { display: none; }
+  body[data-menu] .top-actions { gap: 5px; }
+  body[data-menu] .top-actions .btn { font-size: 13px; padding: 6px 10px; }
+  [data-menu="lobby"] .room-panel { padding: 16px; }
+  .lobby-player { padding: 8px; gap: 7px; }
+  .mode-note { font-size: 12px; }
+}
+@media (max-width: 365px), (max-width: 760px) and (orientation: landscape) {
+  [data-menu="lobby"] #btnCopyLink .menu-icon { display: none; }
+  [data-menu="lobby"] .room-code { gap: 2px; }
+  .hero-actions { gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  body[data-menu] {
+    --menu-width: clamp(276px, 39vw, 382px);
+    --menu-center: max(25%, calc(var(--menu-width) / 2 + 10px));
+    --sea-shade: linear-gradient(90deg, #04101ff5, #061728e8 26%, #07172ac9 43%, transparent 63%);
+  }
+  body[data-menu] .topbar { padding: 5px 12px; }
+  body[data-menu] .brand { display: none; }
+  body[data-menu] .top-actions { margin-left: auto; }
+  .screen-home.active, [data-menu="lobby"] #screen-place.active { padding-block: 48px 14px; }
+  .hero h1 { font-size: clamp(32px, 12vh, 60px); }
+  .hero-title-en { font-size: 10px; margin: 8px 0 10px; }
+  .mode-btn { padding: 6px 0; }
+  .mode-note { margin: 8px 0 14px; }
+  .hero-actions { row-gap: 4px; }
+  .hero-actions .btn, #btnLobbyReady { padding: 8px 4px; font-size: 14px; }
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  .screen-home.active, [data-menu="lobby"] #screen-place.active { padding-bottom: 12px; }
+  .hero-title-en { margin-bottom: 12px; }
+  .mode-btn { padding: 8px 0; }
+  .mode-note { margin: 8px 0 14px; }
+  #btnLobbyReady { padding-block: 9px; }
+}
+@media (max-height: 600px), (orientation: portrait) and (max-height: 740px) {
+  [data-menu="lobby"] .room-panel { padding: 12px; }
+  [data-menu="lobby"] .room-bar { gap: 6px; margin-bottom: 10px; }
+  [data-menu="lobby"] #lobbyMode { font-size: 18px; }
+  [data-menu="lobby"] .room-code { padding-block: 4px; }
+  .lobby-players { gap: 6px; margin-bottom: 10px; }
+  .lobby-player { min-height: 40px; padding: 6px 8px; }
+  .lobby-name { font-size: 13px; }
+}
+
+/* 首页动景。视频和首帧共用一个取景框，加载和降级时保持构图。 */
+#harborFilm { display: none; }
+body[data-menu="home"] #harborScene {
+  background: var(--bg);
+  image-rendering: auto;
+}
+[data-home-layout] #harborFilm {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background-position: var(--focus, center);
+  background-size: cover;
+}
+#harborFilm video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: var(--focus, center);
+  opacity: 0;
+}
+#harborFilm video.playing { opacity: 1; }
+body[data-menu="home"] #harborName {
+  inset: auto 3vw max(3.5vh, 30px) auto;
+  transform: none;
+  padding: 0;
+  background: none;
+  font-size: clamp(12px, 1vw, 17px);
+}
+[data-home-layout] #harborName::after { display: none; }
+[data-home-layout] .mode-btn:not(.is-active), [data-home-layout] .mode-note,
+[data-home-layout] .hero-actions .btn-quiet {
+  color: #d1e4ef;
+  text-shadow: 0 1px 4px #021226;
+}
+
+@media (orientation: landscape) {
+  /* 主体在右侧的镜头，把左边的海面留给菜单。 */
+  body[data-home-layout="bow"] {
+    --focus: 61% center;
+    --menu-center: max(20%, calc(var(--menu-width) / 2 + 12px));
+    --menu-width: clamp(min(42vw, 266px), 30vw, 430px);
+    --menu-right: calc(var(--menu-center) + var(--menu-width) / 2);
+    --sea-shade: linear-gradient(90deg, #031426ed, #041d36c9 calc(var(--menu-right) - 4vw),
+      #04182e78 var(--menu-right), transparent calc(var(--menu-right) + 14vw));
+  }
+  [data-home-layout="bow"] #harborFilm {
+    left: auto;
+    width: min(100%, 178svh);
+    mask-image: linear-gradient(90deg, transparent, black 18%);
+  }
+  /* 舷侧镜头在天空放标题，操作区贴近下方的海面。 */
+  body[data-home-layout="broadside"] {
+    --sea-shade: linear-gradient(#082442 0%, #103c66b8 12%, #14457738 23%, transparent 32%,
+      transparent 63%, #01152b99 72%, #061a2b 95%, #051020);
+  }
+  body[data-home-layout="broadside"] #harborScene {
+    background: linear-gradient(#538eef 50%, #062748 50%);
+  }
+  [data-home-layout="broadside"] #harborFilm {
+    height: min(100%, 61vw);
+    margin-block: auto;
+    mask-image: linear-gradient(transparent, black 10%, black 85%, transparent);
+  }
+  [data-home-layout="broadside"] .screen-home.active {
+    padding: 0;
+    grid-template-columns: min(440px, 80vw);
+    justify-content: center;
+    align-items: end;
+  }
+  [data-home-layout="broadside"] .hero { padding-bottom: 3.8svh; }
+  [data-home-layout="broadside"] .hero h1 {
+    position: absolute;
+    inset: 5.8svh 0 auto;
+    font-size: min(9svh, 100px);
+    letter-spacing: .23em;
+    text-indent: .23em;
+  }
+  [data-home-layout="broadside"] .hero-title-en {
+    position: absolute;
+    inset: min(17.5svh, calc(5.8svh + 126px)) 0 auto;
+    width: min(430px, 48vw);
+    margin: auto;
+    color: #ffe4a3;
+    font-size: clamp(10px, 1.65svh, 16px);
+    text-shadow: 0 1px 4px #051d3a;
+  }
+  [data-home-layout="broadside"] .mode-switch { margin-inline: 4%; }
+  [data-home-layout="broadside"] .mode-btn { padding-block: min(.85svh, 10px); }
+  [data-home-layout="broadside"] .mode-note { margin: 1.1svh 0 1.6svh; }
+  [data-home-layout="broadside"] .hero-actions { row-gap: min(.9svh, 10px); }
+  [data-home-layout="broadside"] .hero-actions .btn-lg { padding-block: min(1.15svh, 13px); }
+  [data-home-layout="broadside"] .hero-actions .btn-quiet { padding-block: min(.7svh, 8px); }
+}
+@media (orientation: landscape) and (max-aspect-ratio: 4/3) {
+  [data-home-layout="bow"] #harborFilm {
+    height: 76vw;
+    margin-block: auto;
+    mask-image: linear-gradient(transparent, black 8%, black 92%, transparent);
+  }
+}
+@media (orientation: landscape) and (max-width: 920px),
+       (orientation: landscape) and (max-aspect-ratio: 7/5) {
+  body[data-menu="home"] #harborName { inset: 3svh auto auto 3vw; }
+  [data-home-layout] #harborName::before { display: none; }
+}
+@media (orientation: landscape) and (max-height: 595px) {
+  [data-home-layout="broadside"] .screen-home.active { grid-template-columns: min(710px, 95vw); }
+  [data-home-layout="broadside"] .hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 3vw;
+    align-items: center;
+    padding-bottom: 3svh;
+  }
+  [data-home-layout="broadside"] .hero-actions { grid-area: 1 / 2 / 3; }
+  [data-home-layout="broadside"] .mode-switch { margin: 0; }
+  [data-home-layout="broadside"] .mode-btn { font-size: 13px; }
+  [data-home-layout="broadside"] .mode-note { margin: 0; }
+  [data-home-layout="broadside"] #harborName { display: none; }
+}
+@media (orientation: portrait) {
+  body[data-home-layout="broadside"] { --scene-height: clamp(61vw, 38svh, 88vw); }
+  body[data-home-layout="broadside"] #harborScene {
+    background: linear-gradient(#163e69, #609df6 calc(100% - 55vw), #77b2fc calc(100% - 35vw), #06111c 90%);
+  }
+  [data-home-layout="broadside"] #harborFilm {
+    top: auto;
+    height: 61vw;
+    mask-image: linear-gradient(transparent, black 22%);
+  }
+  body[data-home-layout="bow"] { --focus: 78% center; }
+  body[data-menu="home"] { --sea-shade: linear-gradient(transparent 74%, #06111c 100%); }
+  body[data-menu="home"] #harborName { inset: auto auto 4% 5%; }
+  [data-home-layout] #harborName::before { display: none; }
+  [data-home-layout] .screen-home.active { padding-top: calc(var(--scene-height) + 8px); }
+}
+
+/* 舰尾需要保留右侧舰岛，俯冲镜头要同时看清目标和机翼。 */
+[data-home-layout] #harborScene[data-ship="enterprise"] { --focus: 98% center; }
+[data-home-layout] #harborScene[data-ship="midway"] { --focus: 44% center; }
+[data-home-layout] #harborScene[data-ship="ford"] { --focus: 91% center; }
+[data-home-layout] #harborScene[data-ship="type055"] { --focus: 87% center; }
+@media (orientation: landscape) and (min-width: 921px) and (min-aspect-ratio: 7/5) {
+  [data-home-layout] #harborScene:is([data-ship="midway"], [data-ship="enterprise"], [data-ship="ford"], [data-ship="type055"]) #harborFilm::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 25% 18% at 95% 100%, #041a31cf, transparent);
+  }
+}
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  [data-home-layout] #harborScene:is([data-ship="midway"], [data-ship="enterprise"], [data-ship="ford"], [data-ship="type055"]) #harborFilm {
+    height: 66.67vw;
+    margin-block: auto;
+    mask-image: linear-gradient(transparent, black 9%, black 94%, transparent);
+  }
+  [data-home-layout] #harborScene[data-ship="type055"] #harborFilm { height: 56.25vw; }
+}
+@media (orientation: portrait) {
+  body[data-home-layout="bow"]:has(#harborScene[data-ship="midway"]) { --scene-height: 70vw; }
+  [data-home-layout] #harborScene[data-ship="midway"] { --focus: 69% center; }
+  body[data-home-layout="bow"]:has(#harborScene[data-ship="enterprise"]) { --scene-height: 76vw; }
+  /* 给桅杆和旗帜留出顶部按钮的高度。 */
+  body[data-home-layout="bow"]:has(#harborScene:is([data-ship="ford"], [data-ship="type055"])) {
+    --scene-height: calc(74vw + 34px);
+  }
+  body[data-menu="home"] #harborScene[data-ship="type055"] {
+    --focus: 97% center;
+    background: linear-gradient(#205696, #427fcc 36px, var(--bg) 95%);
+  }
+  body[data-menu="home"] #harborScene[data-ship="ford"] {
+    background: linear-gradient(#051d45, #023279 38px, var(--bg) 95%);
+  }
+  [data-home-layout] #harborScene:is([data-ship="ford"], [data-ship="type055"]) #harborFilm {
+    top: 34px;
+    mask-image: linear-gradient(transparent, black 14px);
+  }
+}
 
 /* 手机上移动时也能旋转：按钮常驻在操作栏里，只有移动模式时显示 */
 #btnRotateMove { white-space: nowrap; }

@@ -409,11 +409,155 @@
     S.pingTimer = setInterval(sendPing, 2000);
   }
 
+  // 首页每次进入独立抽取一幕。每幕使用同名的循环视频和首帧，布局按镜头选取。
+  const HOME_SCENES = [
+    { id: 'yamato', title: '大和号 · 破浪', layout: 'broadside' },
+    { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
+    { id: 'enterprise', title: '企业号 · 离舰', layout: 'bow' },
+    { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
+    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 4 },
+    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 7 },
+  ];
+
+  function syncHomeVideo() {
+    const video = $('#harborFilm video');
+    if (!video) return;
+    if (document.hidden) video.pause();
+    else video.play().catch(() => { /* 自动播放受限时保留首帧。 */ });
+  }
+
+  function showHomeScene(scene) {
+    const { id, title, layout, revision } = HOME_SCENES[Math.floor(Math.random() * HOME_SCENES.length)];
+    const base = 'assets/icons/harbor/loops/' + id;
+    const version = revision ? '?v=' + revision : '';
+    const film = $('#harborFilm');
+    document.body.dataset.homeLayout = layout;
+    delete scene.dataset.sky;
+    scene.dataset.ship = id;
+    $('#harborName').textContent = title;
+    film.style.backgroundImage = 'url("' + base + '.webp' + version + '")';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const video = document.createElement('video');
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.preload = 'none';
+    video.onplaying = () => video.classList.add('playing');
+    video.onerror = () => video.classList.remove('playing');
+    video.src = base + '.mp4' + version;
+    film.appendChild(video);
+    syncHomeVideo();
+  }
+
+  function stopHomeScene() {
+    const film = $('#harborFilm');
+    const video = film.querySelector('video');
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video.remove();
+    }
+    film.style.backgroundImage = '';
+    delete document.body.dataset.homeLayout;
+  }
+
+  // 等候室的五星舰。第三项用于避免连续抽到同级舰或不同年代的改装型。
+  const HARBOR_SHIPS = [
+    // 战列舰
+    ['yamato', '大和级'],
+    ['iowa', '衣阿华级'],
+    ['missouri', '密苏里号', 'iowa'],
+    ['northcarolina', '北卡罗来纳号'],
+    ['vanguard', '前卫级'],
+    ['iowa52', '衣阿华级 · 冷战前期', 'iowa'],
+    ['iowa84', '衣阿华级 · 导弹改装型', 'iowa'],
+    // 航空母舰
+    ['enterprise', '企业号 · CV-6'],
+    ['essex', '埃塞克斯级 · CV-9'],
+    ['illustrious', '光辉级'],
+    ['cabot', '卡伯特号'],
+    ['essex125', '埃塞克斯级 · SCB-125', 'essex'],
+    ['forrestal', '福莱斯特级'],
+    ['kittyhawk', '小鹰级'],
+    ['kennedy', '肯尼迪级'],
+    ['enterprise65', '企业级 · CVAN-65'],
+    ['nimitz', '尼米兹级 · CVN-68'],
+    ['kittyhawk91', '小鹰级 · 延寿改装型', 'kittyhawk'],
+    ['enterprise82', '企业级 · 现代化改装型', 'enterprise65'],
+    ['eisenhower', '尼米兹级 · CVN-69', 'nimitz'],
+    ['kuznetsov', '库兹涅佐夫级'],
+    ['enterprise01', '企业级 · 现代化型', 'enterprise65'],
+    ['vinson', '尼米兹级 · CVN-70', 'nimitz'],
+    ['roosevelt', '尼米兹级 · 罗斯福型', 'nimitz'],
+    ['queen', '伊丽莎白女王级'],
+    ['fujian', '福建舰 · 003型'],
+    ['ford', '福特级'],
+    ['004', '004型 · 假想方案'],
+    ['pang', 'PANG · 设计方案'],
+    ['ulyanovsk', '乌里扬诺夫斯克级 · 设计方案'],
+    ['shtorm', '风暴级 · 设计方案'],
+    ['cvx', 'CVX · 设计方案'],
+    ['iac2', 'IAC-2 · 设想方案'],
+    // 大型水面战舰
+    ['kirov', '基洛夫级 · 1144.2型'],
+    ['maya', '摩耶级'],
+    ['jeongjo', '正祖大王级 · Batch II'],
+    ['burke', '阿利·伯克级 · Flight III'],
+    ['zumwalt', '朱姆沃尔特级'],
+    ['055', '055型'],
+    ['ddgx', 'DDG(X) · 设计方案'],
+    ['lider', '领袖级 · 23560型设计方案'],
+    ['055a', '055A型 · 假想方案', '055'],
+    ['asev', 'ASEV · 设计方案'],
+  ];
+  const HARBOR_EVENTS = {
+    illustrious: ['moon', '塔兰托夜袭'],
+    enterprise: ['moon', '特鲁克夜袭'],
+    iowa: ['moon', '日立夜间炮击'],
+    missouri: ['moon', '日立夜间炮击'],
+    cabot: ['gold', '菲律宾海海战'],
+    essex: ['gold', '菲律宾海海战'],
+  };
+  let lastHarborFamily = '';
+  function showHarbor(menu) {
+    if (document.body.dataset.menu === menu) return;
+    document.body.dataset.menu = menu;
+    const scene = $('#harborScene');
+    if (!scene) return;
+    if (menu === 'home') return showHomeScene(scene);
+
+    // 刷新也避开上次的舰型。禁用存储时，仍可在本页内去重。
+    if (!lastHarborFamily) {
+      try { lastHarborFamily = sessionStorage.getItem('hz.harbor.last'); } catch (_) {}
+    }
+    const pool = HARBOR_SHIPS.filter(([id, , family]) => (family || id) !== lastHarborFamily);
+    const [id, title, family] = pool[Math.floor(Math.random() * pool.length)];
+    lastHarborFamily = family || id;
+    try { sessionStorage.setItem('hz.harbor.last', lastHarborFamily); } catch (_) {}
+
+    // 只有参战时的构型能触发彩蛋。其余使用三种晴天海景。
+    const event = HARBOR_EVENTS[id];
+    const special = event && Math.random() < 0.25;
+    const sky = special ? event[0] : ['sea', 'azure', 'breeze'][Math.floor(Math.random() * 3)];
+    const asset = key => 'url("assets/icons/harbor/' + key + '.png")';
+    scene.style.setProperty('--ship-image', asset(id));
+    scene.style.setProperty('--sea-image', asset(sky));
+    scene.dataset.sky = sky;
+    scene.dataset.ship = id;
+    $('#harborName').textContent = title + (special ? ' · ' + event[1] : '');
+  }
+
   function setScreen(name) {
     const current = document.querySelector('.screen.active');
     const same = current && current.id === 'screen-' + name;
     if (name !== 'battle') clearScoutFlights();
     S.screen = name;
+    if (name !== 'home' && document.body.dataset.homeLayout) stopHomeScene();
+    if (name === 'home') showHarbor('home');
+    else if (name !== 'place' || !same) delete document.body.dataset.menu;
     ['home', 'place', 'battle'].forEach(function (key) {
       const el = $('#screen-' + key);
       if (el) el.classList.toggle('active', key === name);
@@ -492,6 +636,7 @@
     el.className = 'toast show' + (isError ? ' is-error' : '');
     if (S.toastTimer) clearTimeout(S.toastTimer);
     S.toastTimer = setTimeout(function () {
+      S.toastTimer = 0;
       el.className = 'toast' + (isError ? ' is-error' : '');
     }, isError ? 4200 : 2600);
   }
@@ -3621,12 +3766,7 @@
       ? (cardTitle.startsWith('舰船升级') || cardTitle.startsWith('舰船刷新') ? '抽取同类舰船，替换原舰' : fleet[0].category === 'submarine' ? '潜艇自动部署到敌方海域' : '抽选结束后，在己方海域放置新舰')
       : '传送带停下时选中的舰船会加入本局舰队';
     if (!cardTitle && S.mode === 'online' && !S.drafted) S.drafted = true;
-    if (!cardTitle && S.mode === 'online') {
-      const lobby = $('#placeLobby');
-      const layout = $('#placeLayout');
-      if (lobby) lobby.hidden = true;
-      if (layout) layout.hidden = false;
-    }
+    if (!cardTitle && S.mode === 'online') showLobby(false);
     overlay.hidden = false;
     picked.innerHTML = '';
     // 轮盘类别跟着实际舰队走（肉鸽开局 2 驱 1 巡、测试模式的自选舰队都不再套 GACHA_SLOTS 的顺序）
@@ -3847,52 +3987,48 @@
     startGacha(S.fleet);
   }
 
+  function showLobby(visible) {
+    $('#placeLobby').hidden = !visible;
+    $('#placeLayout').hidden = visible;
+    if (visible) showHarbor('lobby');
+    else delete document.body.dataset.menu;
+  }
+
   function renderLobby() {
     const list = $('#lobbyPlayers');
-    const hint = $('#lobbyHint');
     const btn = $('#btnLobbyReady');
-    const state = $('#lobbyState');
     if (!list || !btn) return;
+    const findingHost = S.role === 'guest' && !S.joined;
+    const mode = $('#modeSwitch [data-mode="' + normBattleMode(S.battleMode) + '"]');
+    $('#lobbyMode').textContent = S.testMode ? '测试模式' : (findingHost ? '正在加入' : mode.textContent);
     list.innerHTML = '';
-    const rows = [];
-    if (S.role === 'host') {
-      rows.push({ name: displayName(S.name) || '房主', you: true, ready: S.lobbyReady, online: true });
-      if (S.guestPresence) {
-        rows.push({ name: displayName(S.guestPresence.name) || '好友', ready: !!S.guestPresence.lobbyReady, online: S.guestPresence.online !== false });
-      } else {
-        rows.push({ name: '等待好友加入…', ready: false, online: false, empty: true });
-      }
-    } else {
-      if (S.hostPresence) {
-        rows.push({ name: displayName(S.hostPresence.name) || '房主', ready: !!S.hostPresence.lobbyReady, online: S.hostPresence.online !== false });
-      } else {
-        rows.push({ name: '房主', ready: false, online: false });
-      }
-      rows.push({ name: displayName(S.name) || '你', you: true, ready: S.lobbyReady, online: true });
-    }
-    rows.forEach(function (row) {
+    ['host', 'guest'].forEach(function (side) {
+      const you = S.role === side;
+      const host = side === 'host';
+      const player = you ? S : (host ? S.hostPresence : S.guestPresence);
       const li = document.createElement('li');
-      li.className = 'lobby-player' + (row.ready ? ' is-ready' : '');
-      const name = document.createElement('span');
-      name.textContent = row.name + (row.you ? '（你）' : '');
-      const status = document.createElement('span');
-      status.className = 'lobby-ready';
-      status.textContent = row.empty ? '未加入' : (row.online === false ? '离线' : (row.ready ? '已准备' : '未准备'));
-      li.appendChild(name);
-      li.appendChild(status);
+      li.className = 'lobby-player';
+      if (!player) {
+        li.classList.add('is-empty');
+        li.textContent = host ? '等待房主响应' : '等待好友加入';
+      } else {
+        const offline = !you && player.online === false;
+        const role = document.createElement('span');
+        role.className = 'lobby-role';
+        role.textContent = host ? '房主' : '客人';
+        const name = document.createElement('span');
+        name.className = 'lobby-name';
+        name.textContent = displayName(player.name) + (you ? '（你）' : '');
+        const status = document.createElement('span');
+        status.className = 'lobby-ready';
+        status.textContent = offline ? '离线' : (player.lobbyReady ? '已准备' : '未准备');
+        li.classList.toggle('is-ready', !offline && !!player.lobbyReady);
+        li.append(role, name, status);
+      }
       list.appendChild(li);
     });
-    if (hint) {
-      hint.textContent = S.guestPresence || S.role === 'guest'
-        ? '双方都准备后，进入舰队抽选。'
-        : '把房间码或邀请链接发给朋友，等对方加入后双方准备。';
-    }
     btn.textContent = S.lobbyReady ? '已准备' : '准备';
-    btn.disabled = S.lobbyReady;
-    if (state) {
-      if (S.lobbyReady) state.textContent = '已准备，等待对方准备';
-      else state.textContent = '';
-    }
+    btn.disabled = S.lobbyReady || !S.net || findingHost;
   }
 
   function renderPlace() {
@@ -3906,10 +4042,7 @@
     $('#btnCopyLink').hidden = !online;
 
     const inLobby = online && !S.drafted;
-    const lobbyEl = $('#placeLobby');
-    const layoutEl = $('#placeLayout');
-    if (lobbyEl) lobbyEl.hidden = !inLobby;
-    if (layoutEl) layoutEl.hidden = inLobby;
+    showLobby(inLobby);
     if (inLobby) {
       renderLobby();
       return;
@@ -5230,7 +5363,6 @@
       });
     }
     renderPlace();
-    toast('已进入测试房间，双方准备后开战');
   }
 
   function startTestMode() {
@@ -8821,7 +8953,7 @@
    * 也兜住“首秀”这种在循环后才追加致命伤害、绕过单发判定的情况。 */
   function applyCarrierDefenses(shots, board, prior, side) {
     // 己方海域盲射完成友伤标记后再处理，避免触发护航。
-    if (side === S.game.turn && board === S.board && side === mySide()) return;
+    if (side === S.game.turn && side === mySide()) return;
     const state = S.game.carrierUses && S.game.carrierUses[side];
     const guard = guardState(side);
     if (guard && shots.some(s => s.ship === guard.ship && s.hit)) {
@@ -9648,7 +9780,31 @@
     return true;
   }
 
-  function selfFire(r, c) {
+  function aimAtOwnCell(r, c, x, y) {
+    // 只用己方受损记录判断沉没。残骸保留在棋盘上，但不挡住同格的潜艇。
+    const me = mySide();
+    const received = S.game.shots.filter(s => s.by !== me);
+    const sunk = B.sunkKeys(S.board, received);
+    const live = sunk.size ? S.board.filter(ship => !sunk.has(ship.key)) : S.board;
+    const ship = live[B.shipAt(live, r, c)];
+    if (ship) {
+      S.armedSkill = null;
+      S.armedSkillId = '';
+      S.skillBranch = '';
+      S.torpedoMovePending = false;
+      const def = B.fleetDef(ship.key);
+      if (def) openShipSkills(def, x, y);
+      renderBattle();
+      return;
+    }
+    if (isSurfaceTorpedoSkill(S.armedSkillId) && S.torpedoEntryRow !== null) {
+      toast('已选出发点，请点击敌方海域的目标格');
+      return;
+    }
+    selfFire(r, c, live, received);
+  }
+
+  function selfFire(r, c, live, received) {
     if (B.fleetDef(S.armedSkill)?.category === 'submarine') { toast('潜艇位于敌方海域，请在敌方海域选择目标',true); return true; }
     if (S.armedSkillId === 'taranto') { toast('塔兰托之夜请选择敌方海域', true); return true; }
     if (S.armedSkillId === 'pearlHarbor') {
@@ -9681,10 +9837,6 @@
     }
     if (skillLeft(me, active, skillKey) <= 0) {
       toast('这个技能次数已经用完', true);
-      return true;
-    }
-    if (B.shipAt(S.board || [], r, c) >= 0) {
-      toast('不能直接攻击己方舰船，只能点击空海域', true);
       return true;
     }
     // 敌方哥伦比亚号的突入舰停在我方海域：点它的格子可以正常打它（它不算己方舰船）。
@@ -9721,17 +9873,14 @@
         }
       }
     }
-    if (S.mode === 'online' && S.role === 'guest') {
-      // 客机在本地结算后把结果交给房主并入正式对局状态。
-    }
-    const prior = S.game.shots.filter(function (s) { return s.by === me; });
     let shots = [];
     if (isVolleySkill(skillKey)) {
       const sub = S.subs[otherSide()];
-      shots = buildFletcherGunShots(S.board, [r, c], prior, active.key, active.name, skillKey, me,
+      shots = buildFletcherGunShots(live, [r, c], received, active.key, active.name, skillKey, me,
         false, false, false, null, '', sub ? subShapeCells(sub) : []);
     } else if (isTorpedoSkillKey(skillKey)) {
-      const built = buildTorpedoShots(S.board, skillKey, S.skillBranch || '', [r, c], prior,
+      // 鱼雷用原棋盘确定本舰发射位置，沿途按受损记录跳过沉船。
+      const built = buildTorpedoShots(S.board, skillKey, S.skillBranch || '', [r, c], received,
         active.key, active.name, me);
       if (built && built.invalid) {
         toast('当前海域无法按该技能结算', true);
@@ -9767,7 +9916,6 @@
       s.owner = me;
       s.friendlyFire = !!s.hit;
     });
-    const received = S.game.shots.filter(s => s.by !== me);
     B.carrierDefenses(S.board, received, shots, !!(S.game.carrierUses && S.game.carrierUses[me].unsinkable));
     S.game.shots.push.apply(S.game.shots, shots);
     S.game.seq = S.game.shots.length;
@@ -11090,7 +11238,7 @@
 
   function rogueBoardShip(def, r, c, dir) {
     return {
-      ...(def.skills?.includes('stationarySpotting') ? {joinedAt: S.game.turnCount} : {}),
+      joinedAt: S.game.turnCount,
       key: def.key, name: def.name, len: def.len, width: Math.max(1, Number(def.width) || 1),
       hp: def.hp, r: r, c: c, dir: dir,
     };
@@ -12585,7 +12733,13 @@
     clearPending();
     if (S.aiTimer) { clearTimeout(S.aiTimer); S.aiTimer = 0; }
     if (S.joinTimer) { clearTimeout(S.joinTimer); S.joinTimer = 0; }
-    if (S.toastTimer) { clearTimeout(S.toastTimer); S.toastTimer = 0; }
+    // 离开时收起普通反馈，房间已满等错误保留到自动消失。
+    const notice = $('#toast');
+    if (S.toastTimer && notice && !notice.classList.contains('is-error')) {
+      clearTimeout(S.toastTimer);
+      S.toastTimer = 0;
+      notice.classList.remove('show');
+    }
     stopStateHeartbeat();
   }
 
@@ -12818,7 +12972,6 @@
         battleMode: normBattleMode(S.battleMode),
       });
       addLog('房间已创建 · ' + N.formatCode(S.code), 'is-system');
-      toast('房间已创建，把房间码发给朋友');
       renderAll();
     } catch (err) {
       handleConnectError(err);
@@ -14540,6 +14693,7 @@
     S.role = null;
     S.code = '';
     S.game = blankGame();
+    S.testMode = false;
     S.board = null;
     S.fleet = [];
     S.enemyFleet = [];
@@ -14641,29 +14795,23 @@
     return (sk.desc || '') + accuracy;
   }
 
-  /** 首页的「休闲模式 / 对战模式」切换按钮 + 说明文字。 */
+  /** 首页仅展示当前模式的关键区别。 */
   function renderModeSwitch() {
     const wrap = $('#modeSwitch');
     if (!wrap) return;
     const cur = normBattleMode(S.battleMode);
     Array.prototype.forEach.call(wrap.querySelectorAll('.mode-btn'), function (b) {
-      b.classList.toggle('is-active', b.dataset.mode === cur);
+      const selected = b.dataset.mode === cur;
+      b.classList.toggle('is-active', selected);
+      b.setAttribute('aria-pressed', String(selected));
     });
     const note = $('#modeNote');
     if (note) {
-      const rogueCfg = (B.ROGUE && B.ROGUE.startFleet) || {};
       note.textContent = cur === 'casual'
-        ? '休闲模式：旧玩法 —— 水面舰不能移动，只有潜艇能移动（没有行动点）。'
+        ? '仅潜艇可移动，无需行动点'
         : cur === 'rogue'
-          ? '肉鸽对战（临时模式）：用于单独测试流程 —— 开局 ' + rogueStartText() +
-            '，' + (rogueCfg.maxRarity || 3) + ' 星及以下、只抽基础型号（不抽功勋舰）；移动/行动点等暂同对战模式。'
-          : '对战模式：所有舰船都能移动并消耗行动点。';
-    }
-    const lede = document.getElementById('heroLede');
-    if (lede) {
-      lede.textContent = cur === 'rogue'
-        ? '21×21 海域 · 肉鸽对战（临时）：开局 ' + rogueStartText() + '，其余暂同对战模式。'
-        : '21×21 海域，每局固定 7 艘战舰。轮流开火，先击沉对方全部舰艇者胜。';
+          ? rogueStartText() + '开局，抽卡扩充舰队'
+          : '水面舰可消耗行动点移动';
     }
   }
 
@@ -14675,12 +14823,6 @@
       const label = formatBuildTime(build);
       tag.textContent = label ? '版本 ' + label : '本地版';
       tag.title = build ? '构建时间 ' + label : '本地预览';
-    }
-    const heroVersion = $('#heroVersion');
-    if (heroVersion) {
-      const label = formatBuildTime(build);
-      heroVersion.textContent = label ? '版本 ' + label : '版本 本地预览';
-      heroVersion.title = build ? '构建时间 ' + label : '本地预览';
     }
 
     if (S.screen === 'place') renderPlace();
@@ -14722,6 +14864,7 @@
   /* ---------------- 事件绑定 ---------------- */
 
   function bindEvents() {
+    document.addEventListener('visibilitychange', syncHomeVideo);
     window.addEventListener('resize', syncFleetBarHeights);
     document.addEventListener('pointerdown', function (e) {
       const pop = $('#skillDialog');
@@ -15143,25 +15286,7 @@
         return;
       }
       if (S.armedSkill) {
-        const ownIdx = B.shipAt(S.board, r, c);
-        if (ownIdx >= 0) {
-          // 已选中技能时点击友方舰船：取消瞄准，改为查看该舰技能
-          S.armedSkill = null;
-          S.armedSkillId = '';
-          S.skillBranch = '';
-          S.torpedoMovePending = false;
-          const ownDef = B.fleetDef(S.board[ownIdx].key);
-          if (ownDef) openShipSkills(ownDef, e.clientX, e.clientY);
-          renderBattle();
-          return;
-        }
-      }
-      if (S.armedSkill) {
-        if (isSurfaceTorpedoSkill(S.armedSkillId) && S.torpedoEntryRow !== null) {
-          toast('已选出发点，请点击敌方海域的目标格');
-          return;
-        }
-        selfFire(r, c);
+        aimAtOwnCell(r, c, e.clientX, e.clientY);
         return;
       }
       const idx = B.shipAt(S.board, r, c);

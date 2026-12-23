@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261223145622";</script>
+<script>window.__BUILD__="20261223205622";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,11 +12,15 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="21×21 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261223145622" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261223145622">
+<link rel="icon" href="favicon.svg?v=20261223205622" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261223205622">
 </head>
 <body>
 <div class="sea-bg" aria-hidden="true">
+  <div id="harborScene">
+    <div id="harborFilm"></div>
+    <span id="harborName"></span>
+  </div>
   <div class="sea-glow"></div>
   <div class="sea-lines"></div>
 </div>
@@ -36,7 +40,9 @@
   <div class="top-actions">
     <button id="btnLandscape" class="btn btn-quiet landscape-btn" type="button">横屏</button>
     <span id="connBadge" class="badge badge-idle"><i></i><span>未连接</span></span>
-    <button id="btnCodex" class="btn btn-quiet" type="button">图鉴</button>
+    <button id="btnCodex" class="btn btn-quiet" type="button">
+      <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"/></svg>图鉴
+    </button>
     <button id="btnHome" class="btn btn-quiet" type="button">首页</button>
   </div>
 </header>
@@ -47,45 +53,54 @@
   <section id="screen-home" class="screen screen-home">
     <div class="hero">
       <h1>海战棋</h1>
-      <p class="lede" id="heroLede">21×21 海域，每局固定 7 艘战舰。轮流开火，先击沉对方全部舰艇者胜。</p>
+      <div class="hero-title-en" aria-hidden="true">BATTLESHIP</div>
       <div class="mode-switch" id="modeSwitch" role="group" aria-label="对战模式">
         <button type="button" class="mode-btn" data-mode="casual">休闲模式</button>
         <button type="button" class="mode-btn" data-mode="battle">对战模式</button>
-        <button type="button" class="mode-btn" data-mode="rogue" title="临时独立模式：用来单独测试肉鸽流程">肉鸽对战</button>
+        <button type="button" class="mode-btn" data-mode="rogue">肉鸽对战</button>
       </div>
-      <p class="mode-note" id="modeNote"></p>
+      <p class="mode-note" id="modeNote" aria-live="polite"></p>
       <div class="hero-actions">
-        <button id="btnCreate" class="btn btn-primary btn-lg" type="button">创建房间</button>
-        <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">加入房间</button>
-        <button id="btnSolo" class="btn btn-quiet btn-lg" type="button">单机演习</button>
-        <button id="btnTestMode" class="btn btn-quiet btn-lg" type="button">测试模式</button>
+        <button id="btnCreate" class="btn btn-primary btn-lg" type="button">
+          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>创建房间
+        </button>
+        <button id="btnJoin" class="btn btn-secondary btn-lg" type="button">
+          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4h7v16h-7M3 12h12m-5-5 5 5-5 5"/></svg>加入房间
+        </button>
+        <button id="btnSolo" class="btn btn-quiet" type="button">
+          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>单机演习
+        </button>
+        <button id="btnTestMode" class="btn btn-quiet" type="button">
+          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>测试模式
+        </button>
       </div>
-      <p class="hero-note" id="heroVersion">版本</p>
     </div>
   </section>
 
   <!-- ======================= 布阵 ======================= -->
   <section id="screen-place" class="screen">
-    <div class="room-bar">
-      <div class="room-code">
-        <span class="label">房间码</span>
-        <strong id="placeCode">------</strong>
-        <button id="btnCopyCode" class="btn btn-mini" type="button">复制</button>
-        <button id="btnCopyLink" class="btn btn-mini" type="button">邀请链接</button>
+    <div class="room-panel">
+      <div class="room-bar">
+        <h2 id="lobbyMode"></h2>
+        <div class="room-code">
+          <span class="label">房间码</span>
+          <strong id="placeCode">------</strong>
+          <button id="btnCopyCode" class="btn btn-mini" type="button" aria-label="复制房间码" title="复制房间码">
+            <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></svg><span>复制</span>
+          </button>
+          <button id="btnCopyLink" class="btn btn-mini" type="button">
+            <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 1 0-7l3-3a5 5 0 0 1 7 7l-2 2m-4-1a5 5 0 0 1 0 7l-3 3a5 5 0 0 1-7-7l2-2"/></svg>邀请链接
+          </button>
+        </div>
+        <div class="room-meta">
+          <span id="placeBroker" class="broker-label">EMQX</span>
+          <span id="placePlayers" class="players">单机演习</span>
+        </div>
       </div>
-      <div class="room-meta">
-        <span id="placeBroker" class="broker-label">EMQX</span>
-        <span id="placePlayers" class="players">单机演习</span>
-      </div>
-    </div>
 
-    <div id="placeLobby" class="place-lobby" hidden>
-      <div class="lobby-card">
-        <h2>玩家列表</h2>
-        <ul id="lobbyPlayers" class="lobby-players"></ul>
-        <p id="lobbyHint" class="muted">把房间码或邀请链接发给朋友，等对方加入后双方准备。</p>
+      <div id="placeLobby" class="place-lobby" hidden>
+        <ul id="lobbyPlayers" class="lobby-players" aria-label="房间玩家" aria-live="polite"></ul>
         <button id="btnLobbyReady" class="btn btn-primary btn-block" type="button">准备</button>
-        <p id="lobbyState" class="ready-state"></p>
       </div>
     </div>
 
@@ -205,7 +220,6 @@
       <h2>创建房间</h2>
       <button class="dialog-close" type="button" data-close="createDialog" aria-label="关闭">×</button>
     </div>
-    <p class="dialog-note">建房后把 4 位数字房间码或邀请链接发给朋友。</p>
     <label class="field">
       <span>你的昵称</span>
       <input id="createName" type="text" maxlength="12" placeholder="指挥官" autocomplete="nickname">
@@ -214,7 +228,6 @@
       <span>中继服务器</span>
       <select id="createBroker"></select>
     </label>
-    <p class="dialog-tip">公共中继是共用设施，偶尔会限流或掉线；房主和客人必须选同一个。</p>
     <div class="dialog-actions">
       <button type="button" class="btn btn-quiet" data-close="createDialog">取消</button>
       <button type="submit" class="btn btn-primary">建房</button>
@@ -229,9 +242,8 @@
       <h2>加入房间</h2>
       <button class="dialog-close" type="button" data-close="joinDialog" aria-label="关闭">×</button>
     </div>
-    <p class="dialog-note">输入房主发来的 4 位数字房间码。</p>
     <label class="field">
-      <span>房间码</span>
+      <span>房间码（4 位数字）</span>
       <input id="joinCode" type="text" maxlength="4" placeholder="1234"
              autocomplete="off" spellcheck="false" inputmode="numeric" pattern="[0-9]*">
     </label>
@@ -240,7 +252,7 @@
       <input id="joinName" type="text" maxlength="12" placeholder="指挥官" autocomplete="nickname">
     </label>
     <label class="field">
-      <span>中继服务器</span>
+      <span>中继服务器（与房主一致）</span>
       <select id="joinBroker"></select>
     </label>
     <div class="dialog-actions">
@@ -478,9 +490,9 @@
   </div>
 </dialog>
 
-<script src="lib/mqtt.min.js?v=20261223145622"></script>
-<script src="net.js?v=20261223145622"></script>
-<script src="board.js?v=20261223145622"></script>
-<script src="app.js?v=20261223145622"></script>
+<script src="lib/mqtt.min.js?v=20261223205622"></script>
+<script src="net.js?v=20261223205622"></script>
+<script src="board.js?v=20261223205622"></script>
+<script src="app.js?v=20261223205622"></script>
 </body>
 </html>
