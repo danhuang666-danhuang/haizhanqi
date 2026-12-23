@@ -160,10 +160,9 @@
       }
       function check() {
         if (!video.isConnected || video.error) return finish();
-        const ranges = video.buffered;
-        const ahead = ranges.length && ranges.start(0) < .1 ? ranges.end(0) : 0;
-        bar.style.transform = 'scaleX(' + Math.min(.95, .12 + ahead / 2) + ')';
-        if (video.readyState >= 4 || (video.readyState >= 3 && ahead >= 1.8)) finish();
+        const ahead = bufferedSeconds(video);
+        bar.style.transform = 'scaleX(' + Math.min(.95, .12 + .83 * ahead / (video.dataset.compact ? 4 : 1.8)) + ')';
+        if (readyToPlay(video, ahead, 1.8)) finish();
       }
       button.onclick = () => { skipped = true; finish(); };
       events.forEach(name => video.addEventListener(name, check));
@@ -178,16 +177,33 @@
     play();
   }
 
+  function bufferedSeconds(video) {
+    const ranges = video.buffered;
+    return ranges.length && ranges.start(0) < .1 ? ranges.end(0) : 0;
+  }
+
+  function readyToPlay(video, ahead, desktopTarget) {
+    if (video.readyState < 3) return false;
+    if (!video.dataset.compact) return video.readyState >= 4 || ahead >= desktopTarget;
+    // 有些手机只预载首帧，浏览器停止下载时交给 play() 继续。
+    return ahead >= 4 || video.networkState === HTMLMediaElement.NETWORK_IDLE;
+  }
+
   function buffered(video) {
-    if (!video || video.dataset.manual || video.error || video.readyState >= 3) return Promise.resolve();
+    if (!video || video.dataset.manual || video.error) return Promise.resolve();
     return new Promise(resolve => {
+      const events = ['canplay', 'progress', 'canplaythrough', 'suspend', 'error', 'emptied'];
+      const timer = setTimeout(finish, 6000);
       function finish() {
-        video.removeEventListener('canplay', finish);
-        video.removeEventListener('error', finish);
+        clearTimeout(timer);
+        events.forEach(name => video.removeEventListener(name, check));
         resolve();
       }
-      video.addEventListener('canplay', finish);
-      video.addEventListener('error', finish);
+      function check() {
+        if (!video.isConnected || video.error || readyToPlay(video, bufferedSeconds(video), 0)) finish();
+      }
+      events.forEach(name => video.addEventListener(name, check));
+      check();
     });
   }
 

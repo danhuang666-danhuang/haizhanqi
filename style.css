@@ -3717,6 +3717,33 @@ body[data-menu="home"] #harborName {
   }
 }
 
+/* 移动端让视频直接显示，边缘过渡单独绘制，避免逐帧对视频做透明蒙版。 */
+@media (pointer: coarse), (max-width: 920px) {
+  [data-home-layout] #harborScene #harborFilm {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  [data-home-layout] #harborFilm::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--film-edge, none);
+  }
+}
+@media (orientation: landscape) {
+  [data-home-layout="bow"] #harborFilm { --film-edge: linear-gradient(90deg, var(--bg), transparent 18%); }
+  [data-home-layout="broadside"] #harborFilm { --film-edge: linear-gradient(#538eef, transparent 10%, transparent 85%, #062748); }
+}
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) {
+  [data-home-layout="bow"] #harborFilm { --film-edge: linear-gradient(var(--bg), transparent 9%, transparent 94%, var(--bg)); }
+}
+@media (orientation: portrait) {
+  [data-home-layout="broadside"] #harborFilm { --film-edge: linear-gradient(#538eef, transparent 22%); }
+  [data-home-layout] #harborScene[data-ship="ford"] #harborFilm { --film-edge: linear-gradient(#023279, transparent 14px); }
+  [data-home-layout] #harborScene[data-ship="type055"] #harborFilm { --film-edge: linear-gradient(#427fcc, transparent 14px); }
+}
+
 /* 手机上移动时也能旋转：按钮常驻在操作栏里，只有移动模式时显示 */
 #btnRotateMove { white-space: nowrap; }
 

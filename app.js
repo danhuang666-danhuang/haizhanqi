@@ -479,7 +479,8 @@
       }
     };
     const full = base + '.mp4' + version;
-    const compact = 'assets/icons/harbor/loops/mobile/' + id + '.mp4' + version;
+    const compact = 'assets/icons/harbor/loops/mobile/' + id + '.mp4?v=lite2-' + (revision || 1);
+    if (mobile) video.dataset.compact = '1';
     video.onerror = () => {
       if (!video.isConnected) return;
       video.classList.remove('playing');
