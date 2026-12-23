@@ -158,6 +158,76 @@
     battle: {key: 'battle', name: '战斗级', hull: '战斗', nation: 'gb', rarity: 5, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'battle', torpedoSelfDestructAt: 7, torpedoRange: 16, skills: ['battleGun', 'battleTorpedo', 'depthCharge', 'denseAA', 'escortCommand']},
   };
 
+  // 冷战前期沿用二战基础型的数值与技能，独立编目和贴图。
+  SHIP_CLASSES.casablancaCold = {
+    ...SHIP_CLASSES.casablanca, key: 'casablancaCold', era: 'cold', art: 'casablanca-cold', moveCost: 2,
+    skills: SHIP_CLASSES.casablanca.skills.slice()
+  };
+
+  SHIP_CLASSES.commencementBay = {
+    key: 'commencementBay', name: '科芒斯曼特湾级', hull: 'CVE-105', era: 'cold', nation: 'us',
+    category: 'carrier', rarity: 1, move: 2, moveCost: 2, len: 4, width: 1, hp: 5, damage: 0,
+    art: 'commencement-bay', skills: ['escortBomb', 'aswPatrol', 'aswBeacon']
+  };
+  SHIP_CLASSES.colossus = {
+    key: 'colossus', name: '巨像级', hull: 'R15', era: 'cold', nation: 'gb',
+    category: 'carrier', rarity: 2, move: 3, moveCost: 2, len: 4, width: 1, hp: 5, damage: 0,
+    art: 'colossus', skills: ['ryuhoBomb', 'airScoutPhoto', 'aerialPhoto']
+  };
+  SHIP_CLASSES.independenceCold = {
+    ...SHIP_CLASSES.independence, key: 'independenceCold', era: 'cold', moveCost: 2,
+    art: 'independence-cold', skills: ['independenceBomb', 'airScout5cd3', 'fragileHull']
+  };
+
+  SHIP_CLASSES.saipanCold = {
+    key: 'saipanCold', name: '塞班级', hull: 'CVL-48', era: 'cold', nation: 'us',
+    category: 'carrier', rarity: 2, move: 4, moveCost: 2, len: 4, width: 1, hp: 5, damage: 0,
+    art: 'saipan-cold', skills: ['yorktownBomb', 'airScout', 'jetPatrol']
+  };
+  SHIP_CLASSES.majestic = {
+    key: 'majestic', name: '尊严级', hull: 'R77', era: 'cold', nation: 'gb',
+    category: 'carrier', rarity: 3, move: 3, moveCost: 2, len: 4, width: 1, hp: 5, damage: 0,
+    art: 'majestic', skills: ['ryuhoBomb', 'airScout', 'gannet', 'hunterCoordination']
+  };
+  SHIP_CLASSES.centaur = {
+    key: 'centaur', name: '半人马级', hull: 'R06', era: 'cold', nation: 'gb',
+    category: 'carrier', rarity: 3, move: 3, moveCost: 3, len: 4, width: 2, hp: 6, damage: 0,
+    art: 'centaur', skills: ['hiryuBomb', 'airScoutCentaur', 'airGuidance']
+  };
+
+  SHIP_CLASSES.implacable = {
+    key: 'implacable', name: '怨仇级', hull: 'R86', era: 'cold', nation: 'gb',
+    category: 'carrier', rarity: 3, move: 4, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
+    art: 'implacable', skills: ['hiryuBomb', 'airScout', 'reinforcedDeck', 'denseAA']
+  };
+  SHIP_CLASSES.essex27 = {
+    key: 'essex27', name: '埃塞克斯级（SCB-27改装型）', hull: 'CV-9', era: 'cold', nation: 'us',
+    category: 'carrier', rarity: 4, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
+    art: 'essex27', skills: ['essexJetBomb', 'airScoutTriple', 'airRockets', 'airReadiness']
+  };
+  SHIP_CLASSES.audacious = {
+    key: 'audacious', name: '大胆级', hull: 'R05', era: 'cold', nation: 'gb',
+    category: 'carrier', rarity: 4, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
+    art: 'audacious', skills: ['britishJetBomb', 'airScoutPhoto', 'fleetPatrol', 'earlyWarning', 'armoredDeck']
+  };
+
+  SHIP_CLASSES.midway = {
+    key: 'midway', name: '中途岛级', hull: 'CV-41', era: 'cold', nation: 'us',
+    category: 'carrier', rarity: 4, move: 3, moveCost: 3, len: 6, width: 2, hp: 10, damage: 0,
+    art: 'midway', skills: ['midwayBomb', 'airScoutPhoto', 'heavyAirBomb', 'armoredDeck']
+  };
+
+  SHIP_CLASSES.essex125 = {
+    key: 'essex125', name: '埃塞克斯级（SCB-125斜角甲板型）', hull: 'CV-9', era: 'cold', nation: 'us',
+    category: 'carrier', rarity: 5, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
+    art: 'essex125', skills: ['essexJetBomb', 'airScoutTriple', 'airRockets', 'angledDeck', 'deckScheduling']
+  };
+  SHIP_CLASSES.forrestal = {
+    key: 'forrestal', name: '福莱斯特级', hull: 'CV-59', era: 'cold', nation: 'us',
+    category: 'carrier', rarity: 5, move: 4, moveCost: 3, len: 7, width: 2, hp: 11, damage: 0,
+    art: 'forrestal', skills: ['forrestalBomb', 'airScoutTriple', 'steamCatapults', 'waveStrike', 'fleetFighters']
+  };
+
   // 功勋号：引用一个型号，名字和技能是它自己的。
   // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
   const SHIPS = {
@@ -268,9 +338,9 @@
         desc: '按当前大回合的星级范围重抽同类舰船，可出功勋舰，也可能降星。' },
       refresh2: { rarity: 4, category: '舰船升级', name: '舰船刷新2', icon: '↻', refresh: true, uniform: true, range: [1, 5],
         desc: '重抽同类舰船，1–5 星等概率，不受大回合限制，可出功勋舰。' },
-      upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true, modelFirst: true,
+      upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true,
         desc: '在当前星级范围内，先抽取同舰种且星级更高的基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
-      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5], modelFirst: true,
+      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5],
         desc: '先抽取同舰种的 5 星基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
       reinforce2: { rarity: 3, category: '补船', name: '舰船支援2', icon: '＋', pool: ['cruiser'],
         desc: '随机获得一艘巡洋舰，星级随大回合变化，放到己方海域。' },
@@ -289,7 +359,7 @@
       },
       upgrade: {
         rarity: 3, category: '舰船升级', name: '舰船升级', icon: '▲',
-        desc: '选择己方一艘在场舰船：按正常概率抽一艘同类型、星级不低于它的舰船替换它（可出功勋舰）。',
+        desc: '选择己方一艘在场舰船：按正常概率抽一艘同类型、型号星级不低于它的舰船替换它（功勋星级不限）。',
       },
       reinforce: {
         rarity: 2, category: '补船', name: '舰船支援', icon: '＋',
@@ -309,7 +379,7 @@
     const out = [];
     Object.keys(SHIP_CLASSES).forEach(function (classKey) {
       const cls = SHIP_CLASSES[classKey];
-      if (!cls || cls.category !== category) return;
+      if (!cls || cls.category !== category || (cls.era || 'ww2') !== 'ww2') return;
       if ((Number(cls.rarity) || 1) > maxRarity) return;
       out.push(classKey);
     });
@@ -380,7 +450,7 @@
     const out = [];
     Object.keys(SHIP_CLASSES).forEach(function (classKey) {
       const cls = SHIP_CLASSES[classKey];
-      if (!cls || cls.category !== category) return;
+      if (!cls || cls.category !== category || (cls.era || 'ww2') !== 'ww2') return;
       if ((Number(cls.rarity) || 1) < minRarity) return;
       out.push(baseFleetDef(classKey, 0));
     });
@@ -402,40 +472,32 @@
     let min = rule.range?.[0] || stage?.min || 1;
     const max = rule.range?.[1] || stage?.max || 5;
     if (current && !rule.refresh) {
-      const rarity = rule.modelFirst ? SHIP_CLASSES[current.classKey].rarity : current.rarity;
+      const rarity = SHIP_CLASSES[current.classKey].rarity;
       min = Math.max(min, rarity + (rule.strict ? 1 : 0));
     }
     return { min, max };
   }
 
-  // 先在有合法候选的星级间分配概率，再判定是否抽中同星功勋舰。
+  // 所有肉鸽抽船都先抽基础型号，再独立抽该型号的功勋舰。
   function drawRogueShip(category, excludeKeys, stage, type, current) {
     const rule = ROGUE.cards[type];
     const { min, max } = rogueShipRange(type, stage, current);
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
     const bases = rogueBasePool(category, min).filter(d => d.rarity <= max &&
       (rule.refresh || !current?.base || d.classKey !== current.classKey));
-    // 型号优先的卡只让基础型号参与星级抽取，功勋舰随后在该型号内独立抽取。
-    const named = rule.modelFirst ? [] : rogueNamedPool(category, min, skip).filter(d => d.rarity <= max);
     const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
       weight: rule.uniform ? 1 : weight,
-      named: named.filter(d => d.rarity === i + 1),
       bases: bases.filter(d => d.rarity === i + 1)
-    })).filter(t => t.weight && (t.named.length || t.bases.length));
+    })).filter(t => t.weight && t.bases.length);
     if (!tiers.length) return null;
     let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
     const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
-    if (rule.modelFirst) {
-      const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
-      if (Math.random() < gachaHonoredChance()) {
-        const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
-        if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
-      }
-      return rogueInstantiate(model);
+    const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
+    if (Math.random() < gachaHonoredChance()) {
+      const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
+      if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
     }
-    const pool = tier.named.length && (!tier.bases.length || Math.random() < gachaHonoredChance())
-      ? tier.named : tier.bases;
-    return rogueInstantiate(pool[Math.floor(Math.random() * pool.length)]);
+    return rogueInstantiate(model);
   }
 
   function drawRogueUpgrade(current, excludeKeys, stage, type = 'upgrade') {
@@ -597,7 +659,57 @@
     return { name, desc, passive: true, resolve: function () { return {}; } };
   }
 
+  function jetBomb(damage, planes = 3) {
+    return {
+      name: '喷气式舰载机轰炸', carrierBomb: true, jet: true, air: true, uses: Infinity,
+      cooldown: 2, shells: planes, spread: 1, damageMin: damage, damageMax: damage,
+      desc: '瞄准已发现目标。' + planes + ' 架各投 1 枚，散布 0–1 格，每枚 ' + damage + ' 伤。舰炮防空击落率减半，冷却 2 个己方回合。',
+      resolve: () => ({damage})
+    };
+  }
+
   const SKILLS = {
+    midwayBomb: {
+      name: '舰载机轰炸', carrierBomb: true, air: true, uses: Infinity, cooldown: 3,
+      shells: 4, spread: 1, damageMin: 3, damageMax: 3, resolve: () => ({damage: 3}),
+      desc: '瞄准已发现目标。4 架各投 1 枚，散布 0–1 格，每枚 3 伤，冷却 3 个己方回合。'
+    },
+    heavyAirBomb: {
+      name: '重型航空炸弹', carrierBomb: true, air: true, uses: Infinity, cooldown: 3,
+      shells: 2, spread: 1, damageMin: 3, damageMax: 3, ignoreArmor: 1, resolve: () => ({damage: 3}),
+      desc: '瞄准已发现目标。2 架各投 1 枚，散布 0–1 格，每枚 3 伤，忽略 1 点装甲减伤，冷却 3 个己方回合。'
+    },
+    angledDeck: passiveSkill('斜角飞行甲板', '侦察结算后至少 1 架存活时，本舰轰炸和火箭弹的剩余冷却各减少 1 个己方回合。'),
+    deckScheduling: passiveSkill('甲板调度', '每局本舰前 2 次侦察不耗技能点，仍占用本舰本回合行动。即使全灭也消耗次数。'),
+    steamCatapults: passiveSkill('四部蒸汽弹射器', '己方回合结束时，若本舰轰炸可用且本回合未轰炸，储备 1 架，最多 2 架。下次轰炸自动全部出动，冷却期间不储备。'),
+    waveStrike: passiveSkill('多波次空袭', '出动至少 5 架时，可分攻两处已发现目标。首处 3 架，其余攻击第二处，也可集中攻击。'),
+    fleetFighters: {
+      name: '舰队战斗机', uses: 2, cooldown: 0, reaction: true, interceptRate: 0.3,
+      desc: '敌方空袭或侦察区覆盖我方舰船时可起飞。每架攻击机及覆盖我舰的侦察机独立判定，击落率 30%。限 2 次。',
+      resolve: () => ({})
+    },
+    forrestalBomb: jetBomb(3, 4),
+    essexJetBomb: jetBomb(3),
+    britishJetBomb: jetBomb(2),
+    airScoutTriple: {
+      name: '侦察机侦察', uses: Infinity, cooldown: 2, planes: 3, scout: true,
+      desc: '出动 3 架侦察机，首架指定位置，另 2 架各随机选点，每架侦察 3×3 区域。不限次数，冷却 2 个己方回合。',
+      resolve: () => ({})
+    },
+    airRockets: {
+      name: '攻击机火箭弹', air: true, rockets: 3, shells: 2, spread: 1, damageMin: 1, damageMax: 1,
+      uses: Infinity, cooldown: 2, resolve: () => ({damage: 1}),
+      desc: '瞄准已发现目标。2 架各发射 3 枚，独立散布 0–1 格，每枚 1 伤。按架拦截，击落一架取消该架全部火箭。冷却 2 个己方回合。'
+    },
+    airReadiness: passiveSkill('航空整备', '单次轰炸或火箭弹攻击损失至少 2 架时，本次技能冷却减少 1 个己方回合。每次出击至多触发一次。'),
+    reinforcedDeck: passiveSkill('加厚飞行甲板', '每枚命中的航空炸弹减伤 1，最低为 0。对火箭弹、鱼雷和炮弹无效。'),
+    armoredDeck: passiveSkill('装甲飞行甲板', '每枚命中的航空炸弹减伤 0–1。对火箭弹、鱼雷和炮弹无效。'),
+    earlyWarning: passiveSkill('空中预警', '我方有可用的选择性防空技能时，在决定是否拦截前，显示敌方空袭瞄准或侦察机覆盖的我方舰船名称，不显示侦察位置。'),
+    fleetPatrol: {
+      name: '舰队制空', uses: 4, cooldown: 0, reaction: true, interceptRate: 0.4,
+      desc: '敌方空袭或侦察区覆盖我方舰船时可起飞。每架攻击机及覆盖我舰的侦察机独立判定，击落率 40%。限 4 次。',
+      resolve: () => ({})
+    },
     carrier: {
       name: '空袭', desc: '命中 2 伤；打空侦察 3×3',
       resolve: function (ctx) {
@@ -743,6 +855,17 @@
       desc: '在艇艏 3 格内制造假潜艇信号，能被敌方声呐探测，受攻击消失，不触发深水炸弹。诱饵存在时静默移动 1 格并脱离探测可重新隐藏。持续 3 个自己的回合，限 3 次，冷却 4 个自己的回合。', resolve: () => ({}) },
     periscope: { name: '潜望镜侦察', subTool: true, uses: Infinity, cooldown: 3,
       desc: '侦察艇艏 5 格内指定位置周围 3×3 区域，持续 2 个自己的回合。不限次数，冷却 3 个自己的回合。', resolve: () => ({}) },
+    aerialPhoto: passiveSkill('航空摄影', '本舰侦察机发现敌舰时，在舰名下显示剩余血量和最大血量。仅在侦察有效时显示，不延长视野。'),
+    airScoutCentaur: {
+      name: '侦察机侦察', uses: Infinity, cooldown: 3, planes: 3, scout: true,
+      desc: '出动 3 架侦察机，首架指定位置，另 2 架各随机选点，每架侦察 3×3 区域。不限次数，冷却 3 个己方回合。',
+      resolve: () => ({})
+    },
+    airScoutPhoto: {
+      name: '侦察机侦察', uses: Infinity, cooldown: 2, planes: 2, scout: true,
+      desc: '2 架分别侦察指定和随机的 3×3 区域，不限次数，冷却 2 个己方回合。',
+      resolve: () => ({})
+    },
     airScoutTone: {
       name: '侦察机侦察', uses: 4, cooldown: 2, planes: 2, scout: true,
       desc: '共 4 次，每次出动 2 架，分别侦察指定和随机的两个不重叠 3×3 区域，冷却 2 个自己的回合。',
@@ -1020,6 +1143,18 @@
       passive: true,
       resolve: function () { return {}; },
     },
+    jetPatrol: {
+      name: '喷气式战斗机', interceptRate: 0.3, uses: 3, cooldown: 0, reaction: true,
+      desc: '敌方空袭或侦察区覆盖我方舰船时可起飞。每架攻击机及覆盖我舰的侦察机独立判定，击落率 30%。限 3 次。',
+      resolve: () => ({})
+    },
+    gannet: {
+      name: '塘鹅反潜机', uses: Infinity, cooldown: 2, asw: true,
+      desc: '立即搜索己方指定 7×7 区域，标记敌艇至己方下回合结束。不限次数，冷却 2 个己方回合。',
+      resolve: () => ({})
+    },
+    hunterCoordination: passiveSkill('猎潜协同', '塘鹅反潜机发现敌艇时立即投弹一次，50% 概率击沉。未击沉仍保留标记。'),
+    airGuidance: passiveSkill('航空引导', '轰炸本舰有效侦察区内的已发现目标时，首架基础散布为 0，仍受防空干扰。'),
     airPatrol: {
       name: '制空权',
       desc: '敌方空袭或侦察区覆盖我方舰船时，可起飞战斗机拦截。每架敌机独立判定，拦截率 50%，未覆盖我方舰船的侦察机不受影响。限 3 次。',
@@ -1436,6 +1571,14 @@
 
   // 舰级和功勋舰共用侦察配置，不能直接改写其他舰种也在使用的 SKILLS。
   const BATTLE_SCOUTS = {
+    essex27: { planes: 3, cooldown: 2 },
+    essex125: { planes: 3, cooldown: 2 },
+    forrestal: { planes: 3, cooldown: 2 },
+    midway: { planes: 2, cooldown: 2 },
+    audacious: { planes: 2, cooldown: 2 },
+    centaur: { planes: 3, cooldown: 3 },
+    colossus: { planes: 2, cooldown: 2 },
+    independenceCold: { planes: 1, cooldown: 3 },
     soryu: { planes: 2, cooldown: 3 },
     hiryu: { planes: 2, cooldown: 3 },
     shokaku: { planes: 2, cooldown: 2 },
@@ -1463,6 +1606,13 @@
   function skillForMode(def, sk, mode) {
     const skills = def && def.skills || [];
     const model = def && (def.classKey || def.key);
+    if (model === 'saipanCold' && sk === SKILLS.yorktownBomb) {
+      return {...sk, cooldown: 3, desc: '2 架飞机各投 1 枚炸弹，散布 0–1 格，每枚 3 伤。只能轰炸已发现目标，冷却 3 个己方回合。'};
+    }
+    if (model === 'commencementBay' && sk === SKILLS.aswBeacon) {
+      return {...sk, uses: 2, cooldown: 3, buoyRounds: 3,
+        desc: '在己方海域投放反潜信标，持续 3 个大回合（含投放当轮）。持续标记 5×5 范围内的敌艇。限 2 次，冷却 3 个己方回合。'};
+    }
     const load = subLoadouts[model];
     if (load && (sk === SKILLS.singleTorpedo || sk === SKILLS.torpedo)) {
       const salvo = sk === SKILLS.torpedo;
@@ -1561,14 +1711,25 @@
       Number(aa.barrage && Math.random() < 0.5) + Number(!!aa.adjacent || (aa.dual && Math.random() < 0.3));
   }
 
-  function airIntercept(aa, patrol, sanshiki) {
-    if (patrol && Math.random() < 0.5) return 'airPatrol';
-    if (aa.vt && Math.random() < (aa.priorityVT ? 0.2 : 0.1)) return 'vt';
-    if (aa.escort && Math.random() < (aa.focused ? 0.4 : 0.15)) return 'escortCommand';
-    if (aa.net && Math.random() < 0.2) return 'aaNet';
-    if (aa.close && Math.random() < 0.1) return 'closeAA';
-    if (aa.dense && Math.random() < 0.15) return 'denseAA';
-    if (sanshiki && Math.random() < 0.2) return 'sanshiki';
+  // 大黄蜂沿用布尔值，其他制空技能携带出动舰的编号以便逐舰扣次。
+  function patrolSkill(source) {
+    if (typeof source !== 'string') return 'airPatrol';
+    return fleetDef(source)?.skills.find(k => SKILLS[k]?.interceptRate) || 'jetPatrol';
+  }
+
+  function patrolIntercepts(patrol) {
+    return patrol && Math.random() < (SKILLS[patrolSkill(patrol)].interceptRate || 0.5);
+  }
+
+  function airIntercept(aa, patrol, sanshiki, jet = false) {
+    if (patrolIntercepts(patrol)) return patrolSkill(patrol);
+    const roll = rate => Math.random() < rate * (jet ? 0.5 : 1);
+    if (aa.vt && roll(aa.priorityVT ? 0.2 : 0.1)) return 'vt';
+    if (aa.escort && roll(aa.focused ? 0.4 : 0.15)) return 'escortCommand';
+    if (aa.net && roll(0.2)) return 'aaNet';
+    if (aa.close && roll(0.1)) return 'closeAA';
+    if (aa.dense && roll(0.15)) return 'denseAA';
+    if (sanshiki && roll(0.2)) return 'sanshiki';
     return '';
   }
 
@@ -1594,7 +1755,7 @@
       const covered = targets[i];
       if (!covered.length) return true;
       if (defense.cabot) return false;
-      if (defense.patrol && Math.random() < 0.5) return false;
+      if (patrolIntercepts(defense.patrol)) return false;
       if (defense.sanshiki && covered.some(s => s.skills.includes('sanshikiAA')) && Math.random() < 0.2) return false;
       if (airIntercept({
         net: covered.some(s => s.skills.includes('aaNet')),
@@ -2171,8 +2332,16 @@
         if (Math.random() < chance) dealt = Math.max(0, dealt - 1);
       }
     }
+    const aerialBomb = SKILLS[skillKey]?.carrierBomb || ['pearlHarbor','doolittleRaid','rogueLandAir','lexingtonFire'].includes(skillKey);
+    // 每枚重弹只抵消一次减伤，未触发装甲时不增加伤害。
+    let ignoreArmor = SKILLS[skillKey]?.ignoreArmor || 0;
+    if (!pierce && aerialBomb && dealt > 0 && (targetClass?.skills.includes('reinforcedDeck') ||
+        (targetClass?.skills.includes('armoredDeck') && Math.random() < 0.5))) {
+      if (ignoreArmor > 0) ignoreArmor--;
+      else dealt--;
+    }
     const bombSkills = ['taranto', 'illustriousBomb', 'illustriousTorpedoBomber', 'pearlHarbor', 'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
-    if (skillKey && bombSkills.indexOf(skillKey) >= 0) {
+    if (skillKey && (bombSkills.includes(skillKey) || (SKILLS[skillKey]?.carrierBomb && fleetDef(ship.key)?.classKey === 'independenceCold'))) {
       const targetDef = fleetDef(ship.key);
       if (targetDef && targetDef.skills.indexOf('fragileHull') >= 0) {
         if (Math.random() < 0.5) dealt += 1;
@@ -2195,7 +2364,7 @@
       const weakDef = fleetDef(ship.key);
       if (weakDef && (weakDef.skills || []).indexOf('weakHull') >= 0 && Math.random() < 0.5) dealt += 1;
       if (ignoreBonus) dealt = Math.max(0, normal + Math.min(0, airModifier || 0));
-      if (!pierce) dealt = applyArmoredHangar(weakDef, dealt);
+      if (!pierce && !ignoreArmor) dealt = applyArmoredHangar(weakDef, dealt);
     }
     if (targetClass && targetClass.skills.includes('pugliese') && skillKey &&
         (SKILLS[skillKey].torpedo || SKILLS[skillKey].torpedoBomber)) dealt = Math.max(0, dealt - 1);

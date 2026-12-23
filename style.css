@@ -1391,6 +1391,32 @@ select.skill-dialog-btn option:checked {
 .ship-sprite[data-ship="essex"] .ship-art { background-image: url("assets/ships/essex.png?v=20261209cvdeck"); }
 .ship-sprite[data-ship="longisland"] .ship-art { background-image: url("assets/ships/longisland.png?v=20261209final1"); }
 .ship-sprite[data-ship="casablanca"] .ship-art { background-image: url("assets/ships/casablanca.png?v=20261212casablanca4"); }
+.ship-sprite[data-ship="colossus"] .ship-art { background-image: url("assets/ships/colossus.png"); }
+.ship-sprite[data-ship="colossus"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/colossus-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="saipan-cold"] .ship-art { background-image: url("assets/ships/saipan-cold.png"); }
+.ship-sprite[data-ship="saipan-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/saipan-cold-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="majestic"] .ship-art { background-image: url("assets/ships/majestic.png"); }
+.ship-sprite[data-ship="majestic"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/majestic-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="centaur"] .ship-art { background-image: url("assets/ships/centaur.png"); }
+.ship-sprite[data-ship="centaur"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/centaur-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="implacable"] .ship-art { background-image: url("assets/ships/implacable.png"); }
+.ship-sprite[data-ship="implacable"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/implacable-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="essex27"] .ship-art { background-image: url("assets/ships/essex27.png"); }
+.ship-sprite[data-ship="essex27"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/essex27-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="audacious"] .ship-art { background-image: url("assets/ships/audacious.png"); }
+.ship-sprite[data-ship="audacious"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/audacious-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="midway"] .ship-art { background-image: url("assets/ships/midway.png"); }
+.ship-sprite[data-ship="midway"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/midway-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="essex125"] .ship-art { background-image: url("assets/ships/essex125.png"); }
+.ship-sprite[data-ship="essex125"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/essex125-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="forrestal"] .ship-art { background-image: url("assets/ships/forrestal.png"); }
+.ship-sprite[data-ship="forrestal"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/forrestal-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="independence-cold"] .ship-art { background-image: url("assets/ships/independence-cold.png"); }
+.ship-sprite[data-ship="independence-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/independence-cold-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="commencement-bay"] .ship-art { background-image: url("assets/ships/commencement-bay.png"); }
+.ship-sprite[data-ship="commencement-bay"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/commencement-bay-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="casablanca-cold"] .ship-art { background-image: url("assets/ships/casablanca-cold.png"); }
+.ship-sprite[data-ship="casablanca-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/casablanca-cold-vertical.png"); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="independence"] .ship-art { background-image: url("assets/ships/independence.png?v=20261209final1"); }
 .ship-sprite[data-ship="colorado"] .ship-art { background-image: url("assets/ships/colorado.png"); }
 .ship-sprite[data-ship="iowa"] .ship-art { background-image: url("assets/ships/iowa.png?v=20261209iowa1"); }
@@ -1420,6 +1446,8 @@ select.skill-dialog-btn option:checked {
   pointer-events: none;
   transform: translate(-50%, 2px);
 }
+.ship-model-tag.has-photo { width: max-content; text-align: center; }
+.scout-photo-hp { display: block; font-size: 11px; color: #c3f4ff; font-variant-numeric: tabular-nums; }
 .ship-sprite.is-sunk .ship-model-tag {
   border-color: rgba(220, 120, 105, 0.55);
   color: #f0b0a5;
