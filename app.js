@@ -415,18 +415,19 @@
     { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
     { id: 'enterprise', title: '企业号 · 离舰', layout: 'bow' },
     { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
-    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 4 },
-    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 7 },
+    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 5 },
+    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 8 },
   ];
 
   function syncHomeVideo() {
     const video = $('#harborFilm video');
     if (!video) return;
-    if (document.hidden) video.pause();
+    if (document.hidden || window.HarborBoot?.waiting) video.pause();
     else video.play().catch(() => { /* 自动播放受限时保留首帧。 */ });
   }
 
   function showHomeScene(scene) {
+    if ($('#harborFilm video')) stopHomeScene();
     const { id, title, layout, revision } = HOME_SCENES[Math.floor(Math.random() * HOME_SCENES.length)];
     const base = 'assets/icons/harbor/loops/' + id;
     const version = revision ? '?v=' + revision : '';
@@ -435,7 +436,8 @@
     delete scene.dataset.sky;
     scene.dataset.ship = id;
     $('#harborName').textContent = title;
-    film.style.backgroundImage = 'url("' + base + '.webp' + version + '")';
+    film.dataset.poster = base + '.webp' + version;
+    film.style.backgroundImage = 'url("' + film.dataset.poster + '")';
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const video = document.createElement('video');
@@ -443,7 +445,8 @@
     video.loop = true;
     video.playsInline = true;
     video.disablePictureInPicture = true;
-    video.preload = 'none';
+    // 加载页只缓冲本次抽到的视频，退出加载页时从头播放。
+    video.preload = window.HarborBoot?.waiting ? 'auto' : 'none';
     video.onplaying = () => video.classList.add('playing');
     video.onerror = () => video.classList.remove('playing');
     video.src = base + '.mp4' + version;
@@ -522,6 +525,25 @@
     essex: ['gold', '菲律宾海海战'],
   };
   let lastHarborFamily = '';
+  let nextLobbyScene;
+  function pickLobbyScene() {
+    // 刷新也避开上次的舰型。禁用存储时，仍可在本页内去重。
+    if (!lastHarborFamily) {
+      try { lastHarborFamily = sessionStorage.getItem('hz.harbor.last'); } catch (_) {}
+    }
+    const pool = HARBOR_SHIPS.filter(([id, , family]) => (family || id) !== lastHarborFamily);
+    const [id, title, family] = pool[Math.floor(Math.random() * pool.length)];
+    // 只有参战时的构型能触发彩蛋。其余使用三种晴天海景。
+    const event = HARBOR_EVENTS[id];
+    const special = event && Math.random() < 0.25;
+    const sky = special ? event[0] : ['sea', 'azure', 'breeze'][Math.floor(Math.random() * 3)];
+    const asset = key => 'assets/icons/harbor/' + key + '.png';
+    return {
+      id, family: family || id, sky, title: title + (special ? ' · ' + event[1] : ''),
+      shipImage: asset(id), seaImage: asset(sky),
+    };
+  }
+
   function showHarbor(menu) {
     if (document.body.dataset.menu === menu) return;
     document.body.dataset.menu = menu;
@@ -529,25 +551,16 @@
     if (!scene) return;
     if (menu === 'home') return showHomeScene(scene);
 
-    // 刷新也避开上次的舰型。禁用存储时，仍可在本页内去重。
-    if (!lastHarborFamily) {
-      try { lastHarborFamily = sessionStorage.getItem('hz.harbor.last'); } catch (_) {}
-    }
-    const pool = HARBOR_SHIPS.filter(([id, , family]) => (family || id) !== lastHarborFamily);
-    const [id, title, family] = pool[Math.floor(Math.random() * pool.length)];
-    lastHarborFamily = family || id;
-    try { sessionStorage.setItem('hz.harbor.last', lastHarborFamily); } catch (_) {}
-
-    // 只有参战时的构型能触发彩蛋。其余使用三种晴天海景。
-    const event = HARBOR_EVENTS[id];
-    const special = event && Math.random() < 0.25;
-    const sky = special ? event[0] : ['sea', 'azure', 'breeze'][Math.floor(Math.random() * 3)];
-    const asset = key => 'url("assets/icons/harbor/' + key + '.png")';
-    scene.style.setProperty('--ship-image', asset(id));
-    scene.style.setProperty('--sea-image', asset(sky));
+    // 复用预载的首组等候室画面。真正进房后才写入去重记录。
+    const { id, family, sky, title, shipImage, seaImage } = nextLobbyScene || pickLobbyScene();
+    nextLobbyScene = null;
+    lastHarborFamily = family;
+    try { sessionStorage.setItem('hz.harbor.last', family); } catch (_) {}
+    scene.style.setProperty('--ship-image', 'url("' + shipImage + '")');
+    scene.style.setProperty('--sea-image', 'url("' + seaImage + '")');
     scene.dataset.sky = sky;
     scene.dataset.ship = id;
-    $('#harborName').textContent = title + (special ? ' · ' + event[1] : '');
+    $('#harborName').textContent = title;
   }
 
   function setScreen(name) {
@@ -4331,7 +4344,8 @@
   };
 
   function shipArtPath(art) {
-    return 'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=dd3grid';
+    return window.HarborBoot?.textures[art] ||
+      'assets/ships/' + art + (SVG_SHIP_ART[art] ? '.svg' : '.png') + '?v=dd3grid';
   }
 
   function codexGroups() {
@@ -4565,7 +4579,7 @@
     img.alt = model.name;
     const verticalCodexArt = ['uclass','viia','serie600','ixc','i15','i400','viic41','tclass','xxi', 'wickes', 'z1934', 'navigatori', 'fletcher', 'kagero', 'tribal', 'benson', 'fubuki', 'mogador', 'sumner', 'akizuki', 'gearing', 'battle', 'omaha', 'konigsberg', 'dido', 'brooklyn', 'mogami', 'neworleans', 'cleveland', 'zara', 'takao', 'baltimore', 'tone', 'desmoines', 'kinggeorgev', 'bismarck', 'veneto', 'richelieu', 'vanguard', 'illustrious', 'arkroyal', 'shoho', 'ryuho', 'shokaku', 'soryu', 'hiryu', 'sable'].indexOf(artKey) >= 0;
     if (verticalCodexArt) {
-      img.src = 'assets/ships/' + artKey + '-vertical.png?v=dd3grid';
+      img.src = shipArtPath(artKey + '-vertical');
       img.className = 'codex-art-vertical codex-art-' + artKey;
     } else {
       img.src = shipArtPath(artKey);
@@ -15638,6 +15652,18 @@
     const params = new URLSearchParams(location.search);
     const room = N.normalizeCode(params.get('room') || '');
     const brokerParam = params.get('broker') || '';
+    if (window.HarborBoot) {
+      const film = $('#harborFilm');
+      const video = film.querySelector('video');
+      nextLobbyScene = pickLobbyScene();
+      window.HarborBoot.start({
+        video, poster: film.dataset.poster, play: syncHomeVideo,
+        lobby: [nextLobbyScene.shipImage, nextLobbyScene.seaImage],
+        room: Boolean(room && N.isValidCode(room)), shipArtPath,
+      });
+    } else {
+      $('#arrival')?.remove();
+    }
     if (room && N.isValidCode(room)) {
       if (params.get('host') === '1') {
         resumeHost(room, brokerParam);
