@@ -421,9 +421,21 @@
 
   function syncHomeVideo() {
     const video = $('#harborFilm video');
-    if (!video) return;
+    if (!video || video.dataset.manual) return;
     if (document.hidden || window.HarborBoot?.waiting) video.pause();
-    else video.play().catch(() => { /* 自动播放受限时保留首帧。 */ });
+    else if (video.paused) {
+      video.muted = true;
+      video.play().catch(() => {
+        if (video.isConnected && video.paused && !document.hidden && !video.error) {
+          $('#btnPlayHarbor').hidden = false;
+        }
+      });
+    }
+  }
+
+  function resumeHarbor() {
+    const video = $('#harborFilm video');
+    if (video?.paused && !video.error) syncHomeVideo();
   }
 
   function showHomeScene(scene) {
@@ -439,19 +451,47 @@
     $('#harborName').textContent = title;
     film.dataset.poster = base + '.webp' + version;
     film.style.backgroundImage = 'url("' + film.dataset.poster + '")';
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const manual = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mobile = window.matchMedia('(pointer: coarse), (max-width: 920px)').matches;
+    const playButton = $('#btnPlayHarbor');
+    playButton.hidden = !manual;
 
     const video = document.createElement('video');
+    video.defaultMuted = true;
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('x5-playsinline', '');
+    video.poster = film.dataset.poster;
     video.disablePictureInPicture = true;
     // 加载页只缓冲本次抽到的视频，退出加载页时从头播放。
-    video.preload = 'auto';
-    video.onplaying = () => video.classList.add('playing');
-    video.onerror = () => video.classList.remove('playing');
-    video.src = base + '.mp4' + version;
+    video.preload = manual ? 'none' : 'auto';
+    if (manual) video.dataset.manual = '1';
+    video.onplaying = () => {
+      if (!video.isConnected) return;
+      playButton.hidden = true;
+      video.classList.add('playing');
+    };
+    video.onpause = () => {
+      if (video.isConnected && video.paused && !document.hidden && !window.HarborBoot?.waiting) {
+        playButton.hidden = false;
+      }
+    };
+    const full = base + '.mp4' + version;
+    const compact = 'assets/icons/harbor/loops/mobile/' + id + '.mp4' + version;
+    video.onerror = () => {
+      if (!video.isConnected) return;
+      video.classList.remove('playing');
+      if (!video.dataset.retried) {
+        video.dataset.retried = '1';
+        video.src = mobile ? full : compact;
+        syncHomeVideo();
+      } else playButton.hidden = false;
+    };
+    video.src = mobile ? compact : full;
     film.appendChild(video);
+    if (manual) return;
     if (window.HarborBoot && !window.HarborBoot.waiting) {
       window.HarborBoot.returnHome(video, film.dataset.poster, title, syncHomeVideo);
       return;
@@ -460,6 +500,7 @@
   }
 
   function stopHomeScene() {
+    $('#btnPlayHarbor').hidden = true;
     const film = $('#harborFilm');
     const video = film.querySelector('video');
     if (video) {
@@ -14884,6 +14925,16 @@
 
   function bindEvents() {
     document.addEventListener('visibilitychange', syncHomeVideo);
+    window.addEventListener('pageshow', resumeHarbor);
+    document.addEventListener('touchend', resumeHarbor, { passive: true, capture: true });
+    document.addEventListener('click', resumeHarbor, true);
+    $('#btnPlayHarbor').addEventListener('click', () => {
+      const video = $('#harborFilm video');
+      if (!video) return;
+      delete video.dataset.manual;
+      if (video.error) video.load();
+      syncHomeVideo();
+    });
     window.addEventListener('resize', syncFleetBarHeights);
     document.addEventListener('pointerdown', function (e) {
       const pop = $('#skillDialog');

@@ -179,7 +179,7 @@
   }
 
   function buffered(video) {
-    if (!video || video.error || video.readyState >= 3) return Promise.resolve();
+    if (!video || video.dataset.manual || video.error || video.readyState >= 3) return Promise.resolve();
     return new Promise(resolve => {
       function finish() {
         video.removeEventListener('canplay', finish);

@@ -3556,9 +3556,9 @@ body[data-menu="home"] #harborScene {
   display: block;
   object-fit: cover;
   object-position: var(--focus, center);
-  opacity: 0;
+  pointer-events: none;
 }
-#harborFilm video.playing { opacity: 1; }
+#btnPlayHarbor { background: #061b30d9; color: #fff; white-space: nowrap; }
 body[data-menu="home"] #harborName {
   inset: auto 3vw max(3.5vh, 30px) auto;
   transform: none;
