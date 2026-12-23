@@ -12,7 +12,8 @@
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const started = performance.now();
   const textures = Object.create(null);
-  const boot = window.HarborBoot = { waiting: true, textures, start };
+  const template = page.cloneNode(true);
+  const boot = window.HarborBoot = { waiting: true, textures, start, returnHome };
   let seen = false;
   try { seen = sessionStorage.getItem('hz.arrival') === '1'; } catch (_) {}
 
@@ -111,6 +112,56 @@
     }
     await Promise.all(Array.from({ length: 8 }, worker));
     if (boot.waiting) status.textContent = '正在准备首页';
+  }
+
+  // 返回首页时只等本次抽到的影片。复用已经请求的封面，不再下载贴图或轮播图。
+  async function returnHome(video, poster, title, play) {
+    const overlay = template.cloneNode(true);
+    document.querySelector('#arrival.is-leaving')?.remove();
+    document.body.prepend(overlay);
+    const image = new Image();
+    image.alt = '';
+    image.className = 'visible';
+    image.style.setProperty('--center', getComputedStyle(video.parentElement.parentElement).getPropertyValue('--focus').trim().split(' ')[0] || '60%');
+    image.src = poster;
+    overlay.querySelector('.arrival-pictures').appendChild(image);
+    overlay.querySelector('.arrival-caption').textContent = title;
+    overlay.querySelector('.arrival-status').textContent = '正在准备首页';
+    const bar = overlay.querySelector('.arrival-line span');
+    const button = overlay.querySelector('.arrival-skip');
+    const menu = document.querySelectorAll('.topbar, main');
+    menu.forEach(el => { el.inert = true; });
+    boot.waiting = true;
+    const begin = performance.now();
+    let skipped = false;
+    await new Promise(resolve => {
+      const events = ['progress', 'canplay', 'canplaythrough', 'loadeddata', 'error', 'emptied'];
+      const timeout = setTimeout(finish, 5000);
+      const offer = setTimeout(() => { button.hidden = false; }, 1100);
+      function finish() {
+        clearTimeout(timeout);
+        clearTimeout(offer);
+        events.forEach(name => video.removeEventListener(name, check));
+        resolve();
+      }
+      function check() {
+        if (!video.isConnected || video.error) return finish();
+        const ranges = video.buffered;
+        const ahead = ranges.length && ranges.start(0) < .1 ? ranges.end(0) : 0;
+        bar.style.transform = 'scaleX(' + Math.min(.95, .12 + ahead / 2) + ')';
+        if (video.readyState >= 4 || (video.readyState >= 3 && ahead >= 1.8)) finish();
+      }
+      button.onclick = () => { skipped = true; finish(); };
+      events.forEach(name => video.addEventListener(name, check));
+      check();
+    });
+    bar.style.transform = 'scaleX(1)';
+    if (!skipped) await wait(Math.max(0, 650 - (performance.now() - begin)));
+    boot.waiting = false;
+    menu.forEach(el => { el.inert = false; });
+    overlay.classList.add('is-leaving');
+    setTimeout(() => overlay.remove(), 360);
+    play();
   }
 
   function buffered(video) {

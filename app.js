@@ -446,11 +446,15 @@
     video.playsInline = true;
     video.disablePictureInPicture = true;
     // 加载页只缓冲本次抽到的视频，退出加载页时从头播放。
-    video.preload = window.HarborBoot?.waiting ? 'auto' : 'none';
+    video.preload = 'auto';
     video.onplaying = () => video.classList.add('playing');
     video.onerror = () => video.classList.remove('playing');
     video.src = base + '.mp4' + version;
     film.appendChild(video);
+    if (window.HarborBoot && !window.HarborBoot.waiting) {
+      window.HarborBoot.returnHome(video, film.dataset.poster, title, syncHomeVideo);
+      return;
+    }
     syncHomeVideo();
   }
 
