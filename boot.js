@@ -1,4 +1,4 @@
-/* 首页首屏。加载图和本次菜单动画独立抽取，进入菜单才开始播放视频。 */
+/* 首页首屏。加载图避开本次首页动画，进入菜单才开始播放视频。 */
 (function () {
   'use strict';
 
@@ -20,7 +20,7 @@
   const gallery = [
     ['yamato', '大和号 · 破浪', 57],
     ['iowa', '衣阿华号 · 齐射', 65],
-    ['enterprise', '企业号 · 离舰', 74],
+    ['enterprise', '企业号 · 远航', 74],
     ['midway', '中途岛 · 俯冲赤城', 65],
     ['ford', '福特级 · 双机掠海', 77],
     ['type055', '南昌舰 · 冷发射', 71],
@@ -28,6 +28,12 @@
   for (let i = gallery.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [gallery[i], gallery[j]] = [gallery[j], gallery[i]];
+  }
+  // 从洗好的图集中留一幕给首页，慢网下轮播到最后也不会重复。
+  boot.firstScene = gallery[gallery.length - 1][0];
+
+  function galleryUrl(id) {
+    return 'assets/icons/harbor/gallery/' + id + '.webp' + (id === 'enterprise' ? '?v=2' : '');
   }
 
   async function loadImage(src, priority = 'auto') {
@@ -46,7 +52,8 @@
     let previous;
     for (const [id, title, focus] of gallery) {
       if (!boot.waiting) break;
-      const im = await loadImage('assets/icons/harbor/gallery/' + id + '.webp', previous ? 'low' : 'high');
+      if (id === boot.firstScene) continue;
+      const im = await loadImage(galleryUrl(id), previous ? 'low' : 'high');
       if (!im) continue;
       if (!boot.waiting) break;
       im.style.setProperty('--center', focus + '%');
@@ -114,7 +121,7 @@
     if (boot.waiting) status.textContent = '正在准备首页';
   }
 
-  // 返回首页时只等本次抽到的影片。复用已经请求的封面，不再下载贴图或轮播图。
+  // 返回时另选一张静帧，不让图片下载阻塞影片播放。
   async function returnHome(video, poster, title, play) {
     const overlay = template.cloneNode(true);
     document.querySelector('#arrival.is-leaving')?.remove();
@@ -122,10 +129,17 @@
     const image = new Image();
     image.alt = '';
     image.className = 'visible';
-    image.style.setProperty('--center', getComputedStyle(video.parentElement.parentElement).getPropertyValue('--focus').trim().split(' ')[0] || '60%');
-    image.src = poster;
+    const choices = gallery.filter(([id]) => id !== document.getElementById('harborScene').dataset.ship);
+    const [id, label, focus] = choices[Math.floor(Math.random() * choices.length)];
+    image.style.setProperty('--center', focus + '%');
+    image.onerror = () => {
+      image.onerror = null;
+      image.src = poster;
+      overlay.querySelector('.arrival-caption').textContent = title;
+    };
+    image.src = galleryUrl(id);
     overlay.querySelector('.arrival-pictures').appendChild(image);
-    overlay.querySelector('.arrival-caption').textContent = title;
+    overlay.querySelector('.arrival-caption').textContent = label;
     overlay.querySelector('.arrival-status').textContent = '正在准备首页';
     const bar = overlay.querySelector('.arrival-line span');
     const button = overlay.querySelector('.arrival-skip');
