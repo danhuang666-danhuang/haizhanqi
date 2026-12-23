@@ -110,10 +110,10 @@
     iowa: { key: 'iowa', name: '衣阿华级', hull: 'BB-61', nation: 'us', rarity: 5, category: 'battleship', move: 4, len: 5, width: 2, hp: 8, damage: null, art: 'iowa', secondaryShells: 5, radarCells: 15, radarEvery: RADAR_INTERVAL, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'secondaryBattery', 'denseAA', 'fastManeuver', 'fireDirector'] },
     yamato: { key: 'yamato', name: '大和级', hull: '大和', nation: 'jp', rarity: 5, category: 'battleship', move: 3, len: 5, width: 2, hp: 9, damage: null, art: 'yamato', secondaryShells: 7, skills: ['yamatoGun', 'airScout4', 'armorPlate', 'secondaryBattery', 'sanshikiAA', 'deterrence', 'lastStand', 'yamatoFocus'] },
     northcarolina: { key: 'northcarolina', name: '北卡罗来纳级', hull: 'BB-55', nation: 'us', rarity: 4, category: 'battleship', move: 3, len: 5, width: 2, hp: 7, damage: null, art: 'northcarolina', secondaryShells: 4, radarCells: 10, radarEvery: RADAR_INTERVAL, skills: ['northcarolinaGun', 'airScout4', 'surfaceRadar', 'secondaryBattery', 'denseBarrage', 'radarGuide', 'radarLink', 'areaBarrage'] },
-    kinggeorgev: {key: 'kinggeorgev', name: '乔治五世级', hull: '乔治五世', nation: 'gb', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 1, hp: 7, damage: null, art: 'kinggeorgev', secondaryShells: 4, radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['kinggeorgevGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar']},
+    kinggeorgev: {key: 'kinggeorgev', name: '乔治五世级', hull: '乔治五世', nation: 'gb', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 1, hp: 7, damage: null, art: 'kinggeorgev', secondaryShells: 4, radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['kinggeorgevGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar', 'airScout2cd3']},
     bismarck: {key: 'bismarck', name: '俾斯麦级', hull: '俾斯麦', nation: 'de', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'bismarck', secondaryShells: 6, radarCells: 0, radarEvery: 0, skills: ['bismarckGun', 'secondaryBattery', 'airScout4', 'turtleback', 'closeQuarters', 'aaBarrage']},
     veneto: {key: 'veneto', name: '维内托级', hull: '维内托', nation: 'it', rarity: 3, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 1, hp: 6, damage: null, art: 'veneto', secondaryShells: 5, radarCells: 0, radarEvery: 0, skills: ['venetoGun', 'secondaryBattery', 'airScout3cd2', 'highVelocityAP', 'aaBarrage']},
-    richelieu: {key: 'richelieu', name: '黎塞留级', hull: '黎塞留', nation: 'fr', rarity: 4, category: 'battleship', move: 4, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'richelieu', secondaryShells: 4, radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['richelieuGun', 'secondaryBattery', 'forwardBattery', 'denseAA', 'surfaceRadar']},
+    richelieu: {key: 'richelieu', name: '黎塞留级', hull: '黎塞留', nation: 'fr', rarity: 4, category: 'battleship', move: 4, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'richelieu', secondaryShells: 4, radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['richelieuGun', 'secondaryBattery', 'forwardBattery', 'denseAA', 'surfaceRadar', 'airScout2cd3']},
     vanguard: {key: 'vanguard', name: '前卫级', hull: '前卫', nation: 'gb', rarity: 4, category: 'battleship', move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: null, art: 'vanguard', secondaryShells: 5, radarCells: 15, radarEvery: RADAR_INTERVAL, skills: ['vanguardGun', 'secondaryBattery', 'calibratedRadar', 'surfaceRadar', 'denseAA', 'radarLink', 'radarSweep']},
     dreadnought: { key: 'dreadnought', name: '无畏级', hull: '无畏', nation: 'gb', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'dreadnought', secondaryShells: 4, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['dreadnoughtGun', 'airScout2cd3', 'dreadnoughtTorpedo', 'secondaryBattery'] },
     suffren: { key: 'suffren', name: '叙弗朗级', hull: '叙弗朗', nation: 'fr', rarity: 1, category: 'battleship', move: 2, moveCost: 2, len: 3, width: 1, hp: 5, damage: null, art: 'suffren', secondaryShells: 5, torpedoRange: 15, torpedoSelfDestructAt: 10, skills: ['suffrenGun', 'suffrenTorpedo', 'secondaryBattery'] },
@@ -137,10 +137,10 @@
     brooklyn: {key: 'brooklyn', name: '布鲁克林级', hull: 'CL-40', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'brooklyn', skills: ['brooklynGun', 'airScout3', 'calibratedRadar', 'concentratedFire']},
     mogami: {key: 'mogami', name: '最上级', hull: '最上', nation: 'jp', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'mogami', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['mogamiGun', 'mogamiRefit', 'longLance', 'airScout3cd2', 'aaBarrage']},
     neworleans: {key: 'neworleans', name: '新奥尔良级', hull: 'CA-32', nation: 'us', rarity: 2, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'neworleans', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['neworleansGun', 'airScout3', 'calibratedRadar', 'denseBarrage', 'citadelGuard']},
-    cleveland: {key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'cleveland', radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['clevelandGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir']},
+    cleveland: {key: 'cleveland', name: '克利夫兰级', hull: 'CL-55', nation: 'us', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'cleveland', radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['clevelandGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir', 'airScout2cd3']},
     zara: {key: 'zara', name: '扎拉级', hull: '扎拉', nation: 'it', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'zara', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['zaraGun', 'zaraTorpedo', 'airScout3', 'heavyArmor', 'aaBarrage']},
-    takao: {key: 'takao', name: '高雄级', hull: '高雄', nation: 'jp', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'takao', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['takaoGun', 'longLance', 'aaBarrage', 'flagship']},
-    baltimore: {key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'baltimore', skills: ['baltimoreGun', 'calibratedRadar', 'denseAA']},
+    takao: {key: 'takao', name: '高雄级', hull: '高雄', nation: 'jp', rarity: 3, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'takao', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['takaoGun', 'longLance', 'aaBarrage', 'flagship', 'airScout3cd3']},
+    baltimore: {key: 'baltimore', name: '巴尔的摩级', hull: 'CA-68', nation: 'us', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'baltimore', skills: ['baltimoreGun', 'calibratedRadar', 'denseAA', 'airScout3cd3']},
     tone: {key: 'tone', name: '利根级', hull: '利根', nation: 'jp', rarity: 4, category: 'cruiser', move: 4, len: 4, width: 1, hp: 5, damage: null, art: 'tone', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['toneGun', 'forwardBattery', 'toneTorpedo', 'airScoutTone', 'spotting', 'aaBarrage']},
     desmoines: {key: 'desmoines', name: '德梅因级', hull: 'CA-134', nation: 'us', rarity: 5, category: 'cruiser', move: 4, len: 4, width: 1, hp: 6, damage: null, art: 'desmoines', radarCells: 8, radarEvery: RADAR_INTERVAL, skills: ['desmoinesGun', 'surfaceRadar', 'calibratedRadar', 'vtAntiAir']},
     wickes: {key: 'wickes', name: '威克斯级', hull: 'DD-75', nation: 'us', rarity: 1, category: 'destroyer', move: 4, len: 3, width: 1, hp: 2, damage: 1, art: 'wickes', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['wickesGun', 'wickesTorpedo']},
@@ -167,7 +167,7 @@
   SHIP_CLASSES.commencementBay = {
     key: 'commencementBay', name: '科芒斯曼特湾级', hull: 'CVE-105', era: 'cold', nation: 'us',
     category: 'carrier', rarity: 1, move: 2, moveCost: 2, len: 4, width: 1, hp: 5, damage: 0,
-    art: 'commencement-bay', skills: ['escortBomb', 'aswPatrol', 'aswBeacon']
+    art: 'commencement-bay', skills: ['escortBomb', 'airScout3cd3', 'aswPatrol', 'aswBeacon']
   };
   SHIP_CLASSES.colossus = {
     key: 'colossus', name: '巨像级', hull: 'R15', era: 'cold', nation: 'gb',
@@ -226,6 +226,19 @@
     key: 'forrestal', name: '福莱斯特级', hull: 'CV-59', era: 'cold', nation: 'us',
     category: 'carrier', rarity: 5, move: 4, moveCost: 3, len: 7, width: 2, hp: 11, damage: 0,
     art: 'forrestal', skills: ['forrestalBomb', 'airScoutTriple', 'steamCatapults', 'waveStrike', 'fleetFighters']
+  };
+
+  SHIP_CLASSES.newYork = {
+    key: 'newYork', name: '纽约级', hull: 'BB-34', era: 'cold', nation: 'us',
+    category: 'battleship', rarity: 3, move: 2, moveCost: 2, len: 4, width: 1, hp: 6, damage: null,
+    art: 'new-york', secondaryShells: 3,
+    skills: ['newYorkGun', 'airScout2cd3', 'secondaryBattery', 'stationarySpotting']
+  };
+  SHIP_CLASSES.pennsylvania = {
+    key: 'pennsylvania', name: '宾夕法尼亚级', hull: 'BB-38', era: 'cold', nation: 'us',
+    category: 'battleship', rarity: 3, move: 2, moveCost: 2, len: 4, width: 1, hp: 7, damage: null,
+    art: 'pennsylvania', secondaryShells: 4,
+    skills: ['pennsylvaniaGun', 'airScout2cd3', 'secondaryBattery', 'damageRepair', 'shortRangeBarrage']
   };
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
@@ -325,14 +338,14 @@
     },
     // 卡牌定义（名称/说明/参数）。对象 key 就是卡牌类型 id。
     cards: {
-      damageControl: { rarity: 1, category: '场外支援', name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
-      speed: { rarity: 1, category: '行动支援', name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
-      recon: { rarity: 1, category: '场外支援', name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
-      barrage: { rarity: 1, category: '行动支援', name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
-      sonar: { rarity: 1, category: '场外支援', name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
-      calibration: { rarity: 2, category: '行动支援', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
-      repair: { rarity: 2, category: '场外支援', name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
-      privilege: { rarity: 4, category: '行动支援', name: '舰长特权', icon: '⚑', instant: true, desc: '补 1 技能点，用过技能的舰船可再次使用可用技能。保留移动限制、冷却和剩余次数。' },
+      damageControl: { rarity: 1, category: '一次性支援卡', name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
+      speed: { rarity: 1, category: '一次性支援卡', name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
+      recon: { rarity: 1, category: '一次性支援卡', name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
+      barrage: { rarity: 1, category: '增益卡', name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
+      sonar: { rarity: 1, category: '一次性支援卡', name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
+      calibration: { rarity: 2, category: '增益卡', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
+      repair: { rarity: 2, category: '一次性支援卡', name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
+      privilege: { rarity: 4, category: '一次性支援卡', name: '舰长特权', icon: '⚑', instant: true, desc: '补 1 技能点，用过技能的舰船可再次使用可用技能。保留移动限制、冷却和剩余次数。' },
       capital: { rarity: 4, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘战列舰或航母（星级随大回合变化），放到己方海域。' },
       refresh: { rarity: 1, category: '舰船升级', name: '舰船刷新', icon: '↻', refresh: true,
         desc: '按当前大回合的星级范围重抽同类舰船，可出功勋舰，也可能降星。' },
@@ -352,9 +365,9 @@
         desc: '自选战列舰或航母，星级随大回合变化，放到己方海域。每局限抽一次。' },
       capital3: { rarity: 5, category: '补船', name: '主力舰增援3', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true, range: [4, 5], from: 20,
         desc: '第 20 大回合起可用。自选战列舰或航母，按概率抽取 4 或 5 星，放到己方海域。每局限抽一次。' },
-      assault: { once: true, rarity: 5, category: '行动支援', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
+      assault: { once: true, rarity: 5, category: '一次性支援卡', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
       landAir: {
-        rarity: 3, category: '场外支援', name: '路基飞机支援', icon: '✈',
+        rarity: 3, category: '一次性支援卡', name: '路基飞机支援', icon: '✈',
         desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
       },
       upgrade: {
@@ -877,6 +890,15 @@
     spotting: passiveSkill('弹着观测', '本舰或友舰主炮瞄准本舰侦察机覆盖的区域时，散布减少 1 格。多个观测区不叠加。'),
     flagship: passiveSkill('旗舰设施', '本舰存活时，其他友舰每轮炮击有 50% 概率使主副炮散布均减少 1 格，同类效果不叠加。'),
     pugliese: passiveSkill('普列塞水下防护', '受到水面、潜艇或机载鱼雷攻击时，每枚有效鱼雷减伤 1，最低为 0。'),
+    newYorkGun: navalGun(5, 2, 2, 3, 3, 2, '356mm'),
+    pennsylvaniaGun: navalGun(6, 2, 2, 3, 3, 2, '356mm'),
+    damageRepair: {
+      name: '损管抢修', uses: 2, cooldown: 3,
+      desc: '本舰受损时恢复 1 血，不超过血量上限。不耗技能点，仍占用本舰当回合行动。限 2 次，冷却 3 个己方回合。',
+      resolve: () => ({})
+    },
+    shortRangeBarrage: passiveSkill('近程防空', '攻击本舰的飞机轰炸散布增加 1 格，机载鱼雷角度偏差增加 5°。'),
+    stationarySpotting: passiveSkill('驻停校射', '上一己方回合已在场且未移动时，本回合主炮前 2 发的散布上限各降低 1 格。'),
     coloradoGun: {
       name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
       uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
@@ -1570,6 +1592,8 @@
   }
 
   // 舰级和功勋舰共用侦察配置，不能直接改写其他舰种也在使用的 SKILLS。
+  // 以该时期实际放飞并执行侦察的能力为准。可航空侦察的舰型保留独立侦察技能，
+  // 通过次数、冷却平衡。仅有搭载或设计预留不算，反潜或雷达也不能替代。
   const BATTLE_SCOUTS = {
     essex27: { planes: 3, cooldown: 2 },
     essex125: { planes: 3, cooldown: 2 },
@@ -1701,7 +1725,7 @@
       sanshiki: liveTarget && self.has('sanshikiAA'),
       focused, area: liveTarget && area, escort: liveTarget && allies.has('escortCommand'),
       close: self.has('closeAA'), dense: self.has('denseAA'),
-      fixed: net || self.has('denseBarrage'), barrage: self.has('aaBarrage'),
+      fixed: net || self.has('denseBarrage') || self.has('shortRangeBarrage'), barrage: self.has('aaBarrage'),
       adjacent: liveTarget && adjacent, dual: liveTarget && dual
     };
   }

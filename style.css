@@ -1411,6 +1411,10 @@ select.skill-dialog-btn option:checked {
 .ship-sprite[data-ship="essex125"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/essex125-vertical.png"); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="forrestal"] .ship-art { background-image: url("assets/ships/forrestal.png"); }
 .ship-sprite[data-ship="forrestal"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/forrestal-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="new-york"] .ship-art { background-image: url("assets/ships/new-york.png"); }
+.ship-sprite[data-ship="new-york"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/new-york-vertical.png"); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="pennsylvania"] .ship-art { background-image: url("assets/ships/pennsylvania.png"); }
+.ship-sprite[data-ship="pennsylvania"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/pennsylvania-vertical.png"); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="independence-cold"] .ship-art { background-image: url("assets/ships/independence-cold.png"); }
 .ship-sprite[data-ship="independence-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: url("assets/ships/independence-cold-vertical.png"); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="commencement-bay"] .ship-art { background-image: url("assets/ships/commencement-bay.png"); }
@@ -3220,7 +3224,8 @@ select.skill-dialog-btn option:checked {
 @media (max-width: 620px) {
   .codex-mode-bar { margin: 3px 0 4px; gap: 3px; }
   .codex-mode-btn, .codex-era-btn { padding: 2px 6px; font-size: 10px; }
-  .codex-era-tabs { padding-left: 5px; }
+  .codex-era-tabs { padding-left: 0; border-left: 0; gap: 3px; }
+  .codex-era-btn { flex: 1 0 auto; padding-inline: 3px; white-space: nowrap; }
 }
 .badge-p2p { color: var(--cyan) !important; border-color: rgba(95, 210, 232, 0.55) !important; }
 

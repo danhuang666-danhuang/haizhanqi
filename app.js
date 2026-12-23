@@ -1909,13 +1909,18 @@
         list.appendChild(label);
       }
       btn.disabled = refitting || !canAct || cdLeft > 0 || diving || guarding ||
-        (sortieTarget && !sortieTarget.value) || (skillKey === 'deckRepair' && !taken) ||
-        (skillDone && !freeFight && !freeScout) || left <= 0 || disabled ||
+        (sortieTarget && !sortieTarget.value) || (['deckRepair','damageRepair'].includes(skillKey) && !taken) ||
+        (skillDone && !freeFight && !freeScout && skillKey !== 'damageRepair') || left <= 0 || disabled ||
         (skillKey === 'dive' && diveLocked);
       btn.innerHTML = '<span><b>' + sk.name + (freeScout ? ' · 免技能点（剩 ' + (2 - (airState.scheduled || 0)) + ' 次）' : '') + '</b><small>' + currentGunReachText(def, skillKey) + battleSkillDesc(def, sk) + '</small></span>' +
         '<small>' + (disabled ? (lateArrivalLocked(def.key) ? '第 6 回合解锁' : '已禁用') : (skillKey === 'dive' && diveLocked ? '未暴露' :
           (tbd ? '机制待定' : (cdLeft > 0 ? '冷却 ' + cdLeft : '剩 ' + (left === Infinity ? '∞' : left))))) + '</small>';
       btn.addEventListener('click', function () {
+        if (skillKey === 'damageRepair') {
+          closeDialog('skillDialog');
+          useDamageRepair(me, def.key);
+          return;
+        }
         if (sortieTarget || skillKey === 'deckRepair') {
           closeDialog('skillDialog');
           useCarrierSupport(def.key, skillKey, sortieTarget?.value);
@@ -2249,7 +2254,13 @@
           freeDeckScout(mySide(),d.key,'airScoutTriple') && !actedMap[d.key] &&
           !shipStunned(mySide(),d.key) && !isSkillDisabled(mySide(),d.key,'airScoutTriple') &&
           !isSkillCooling(mySide(),d.key,'airScoutTriple'));
-        hint.textContent = freeCarrier ? '技能点已用完，' + freeCarrier.name + '仍可免费侦察。' :
+        const repairable = aliveDefs.find(d => d.skills?.includes('damageRepair') && !actedMap[d.key] &&
+          !shipStunned(mySide(),d.key) && !isSkillDisabled(mySide(),d.key,'damageRepair') &&
+          !isSkillCooling(mySide(),d.key,'damageRepair') && skillLeft(mySide(),d,'damageRepair') > 0 &&
+          damageShotsAgainst(mySide(),d.key).length);
+        const remaining = [freeCarrier && freeCarrier.name + '可免费侦察',
+          repairable && repairable.name + '可免费抢修'].filter(Boolean);
+        hint.textContent = remaining.length ? '技能点已用完，' + remaining.join('，') + '。' :
           '本回合技能点已用完，可点击「结束回合」交出回合。';
       } else if (active) {
         const canSub = S.subs[mySide()] && S.subs[mySide()].canMove;
@@ -2637,7 +2648,7 @@
   }
 
   function skillLeft(side, def, skillKey) {
-    if (B.SKILLS[skillKey]?.interceptRate || (skillKey === 'aswBeacon' && def?.classKey === 'commencementBay')) {
+    if (skillKey === 'damageRepair' || B.SKILLS[skillKey]?.interceptRate || (skillKey === 'aswBeacon' && def?.classKey === 'commencementBay')) {
       const used = S.game.scoutUses?.[[side,def.key,skillKey].join('/')] || 0;
       return Math.max(0,matchSkill(def,B.SKILLS[skillKey]).uses - used);
     }
@@ -4254,19 +4265,23 @@
     document.querySelectorAll('.codex-mode-btn').forEach(function (b) {
       b.classList.toggle('is-active', b.dataset.codexMode === S.codexMode);
     });
+    let eraLabel = '';
     document.querySelectorAll('.codex-era-btn').forEach(function (b) {
-      b.classList.toggle('is-active', b.dataset.codexEra === S.codexEra);
+      const selected = b.dataset.codexEra === S.codexEra;
+      b.classList.toggle('is-active', selected);
+      b.setAttribute('aria-pressed', String(selected));
+      if (selected) eraLabel = b.textContent + (b.title ? '（' + b.title + '）' : '');
     });
     if (!categories.length) {
       classesEl.innerHTML = '';
       const emptyList = document.createElement('div');
       emptyList.className = 'codex-ship-empty';
-      emptyList.textContent = '该模式/时代暂无舰船';
+      emptyList.textContent = eraLabel;
       classesEl.appendChild(emptyList);
       detail.innerHTML = '';
       const emptyDetail = document.createElement('div');
       emptyDetail.className = 'codex-ship-empty';
-      emptyDetail.textContent = '该模式/时代暂无舰船';
+      emptyDetail.textContent = '当前模式下暂无已实装舰船。';
       detail.appendChild(emptyDetail);
       return;
     }
@@ -5081,6 +5096,7 @@
     'base:saipanCold:0': 1, 'base:majestic:0': 1, 'base:centaur:0': 1,
     'base:implacable:0': 1, 'base:essex27:0': 1, 'base:audacious:0': 1, 'base:midway:0': 1,
     'base:essex125:0': 1, 'base:forrestal:0': 1,
+    'base:newYork:0': 1, 'base:pennsylvania:0': 1,
     iowa: 1, missouri: 1,
     northcarolina: 1, washington: 1, baltimore: 1, boston: 1, omaha: 1,
     fletcher: 1, johnston: 1, columbia: 1, taiyo: 1, chuyo: 1,
@@ -5101,6 +5117,7 @@
       B.baseFleetDef('saipanCold', 0), B.baseFleetDef('majestic', 0), B.baseFleetDef('centaur', 0),
       B.baseFleetDef('implacable', 0), B.baseFleetDef('essex27', 0), B.baseFleetDef('audacious', 0), B.baseFleetDef('midway', 0),
       B.baseFleetDef('essex125', 0), B.baseFleetDef('forrestal', 0),
+      B.baseFleetDef('newYork', 0), B.baseFleetDef('pennsylvania', 0),
       B.baseFleetDef('dreadnought', 0), B.baseFleetDef('suffren', 0), B.baseFleetDef('nassau', 0),
       B.baseFleetDef('nelson', 0), B.baseFleetDef('nagato', 0),
       B.baseFleetDef('kinggeorgev', 0), B.baseFleetDef('bismarck', 0), B.baseFleetDef('veneto', 0), B.baseFleetDef('richelieu', 0), B.baseFleetDef('vanguard', 0)
@@ -6783,6 +6800,37 @@
       direction = (y === r ? '' : y < r ? '上' : '下') + (x === c ? '' : x < c ? '左' : '右');
     }
     return distance > 3 ? '巡逻范围内未发现潜艇' : '潜艇信号位于友舰' + (direction || '正下') + '方';
+  }
+
+  function useDamageRepair(side, key) {
+    const g = S.game;
+    const def = B.fleetDef(key);
+    const own = side === mySide();
+    const fleet = own ? S.fleet : S.enemyFleet;
+    if (!def?.skills.includes('damageRepair') || !fleet?.some(d => d.key === key) ||
+        g.phase !== 'battle' || g.turn !== side || g.stun?.[side] || actedShips(side)[key] ||
+        (own && (S.pending || S.actionPending)) || shipStunned(side,key) || sunkShipKeys(side)[key] ||
+        isSkillDisabled(side,key,'damageRepair') || isSkillCooling(side,key,'damageRepair') ||
+        skillLeft(side,def,'damageRepair') <= 0) return false;
+    const damage = damageShotsAgainst(side,key).reduce((n,s) => n + Number(s.dmg),0);
+    if (damage <= 0 || damage >= def.hp) return false;
+    repairShipDamage(side,key,1);
+    recordScoutUse(g,side,key,'damageRepair');
+    addCooldown(side,key,'damageRepair');
+    markShipActed(side,key);
+    if (own) {
+      S.armedSkill = null; S.armedSkillId = ''; S.skillBranch = '';
+    }
+    addLog((own ? '我方' : '敌方') + def.name + '发动损管抢修，恢复 1 点耐久', 'is-system');
+    g.ts = Date.now();
+    if (S.mode === 'online' && S.role === 'host') {
+      saveHostGame();
+      if (S.net) S.net.publishState(g);
+    } else if (S.mode === 'online' && S.net) {
+      S.net.publishShot(targetId(), {action:'guestLocal',local:'damageRepair',by:side,ship:key,turnCount:g.turnCount});
+    }
+    renderBattle();
+    return true;
   }
 
   function registerCarrierSupport(side, key, skill, target) {
@@ -8955,7 +9003,7 @@
     const ships = boardOfSide(side) || [];
     const self = ships.find(s => s.key === attacker);
     const tc = S.game.turnCount;
-    const steady = !!self && turnsStartedFor(side) > 1 &&
+    const steady = !!self && turnsStartedFor(side) > 1 && (self.joinedAt == null || self.joinedAt <= tc - 2) &&
       (self.lastMovedAt == null || self.lastMovedAt < tc - 2);
     const director = ships.find(s => {
       if (s.ghost || !movedShort(side, s.key) || !B.fleetDef(s.key)?.skills.includes('fireDirector')) return false;
@@ -9068,6 +9116,8 @@
     if (split && (!B.inBounds(...split) || (split[0] === center[0] && split[1] === center[1]))) return [];
     const splitAA = split && B.airDefense(board, prior, ...split);
     const order = orders || gunOrders(shooter, attacker);
+    const stationarySpotting = sk.gun && atkDef?.skills.includes('stationarySpotting') &&
+      order.steady && turnsStartedFor(shooter) > 1;
     const volley = { side: shooter, protectedBows: new Set(),
       steady: key === 'coloradoGun' && !!order.steady && turnsStartedFor(shooter) > 1 };
     if (sk.gun && order.director && movedShort(shooter, order.director) &&
@@ -9108,7 +9158,8 @@
       const defense = second ? splitAA : aa;
       const sanshiki = second ? splitAA.sanshiki && sanshikiActive(defSide) : localSanshiki;
       if (launch) planeInterference = isBomb && !(i === 0 && protectedLead) ? B.airInterference(defense) + (sanshiki ? 2 : 0) : 0;
-      const radius = (guided && i === 0 ? 0 : Math.max(0, spread - (focus ? 1 : 0))) + planeInterference;
+      const correction = focus || (stationarySpotting && i < 2);
+      const radius = (guided && i === 0 ? 0 : Math.max(0, spread - (correction ? 1 : 0))) + planeInterference;
       const point = spreadPoint(aim[0], aim[1], radius);
       const r = point[0];
       const c = point[1];
@@ -11039,6 +11090,7 @@
 
   function rogueBoardShip(def, r, c, dir) {
     return {
+      ...(def.skills?.includes('stationarySpotting') ? {joinedAt: S.game.turnCount} : {}),
       key: def.key, name: def.name, len: def.len, width: Math.max(1, Number(def.width) || 1),
       hp: def.hp, r: r, c: c, dir: dir,
     };
@@ -11529,8 +11581,11 @@
 
     const playerShots = S.game.shots.filter(function (s) { return s.by === 'host'; });
     const aiSunk = B.sunkKeys(S.aiBoard || [], playerShots);
-    const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key) && !used[d.key]; });
     const damage = B.damageByShip(S.aiBoard || [], playerShots);
+    for (const d of S.enemyFleet || []) {
+      if (d.skills.includes('damageRepair') && damage[d.key] >= 2) useDamageRepair('guest',d.key);
+    }
+    const aiAlive = (S.enemyFleet || []).filter(function (d) { return !aiSunk.has(d.key) && !used[d.key]; });
     for (const d of aiAlive) {
       const support = d.key === 'formidable' && damage[d.key] >= 4 ? 'fullRepair' :
         (d.key === 'illustrious' && damage[d.key] >= 2 ? 'unsinkable' : '');
@@ -13451,6 +13506,10 @@
       // 注意：传输层会把 kind 固定写成 'shot'（net.js publishShot），
       // 所以业务类型必须放在 local 字段里，不能用 kind。
       const local = msg.local || '';
+      if (local === 'damageRepair') {
+        if (msg.by === 'guest' && msg.turnCount === S.game.turnCount) useDamageRepair('guest', msg.ship);
+        return;
+      }
       if (local === 'rogueCard') {
         // 客人用掉了升级/增援卡：扣掉客人手牌、并入对方新舰队摘要（舰位是客人私有，房主只记编成）
         if (S.game.phase !== 'battle' || msg.by !== 'guest') return;
@@ -14831,12 +14890,9 @@
         if (modeBtn && modeBtn.dataset.codexMode) S.codexMode = modeBtn.dataset.codexMode;
         else if (eraBtn && eraBtn.dataset.codexEra) S.codexEra = eraBtn.dataset.codexEra;
         else return;
-        const cats = codexFilteredGroups();
-        if (cats.length) {
-          S.codexCategory = cats[0].cat.key;
-          S.codexClass = cats[0].models[0] ? cats[0].models[0].cls.key : '';
-          S.codexShip = '';
-        }
+        // renderCodex 会在原型号不属于新筛选时回退到可用型号。
+        $('#codexClasses').scrollTop = 0;
+        $('#codexDetail').scrollTop = 0;
         renderCodex();
       });
     }
