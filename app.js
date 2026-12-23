@@ -415,8 +415,8 @@
     { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
     { id: 'enterprise', title: '企业号 · 离舰', layout: 'bow' },
     { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
-    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 5 },
-    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 8 },
+    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 6 },
+    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 9 },
   ];
 
   function syncHomeVideo() {
