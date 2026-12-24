@@ -103,7 +103,10 @@
         urls.add(shipArtPath(art));
         if (!single.has(art)) urls.add(shipArtPath(art + '-vertical'));
       }
-      for (const key of ['carrier', 'battleship', 'cruiser', 'submarine', 'destroyer', 'aircraft', 'asw-buoy']) {
+      for (const key of ['carrier', 'battleship', 'cruiser', 'submarine', 'destroyer', 'aircraft',
+        'aircraft-hellcat', 'aircraft-sbd', 'aircraft-avenger',
+        'aircraft-skua', 'aircraft-seafire', 'aircraft-swordfish',
+        'aircraft-d3a', 'aircraft-a6m', 'aircraft-b6n', 'asw-buoy']) {
         urls.add(shipArtPath(key));
       }
     }

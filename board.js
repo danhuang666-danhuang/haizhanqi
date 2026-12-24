@@ -1,10 +1,10 @@
 /* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
- * 21×21 海域，每局固定 7 艘舰艇：
+ * 21×21 海域，普通随机对局 7 艘舰艇：
  *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 2 · 驱逐舰 3
  *
- * 坐标约定：r = 行（0..20，显示为 1..21），c = 列（0..20，显示为 A..U）。
+ * 坐标约定：r = 行（0..23，显示为 1..24），c = 列（0..23，显示为 A..X）。
  * 舰艇用 { key, name, len, hp, r, c, dir } 表示，dir 为 'h' 横放 / 'v' 竖放。
  * 采用血条制：每次命中（即使打在同一格）扣 1 HP，HP 归零即沉没。
  * ============================================================= */
@@ -33,15 +33,19 @@
   let ATTACKER_CONTEXT = '';
   function setAttackContext(key) { ATTACKER_CONTEXT = key || ''; }
 
-  // 对战的档位射程为开局可覆盖的纵深。第 28 回合开始，每轮双方同时接近一格。
+  // 档位射程为开局可覆盖的纵深。各模式从各自的缩距回合起，每轮接近一格。
   const GUN_TIER_RANGE = { 1: 6, 2: 9, 3: 12, 4: 15, 5: 18 };
   const CASUAL_GUN_RANGE = { 1: 7, 2: 10, 3: 14, 4: Infinity, 5: Infinity };
   const GUN_MAX_TIER = 5;
   const INITIAL_GAP = 15;
   const CLOSING_ROUND = 28;
 
-  function engagementGap(round) {
-    return Math.max(0, INITIAL_GAP - Math.max(0, round - CLOSING_ROUND + 1));
+  function closingRound(mode) {
+    return mode === 'casual' ? 20 : CLOSING_ROUND;
+  }
+
+  function engagementGap(round, mode) {
+    return Math.max(0, INITIAL_GAP - Math.max(0, round - closingRound(mode) + 1));
   }
 
   const GUN_FORWARD_TIER_BONUS = 1;
@@ -65,18 +69,30 @@
     return Math.max(1, Math.min(GUN_MAX_TIER, tier));
   }
 
-  function gunEffectiveTier(def, skillKey, forward, calibrated = false) {
+  function gunEffectiveTier(def, skillKey, forward, calibrated = false, casual = false) {
     return Math.min(GUN_MAX_TIER, gunTier(def,skillKey) +
-      (forward ? GUN_FORWARD_TIER_BONUS : 0) + (calibrated ? 1 : 0));
+      (casual && forward ? GUN_FORWARD_TIER_BONUS : 0) + (calibrated ? 1 : 0));
   }
 
-  // round 为 null 时沿用休闲模式射程。艇艏甲板炮等固定射程不参与缩距。
-  function gunRange(def, skillKey, forward, round = 1, calibrated = false) {
+  // 以最靠近交界线的舰体格为准，贴边时后退距离为 0。沿交界线平移不改变距离。
+  function gunSetback(side, ship) {
+    if (!ship) return 0;
+    return Math.min(...cellsOfShip(ship).map(([,c]) => side === 'guest' ? c : SIZE-1-c));
+  }
+
+  // 兼容 round 为 null 的休闲开局射程查询。固定射程不参与缩距。
+  function gunRange(def, skillKey, forward, round = 1, calibrated = false, setback = 0, mode) {
     if (def?.gunRange > 0) return Number(def.gunRange);
     if (SKILLS[skillKey]?.gunRange > 0) return Number(SKILLS[skillKey].gunRange);
-    const tier = gunEffectiveTier(def,skillKey,forward,calibrated);
-    if (round === null) return CASUAL_GUN_RANGE[tier];
-    return Math.min(SIZE, GUN_TIER_RANGE[tier] + INITIAL_GAP - engagementGap(round));
+    const casual = mode === 'casual' || round === null;
+    const tier = gunEffectiveTier(def,skillKey,forward,calibrated,casual);
+    const bonus = INITIAL_GAP - engagementGap(round,mode);
+    if (casual) {
+      const base = CASUAL_GUN_RANGE[tier];
+      return base === Infinity ? Infinity : Math.min(SIZE,base + bonus);
+    }
+    const reach = GUN_TIER_RANGE[tier] + bonus - Math.floor(setback / 2);
+    return Math.max(1, Math.min(SIZE,reach));
   }
 
 
@@ -187,7 +203,7 @@
   SHIP_CLASSES.majestic = {
     key: 'majestic', name: '尊严级', hull: 'R77', era: 'cold', nation: 'gb',
     category: 'carrier', rarity: 3, move: 3, moveCost: 2, len: 4, width: 1, hp: 5, damage: 0,
-    art: 'majestic', skills: ['ryuhoBomb', 'airScout', 'gannet', 'hunterCoordination']
+    art: 'majestic', skills: ['ryuhoBomb', 'airScoutRadar', 'gannet', 'hunterCoordination']
   };
   SHIP_CLASSES.centaur = {
     key: 'centaur', name: '半人马级', hull: 'R06', era: 'cold', nation: 'gb',
@@ -198,34 +214,34 @@
   SHIP_CLASSES.implacable = {
     key: 'implacable', name: '怨仇级', hull: 'R86', era: 'cold', nation: 'gb',
     category: 'carrier', rarity: 3, move: 4, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
-    art: 'implacable', skills: ['hiryuBomb', 'airScout', 'reinforcedDeck', 'denseAA']
+    art: 'implacable', skills: ['hiryuBomb', 'airScout', 'aerialPhoto', 'reinforcedDeck', 'denseAA']
   };
   SHIP_CLASSES.essex27 = {
     key: 'essex27', name: '埃塞克斯级（SCB-27改装型）', hull: 'CV-9', era: 'cold', nation: 'us',
     category: 'carrier', rarity: 4, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
-    art: 'essex27', skills: ['essexJetBomb', 'airScoutTriple', 'airRockets', 'airReadiness']
+    art: 'essex27', skills: ['essexJetBomb', 'airScoutRadar', 'airRockets', 'airReadiness']
   };
   SHIP_CLASSES.audacious = {
     key: 'audacious', name: '大胆级', hull: 'R05', era: 'cold', nation: 'gb',
     category: 'carrier', rarity: 4, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
-    art: 'audacious', skills: ['britishJetBomb', 'airScoutPhoto', 'fleetPatrol', 'earlyWarning', 'armoredDeck']
+    art: 'audacious', skills: ['britishJetBomb', 'airScoutWarning', 'fleetPatrol', 'earlyWarning', 'armoredDeck']
   };
 
   SHIP_CLASSES.midway = {
     key: 'midway', name: '中途岛级', hull: 'CV-41', era: 'cold', nation: 'us',
     category: 'carrier', rarity: 4, move: 3, moveCost: 3, len: 6, width: 2, hp: 10, damage: 0,
-    art: 'midway', skills: ['midwayBomb', 'airScoutPhoto', 'heavyAirBomb', 'armoredDeck']
+    art: 'midway', skills: ['midwayBomb', 'airScoutJet', 'aerialPhoto', 'heavyAirBomb', 'armoredDeck']
   };
 
   SHIP_CLASSES.essex125 = {
     key: 'essex125', name: '埃塞克斯级（SCB-125斜角甲板型）', hull: 'CV-9', era: 'cold', nation: 'us',
     category: 'carrier', rarity: 5, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: 0,
-    art: 'essex125', skills: ['essexJetBomb', 'airScoutTriple', 'airRockets', 'angledDeck', 'deckScheduling']
+    art: 'essex125', skills: ['essexJetBomb', 'airScoutJet', 'airRockets', 'angledDeck', 'deckScheduling']
   };
   SHIP_CLASSES.forrestal = {
     key: 'forrestal', name: '福莱斯特级', hull: 'CV-59', era: 'cold', nation: 'us',
     category: 'carrier', rarity: 5, move: 4, moveCost: 3, len: 7, width: 2, hp: 11, damage: 0,
-    art: 'forrestal', skills: ['forrestalBomb', 'airScoutTriple', 'steamCatapults', 'waveStrike', 'fleetFighters']
+    art: 'forrestal', skills: ['forrestalBomb', 'airScoutJet', 'airScoutWarning', 'steamCatapults', 'waveStrike', 'fleetFighters']
   };
 
   SHIP_CLASSES.newYork = {
@@ -314,6 +330,12 @@
     rarity:3, move:4, moveCost:2, len:4, width:1, hp:5, damage:null, art:'brooklyn',
     skills:['stLouisGun','shortRangeBarrage','splitSalvo']
   };
+  SHIP_CLASSES.kyndaEarly = {
+    key:'kyndaEarly',name:'58型肯达级',hull:'格罗兹尼',nation:'su',era:'cold',category:'cruiser',
+    rarity:5, width:1,len:4,hp:5,move:4,moveCost:2,damage:null,art:'kynda-early',
+    radarCells:10,radarEvery:RADAR_INTERVAL,
+    skills:['p35Salvo','kyndaGun','surfaceRadar','m1Volna','operatorGuidance']
+  };
   SHIP_CLASSES.deGrasse = {
     key:'deGrasse', name:'德格拉斯级', hull:'德格拉斯', era:'cold', nation:'fr', category:'cruiser',
     rarity:3, move:4, moveCost:2, len:4, width:1, hp:5, damage:null, art:'de-grasse',
@@ -399,7 +421,7 @@
     cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'fragileHull', 'cabotPatrol'] },
   };
 
-  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTU';
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0,SIZE);
   const DRAFT_SIZE = 7;
 
   /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
@@ -443,6 +465,8 @@
       damageControl: { rarity: 1, category: '一次性支援卡', name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
       speed: { rarity: 1, category: '一次性支援卡', name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
       recon: { rarity: 1, category: '一次性支援卡', name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
+      airWarning: { rarity: 5, category: '一次性支援卡', name: '空中预警支援', icon: '◎', sensor:'support', size:7, rounds:3,
+        desc:'指定敌方 7×7 海域，连续 3 回合显示区内水面舰的完整舰体和型号，不显示血量。每张使用一次。' },
       barrage: { rarity: 1, category: '增益卡', name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
       sonar: { rarity: 1, category: '一次性支援卡', name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
       calibration: { rarity: 2, category: '增益卡', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
@@ -748,7 +772,7 @@
   function navalGun(shells, damageMin, damageMax, spread, gunTier, cooldown, caliber) {
     const damage = damageMin === damageMax ? damageMin : damageMin + '–' + damageMax;
     return {
-      name: (caliber || '') + '主炮齐射', uses: Infinity, gun: true,
+      name: caliber ? caliber + '舰炮齐射' : '主炮齐射', uses: Infinity, gun: true,
       shells, damageMin, damageMax, spread, gunTier, cooldown,
       desc: shells + ' 发炮弹，每发 ' + damage + ' 伤，散布 0–' + spread + ' 格' +
         (cooldown > 0 ? '，冷却 ' + cooldown + ' 个自己的回合。' : '。'),
@@ -787,7 +811,7 @@
     return {
       name: '喷气式舰载机轰炸', carrierBomb: true, jet: true, air: true, uses: Infinity,
       cooldown: 2, shells: planes, spread: 1, damageMin: damage, damageMax: damage,
-      desc: '瞄准已发现目标。' + planes + ' 架各投 1 枚，散布 0–1 格，每枚 ' + damage + ' 伤。舰炮防空击落率减半，冷却 2 个己方回合。',
+      desc: '瞄准已发现目标。' + planes + ' 架各投 1 枚，散布 0–1 格，每枚 ' + damage + ' 伤。免疫传统防空炮的散布干扰，其击落率降至原来的 1/5。冷却 2 个己方回合。',
       resolve: () => ({damage})
     };
   }
@@ -808,16 +832,26 @@
     steamCatapults: passiveSkill('四部蒸汽弹射器', '己方回合结束时，若本舰轰炸可用且本回合未轰炸，储备 1 架，最多 2 架。下次轰炸自动全部出动，冷却期间不储备。'),
     waveStrike: passiveSkill('多波次空袭', '出动至少 5 架时，可分攻两处已发现目标。首处 3 架，其余攻击第二处，也可集中攻击。'),
     fleetFighters: {
-      name: '舰队战斗机', uses: 2, cooldown: 0, reaction: true, interceptRate: 0.3,
-      desc: '敌方空袭或侦察区覆盖我方舰船时可起飞。每架攻击机及覆盖我舰的侦察机独立判定，击落率 30%。限 2 次。',
+      name: '舰队战斗机', fighterType:'jet', uses: 2, cooldown: 0, reaction: true, interceptRate: 0.3,
+      desc: '出动喷气式战斗机拦截活塞机和喷气机。每架攻击机及侦察区覆盖友舰的侦察机独立判定，击落率 30%。限 2 次。',
       resolve: () => ({})
     },
     forrestalBomb: jetBomb(3, 4),
     essexJetBomb: jetBomb(3),
     britishJetBomb: jetBomb(2),
-    airScoutTriple: {
-      name: '侦察机侦察', uses: Infinity, cooldown: 2, planes: 3, scout: true,
-      desc: '出动 3 架侦察机，首架指定位置，另 2 架各随机选点，每架侦察 3×3 区域。不限次数，冷却 2 个己方回合。',
+    airScoutJet: {
+      name:'喷气式侦察机', uses:Infinity, cooldown:2, planes:2, scout:true, jet:true, sensor:'snapshot', size:3, rounds:1,
+      desc:'2 架各侦察 3×3，首架指定位置，另 1 架随机选点。仅拍摄一次，不跟踪移动，不提供持续制导。活塞机无法拦截，传统防空炮击落率降至 1/5。冷却 2 回合。',
+      resolve: () => ({})
+    },
+    airScoutRadar: {
+      name:'机载对海搜索雷达', uses:Infinity, cooldown:2, planes:1, scout:true, sensor:'radar', size:4, rounds:1, standoffDistance:3,
+      desc:'在海域外 3 格搜索 4×4 区域，点击中央四格的左上格。每艘水面舰仅显示 1 个可瞄准的接触点，不识别舰种和型号。持续 1 回合，冷却 2 回合。',
+      resolve: () => ({})
+    },
+    airScoutWarning: {
+      name:'舰载预警机', uses:Infinity, cooldown:4, planes:1, scout:true, sensor:'warning', size:5, rounds:2, standoffDistance:3,
+      desc:'在海域外 3 格持续搜索指定的 5×5 区域。显示水面舰位置和舰种，不识别型号和血量。持续 2 回合，冷却 4 回合。',
       resolve: () => ({})
     },
     airRockets: {
@@ -830,8 +864,8 @@
     armoredDeck: passiveSkill('装甲飞行甲板', '每枚命中的航空炸弹减伤 0–1。对火箭弹、鱼雷和炮弹无效。'),
     earlyWarning: passiveSkill('空中预警', '我方有可用的选择性防空技能时，在决定是否拦截前，显示敌方空袭瞄准或侦察机覆盖的我方舰船名称，不显示侦察位置。'),
     fleetPatrol: {
-      name: '舰队制空', uses: 4, cooldown: 0, reaction: true, interceptRate: 0.4,
-      desc: '敌方空袭或侦察区覆盖我方舰船时可起飞。每架攻击机及覆盖我舰的侦察机独立判定，击落率 40%。限 4 次。',
+      name: '舰队制空', fighterType:'jet', uses: 4, cooldown: 0, reaction: true, interceptRate: 0.4,
+      desc: '出动喷气式战斗机拦截活塞机和喷气机。每架攻击机及侦察区覆盖友舰的侦察机独立判定，击落率 40%。限 4 次。',
       resolve: () => ({})
     },
     carrier: {
@@ -895,17 +929,17 @@
      * 2) 鱼雷线杀伤：弗莱彻鱼雷/潜艇单发/精准/齐射/鱼雷轰炸机 —— 用“落点误差/横向误差 ±N 格”描述航路落点偏移，
      *    自爆、哑弹单独说明。
      * 修饰统一写“散布/落点误差 ±N 格”并标注作用对象；稳定支援只作用于单格打击，不影响鱼雷线杀伤。 */
-    wickesGun: navalGun(3, 0, 1, 3, 1, 0),
-    z1934Gun: navalGun(4, 0, 1, 3, 1, 0),
-    navigatoriGun: navalGun(4, 0, 1, 2, 1, 0),
-    kageroGun: navalGun(4, 0, 1, 3, 1, 0),
-    tribalGun: navalGun(5, 0, 1, 3, 1, 0),
-    bensonGun: navalGun(4, 0, 1, 2, 1, 0),
-    fubukiGun: navalGun(5, 0, 1, 3, 1, 0),
-    mogadorGun: navalGun(6, 0, 1, 3, 1, 0),
-    sumnerGun: navalGun(5, 0, 1, 2, 1, 0),
-    akizukiGun: navalGun(4, 0, 1, 2, 1, 0),
-    battleGun: navalGun(5, 0, 1, 2, 1, 0),
+    wickesGun: navalGun(3, 0, 1, 3, 1, 0, '102mm'),
+    z1934Gun: navalGun(4, 0, 1, 3, 1, 0, '128mm'),
+    navigatoriGun: navalGun(4, 0, 1, 2, 1, 0, '120mm'),
+    kageroGun: navalGun(4, 0, 1, 3, 1, 0, '127mm'),
+    tribalGun: navalGun(5, 0, 1, 3, 1, 0, '120mm'),
+    bensonGun: navalGun(4, 0, 1, 2, 1, 0, '127mm'),
+    fubukiGun: navalGun(5, 0, 1, 3, 1, 0, '127mm'),
+    mogadorGun: navalGun(6, 0, 1, 3, 1, 0, '138.6mm'),
+    sumnerGun: navalGun(5, 0, 1, 2, 1, 0, '127mm'),
+    akizukiGun: navalGun(4, 0, 1, 2, 1, 0, '100mm'),
+    battleGun: navalGun(5, 0, 1, 2, 1, 0, '114mm'),
     wickesTorpedo: surfaceTorpedo(4, 12.5, false, 3),
     z1934Torpedo: surfaceTorpedo(4, 20, false, 5),
     navigatoriTorpedo: surfaceTorpedo(2, 15),
@@ -922,19 +956,19 @@
       desc: '向同一目标发射 3 枚鱼雷，各偏差 ±5°，每枚 3 伤，哑弹率 1/10。两种齐射共用 2 次，冷却 3 个自己的回合。' },
     fanSalvo: { ...surfaceTorpedo(2, 3, true), name: '扇形雷击', cooldown: 3,
       desc: '沿目标方向及左右各 15° 发射共 3 枚鱼雷，各偏差 ±3°，每枚 3 伤，哑弹率 1/10。两种齐射共用 2 次，冷却 3 个自己的回合。' },
-    areaBarrage: passiveSkill('区域弹幕', '距离本舰 3 格内的友舰受到轰炸时散布增加 1 格，来袭机载鱼雷偏差增加 5°，同类不叠加。'),
+    areaBarrage: passiveSkill('区域弹幕', '保护本舰 3 格内的其他友舰。来袭轰炸散布增加 1 格，机载鱼雷偏差增加 5°。同类效果不叠加。'),
     localBarrage: passiveSkill('区域弹幕', '敌机瞄准其他友舰且目标格距本舰不超过 3 格时，轰炸散布增加 1 格，机载鱼雷偏差增加 5°，同类不叠加。'),
     firstSalvoGuide: passiveSkill('雷达引导', '本舰雷达发现敌舰后，至下个己方回合结束，其他友舰对该舰的首次主炮齐射散布 −1 格，不与其他雷达加成叠加。'),
     hunterKiller: passiveSkill('猎潜专精', '敌方潜艇进入本舰 4 格内即被发现；深水炸弹使用次数由 5 次增至 7 次。'),
 
     escortCommand: passiveSkill('护航指挥', '其他友舰遭空袭或侦察时，每架敌机有 15% 概率被击落，轰炸散布增加 1 格，机载鱼雷偏差增加 5°。在技能表指定一艘友舰后，对其拦截率提升至 40%，每回合可指定一次。'),
     fletcherGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 0–1 伤',
+      name: '127mm舰炮齐射', desc: '4 发炮弹，每发 0–1 伤，散布 0–3 格。',
       uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.floor(Math.random() * 2) }; },
     },
-    omahaGun: navalGun(5, 0, 1, 3, 2, 0),
-    konigsbergGun: navalGun(4, 0, 1, 2, 2, 0),
+    omahaGun: navalGun(5, 0, 1, 3, 2, 0, '152mm'),
+    konigsbergGun: navalGun(4, 0, 1, 2, 2, 0, '150mm'),
     didoColdGun: navalGun(5, 0, 1, 2, 1, 0),
     arethusaGun: navalGun(3, 0, 1, 3, 2, 0),
     laGalissonniereGun: navalGun(4, 0, 1, 3, 2, 0),
@@ -956,6 +990,16 @@
       desc:'清除本舰已有的普通位置标记。至下回合结束，瞄准本舰的舰炮散布增加 1 格。持续侦察仍可发现本舰。限 2 次，冷却 3 个己方回合。',
       resolve: () => ({})
     },
+    p35Salvo: {
+      name:'P-35 反舰导弹', missile:'search', searchRadius:1, accuracy:0.85, trackedAccuracy:1,
+      shells:1, damageMin:3, damageMax:6, uses:8, cooldown:3,
+      desc:'先射后导。向敌方任意一格发射 1 枚导弹，移动结算后搜索周围 3×3 海域，命中一艘敌舰造成 3–6 伤。未找到目标仍消耗次数，冷却 3 个自己的回合。',
+      resolve:()=>({damage:3+Math.floor(Math.random()*4)})
+    },
+    kyndaGun: navalGun(4,0,1,2,1,0,'76mm'),
+    operatorGuidance: passiveSkill('人在回路','搜索到多艘敌舰时，由你指定其中一艘。导弹命中率 85%，目标处于持续侦察区内时提高至 100%。'),
+    m1Volna: {...passiveSkill('M-1 防空导弹','每架来袭敌机有 20% 概率被击落，可拦截在海域外 5 格内发动攻击的飞机。侦察机仅在侦察区覆盖我方舰船时受拦截。'),
+      aaType:'missile', aircraftInterceptRate:0.20, airReach:5},
     deGrasseGun: navalGun(8, 0, 1, 2, 1, 0),
     sustainedBarrage: passiveSkill('持续弹幕','每批来袭机群从第 3 架起，攻击我方舰船时，轰炸散布额外增加 1 格，机载鱼雷偏差额外增加 5°。'),
     juneauGun: navalGun(7, 0, 1, 2, 1, 0),
@@ -977,12 +1021,12 @@
       desc:'选择本舰或 3 格内一艘友舰。接下来 2 个敌方回合，瞄准该舰的舰炮和轰炸散布增加 1 格，机载鱼雷偏差增加 5°。限 2 次，冷却 2 个自己的回合。',
       resolve: () => ({})
     },
-    didoGun: navalGun(4, 0, 1, 3, 1, 0),
-    brooklynGun: navalGun(6, 0, 1, 1, 2, 1),
+    didoGun: navalGun(4, 0, 1, 3, 1, 0, '133mm'),
+    brooklynGun: navalGun(6, 0, 1, 1, 2, 1, '152mm'),
     mogamiGun: navalGun(6, 0, 1, 3, 2, 1, '155mm'),
     mogamiHeavyGun: gun203(6, 2, 1),
     neworleansGun: gun203(4, 3, 1, 30),
-    clevelandGun: navalGun(6, 0, 1, 3, 2, 0),
+    clevelandGun: navalGun(6, 0, 1, 3, 2, 0, '152mm'),
     zaraGun: gun203(4, 3, 1),
     takaoGun: gun203(4, 2, 1),
     baltimoreGun: gun203(5, 2, 1, 70),
@@ -997,7 +1041,7 @@
     toneTorpedo: surfaceTorpedo(5, 10, true),
     mogamiRefit: {
       name: '主炮换装', uses: 1, cooldown: 0,
-      desc: '永久换装 203mm 主炮，齐射 6 发，每发 1–2 伤，散布 0–2 格，3 档射程，冷却 1。下个己方回合全队不恢复技能点，只能移动。',
+      desc: '永久换装 203mm 主炮，射程 3 档。齐射 6 发，每发 1–2 伤，散布 0–2 格，冷却 1 个自己的回合。换装后的下个回合，全队不恢复技能点，只能移动。',
       resolve: function () { return {}; }
     },
     smallSub: passiveSkill('小型艇体', '敌方声呐对本艇的探测距离减少 1 格。'),
@@ -1005,15 +1049,15 @@
     ambush: passiveSkill('伏击', '上个己方回合未移动、未开火，且当前未暴露位置时，鱼雷齐射扇面减半。移动或开火后需重新等待一回合。'),
     hiddenAim: passiveSkill('隐蔽瞄准', '未暴露精确或大致位置时，单发鱼雷角度误差由 ±3° 降至 ±1.5°。'),
     hydrophone: passiveSkill('水听器', '监听艇艏视野外一圈（第 3 格），只报告敌舰方位，不点亮目标。'),
-    carrierHunter: passiveSkill('航母猎手', '艇艏声呐对航母的探测距离额外增加 2 格，并识别航母。'),
-    destroyerHunter: passiveSkill('驱逐舰猎手', '瞄准驱逐舰时鱼雷扇面角度减半，击沉驱逐舰后立即重新隐藏。'),
+    carrierHunter: passiveSkill('航母猎手', '艇艏声呐对航母的探测距离增加 2 格，并能识别航母。'),
+    destroyerHunter: passiveSkill('驱逐舰猎手', '瞄准驱逐舰时，单发鱼雷的角度偏差由 ±3° 降至 ±1.5°，齐射角度改为 −7.5° / 0° / +7.5°。击沉驱逐舰后立即重新隐藏。'),
     subSprint: passiveSkill('水下高速', '连续 2 个自己的回合未攻击，下次移动距离增加 2 格，移动超过 2 格才消耗高速机会并暂停监听。'),
     listening: passiveSkill('被动监听', '敌舰在艇艏 5 格内结束移动时，报告接触方位，持续至下个己方回合结束。高速转场或开火后暂停监听至下个己方回合开始。'),
     deckGun: { name: '甲板炮', gun: true, gunTier: 1, gunRange: 5, shells: 3, spread: 1, damageMin: 0, damageMax: 1,
       desc: '艇艏 5 格内发射 3 枚炮弹，散布 0–1 格，每枚 0–1 伤。开火后暴露 1 个敌方回合，冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, resolve: () => ({ damage: Math.floor(Math.random()*2) }) },
     subBomb: { name: '舰载攻击机', air: true, carrierBomb: true, shells: 3, spread: 1, damageMin: 2, damageMax: 2,
-      desc: '出动 3 架攻击机，散布 0–1 格，每枚 2 伤。受防空影响，起飞后暴露 1 个敌方回合；放飞飞机的本回合，所有敌舰对本艇的探测距离 +2。限 5 次，冷却 5 个自己的回合。',
+      desc: '出动 3 架攻击机，各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。受防空影响。起飞后本艇暴露 1 个回合，本回合敌舰对本艇的探测距离 +2 格。限 5 次，冷却 5 个自己的回合。',
       uses: 5, cooldown: 5, resolve: () => ({damage: 2}) },
     airScoutSub: { name: '水上侦察机', uses: 4, cooldown: 4, planes: 1, scout: true,
       desc: '出动 1 架侦察机，侦察指定 3×3 区域，仅覆盖敌舰时受防空影响，起飞后向敌方提示本艇大致位置 1 个敌方回合，限 4 次，冷却 4 个自己的回合。', resolve: () => ({}) },
@@ -1056,42 +1100,42 @@
     shortRangeBarrage: passiveSkill('近程防空', '攻击本舰的飞机轰炸散布增加 1 格，机载鱼雷角度偏差增加 5°。'),
     stationarySpotting: passiveSkill('驻停校射', '上一己方回合已在场且未移动时，本回合主炮前 2 发的散布上限各降低 1 格。'),
     coloradoGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
+      name: '406mm舰炮齐射', desc: '4 发炮弹，每发 2–3 伤，散布 0–3 格，冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     iowaGun: {
-      name: '炮击', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
+      name: '406mm舰炮齐射', desc: '5 发炮弹，每发 2–3 伤，散布 0–2 格，冷却 1 个自己的回合。',
       uses: Infinity, cooldown: 1, shells: 5, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     northcarolinaGun: {
-      name: '炮击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 1 个自己的回合',
+      name: '406mm舰炮齐射', desc: '4 发炮弹，每发 2–3 伤，散布 0–2 格，冷却 1 个自己的回合。',
       uses: Infinity, cooldown: 1, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     kinggeorgevGun: gun356(5, 2),
     bismarckGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–2 格，每发 2 伤，冷却 1 个自己的回合。',
+      name: '380mm舰炮齐射', desc: '4 发炮弹，每发 2 伤，散布 0–2 格，冷却 1 个自己的回合。',
       gun: true, gunTier: 4, shells: 4, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 1,
       resolve: function () { return { damage: 2 }; },
     },
     venetoGun: {
-      name: '火炮齐射', desc: '5 发炮弹，散布 0–4 格，每发 2–3 伤，冷却 2 个自己的回合。',
+      name: '381mm舰炮齐射', desc: '5 发炮弹，每发 2–3 伤，散布 0–4 格，冷却 2 个自己的回合。',
       gun: true, gunTier: 4, shells: 5, spread: 4, damageMin: 2, damageMax: 3, uses: Infinity, cooldown: 2,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     richelieuGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–3 格，每发 2–3 伤，冷却 1 个自己的回合。',
+      name: '380mm舰炮齐射', desc: '4 发炮弹，每发 2–3 伤，散布 0–3 格，冷却 1 个自己的回合。',
       gun: true, gunTier: 4, shells: 4, spread: 3, damageMin: 2, damageMax: 3, uses: Infinity, cooldown: 1,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     vanguardGun: {
-      name: '火炮齐射', desc: '4 发炮弹，散布 0–2 格，每发 2 伤，冷却 1 个自己的回合。',
+      name: '381mm舰炮齐射', desc: '4 发炮弹，每发 2 伤，散布 0–2 格，冷却 1 个自己的回合。',
       gun: true, gunTier: 4, shells: 4, spread: 2, damageMin: 2, damageMax: 2, uses: Infinity, cooldown: 1,
       resolve: function () { return { damage: 2 }; },
     },
-    concentratedFire: { name: '集中齐射', passive: true, desc: '本轮主炮前两发均命中同一艘舰船时，后续主炮散布 −1，可与火控雷达叠加。', resolve: function () { return {}; } },
+    concentratedFire: { name: '集中齐射', passive: true, desc: '主炮齐射的前 2 发均命中同一艘敌舰时，本次齐射剩余炮弹的散布减少 1 格。可与火控雷达叠加。', resolve: function () { return {}; } },
     lightBelt: passiveSkill('轻炮防护', '每局首次被单发伤害上限为 1 的舰炮命中时减伤 1，最低为 0。'),
     steadySalvo: passiveSkill('停船校炮', '上个己方回合至今未移动且未开主炮时，本轮首枚命中且基础伤害为 2 的主炮弹重新判定一次伤害。'),
     bowArmor: passiveSkill('舰艏装甲', '上个己方回合未移动时，每轮炮击抵消首次落在舰艏一排的炮弹伤害。鱼雷与空袭不受影响。'),
@@ -1103,13 +1147,13 @@
       desc: '距本舰 2 格内的其他友舰将受到主炮伤害时，可代为承受首发有效炮击，按本舰装甲结算，不能再次转移。每场 2 次。',
       resolve: () => ({}) },
     radarSweep: passiveSkill('航迹复查', '从第二次雷达搜索起，优先复查上次首个接触点周围 3×3 海域，剩余格数随机搜索。'),
-    fireDirector: passiveSkill('火控分配', '短移 1–2 格后，本回合主炮散布减少 1 格。可在技能表把加成改给一艘友舰，二选一，同类不叠加。'),
+    fireDirector: passiveSkill('火控分配', '移动 1–2 格后，本回合本舰主炮散布减少 1 格。可将加成转给一艘友舰，转交后本舰失去加成。同类效果不叠加。'),
     yamatoFocus: { ...navalGun(4, 3, 3, 1, 5, 2), name: '决战齐射', uses: 1,
-      desc: '全局限一次，集中发射 4 枚炮弹，每发 3 伤，散布 0–1 格。与普通主炮共用 2 个自己的回合冷却。' },
+      desc: '460mm 主炮集中发射 4 发炮弹，每发 3 伤，散布 0–1 格。每局限 1 次，与常规齐射共用冷却，冷却 2 个自己的回合。' },
     turtleback: passiveSkill('穹甲防护', '本舰受击格距交界线不超过 7 格时，原始档位 1–2 的舰炮每发有 50% 概率减伤 1。远距离炮击和空袭不触发。'),
     closeQuarters: passiveSkill('近距离交战', '副炮散布缩至 0–2 格，瞄准驱逐舰或巡洋舰时进一步缩至 0–1 格。'),
     highVelocityAP: passiveSkill('高速穿甲弹', '主炮对重甲或装甲板有 35% 概率无视防护，对穹甲和装甲机库为 25%。不额外增加伤害。'),
-    forwardBattery: { name: '全前置主炮', passive: true, desc: '前压时，除射程提升外，主炮散布再减少 1 格。', resolve: function () { return {}; } },
+    forwardBattery: { name: '全前置主炮', passive: true, desc: '舰体进入己方靠近交界线的前 7 格时，主炮散布减少 1 格。', resolve: function () { return {}; } },
     radarGuide: { name: '雷达引导', passive: true, desc: '本舰搜索雷达发现敌舰后，至下个己方回合结束，本舰主炮攻击该舰时散布 −1。', resolve: function () { return {}; } },
     radarLink: { name: '雷达协同', passive: true, desc: '本舰搜索雷达发现敌舰后，至下个己方回合结束，其他友舰主炮攻击该舰时散布 −1，不与火控雷达或雷达引导叠加。', resolve: function () { return {}; } },
     fastManeuver: { name: '高速机动', passive: true, desc: '每回合移动 1–2 格只消耗 2 点行动力，移动后仍可使用主炮。移动 3–4 格按普通规则结算。', resolve: function () { return {}; } },
@@ -1119,154 +1163,154 @@
     denseBarrage: { name: '密集防空弹幕', passive: true, desc: '攻击本舰的飞机轰炸散布 +1 格或鱼雷角度误差 +5°。', resolve: function () { return {}; } },
     dualPurpose: { name: '高平两用炮', passive: true, desc: '攻击其他友舰的每架飞机有 30% 概率受到干扰，轰炸散布 +1 格或鱼雷角度误差 +5°。', resolve: function () { return {}; } },
     heavyArmor: {
-      name: '重甲', desc: '被动：受到炮击伤害时，50% 不减伤，50% 伤害 -1',
+      name: '重甲', desc: '每发命中本舰的炮弹有 50% 概率减伤 1，最低为 0。',
       passive: true,
       resolve: function () { return {}; },
     },
     weakHull: {
       name: '舰体脆弱',
-      desc: '被动：受到任何伤害时，该次伤害 50% 不变、50% +1',
+      desc: '每次受到伤害时，有 50% 概率额外受到 1 点伤害。',
       passive: true,
       resolve: function () { return {}; },
     },
     fragileHull: {
-      name: '舰体脆弱', desc: '被动：受到炸弹伤害时，50% 伤害 +0，50% 伤害 +1',
+      name: '舰体脆弱', desc: '每次受到炸弹伤害时，有 50% 概率额外受到 1 点伤害。',
       passive: true,
       resolve: function () { return {}; },
     },
     weakPointStrike: {
-      name: '弱点打击', desc: '被动：攻击血量不满的敌人时，伤害 +1',
+      name: '弱点打击', desc: '命中血量未满的敌舰时，伤害 +1。',
       passive: true,
       resolve: function () { return {}; },
     },
     cabotPatrol: {
-      name: '空中巡逻', desc: '放出 3 架舰载机，接下来 3 个敌军回合内拦截所有空袭，以及侦察区覆盖我方舰船的敌方侦察机。限 1 次。',
+      name: '空中巡逻', fighterType:'piston', desc: '出动 3 架活塞式战斗机巡逻，持续 3 回合（含本回合）。拦截敌方空袭和侦察区覆盖友舰的侦察机，无法拦截喷气机。限 1 次。',
       uses: 1, cooldown: 0, patrol: true,
       resolve: function () { return {}; },
     },
     calibratedRadar: {
-      name: '火控雷达', desc: '被动：攻击已发现目标所在的海域时，火炮（单格打击）散布 -1 格',
+      name: '火控雷达', desc: '舰炮瞄准已发现的敌舰所在格时，散布减少 1 格。',
       passive: true,
       resolve: function () { return {}; },
     },
     vtAntiAir: {
       name: 'VT防空',
-      desc: '被动：敌方舰载机轰炸除自己外的友军时，轰炸散布 +1 格；每架飞机有 10% 概率被独立拦截。侦察区覆盖其他友舰时，侦察机也有 10% 概率被击落',
+      desc: '保护其他友舰。来袭轰炸散布增加 1 格，机载鱼雷偏差增加 5°。攻击其他友舰或侦察区覆盖其他友舰的敌机，每架有 10% 概率被击落。',
       passive: true,
       resolve: function () { return {}; },
     },
     aaNet: {
       name: '防空网',
-      desc: '被动：攻击本舰的舰载机轰炸散布 +1 格，且每架飞机有 20% 概率被击落。侦察区覆盖本舰时，侦察机也有 20% 概率被击落',
+      desc: '攻击本舰的敌机轰炸散布增加 1 格，机载鱼雷角度偏差增加 5°。每架敌机有 20% 概率被击落，侦察区覆盖本舰的侦察机也会受到拦截。',
       passive: true,
       resolve: function () { return {}; },
     },
     fakeDamage: {
       name: '虚假战损',
-      desc: '被动：血量降到 3 及以下后，受到伤害且未沉没时，有 25% 概率让本舰在对方视角中显示为被击沉（把血量打到 3 及以下的那一次也会触发）',
+      desc: '本舰受伤后若仍存活且剩余血量不超过 3 点，有 25% 概率在敌方视角中显示为已沉没。',
       passive: true,
       resolve: function () { return {}; },
     },
     behead: {
       name: '斩首',
-      desc: '被动：攻击体积 ≥8 格的敌方单位时，火炮（单格打击）散布 -1 格，且该次火炮齐射冷却 -1',
+      desc: '瞄准占据至少 8 格的敌舰时，本次炮击散布减少 1 格，冷却缩短 1 回合。',
       passive: true,
       resolve: function () { return {}; },
     },
     lexingtonFire: {
       name: '列克星敦之火',
-      desc: '主动：2 次；对已发现目标所在格发动一次舰载机轰炸（3 枚炸弹，散布 0–1 格，每枚 2 伤）；每枚命中的炸弹让目标叠 1 层燃烧：在其所有者回合开始时受到 1 点燃烧伤害，持续 2 个该舰所有者的回合，可叠层',
+      desc: '仅可轰炸已发现格。投下 3 枚炸弹，散布 0–1 格，每枚 2 伤。每枚命中附加 1 层燃烧，可叠加。接下来 2 回合开始时，每层造成 1 伤。限 2 次。',
       uses: 2, cooldown: 0, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true, fire: true,
       resolve: function () { return { damage: 2 }; },
     },
     luckyShip: {
       name: '幸运之舰',
-      desc: '主动：2 次，冷却 2 个自己的回合；下一次敌方点杀伤攻击（炮击/轰炸/杜立特等单格打击，不含鱼雷）必定落入空海域',
+      desc: '使敌方下一轮单格炮击或轰炸全部落空，包括杜立特空袭。对鱼雷无效。限 2 次，冷却 2 个自己的回合。',
       uses: 2, cooldown: 2,
       resolve: function () { return {}; },
     },
     lastCrane: {
       name: '最后之鹤',
-      desc: '主动：1 次；下个友方回合开始后，瑞鹤号自己的首次行动不消耗行动机会；若发动时没有其他存活友军，则恢复一次使用机会',
+      desc: '从下回合起，本舰首次行动不消耗行动机会。若没有其他存活的友方水面舰，则无法发动，也不消耗次数。限 1 次。',
       uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     scoutRefill: {
       name: '侦察机补充',
-      desc: '被动：本舰被击沉后，若友军还有单位拥有侦察机侦察技能，随机一个单位侦察次数 +2；没有则不作数',
+      desc: '本舰沉没后，随机使 1 艘存活友舰的侦察机侦察次数增加 2 次。仅对拥有该技能的友舰生效。',
       passive: true,
       resolve: function () { return {}; },
     },
     firstBlood: {
       name: '首沉之誓',
-      desc: '被动：本舰被击沉后，所有存活友方舰船各自的下一次攻击 +1（每艘船各一次，命中后消耗）',
+      desc: '本舰沉没后，从下回合起，每艘存活友舰的首次命中伤害 +1。每舰限 1 次，未命中不消耗。',
       passive: true,
       resolve: function () { return {}; },
     },
     lateArrival: {
       name: '生不逢时',
-      desc: '被动：前 5 个自己的回合无法使用任何技能或移动。从第 6 个自己的回合起，舰载机轰炸增加 1 架飞机。',
+      desc: '前 5 回合，本舰无法移动或使用技能。第 6 回合起解除限制，每次舰载机轰炸额外出动 1 架飞机。',
       passive: true,
       resolve: function () { return {}; },
     },
     survival: {
       name: '幸存',
-      desc: '主动：2 次，冷却 5 个自己的回合。接下来 3 个敌方回合内，若本舰受到致命伤害，撤销本回合已受的所有伤害，并免疫本回合后续伤害。',
+      desc: '持续 3 回合（含本回合）。若本舰受到致命伤害，撤销本回合已受的全部伤害，并免疫本回合后续伤害。限 2 次，冷却 5 个自己的回合。',
       uses: 2, cooldown: 5,
       resolve: function () { return {}; },
     },
     tigerEnd: {
       name: '猛虎末路',
-      desc: '主动：1 次；使用后，友方日本单位伤害 +2，持续 2 个自己的回合（不含使用当回合）；祥凤号自身受到的伤害 +2，持续 2 个敌方回合',
+      desc: '本回合和下回合，本舰每次受到的伤害 +2。从下回合起，所有友方日本单位的伤害 +2，持续 2 回合。限 1 次。',
       uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     decoy: {
       name: '诱饵',
-      desc: '主动：1 次；主动暴露自身位置，让敌方看到本舰所在格子',
+      desc: '向敌方暴露本舰占据的全部格子。限 1 次。',
       uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     trueAim: {
       name: '精准射击',
-      desc: '被动：单发鱼雷攻击已发现的目标时，角度误差为 0°',
+      desc: '向已发现的目标格发射单发鱼雷时，角度偏差降至 0°。',
       passive: true,
       resolve: function () { return {}; },
     },
     evadeGun: {
       name: '高速规避',
-      desc: '被动：被 1 级舰炮（不含位置加成）击中时，有 75% 概率不受伤害',
+      desc: '每次被 1 级舰炮命中时，有 75% 概率免受该发伤害。舰炮等级按位置加成前计算。',
       passive: true,
       resolve: function () { return {}; },
     },
     steadySupport: {
       name: '稳定支援',
-      desc: '被动：距离本舰 3 格及以内的友方舰船，其单格打击（炮击/舰载机轰炸/杜立特空袭）散布 -1 格；不影响鱼雷线杀伤',
+      desc: '本舰周围 3 格内的其他友舰进行单格炮击或轰炸时，散布减少 1 格。对鱼雷的角度偏差无影响。',
       passive: true,
       resolve: function () { return {}; },
     },
     homeBombard: {
       name: '本土轰炸',
-      desc: '主动：向地图外开炮，随机使敌方一艘幸存战舰无法行动，持续 3 个敌方回合；5 次',
+      desc: '随机压制 1 艘存活的敌方水面舰。目标从下回合起连续 3 回合无法移动或使用主动技能。限 5 次。',
       uses: 5, cooldown: 0, bombard: true,
       resolve: function () { return {}; },
     },
     // 补给船机制尚未实现：先只落描述，后续在补给船结算处判断 supplyBlockade 是否生效。
     supplyBlockade: {
       name: '补给封锁',
-      desc: '被动：本舰存活时，对方的补给船效果无法触发（补给船机制待实现）',
+      desc: '本舰存活时，敌方补给船的效果无法触发。补给船机制尚未开放。',
       passive: true,
       resolve: function () { return {}; },
     },
     radarCounter: {
       name: '雷达反击',
-      desc: '被动：被攻击时，若场上有已发现且存活的敌舰，立刻向其中一艘炮击 1 次；若没有，则随机在敌方幸存舰 0–8 格处标出一次黄色警示格，随后本技能永久失效',
+      desc: '本舰被命中时，随机炮击 1 艘已发现且存活的敌舰。若无此类目标，则在随机一艘存活敌舰周围 0–8 格内标出 1 个黄色警示格，随后本技能永久失效。',
       passive: true,
       resolve: function () { return {}; },
     },
     woundedCharge: {
       name: '负伤冲锋',
-      desc: '主动：受伤后可用，移动敌方海域，炮击散布降至 0 格、鱼雷落点误差 -2 格，只打已发现目标；一次性；血量降至 0 及以下时还能再存活 2 个友方回合，到期沉没',
+      desc: '受伤后可突入敌方海域。炮击基础散布降至 0 格，鱼雷角度偏差由 ±12.5° 降至 ±3°。仅可攻击已发现或本舰视野内的目标。血量降至 0 后仍可生存 2 回合，随后沉没。限 1 次。',
       uses: 1, cooldown: 0, charge: true,
       resolve: function () { return {}; },
     },
@@ -1282,49 +1326,49 @@
     },
     rapidRepair: {
       name: '快速抢修',
-      desc: '一次性：立刻补满自身血量，并让自身其他技能冷却 1 个自己的回合',
+      desc: '恢复本舰全部血量，其他主动技能进入 1 回合冷却。限 1 次。',
       uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     doolittleRaid: {
       name: '杜立特空袭',
-      desc: '一次性：朝一个海域释放 3 架轰炸机，散布 0–2 格，每架 3 伤；无论是否命中，对方下一个自己的回合无法使用技能，只能空过',
+      desc: '出动 3 架轰炸机，散布 0–2 格，每架 3 伤。无论是否命中，敌方下回合都无法移动或使用技能。限 1 次。',
       uses: 1, cooldown: 0, shells: 3, spread: 2, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     refuseToSink: {
       name: '拒绝沉没',
-      desc: '被动：首次血量降到 0 或以下时不会立刻沉没，下一个自己的回合恢复 1 点血量',
+      desc: '本舰首次受到致命伤害时免于沉没，下回合开始时恢复 1 点血量。',
       passive: true,
       resolve: function () { return {}; },
     },
     veteranDamageControl: {
       name: '老兵损管',
-      desc: '被动：每个自己的回合恢复 1 点血量，不超过最大血量',
+      desc: '每回合开始时恢复 1 点血量，不超过血量上限。',
       passive: true,
       resolve: function () { return {}; },
     },
     luckyE: {
       name: '幸运E',
-      desc: '被动：所有向企业号发动的单格打击散布 +1 格',
+      desc: '敌方瞄准本舰进行单格炮击或轰炸时，散布增加 1 格。',
       passive: true,
       resolve: function () { return {}; },
     },
     grayGhost: {
       name: '灰色幽灵',
-      desc: '被动：首次死亡后收回；等待 8 个自己的回合后由玩家重新放置到地图内任意位置',
+      desc: '本舰首次受到致命伤害时撤离战场。8 回合后，可在己方海域重新选择位置部署。',
       passive: true,
       resolve: function () { return {}; },
     },
     battleStar: {
       name: '战斗之星',
-      desc: '被动：埃塞克斯号舰载机轰炸依次为 3、4、5 架，第三次及以后固定 5 架',
+      desc: '本舰首次轰炸出动 3 架舰载机，第二次出动 4 架，第三次起每次出动 5 架。',
       passive: true,
       resolve: function () { return {}; },
     },
     jetPatrol: {
-      name: '喷气式战斗机', interceptRate: 0.3, uses: 3, cooldown: 0, reaction: true,
-      desc: '敌方空袭或侦察区覆盖我方舰船时可起飞。每架攻击机及覆盖我舰的侦察机独立判定，击落率 30%。限 3 次。',
+      name: '喷气式战斗机', fighterType:'jet', interceptRate: 0.3, uses: 3, cooldown: 0, reaction: true,
+      desc: '出动喷气式战斗机拦截活塞机和喷气机。每架攻击机及侦察区覆盖友舰的侦察机独立判定，击落率 30%。限 3 次。',
       resolve: () => ({})
     },
     gannet: {
@@ -1335,49 +1379,49 @@
     hunterCoordination: passiveSkill('猎潜协同', '塘鹅反潜机发现敌艇时立即投弹一次，50% 概率击沉。未击沉仍保留标记。'),
     airGuidance: passiveSkill('航空引导', '轰炸本舰有效侦察区内的已发现目标时，首架基础散布为 0，仍受防空干扰。'),
     airPatrol: {
-      name: '制空权',
-      desc: '敌方空袭或侦察区覆盖我方舰船时，可起飞战斗机拦截。每架敌机独立判定，拦截率 50%，未覆盖我方舰船的侦察机不受影响。限 3 次。',
+      name: '制空权', fighterType:'piston',
+      desc: '敌方空袭或侦察区覆盖友舰时，可出动活塞式战斗机拦截。每架独立判定，击落率 50%。无法拦截喷气机。限 3 次。',
       uses: 3, cooldown: 0, reaction: true,
       resolve: function () { return {}; },
     },
     fixedBattery: {
       name: '固定炮台',
-      desc: '被动：被击毁后留在原地，仍可发动炮击',
+      desc: '本舰被击毁后留在原地，仍可使用舰炮。',
       passive: true,
       resolve: function () { return {}; },
     },
     fightMary: {
       name: '好斗玛丽',
-      desc: '被动：本回合受到伤害后，下回合炮击不消耗技能机会；仍需冷却',
+      desc: '本舰受到伤害后，下回合炮击不消耗技能点，仍受冷却限制。',
       passive: true,
       resolve: function () { return {}; },
     },
     cooperative: {
       name: '协同作战',
-      desc: '被动：攻击残血目标时伤害 +1；目标血量不高于 25% 时改为 +2',
+      desc: '命中时，若目标剩余血量不超过上限的 50%，伤害 +1。若不超过 25%，改为伤害 +2。',
       passive: true,
       resolve: function () { return {}; },
     },
     debut: {
       name: '首秀',
-      desc: '被动：本舰全局第一次炮击，任意一发命中就直接击沉目标；全部落空则本技能浪费',
+      desc: '本舰首次炮击直接击沉该轮命中的敌舰。若全部落空，效果仍会消耗。',
       passive: true,
       resolve: function () { return {}; },
     },
     surrender: {
       name: '受降',
-      desc: '被动：敌方仅剩 1 艘舰船存活时立刻判负；即使本舰已被击沉也能触发',
+      desc: '敌方仅剩 1 艘舰船存活时，己方获胜。本舰沉没后仍可触发。',
       passive: true,
       resolve: function () { return {}; },
     },
     finalDeclaration: {
       name: '终战宣告',
-      desc: '主动：随机永久禁用敌方一艘舰船的一个主动技能；1 次',
+      desc: '随机选取 1 艘存活敌舰的 1 个主动技能，从下回合起永久禁用。限 1 次。',
       uses: 1, cooldown: 0,
       resolve: function () { return {}; },
     },
     yorktownBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。2 架轰炸机各投放 1 枚炸弹，每枚 3 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3,
       resolve: function () { return { damage: 3 }; },
     },
@@ -1389,23 +1433,23 @@
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     essexBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。3 架轰炸机各投放 1 枚炸弹，每枚 3 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 3, damageMax: 3,
       resolve: function () { return { damage: 3 }; },
     },
     essexTorpedoBomber: {
-      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷（线杀伤），鱼雷沿航路命中第一艘敌舰，角度误差 ±12.5°，3 伤；命中后有 1/3 概率是哑弹；冷却 3 个自己的回合',
+      name: '鱼雷轰炸机', desc: '瞄准已发现目标。2 架鱼雷机各投放 1 枚鱼雷，偏差 ±12.5°，命中航路上的首艘敌舰造成 3 伤。哑弹率 1/3，哑弹标记命中但不造成伤害。冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true, angleError: 12.5,
       torpedoBomber: true, dudChance: 1 / 3,
       resolve: function () { return { damage: 3 }; },
     },
     escortBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。1 架轰炸机投放 1 枚炸弹，每枚 3 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     longislandBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '1 枚炸弹，散布 0–1 格；命中后造成 3 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。1 架轰炸机投放 1 枚炸弹，每枚 3 伤，散布 0–1 格。冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
@@ -1415,93 +1459,93 @@
     reservePlane: passiveSkill('预备机', '轰炸时可留下一架，下轮轰炸自动多出动一架。最多储备一架，本舰移动后清空。'),
     openingStrike: passiveSkill('先手突袭', '每局首次用常规轰炸瞄准满血敌舰时，整批飞机基础散布减少 1 格。仍受防空影响。'),
     counterLaunch: passiveSkill('反击整备', '首次受伤时，若常规轰炸正在冷却，缩短 1 个自己的回合。'),
-    mixedWing: passiveSkill('交替出击', '轰炸与机载雷击交替出动时，首架飞机免受防空散布干扰。不会免疫击落。'),
-    wakeWatch: passiveSkill('航迹警戒', '雷击航迹末端 3 格警戒至敌方下回合结束。敌舰移动穿过时暴露至我方下回合结束，不再造成伤害。'),
+    mixedWing: passiveSkill('交替出击', '轰炸与机载雷击交替出动时，首架飞机免受防空散布干扰，仍可能被击落。'),
+    wakeWatch: passiveSkill('航迹警戒', '鱼雷机可攻击未发现目标的海域。投雷后的 2 个回合内，敌方水面舰移动经过鱼雷实际航迹上的任一格都会暴露位置。警戒区不造成伤害。'),
     splitStrike: passiveSkill('分队轰炸', '本舰一次侦察发现至少两艘敌舰后，下次轰炸可分投两处已发现的目标。首处获得多出的一架，总架数不变。'),
     independenceBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 1 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。2 架轰炸机各投放 1 枚炸弹，每枚 3 伤，散布 0–1 格。冷却 1 个自己的回合。',
       uses: Infinity, cooldown: 1, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     carrierLegend: {
       name: '舰载机传奇', passive: true,
-      desc: '被动：本舰所有舰载机每次命中独立判定，50% 概率伤害 +1，50% 概率伤害不变。',
+      desc: '本舰所有舰载机每次命中时都有 50% 概率伤害 +1，每次独立判定。',
       resolve: function () { return {}; },
     },
     pearlHarbor: {
       name: '偷袭珍珠港',
-      desc: '主动：2 次，冷却 5 个自己的回合。仅限已发现格子，派出 5 架舰载机，散布 0–1 格，每架命中造成 2 伤。敌方舰载机轰炸和鱼雷轰炸机每架伤害前 3 个敌方回合 −1，随后 4 个敌方回合 +1。再次发动时覆盖旧效果。',
+      desc: '仅可轰炸已发现格。出动 5 架舰载机，散布 0–1 格，每架 2 伤。从下回合起，敌方舰载机轰炸和鱼雷轰炸机每架伤害先降低 1 点，持续 3 回合，随后增加 1 点，持续 4 回合。再次发动时覆盖原效果。限 2 次，冷却 5 个自己的回合。',
       uses: 2, cooldown: 5, shells: 5, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     soryuBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。3 架轰炸机各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     hiryuBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。3 架轰炸机各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     ryuhoBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。2 架轰炸机各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     sableBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 3 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。2 架轰炸机各投放 1 枚炸弹，每枚 3 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       resolve: function () { return { damage: 3 }; },
     },
     kamikaze: {
       name: '神风特攻',
-      desc: '放出 3 架自杀式飞机，攻击已发现目标：散布 0–1 格，每架 2–3 伤，飞机撞上目标即自爆；每使用一次本舰舰载机轰炸冷却永久 +1；次数按舰型；无冷却',
+      desc: '出动 3 架特攻机攻击已发现目标，每架 2–3 伤，散布 0–1 格。每次使用后，本舰常规轰炸的冷却永久增加 1 个回合。',
       uses: 2, cooldown: 0, shells: 3, spread: 1, damageMin: 2, damageMax: 3, air: true, kamikaze: true,
       resolve: function () { return { damage: Math.random() < 0.5 ? 2 : 3 }; },
     },
     shohoBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '2 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 3 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。2 架轰炸机各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     taranto: {
       name: '塔兰托之夜', uses: 1, cooldown: 0, air: true, torpedoBomber: true,
       shells: 2, angleError: 12.5, dudChance: 0.25, damageMin: 3, damageMax: 3,
-      desc: '主动：限 1 次。出动一轮鱼雷轰炸机，可选择未侦察格。每次击沉敌舰后，下回合可重新选格免费追击一次。',
+      desc: '可攻击未侦察格。出动 2 架鱼雷机，各投放 1 枚鱼雷，角度偏差 ±12.5°。每枚命中航路上的首艘敌舰造成 3 伤，哑弹率 1/4。限 1 次。每次击沉敌舰后，下回合可重新选格免费追击 1 次。',
       resolve: function () { return { damage: 3 }; },
     },
     unsinkable: {
-      name: '不沉之舰', uses: 1, cooldown: 0, desc: '主动：限 1 次。本舰下次受伤时，最多受到 1 点伤害。',
+      name: '不沉之舰', uses: 1, cooldown: 0, desc: '本舰下次受伤时，最多受到 1 点伤害。限 1 次。',
       resolve: function () { return {}; },
     },
     swordfish: {
-      name: '剑鱼之刃', passive: true, desc: '被动：本舰首次使用舰载机轰炸时，整轮无视目标减伤。',
+      name: '剑鱼之刃', passive: true, desc: '本舰首次使用舰载机轰炸时，整轮轰炸无视目标减伤。',
       resolve: function () { return {}; },
     },
     bismarckThunder: {
-      name: '俾斯麦之雷', passive: true, desc: '被动：本舰每次命中敌方航母或战列舰，伤害 +1。',
+      name: '俾斯麦之雷', passive: true, desc: '本舰每次命中敌方航母或战列舰时，伤害 +1。',
       resolve: function () { return {}; },
     },
     fullRepair: {
-      name: '完全修复', uses: 2, cooldown: 5, desc: '主动：2 次，冷却 5 个自己的回合。恢复本舰全部血量。',
+      name: '完全修复', uses: 2, cooldown: 5, desc: '恢复本舰全部血量。限 2 次，冷却 5 个自己的回合。',
       resolve: function () { return {}; },
     },
     fearlessImpact: {
-      name: '无惧撞击', passive: true, desc: '被动：本舰首次被攻击命中时，整轮无视增伤。',
+      name: '无惧撞击', passive: true, desc: '本舰首次被命中时，无视该轮攻击的所有增伤。',
       resolve: function () { return {}; },
     },
     convoyEscort: {
-      name: '船团护航', passive: true, desc: '被动：在场时，敌方每轮攻击其他友舰时转移 1 点伤害给本舰。本舰累计失去 5 点血量后永久失效，直接受伤也计入。',
+      name: '船团护航', passive: true, desc: '本舰存活时，敌方每轮攻击其他友舰，转移其中 1 点伤害给本舰。本舰累计损失 5 点血量后永久失效，直接受伤也计入。',
       resolve: function () { return {}; },
     },
     illustriousBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '4 架舰载机各投放 1 枚炸弹，散布 0–1 格，每枚造成 2 伤。只能攻击已发现目标，冷却 3 个自己的回合。',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。4 架轰炸机各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 4, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     illustriousTorpedoBomber: {
-      name: '鱼雷轰炸机', desc: '2 架鱼雷机各投放 1 枚鱼雷，沿航路命中第一艘敌舰，角度误差 ±12.5°，每枚造成 3 伤。命中后有 1/4 概率为哑弹，提示命中但不造成伤害。冷却 3 个自己的回合。',
+      name: '鱼雷轰炸机', desc: '瞄准已发现目标。2 架鱼雷机各投放 1 枚鱼雷，偏差 ±12.5°，命中航路上的首艘敌舰造成 3 伤。哑弹率 1/4，哑弹标记命中但不造成伤害。冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       angleError: 12.5, torpedoBomber: true, dudChance: 0.25,
       resolve: function () { return { damage: 3 }; },
@@ -1511,44 +1555,44 @@
       resolve: function () { return {}; },
     },
     shokakuBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '3 枚炸弹，散布 0–1 格；命中后每枚造成 2 伤；只能轰炸已发现目标；冷却 2 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。3 架轰炸机各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 3, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     rudderHit: {
       name: '命中舵机', passive: true,
-      desc: '被动：本舰鱼雷轰炸机命中的敌舰在其下一个回合无法移动。哑弹不触发。',
+      desc: '本舰鱼雷轰炸机命中的敌舰下回合无法移动。哑弹不触发。',
       resolve: function () { return {}; },
     },
     anchorageHunter: {
       name: '锚地猎手', passive: true,
-      desc: '被动：敌舰连续 3 个敌方回合未移动后，本舰对其每次命中的伤害 +1，直到该舰移动。',
+      desc: '敌舰连续 3 回合未移动后，本舰每次命中该舰时伤害 +1，直到该舰移动。',
       resolve: function () { return {}; },
     },
     arkroyalTorpedoBomber: {
-      name: '鱼雷轰炸机', desc: '1 架鱼雷机投放 1 枚鱼雷，沿航路命中第一艘敌舰，角度误差 ±12.5°，造成 3 伤。命中后有 1/4 概率为哑弹，提示命中但不造成伤害。冷却 2 个自己的回合',
+      name: '鱼雷轰炸机', desc: '可瞄准未发现目标的海域。1 架鱼雷机投放 1 枚鱼雷，偏差 ±12.5°，命中航路上的首艘敌舰造成 3 伤。哑弹率 1/4，哑弹标记命中但不造成伤害。冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 1, spread: 1, damageMin: 3, damageMax: 3, air: true,
       angleError: 12.5, torpedoBomber: true, dudChance: 0.25,
       resolve: function () { return { damage: 3 }; },
     },
     shokakuTorpedoBomber: {
-      name: '鱼雷轰炸机', desc: '2 架鱼雷机，各投放 1 枚鱼雷（线杀伤），鱼雷沿航路命中第一艘敌舰，角度误差 ±12.5°，3 伤；命中后有 1/4 概率是哑弹；冷却 5 个自己的回合',
+      name: '鱼雷轰炸机', desc: '瞄准已发现目标。2 架鱼雷机各投放 1 枚鱼雷，偏差 ±12.5°，命中航路上的首艘敌舰造成 3 伤。哑弹率 1/4，哑弹标记命中但不造成伤害。冷却 5 个自己的回合。',
       uses: Infinity, cooldown: 5, shells: 2, spread: 1, damageMin: 3, damageMax: 3, air: true,
       angleError: 12.5, torpedoBomber: true, dudChance: 0.25,
       resolve: function () { return { damage: 3 }; },
     },
     taiyoBomb: {
-      name: '舰载机轰炸', carrierBomb: true, desc: '1 枚炸弹，散布 0–2 格；命中造成 2 伤；只能轰炸已发现目标；冷却 4 个自己的回合',
+      name: '舰载机轰炸', carrierBomb: true, desc: '瞄准已发现目标。1 架轰炸机投放 1 枚炸弹，每枚 2 伤，散布 0–2 格。冷却 4 个自己的回合。',
       uses: Infinity, cooldown: 4, shells: 1, spread: 2, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
     yamatoGun: {
-      name: '主炮齐射', desc: '5 发炮弹，散布 0–2 格；命中后每发造成 3 伤；冷却 2 个自己的回合',
+      name: '460mm舰炮齐射', desc: '5 发炮弹，每发 3 伤，散布 0–2 格，冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 5, spread: 2, damageMin: 3, damageMax: 3, gun: true, gunTier: 5,
       resolve: function () { return { damage: 3 }; },
     },
     armorPlate: {
-      name: '重甲', desc: '被动：每次受到炮击伤害时，该次伤害 -1（最低 0）',
+      name: '重甲', desc: '每发命中本舰的炮弹减伤 1，最低为 0。',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -1560,7 +1604,7 @@
     },
     slowTarget: {
       name: '缓慢',
-      desc: '被动：受到点杀伤攻击（炮击、舰载机轰炸）时，对方散布 -1',
+      desc: '敌方舰炮或舰载机轰炸瞄准本舰时，散布减少 1 格。',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -1584,12 +1628,12 @@
     },
     reserveForce: {
       name: '预备役',
-      desc: '被动：本舰舰载机散布 +1；用本舰击沉一艘敌舰后永久失效',
+      desc: '本舰轰炸散布增加 1 格。本舰首次击沉敌舰后，该效果永久消失。',
       passive: true,
       resolve: function () { return {}; },
     },
     aswBeacon: {
-      name: '反潜机', desc: '向己方海域指定位置投掷反潜信标，半径 2 格（25 格）内的敌方潜艇会被标记；3 次',
+      name: '反潜机', desc: '在己方海域指定位置投放反潜信标，持续 6 个回合（含投放回合）。标记以信标为中心的 5×5 区域内的敌方潜艇。限 3 次。',
       uses: 3, cooldown: 0, asw: true,
       resolve: function () { return {}; },
     },
@@ -1656,17 +1700,17 @@
     },
     fletcherTorpedo: surfaceTorpedo(3, 12.5),
     columbiaTorpedo: {
-      name: '鱼雷', desc: '先点敌方海域靠近己方的边格作为起点，再点目标格。发射 1 枚鱼雷，沿航路命中第一艘敌舰，造成 3 伤，角度误差 ±12.5°；冷却 1 个自己的回合',
+      name: '鱼雷', desc: '先选交界边格，再选目标。发射 1 枚鱼雷，角度偏差 ±12.5°，命中航路上的首艘敌舰造成 3 伤。限 3 次，冷却 1 个自己的回合。',
       uses: 3, cooldown: 1, torpedo: true, angleError: 12.5,
       resolve: function () { return { damage: 3 }; },
     },
     dreadnoughtGun: {
-      name: '主炮齐射', desc: '4 发炮弹，散布 0–4 格；命中后每发造成 2 伤；冷却 3 个自己的回合',
+      name: '305mm舰炮齐射', desc: '4 发炮弹，每发 2 伤，散布 0–4 格，冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 4, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 }; },
     },
     nelsonGun: {
-      name: '主炮齐射', desc: '4 发炮弹，散布 0–3 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
+      name: '406mm舰炮齐射', desc: '4 发炮弹，每发 2–3 伤，散布 0–3 格，冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 4, spread: 3, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
@@ -1676,12 +1720,12 @@
       resolve: function () { return { damage: 3 }; },
     },
     nagatoGun: {
-      name: '主炮射击', desc: '4 发炮弹，散布 0–2 格；命中后每发造成 2–3 伤；冷却 2 个自己的回合',
+      name: '410mm舰炮齐射', desc: '4 发炮弹，每发 2–3 伤，散布 0–2 格，冷却 2 个自己的回合。',
       uses: Infinity, cooldown: 2, shells: 4, spread: 2, damageMin: 2, damageMax: 3, gun: true, gunTier: 4,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
     },
     nassauGun: {
-      name: '主炮齐射', desc: '5 发炮弹，散布 0–4 格；命中后每发造成 1–2 伤；冷却 3 个自己的回合',
+      name: '283mm舰炮齐射', desc: '5 发炮弹，每发 1–2 伤，散布 0–4 格，冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 5, spread: 4, damageMin: 1, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 1 + Math.floor(Math.random() * 2) }; },
     },
@@ -1691,7 +1735,7 @@
       resolve: function () { return { damage: 3 }; },
     },
     suffrenGun: {
-      name: '主炮齐射', desc: '2 发炮弹，散布 0–4 格；命中后每发造成 2 伤；冷却 3 个自己的回合',
+      name: '305mm舰炮齐射', desc: '2 发炮弹，每发 2 伤，散布 0–4 格，冷却 3 个自己的回合。',
       uses: Infinity, cooldown: 3, shells: 2, spread: 4, damageMin: 2, damageMax: 2, gun: true, gunTier: 3,
       resolve: function () { return { damage: 2 }; },
     },
@@ -1706,7 +1750,7 @@
       resolve: function () { return { damage: 3 }; },
     },
     gearingGun: {
-      name: '主炮齐射', desc: '6 发炮弹，散布 0–2 格；每发命中造成 0–1 伤',
+      name: '127mm舰炮齐射', desc: '6 发炮弹，每发 0–1 伤，散布 0–2 格。',
       uses: Infinity, cooldown: 0, shells: 6, spread: 2, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
       resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
     },
@@ -1738,7 +1782,7 @@
       resolve: function () { return {}; },
     },
     johnston: {
-      name: '死战', desc: '主动暴露自身；持续 3 个自己的回合内不会沉没；敌方单体技能优先打向本舰，分配类技能也优先分配本舰',
+      name: '死战', desc: '暴露本舰位置，使敌方单体攻击和分配攻击优先瞄准本舰。持续 3 回合（含本回合），期间本舰不会沉没，结束时一次结算累计伤害。限 1 次。',
       uses: 1, cooldown: 0, guard: true,
       resolve: function () { return {}; },
     },
@@ -1754,7 +1798,7 @@
     casablanca: ['辅助型'], taiyo: ['普通型'], longisland: ['普通型'],
     independence: ['攻击型'], shoho: ['辅助型', '攻击型'], ryuho: ['生存型'],
     sable: ['攻击型'], yorktown: ['信息型', '辅助型'], soryu: ['攻击型', '信息型'],
-    hiryu: ['攻击型', '生存型'], shokaku: ['攻击型', '信息型'], arkroyal: ['封锁型', '攻击型'],
+    hiryu: ['攻击型', '生存型'], shokaku: ['攻击型', '信息型'], arkroyal: ['攻击型', '信息型'],
     essex: ['信息型', '攻击型'], illustrious: ['生存型', '攻击型'],
     // 战列舰
     dreadnought: ['普通型'], suffren: ['普通型'], nassau: ['生存型'],
@@ -1790,6 +1834,7 @@
     atlanta: ['辅助型', '生存型'], fiji: ['辅助型'],
     town:['攻击型','信息型'], kirov:['攻击型'], leander:['生存型'],
     clevelandCold:['辅助型','信息型'], oregonCity:['辅助型','攻击型'],
+    kyndaEarly:['攻击型'],
     juneau:['辅助型','生存型'], chapayev:['信息型','攻击型'], stLouis:['攻击型'], deGrasse:['辅助型','信息型']
   };
 
@@ -1808,10 +1853,12 @@
     '布雷': ['subMine']
   };
   const SHIP_ROLES = ['攻击型', '信息型', '生存型', '辅助型', '伏击型', '封锁型', '普通型'];
-  const SHIP_CAPABILITIES = ['防空', ...Object.keys(TAG_SKILLS), '航空侦察', '雷击'];
+  const SHIP_CAPABILITIES = ['防空', ...Object.keys(TAG_SKILLS), '航空侦察', '雷击','反舰导弹'];
 
   function buildShipTags(classKey, skills) {
     const capabilities = new Set();
+    if (SHIP_CLASSES[classKey]?.category==='carrier') capabilities.add('制空');
+    if (skills.some(k => SKILLS[k]?.missile)) capabilities.add('反舰导弹');
     for (const [tag, keys] of Object.entries(TAG_SKILLS)) {
       if (keys.some(k => skills.includes(k))) capabilities.add(tag);
     }
@@ -1825,7 +1872,7 @@
   }
 
   // 图鉴、实战与标签使用相同的模式技能列表。
-  const CASUAL_HIDDEN_SKILLS = new Set(['wakeWatch', 'fastManeuver', 'shortMoveFire', 'fireDirector',
+  const CASUAL_HIDDEN_SKILLS = new Set(['fastManeuver', 'shortMoveFire', 'fireDirector',
     'radarSweep', 'continuousSweep', 'sternFire', 'forwardBattery', 'woundedCharge', 'rudderHit']);
   function skillKeysForMode(def, mode) {
     const keys = def.skills?.length ? def.skills : [def.skill || def.key];
@@ -1863,11 +1910,6 @@
   // 以该时期实际放飞并执行侦察的能力为准。可航空侦察的舰型保留独立侦察技能，
   // 通过次数、冷却平衡。仅有搭载或设计预留不算，反潜或雷达也不能替代。
   const BATTLE_SCOUTS = {
-    essex27: { planes: 3, cooldown: 2 },
-    essex125: { planes: 3, cooldown: 2 },
-    forrestal: { planes: 3, cooldown: 2 },
-    midway: { planes: 2, cooldown: 2 },
-    audacious: { planes: 2, cooldown: 2 },
     centaur: { planes: 3, cooldown: 3 },
     colossus: { planes: 2, cooldown: 2 },
     independenceCold: { planes: 1, cooldown: 3 },
@@ -1895,12 +1937,12 @@
     balao:    { ammo:8, single:1 },
   };
 
-  function torpedoBonus(round = 1) {
-    return Math.floor((INITIAL_GAP - engagementGap(round)) / 5);
+  function torpedoBonus(round = 1, mode) {
+    return Math.floor((INITIAL_GAP - engagementGap(round,mode)) / 5);
   }
 
-  function surfaceTorpedoRange(def, round = 1) {
-    const bonus = torpedoBonus(round);
+  function surfaceTorpedoRange(def, round = 1, mode) {
+    const bonus = torpedoBonus(round,mode);
     return {
       risk: (Number(def?.torpedoSelfDestructAt) || 7) + bonus,
       max: (Number(def?.torpedoRange) || 20) + bonus
@@ -1908,6 +1950,12 @@
   }
 
   function skillForMode(def, sk, mode, round = 1) {
+    if (sk === SKILLS.operatorGuidance && mode === 'casual') {
+      return {...sk,desc:'搜索到多艘敌舰时，由你指定其中一艘。导弹命中率 85%，目标在航空侦察中被发现时提高至 100%。'};
+    }
+    if (sk === SKILLS.wakeWatch && mode === 'casual') {
+      return {...sk, desc:'鱼雷机可攻击未发现目标的海域。普通轰炸仍需瞄准已发现目标。'};
+    }
     const skills = def && def.skills || [];
     const model = def && (def.classKey || def.key);
     if (model === 'saipanCold' && sk === SKILLS.yorktownBomb) {
@@ -1954,7 +2002,7 @@
       if (skills.includes('specialType')) {
         sk = { ...sk, cooldown: Math.max(0, sk.cooldown - 1), desc: sk.desc.replace('，冷却 1 个自己的回合', '') };
       }
-      const {risk,max} = surfaceTorpedoRange(def,mode === 'battle' ? round : 1);
+      const {risk,max} = surfaceTorpedoRange(def,round,mode);
       const text = sk.desc.replace(/。?$/, '。');
       return {...sk, desc:text + '按直线距离计算，第 ' + risk + ' 格起有自爆风险，最远 ' + max + ' 格。'};
     }
@@ -1964,7 +2012,7 @@
         ? '敌舰连续 3、5、8 个敌方回合未移动时，其舰体各格被选中的概率分别升至原来的 1.25、1.5、2 倍。实际移动后重新计时，原地转向不重置。' : '';
       return Object.assign({}, sk, { descByMode: null, desc: when + '，自动搜索敌方海域 ' + def.radarCells + ' 格，不消耗技能点。' + bonus });
     }
-    if (mode !== 'battle' || !sk || !sk.scout || !def || def.category !== 'carrier') return sk;
+    if (mode !== 'battle' || !sk || !sk.scout || sk.sensor || !def || def.category !== 'carrier') return sk;
     const config = BATTLE_SCOUTS[def.classKey || def.key];
     const planes = config ? config.planes : 1;
     const cooldown = config ? config.cooldown : sk.cooldown;
@@ -1978,10 +2026,114 @@
 
   // 一批飞机共用防空配置，每架独立判定。同名技能只算一次。
   // 以防守方海域边界为 0 格。没有标注距离的出击会入图，常规炮火只覆盖图内。
-  function canReachAircraft(defense, attack) {
+  function canReachAircraft(defense, attack, jet = isJetFlight(attack)) {
     const weapon = typeof defense === 'string' ? SKILLS[defense] : defense;
     const flight = typeof attack === 'string' ? SKILLS[attack] : attack;
+    if (jet && (weapon?.fighterType || weapon?.interceptRate) && weapon.fighterType !== 'jet') return false;
     return (weapon?.airReach || 0) >= (flight?.standoffDistance || 0);
+  }
+
+  // 常驻巡逻数、每批护航数、全损后停飞回合、机种与海域外拦截距离。
+  // 数值是游戏编队规模，不等同于历史搭载架数。功勋舰继承舰级。
+  const FIGHTER_WINGS = {
+    longisland:[1,1,4], casablanca:[1,1,3], taiyo:[1,1,4],
+    shoho:[1,1,3], ryuho:[2,1,3], sable:[1,1,4], independence:[2,1,2],
+    soryu:[2,2,3], hiryu:[2,2,3], yorktown:[3,2,2], arkroyal:[3,2,3],
+    illustrious:[2,2,2], shokaku:[3,3,3], essex:[4,3,2],
+    casablancaCold:[1,1,3], commencementBay:[2,1,3], colossus:[2,1,3],
+    independenceCold:[2,1,2], majestic:[2,2,3], implacable:[3,2,2],
+    saipanCold:[2,1,2,'jet',1], centaur:[2,2,2,'jet',1],
+    essex27:[3,2,2,'jet',1], audacious:[3,2,2,'jet',2],
+    midway:[4,3,2,'jet',2], essex125:[4,3,2,'jet',2], forrestal:[5,3,1,'jet',3]
+  };
+
+  function fighterWing(ship) {
+    if (typeof ship==='string') ship=fleetDef(ship);
+    if (ship?.category!=='carrier') return null;
+    const [size,escort,delay,fighterType='piston',airReach=0]=FIGHTER_WINGS[ship.classKey||ship.key]||[1,1,3];
+    const specialist=ship.skills.some(k=>k==='airPatrol'||SKILLS[k]?.interceptRate);
+    return {size,escort,delay,fighterType,airReach,rate:specialist?0.45:0.35};
+  }
+
+  // 战报中每批仅首条记载巡逻损失。按舰号回放，重复同步或重连不会重复扣机。
+  function fighterStatus(key, side, shots, tick) {
+    const wing=fighterWing(key);
+    if (!wing) return null;
+    let left=wing.size, ready=0;
+    for (const s of shots) {
+      if (!s.airBattle || s.by===side || s.at>tick) continue;
+      const losses=s.airBattle.losses.filter(k=>k===key).length;
+      if (!losses || s.at<ready) continue;
+      if (!left) left=wing.size;
+      left=Math.max(0,left-losses);
+      if (!left) ready=s.at+2*(wing.delay+1);
+    }
+    if (!left && tick>=ready) left=wing.size;
+    const cooldown=left?0:Math.ceil((ready-tick)/2);
+    // 同轮的护航编队在双方攻击前就已起飞，不受本轮后结算的巡逻损失影响。
+    const escorts=cooldown && cooldown<=wing.delay?0:wing.escort;
+    return {...wing,left,cooldown,escorts};
+  }
+
+  function fighterBattle(board, prior, history, side, attacker, attack, planes, tick, random=Math.random) {
+    const offense=fighterStatus(attacker,side==='host'?'guest':'host',history,tick);
+    const escorts=offense?.escorts||0, losses=[], stops=[];
+    const sunk=sunkKeys(board,prior);
+    const patrol=[];
+    for (const ship of board) {
+      if (ship.ghost || sunk.has(ship.key)) continue;
+      const wing=fighterStatus(ship.key,side,prior,tick);
+      if (!wing?.left || !canReachAircraft(wing,attack)) continue;
+      for (let n=0;n<wing.left;n++) patrol.push({key:ship.key,wing});
+    }
+    // 洗牌避免列表靠前的航母总是先受损。每架护航机至多挑战一架巡逻机。
+    for (let i=patrol.length-1;i>0;i--) {
+      const j=Math.min(i,Math.floor(random()*(i+1)));
+      [patrol[i],patrol[j]]=[patrol[j],patrol[i]];
+    }
+    const survivors=[];
+    let available=escorts;
+    for (const fighter of patrol) {
+      const jet=fighter.wing.fighterType==='jet';
+      if (available && (!jet || offense.fighterType==='jet')) {
+        available--;
+        if (random()<(offense.fighterType==='jet'&&!jet?0.6:0.4)) {
+          losses.push(fighter.key);
+          continue;
+        }
+      }
+      survivors.push(fighter);
+    }
+    // 每架巡逻机只出手一次。同批优先分配不同目标，单机最多遭遇两次拦截。
+    if (planes && survivors.length) {
+      const start=Math.min(planes-1,Math.floor(random()*planes));
+      for (let i=0;i<Math.min(survivors.length,planes*2);i++) {
+        const index=(start+i)%planes, {key,wing}=survivors[i];
+        if (!stops[index] && random()<wing.rate) stops[index]=key;
+      }
+    }
+    return {escorts,losses,stops};
+  }
+
+  // 只在防守端调用。先锁定按移动前的格子找舰号，先射后导按移动后的舰体找接触格。
+  function missileTargets(weapon, aim, board, prior, beforeMove = board) {
+    const [r,c] = aim;
+    if (!inBounds(r,c) || !['lock','search'].includes(weapon.missile)) return [];
+    const locked = weapon.missile === 'lock';
+    const lockKey = locked && beforeMove[shipAt(beforeMove,r,c)]?.key;
+    const sunk = sunkKeys(board,prior);
+    const targets = [];
+    for (const ship of board) {
+      if (ship.ghost || sunk.has(ship.key) || (locked && ship.key !== lockKey)) continue;
+      let nearest = null;
+      for (const [y,x] of cellsOfShip(ship)) {
+        if (!locked && Math.max(Math.abs(y-r),Math.abs(x-c)) > (weapon.searchRadius ?? 1)) continue;
+        const distance = (y-r)**2 + (x-c)**2;
+        if (!nearest || distance < nearest.distance) nearest = {key:ship.key,r:y,c:x,distance};
+      }
+      if (nearest) targets.push(nearest);
+    }
+    return targets.sort((a,b) => a.distance-b.distance || a.r-b.r || a.c-b.c);
   }
 
   // 反舰导弹发射后按弹体单独判定。防御距离从舰体量到来袭弹所在格，不沿用对飞机的概率。
@@ -2044,36 +2196,50 @@
     };
   }
 
-  function airInterference(aa, torpedo, planeIndex = 0) {
-    if (!canReachAircraft(null,aa.attack)) return 0;
-    return Number(aa.fixed) + Number(aa.vt) + (aa.sustained && planeIndex >= 2 ? 1 : 0) + (aa.escort ? 1 : 0) + (aa.area ? 1 : 0) +
-      Number(aa.barrage && Math.random() < 0.5) + Number(!!aa.adjacent || (aa.dual && Math.random() < 0.3));
+  // 按本次出击的机型判定。二战及未标注的舰载机默认按活塞机处理。
+  function isJetFlight(attack) {
+    return (typeof attack === 'string' ? SKILLS[attack] : attack)?.jet === true;
+  }
+
+  function airInterference(aa, torpedo, planeIndex = 0, sanshiki = false) {
+    // 此处只结算传统炮火，烟幕及后续电子干扰独立计算。
+    if (!canReachAircraft(null,aa.attack) || isJetFlight(aa.attack)) return 0;
+    return (sanshiki ? 2 : 0) + Number(!!aa.fixed) + Number(!!aa.vt) + (aa.sustained && planeIndex >= 2 ? 1 : 0) + (aa.escort ? 1 : 0) + (aa.area ? 1 : 0) +
+      Number(!!aa.barrage && Math.random() < 0.5) + Number(!!aa.adjacent || (!!aa.dual && Math.random() < 0.3));
   }
 
   // 大黄蜂沿用布尔值，其他制空技能携带出动舰的编号以便逐舰扣次。
   function patrolSkill(source) {
     if (typeof source !== 'string') return 'airPatrol';
-    return fleetDef(source)?.skills.find(k => SKILLS[k]?.interceptRate) || 'jetPatrol';
+    return fleetDef(source)?.skills.find(k => SKILLS[k]?.interceptRate) || 'airPatrol';
   }
 
-  function patrolIntercepts(patrol, attack) {
-    return patrol && canReachAircraft(patrolSkill(patrol),attack) &&
+  function patrolIntercepts(patrol, attack, jet) {
+    return patrol && canReachAircraft(patrolSkill(patrol),attack,jet) &&
       Math.random() < (SKILLS[patrolSkill(patrol)].interceptRate ?? 0.5);
   }
 
-  function aircraftWeaponHit(weapons) {
+  // 各类防空武器的对喷气机倍率。新武器可按型号独立设置绝对击落率。
+  const JET_AA_FACTOR = { conventional: 0.2, radarGun: 0.6, ciws: 1, missile: 1 };
+  function aircraftKillRoll(rate, jet, type = 'conventional', jetRate) {
+    const chance = jet ? (jetRate ?? rate * (JET_AA_FACTOR[type] ?? 1)) : rate;
+    return Math.random() < chance;
+  }
+
+  function aircraftWeaponHit(weapons, jet) {
     for (const key of weapons || []) {
-      if (Math.random() < SKILLS[key].aircraftInterceptRate) return key;
+      const w = SKILLS[key];
+      if (aircraftKillRoll(w.aircraftInterceptRate, jet, w.aaType ?? 'missile', w.jetInterceptRate)) return key;
     }
     return '';
   }
 
-  function airIntercept(aa, patrol, sanshiki, jet = false, batch = aa) {
-    if (patrolIntercepts(patrol,aa.attack)) return patrolSkill(patrol);
-    const weapon = aircraftWeaponHit(aa.aircraftWeapons);
+  function airIntercept(aa, patrol, sanshiki, jet = isJetFlight(aa.attack), batch = aa) {
+    if (patrolIntercepts(patrol,aa.attack,jet)) return patrolSkill(patrol);
+    const weapon = aircraftWeaponHit(aa.aircraftWeapons, jet);
     if (weapon) return weapon;
     if (!canReachAircraft(null,aa.attack)) return '';
-    const roll = rate => Math.random() < rate * (jet ? 0.5 : 1);
+    const roll = rate => aircraftKillRoll(rate, jet);
     if (aa.vt) {
       const first = aa.openingVT && !batch.openingVTUsed;
       if (first) batch.openingVTUsed = true;
@@ -2102,6 +2268,7 @@
   function scoutAirDefense(board, prior, zones, defense, coverage = scoutCoverage(board, prior, zones)) {
     const { ships, targets } = coverage;
     const attack = defense.attack;
+    const jet = isJetFlight(attack);
     const weapons = new Set(ships.flatMap(ship => ship.skills.filter(k =>
       SKILLS[k]?.aircraftInterceptRate > 0 && canReachAircraft(k,attack))));
     const vt = ships.filter(s => s.skills.includes('vtAntiAir'));
@@ -2116,10 +2283,11 @@
       if (!covered.length) return true;
       if (defense.cabot && canReachAircraft('cabotPatrol',attack)) return false;
       if (patrolIntercepts(defense.patrol,attack)) return false;
-      if (aircraftWeaponHit(weapons)) return false;
+      if (aircraftWeaponHit(weapons, jet)) return false;
       if (!canReachAircraft(null,attack)) return true;
-      if (defense.sanshiki && covered.some(s => s.skills.includes('sanshikiAA')) && Math.random() < 0.2) return false;
+      if (defense.sanshiki && covered.some(s => s.skills.includes('sanshikiAA')) && aircraftKillRoll(0.2,jet)) return false;
       if (airIntercept({
+        attack,
         net: covered.some(s => s.skills.includes('aaNet')),
         assigned: assigned.some(e => covered.some(s => s.key !== e.key && s.key === e.escortTarget)),
         focused: escorts.some(e => covered.some(s => s.key === e.escortTarget)),
@@ -2132,14 +2300,20 @@
       if (first) openingUsed = true;
       if (first || (!priorityUsed && priority.some(protects))) {
         if (priority.some(protects)) priorityUsed = true;
-        if (Math.random() < 0.2) return false;
-      } else if (regular.some(protects) && Math.random() < 0.1) return false;
+        if (aircraftKillRoll(0.2,jet)) return false;
+      } else if (regular.some(protects) && aircraftKillRoll(0.1,jet)) return false;
       return true;
     });
   }
 
-  function scoutZonesFor(r, c, planes) {
+  function scoutZonesFor(r, c, planes, size = 3) {
     if (!inBounds(r, c)) return [];
+    if (size > 3) {
+      const start = n => Math.max(0,Math.min(SIZE-size,n-Math.floor((size-1)/2)));
+      const top = start(r), left = start(c);
+      const cells = Array.from({length:size*size},(_,i)=>[top+Math.floor(i/size),left+i%size]);
+      return [{r,c,cells}];
+    }
     const centers = [[r, c]];
     // 从内圈抽取，保证附加区域完整，且同批的侦察区不重叠。
     while (centers.length < planes) {
@@ -2897,13 +3071,14 @@
     SIZE: SIZE,
     FLEET: FLEET,
     NATIONS: NATIONS,
-    GUN_TIER_RANGE, GUN_MAX_TIER, engagementGap, INITIAL_GAP, CLOSING_ROUND, torpedoBonus, surfaceTorpedoRange,
+    GUN_TIER_RANGE, GUN_MAX_TIER, engagementGap, INITIAL_GAP, CLOSING_ROUND, closingRound, torpedoBonus, surfaceTorpedoRange,
     GUN_FORWARD_TIER_BONUS: GUN_FORWARD_TIER_BONUS,
     GUN_FORWARD_DEPTH: GUN_FORWARD_DEPTH,
     gunSeamDepth: gunSeamDepth,
     gunInReach: gunInReach,
     gunTier: gunTier,
     gunEffectiveTier: gunEffectiveTier,
+    gunSetback,
     gunRange: gunRange,
     SHIP_CLASSES: SHIP_CLASSES,
     SHIP_ROLES, SHIP_CAPABILITIES, skillKeysForMode, shipTagsForMode, matchesShipTags,
@@ -2928,8 +3103,8 @@
     baseFleetDef: baseFleetDef,
     skillDef: skillDef,
     radarMultiplier, pickRadarCells,
-    airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile,
-    scoutCoverage, scoutAirDefense,
+    airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile, missileTargets,
+    scoutCoverage, scoutAirDefense, fighterWing, fighterStatus, fighterBattle,
     skillForMode: skillForMode,
     scoutZonesFor: scoutZonesFor,
     skillUses: skillUses,

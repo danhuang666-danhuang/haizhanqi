@@ -729,6 +729,7 @@ body[data-menu] #buildTag {
 }
 
 .battle-layout {
+  position: relative;
   display: grid;
   grid-template-columns: auto;
   justify-items: center;
@@ -788,7 +789,7 @@ body[data-menu] #buildTag {
   .battle-layout .log-panel { grid-column: 1 / -1; }
   .engagement-gap { flex-direction: column; }
   .engagement-gap::before, .engagement-gap::after { width: 1px; height: 54px; }
-  .battle-layout .grid { --cell: min(30px, calc((100vw - 160px) / 44)); }
+  .battle-layout .grid { --cell: min(30px, calc((100vw - 160px) / 2 / var(--grid-count))); }
 }
 
 /* 鑱旀満鍥哄畾涓绘満鍦ㄥ乏銆佸鏈哄湪鍙筹紱瀹㈡満瑙嗚鎶婅嚜宸辩殑妫嬬洏鎷嶅埌鍙充晶銆?*/
@@ -1186,14 +1187,15 @@ select.skill-dialog-btn option:checked {
 .board-shell::after { right: -2px; bottom: -2px; border-width: 0 3px 3px 0; }
 
 .grid {
-  --cell: min(30px, calc((100vw - 80px) / 22));
+  --grid-count: 22;
+  --cell: min(30px, calc((100vw - 80px) / var(--grid-count)));
   position: relative;
   display: grid;
-  grid-template-columns: repeat(22, var(--cell));
-  grid-template-rows: repeat(22, var(--cell));
+  grid-template-columns: repeat(var(--grid-count), var(--cell));
+  grid-template-rows: repeat(var(--grid-count), var(--cell));
   gap: 0;
-  width: calc(var(--cell) * 22);
-  height: calc(var(--cell) * 22);
+  width: calc(var(--cell) * var(--grid-count));
+  height: calc(var(--cell) * var(--grid-count));
   padding: 0;
   border-radius: 0;
   background-color: #0a2231;
@@ -1394,7 +1396,7 @@ select.skill-dialog-btn option:checked {
 }
 
 .shell-token {
-  position: fixed;
+  position: absolute;
   left: 0;
   top: 0;
   z-index: 2000;
@@ -1407,6 +1409,36 @@ select.skill-dialog-btn option:checked {
   box-shadow: 0 0 7px #ffd166, 0 0 2px #fff8cf;
   pointer-events: none;
 }
+.shell-token.missile-token {
+  width: 8px;
+  height: 22px;
+  margin: -11px 0 0 -4px;
+  border-radius: 60% 60% 2px 2px;
+  background: linear-gradient(#ff674e 20%, #f9fcff 21% 72%, #80c7df 73%);
+  box-shadow: 0 0 7px #86d4ff;
+}
+.shell-token.missile-token::after {
+  width: 5px;
+  height: 40px;
+  background: linear-gradient(#fff9d5, #fc9337 30%, transparent);
+}
+.missile-picker {
+  width: min(410px, 88vw);
+  max-height: 85vh;
+  padding: 20px;
+  color: #ecf6ff;
+  background: #0b1926;
+  border: 1px solid #ddbd79;
+  border-radius: 10px;
+}
+.missile-picker::backdrop { background: #051020aa; }
+.missile-picker h3 { color: #f1cf87; margin: 0; }
+.missile-picker p { color: #b7cfdf; font-size: 14px; }
+.missile-picker button {
+  display: block; width: 100%; margin: 8px 0; padding: 12px;
+  color: #e9f4ff; background: #142d40; border: 1px solid #446784; text-align: left;
+}
+.missile-picker button:hover, .missile-picker button:focus-visible { border-color: #f1cf87; background: #25445d; }
 .shell-token::after {
   position: absolute;
   left: 50%;
@@ -1435,8 +1467,10 @@ select.skill-dialog-btn option:checked {
 .impact-label.impact-damage { color: #ff6161; font-size: 20px; }
 .impact-label.impact-down { color: #ff973b; }
 .air-layer {
-  position: fixed;
+  position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 2300;
   overflow: hidden;
   pointer-events: none;
@@ -1449,14 +1483,19 @@ select.skill-dialog-btn option:checked {
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
   will-change: left, top, transform, opacity;
 }
+.air-plane.is-detailed {
+  width: clamp(32px, 5.5vmin, 40px);
+  height: clamp(32px, 5.5vmin, 40px);
+}
 .air-plane img {
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
 .air-torpedo {
-  position: fixed;
+  position: absolute;
+  transform: translate(-50%, -50%);
   z-index: 40;
   width: 14px;
   height: 4px;
@@ -1723,6 +1762,8 @@ select.skill-dialog-btn option:checked {
 .ship-sprite[data-ship="town"] .ship-art { background-image: var(--ship-town, url("assets/ships/town.png")); }
 .ship-sprite[data-ship="town"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-town-vertical, url("assets/ships/town-vertical.png")); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="de-grasse"] .ship-art { background-image: var(--ship-de-grasse, url("assets/ships/de-grasse.png")); }
+.ship-sprite[data-ship="kynda-early"] .ship-art { background-image: var(--ship-kynda-early, url("assets/ships/kynda-early.png")); background-size: 100% 100%; }
+.ship-sprite[data-ship="kynda-early"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-kynda-early-vertical, url("assets/ships/kynda-early-vertical.png")); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="de-grasse"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-de-grasse-vertical, url("assets/ships/de-grasse-vertical.png")); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="chapayev"] .ship-art { background-image: var(--ship-chapayev, url("assets/ships/chapayev.png")); }
 .ship-sprite[data-ship="chapayev"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-chapayev-vertical, url("assets/ships/chapayev-vertical.png")); transform-origin: center; transform: rotate(180deg); }
@@ -3014,7 +3055,7 @@ select.skill-dialog-btn option:checked {
   .board-head h2 { font-size: 12px; }
   .board-hint { font-size: 10px; }
   .board-shell { padding: 2px; border-width: 1px; }
-  .battle-layout .grid { --cell: min(3.45vh, calc((100vw - 168px) / 44)); }
+  .battle-layout .grid { --cell: min(3.45vh, calc((100vw - 168px) / 2 / var(--grid-count))); }
   .cell { font-size: min(9px, calc(var(--cell) * 0.5)); }
   .battle-layout .log-panel { display: none; }
   .screen-battle .battle-status { padding: 3px 6px; font-size: 11px; }
@@ -3024,7 +3065,7 @@ select.skill-dialog-btn option:checked {
   .place-layout .fleet-list { grid-template-columns: 1fr; }
   .place-layout .place-tools { gap: 4px; }
   .place-layout .place-tools .btn { min-height: 36px; padding: 6px 8px; }
-  .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / 22)); }
+  .place-layout .grid { --cell: min(3.7vh, calc((100vw - 300px) / var(--grid-count))); }
   .place-layout .board-head h2 { font-size: 12px; }
   .place-layout .board-hint { display: none; }
 }
@@ -3907,14 +3948,18 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 
 /* ---------------- 侦察机·持续侦察区（只有释放者看得到） ---------------- */
 .grid .scout-plane {
+  --scout-size: var(--cell);
   position: absolute;
   z-index: 15;
-  width: var(--cell);
-  height: var(--cell);
-  margin: calc(var(--cell) * -0.5);
+  width: var(--scout-size);
+  height: var(--scout-size);
+  margin: calc(var(--scout-size) * -0.5);
   pointer-events: none;
   image-rendering: pixelated;
   filter: drop-shadow(0 0 1px #b1ffff) drop-shadow(0 2px 1px #001823);
+}
+.grid .scout-plane.is-detailed {
+  --scout-size: clamp(20px, calc(var(--cell) * 1.2), 36px);
 }
 .grid .cell.scout-zone {
   background: rgba(60, 200, 120, 0.30) !important;
@@ -4047,7 +4092,7 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 
 /* ================= 肉鸽对战：手牌栏 & 抽卡弹窗 ================= */
 /* 有手牌栏时把两个棋盘略微缩一点，给屏幕最左/最右列的手牌留出位置 */
-#screen-battle.rogue-mode .grid { --cell: min(30px, calc((100vw - 420px) / 44)); }
+#screen-battle.rogue-mode .grid { --cell: min(30px, calc((100vw - 420px) / 2 / var(--grid-count))); }
 
 .rogue-rail {
   position: fixed;
@@ -4165,7 +4210,7 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
   .rogue-card-icon { font-size: 16px; }
   .rogue-card-tag { width: 15px; height: 15px; font-size: 10px; }
   .rogue-rail-hint { font-size: 9px; }
-  #screen-battle.rogue-mode .grid { --cell: min(3.45vh, calc((100vw - 286px) / 44)); }
+  #screen-battle.rogue-mode .grid { --cell: min(3.45vh, calc((100vw - 286px) / 2 / var(--grid-count))); }
   .rogue-draft-options { grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); }
   .rogue-draft-icon { font-size: 24px; }
   .rogue-draft-name { font-size: 15px; }
@@ -4243,4 +4288,29 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 
 .cell.plan-move, .cell.plan-fire { outline: 2px dashed #62e5ff; outline-offset: -3px; z-index: 3; }
 .cell.plan-fire { outline: 2px solid #ffa85b; outline-offset: -3px; background-color: #9c4d263d; }
+.grid .cell.sensor-zone { background-image: radial-gradient(#6cf8d635 1px,transparent 1px); background-size:6px 6px; }
+.grid .cell.radar-blip { color:#91ffbf; text-shadow:0 0 6px #50ffa6; font-size:calc(var(--cell)*.56); }
+.grid .cell.warning-contact { background-color:#2e686c; box-shadow:inset 0 0 0 1px #68dacc; }
+.grid .cell[data-sensor-label]::after {
+  content:attr(data-sensor-label); position:absolute; left:0; top:0; z-index:5; pointer-events:none;
+  font-size:11px; white-space:nowrap; padding:2px 4px; color:#cdfef7; background:#14333e;
+}
+.grid .cell.scan-preview, .grid .cell.scan-plan { box-shadow:inset 0 0 0 1px #63e7daaa,inset 0 0 12px #4fdbc650; }
+.cell.missile-preview, .cell.missile-plan { box-shadow: inset 0 0 0 1px #ffbe7088, inset 0 0 14px #ffa85b44; }
+.cell.missile-preview:hover { outline: 2px solid #ffcb80; outline-offset: -3px; }
+#cancelTarget[hidden] { display:none; }
+#attackOrders { display:contents; }
+.action-bar .cancel-attack { color:#ffce90; border-color:#af7748; }
+.grid .cell.aim-center,.grid .cell.gun-target { outline:2px solid #ffb457; outline-offset:-2px; z-index:4; }
+.grid .cell.aim-center::before,.grid .cell.gun-target::before {
+  content:''; position:absolute; inset:17%; pointer-events:none; border:1px solid #ffcb82;
+  border-radius:50%; background:radial-gradient(circle,#fff2c6 0 15%,#f08b3044 18% 100%);
+}
+.aim-overlay { position:absolute; display:flex; width:0; height:0; z-index:12; pointer-events:none; color:#ffce83; }
+.aim-overlay.reverse { flex-direction:row-reverse; }
+.aim-overlay span { position:absolute; white-space:nowrap; background:#081623f5; color:#ffe2b4;
+  border:1px solid #997143; padding:3px 6px; border-radius:4px; font:12px/1.4 sans-serif; }
+.aim-overlay i { flex:0 0 var(--cell); box-sizing:border-box; height:6px; border-top:2px solid currentColor;
+  border-right:2px solid currentColor; text-align:right; font:bold 11px/1.6 monospace; text-shadow:0 1px 3px #000; }
+.aim-overlay.reverse i { border-right:0; border-left:2px solid currentColor; text-align:left; }
 #undoOrder[hidden] { display: none; }
