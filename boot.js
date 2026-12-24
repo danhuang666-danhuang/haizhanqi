@@ -33,7 +33,7 @@
   boot.firstScene = gallery[gallery.length - 1][0];
 
   function galleryUrl(id) {
-    return 'assets/icons/harbor/gallery/' + id + '.webp' + (id === 'enterprise' ? '?v=2' : '');
+    return 'assets/icons/harbor/gallery/' + id + '.webp' + (id === 'enterprise' || id === 'type055' ? '?v=2' : '');
   }
 
   async function loadImage(src, priority = 'auto') {
