@@ -1157,6 +1157,7 @@ select.skill-dialog-btn option:checked {
   font-family: "SFMono-Regular", Consolas, monospace;
   font-size: 10px;
 }
+#btnConcede { margin-inline-start: auto; }
 
 /* ---------------- 妫嬬洏锛堝儚绱犻锛?---------------- */
 
@@ -1561,6 +1562,15 @@ select.skill-dialog-btn option:checked {
 }
 
 .skill-hint.torpedo-hint { color: #86f4de; font-size: 12px; }
+.cell.smoke-active {
+  box-shadow: inset 0 0 9px #c9e1f2a8;
+}
+.cell.smoke-target {
+  cursor: crosshair;
+  outline: 2px solid #5eead4;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 32px #14b8a649;
+}
 .grid-enemy.aiming-torpedo .ship-sprite { pointer-events: none; }
 .grid-enemy.aiming-torpedo .cell[data-r] { cursor: crosshair; }
 .grid-enemy.aiming-torpedo .cell.torpedo-entry,
@@ -1680,6 +1690,26 @@ select.skill-dialog-btn option:checked {
 .ship-sprite[data-ship="new-york"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-new-york-vertical, url("assets/ships/new-york-vertical.png")); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="pennsylvania"] .ship-art { background-image: var(--ship-pennsylvania, url("assets/ships/pennsylvania.png")); }
 .ship-sprite[data-ship="pennsylvania"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-pennsylvania-vertical, url("assets/ships/pennsylvania-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="northcarolina-cold"] .ship-art { background-image: var(--ship-northcarolina-cold, url("assets/ships/northcarolina-cold.png")); }
+.ship-sprite[data-ship="northcarolina-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-northcarolina-cold-vertical, url("assets/ships/northcarolina-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="richelieu-cold"] .ship-art { background-image: var(--ship-richelieu-cold, url("assets/ships/richelieu-cold.png")); }
+.ship-sprite[data-ship="richelieu-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-richelieu-cold-vertical, url("assets/ships/richelieu-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="vanguard-cold"] .ship-art { background-image: var(--ship-vanguard-cold, url("assets/ships/vanguard-cold.png")); }
+.ship-sprite[data-ship="vanguard-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-vanguard-cold-vertical, url("assets/ships/vanguard-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="iowa-cold"] .ship-art { background-image: var(--ship-iowa-cold, url("assets/ships/iowa-cold.png")); }
+.ship-sprite[data-ship="iowa-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-iowa-cold-vertical, url("assets/ships/iowa-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="dido-cold"] .ship-art { background-image: var(--ship-dido-cold, url("assets/ships/dido-cold.png")); }
+.ship-sprite[data-ship="dido-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-dido-cold-vertical, url("assets/ships/dido-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="arethusa"] .ship-art { background-image: var(--ship-arethusa, url("assets/ships/arethusa.png")); }
+.ship-sprite[data-ship="arethusa"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-arethusa-vertical, url("assets/ships/arethusa-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="la-galissonniere"] .ship-art { background-image: var(--ship-la-galissonniere, url("assets/ships/la-galissonniere.png")); }
+.ship-sprite[data-ship="la-galissonniere"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-la-galissonniere-vertical, url("assets/ships/la-galissonniere-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="atlanta"] .ship-art { background-image: var(--ship-atlanta, url("assets/ships/atlanta.png")); }
+.ship-sprite[data-ship="atlanta"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-atlanta-vertical, url("assets/ships/atlanta-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="fiji"] .ship-art { background-image: var(--ship-fiji, url("assets/ships/fiji.png")); }
+.ship-sprite[data-ship="fiji"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-fiji-vertical, url("assets/ships/fiji-vertical.png")); transform-origin: center; transform: rotate(180deg); }
+.ship-sprite[data-ship="kinggeorgev-cold"] .ship-art { background-image: var(--ship-kinggeorgev-cold, url("assets/ships/kinggeorgev-cold.png")); }
+.ship-sprite[data-ship="kinggeorgev-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-kinggeorgev-cold-vertical, url("assets/ships/kinggeorgev-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="independence-cold"] .ship-art { background-image: var(--ship-independence-cold, url("assets/ships/independence-cold.png")); }
 .ship-sprite[data-ship="independence-cold"].dir-v .ship-art { inset: 0; width: 100%; height: 100%; background-image: var(--ship-independence-cold-vertical, url("assets/ships/independence-cold-vertical.png")); transform-origin: center; transform: rotate(180deg); }
 .ship-sprite[data-ship="commencement-bay"] .ship-art { background-image: var(--ship-commencement-bay, url("assets/ships/commencement-bay.png")); }
@@ -3806,6 +3836,36 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
   margin: 6px 0 8px;
 }
 .codex-mode-tabs, .codex-era-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.codex-filters, .codex-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.codex-tag-filter {
+  width: auto;
+  color-scheme: dark;
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.codex-tag-filter, .codex-tag-filter option, .codex-tag-filter optgroup {
+  color: var(--text);
+  background: #102231;
+}
+.codex-tag-filter:has(option:checked:not([value=""])) { border-color: var(--cyan); color: var(--cyan); }
+.codex-tags { margin-top: 8px; gap: 4px; }
+.codex-tag {
+  border: 1px solid rgba(95, 210, 232, .32);
+  border-radius: 4px;
+  background: rgba(95, 210, 232, .06);
+  color: var(--cyan);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.codex-tag.is-role { color: var(--gold); border-color: rgba(232, 198, 121, .4); background: var(--gold-dim); }
+.codex-tag:hover, .codex-tag[aria-pressed="true"] { border-color: currentColor; }
+.codex-tag[aria-pressed="true"] { box-shadow: inset 0 -2px currentColor; }
 .codex-era-tabs { padding-left: 10px; border-left: 2px solid var(--line); }
 .codex-mode-btn, .codex-era-btn {
   border: 1px solid var(--line);
@@ -3824,6 +3884,7 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 }
 @media (max-width: 620px) {
   .codex-mode-bar { margin: 3px 0 4px; gap: 3px; }
+  .codex-tag-filter, .codex-tag { padding: 1px 4px; font-size: 10px; }
   .codex-mode-btn, .codex-era-btn { padding: 2px 6px; font-size: 10px; }
   .codex-era-tabs { padding-left: 0; border-left: 0; gap: 3px; }
   .codex-era-btn { flex: 1 0 auto; padding-inline: 3px; white-space: nowrap; }
@@ -4165,3 +4226,7 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
   :is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::before { top: 0; left: 100%; transform: translate(-50%, -50%); }
   :is(.rogue-card, .rogue-draft-option, #roguePreview):is([data-rarity="4"], [data-rarity="5"])::after { top: 100%; left: 0; transform: translate(-50%, -50%); }
 }
+
+.cell.plan-move, .cell.plan-fire { outline: 2px dashed #62e5ff; outline-offset: -3px; z-index: 3; }
+.cell.plan-fire { outline: 2px solid #ffa85b; outline-offset: -3px; background-color: #9c4d263d; }
+#undoOrder[hidden] { display: none; }

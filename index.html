@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261224140608";</script>
+<script>window.__BUILD__="20261224193003";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,9 +12,9 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="21×21 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261224140608" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261224140608">
-<script defer src="boot.js?v=20261224140608"></script>
+<link rel="icon" href="favicon.svg?v=20261224193003" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261224193003">
+<script defer src="boot.js?v=20261224193003"></script>
 </head>
 <body>
 <section id="arrival" aria-label="正在加载海战棋">
@@ -168,8 +168,10 @@
         <button id="btnGhostRedeploy" class="btn btn-mini" type="button" hidden>复活企业号</button>
         <button id="btnSubMove" class="btn btn-mini" type="button">移动潜艇</button>
         <button id="btnRotateMove" class="btn btn-mini" type="button" hidden>旋转朝向</button>
+        <button id="undoOrder" class="btn btn-mini" type="button" hidden>撤销指令</button>
         <button id="btnEndTurn" class="btn btn-mini" type="button">结束回合</button>
         <span id="actionStatus" class="action-status"></span>
+        <button id="btnConcede" class="btn btn-mini btn-danger" type="button" title="立即投降，己方全舰沉没并结算">投降</button>
       </div>
     </div>
 
@@ -294,19 +296,19 @@
         <li>每局固定 7 艘舰艇：6 艘水面舰（航母、战列舰、2 巡洋舰、2 驱逐舰）由玩家放在自家海域；潜艇由系统随机部署在敌方海域，且不会出现在距敌舰 2 格以内的位置。</li>
       <li>潜艇移动不消耗技能点或行动点，基础移动距离 2 格，可直接指定目的地，不再要求航路全是空白格；若航路撞上敌方舰船，潜艇立刻停在碰撞前的位置并暴露。声呐只从艇艏向外延伸 2 格，基础视野为 5×5，海图边缘不补格。</li>
         <li><b>休闲模式</b>只有潜艇能移动，没有行动点，格子标记不会过期。<b>对战和肉鸽模式</b>允许水面舰消耗行动点移动，侦察和炮击标记 4 回合后消失。联机时以房主选的模式为准。</li>
-        <li><b>交战距离</b>在对战和肉鸽模式中初始为 15 格。双方各行动一次算一大回合。从第 28 大回合开始，距离每轮减少 1 格，直到第 42 大回合降为 0。</li>
+        <li><b>交战距离</b>在对战和肉鸽模式中初始为 15 格。双方共同结算一次为一个回合。从第 28 回合开始，距离每轮减少 1 格，直到第 42 回合降为 0。</li>
         <li>舰炮 1–5 档开局可打到敌方前 6、9、12、15、18 格。交战距离每缩短 1 格，各档射程增加 1 格，最多覆盖全图。舰体进入己方前 7 格可升一档，最高 5 档。潜艇甲板炮、鱼雷和飞机不受缩距影响。</li>
         <li>行动点：双方开局各 6 点，每个自己的回合恢复 1 点（上限 6）。点己方舰船，在技能列表最下面的「移动」进入移动模式：驱逐舰消耗 1 点（莫加多尔级短移 1–2 格消耗 2 点，可继续使用主炮）、巡洋舰 2 点、战列舰 2~3 点（无畏/叙弗朗/拿骚 2 点，其余 3 点）、航母 3 点（与距离无关）。移动力（各舰不同）：航母 2~4 格（埃塞克斯/约克城 3，翔鹤/苍龙/飞龙 4，独立/龙凤/塞班/祥凤 3，大鹰/卡萨布兰卡/长岛 2）；战列舰 大和 3 / 衣阿华 4 / 北卡罗来纳 3 / 科罗拉多 2 / 长门 3 / 纳尔逊 2 / 无畏 2 / 叙弗朗 2 / 拿骚 2；巡洋舰 4 格；驱逐舰 4 格；潜艇 2 格（曼哈顿距离，R 旋转朝向，Esc 取消）。移动后该舰本回合不能再行动，其他舰仍可行动。</li>
         <li>敌方海域上「侦查过 / 炮击过」的格子标记超过 4 个回合后会自动恢复默认；被击沉的敌舰永久显示。</li>
       <li>潜艇接近敌舰或进入敌方声呐范围会暴露，仍可移动。鱼雷发射后会留下大致位置，移动可消除该提示。可在己方海域攻击潜艇，或用深水炸弹封锁航路。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
         <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 7、衣阿华 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇 1。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
-        <li>技能点：每个自己的回合开始时补满，默认上限 1 点。对战和肉鸽模式从第 28 大回合开始，双方上限按 1、2 点交替，距离降到 0 后仍继续交替；使用技能消耗 1 点技能点（好斗玛丽等描述为“不消耗技能机会”的技能不消耗）。技能点用完后本回合不能再使用技能，但还能用行动点移动舰船。</li>
-        <li>每个自己的回合可以使用的技能数量受技能点限制；点击敌方格只在该技能已选中时开火。</li>
+        <li>技能点：每个自己的回合开始时补满，默认上限 1 点。对战和肉鸽模式从第 28 回合开始，双方上限按 1、2 点交替，距离降到 0 后仍继续交替；使用技能消耗 1 点技能点（好斗玛丽等描述为“不消耗技能机会”的技能不消耗）。技能点用完后本回合不能再使用技能，但还能用行动点移动舰船。</li>
+        <li>每个自己的回合可以使用的技能数量受技能点限制；选好技能后点击目标格，登记攻击指令。</li>
         <li>选中技能后点目标释放。技能次数用完后不恢复；使用后只让该技能进入独立冷却。</li>
         <li>每个技能单独计算冷却：冷却 1 表示发动后下一个自己的回合不能用，再下一个自己的回合恢复；冷却 2 表示连歇两个自己的回合。航母舰载机轰炸冷却 2 个自己的回合、战列舰炮击冷却 1 个自己的回合、巡洋舰主炮冷却 0–1 个自己的回合，驱逐舰炮击无冷却；侦察机 2 个自己的回合。冷却中的技能不可用，不影响同船其他技能。</li>
-        <li>每回合都由玩家手动点「结束回合」交出回合：使用技能或移动舰船后都不会自动换手。</li>
-        <li>先击沉对方全部舰艇的一方获胜。</li>
+        <li>双方同时规划移动与攻击。蓝框标记移动终点，橙框标记攻击目标。点「结束回合」锁定计划，双方确认后先移动，再按新舰位判定攻击。</li>
+        <li><b>水面舰全部沉没即判负</b>，即使潜艇仍然存活。双方水面舰在同一回合全部沉没则为平局。</li>
       </ol>
     </section>
     <section>
@@ -389,9 +391,14 @@
     <button class="dialog-close" type="button" data-close="codexDialog" aria-label="关闭">×</button>
   </div>
   <div id="codexModeBar" class="codex-mode-bar">
-    <div class="codex-mode-tabs" role="tablist" aria-label="图鉴模式">
-      <button type="button" class="codex-mode-btn is-active" data-codex-mode="casual">休闲模式</button>
-      <button type="button" class="codex-mode-btn" data-codex-mode="battle">对战模式</button>
+    <div class="codex-filters">
+      <div class="codex-mode-tabs" role="tablist" aria-label="图鉴模式">
+        <button type="button" class="codex-mode-btn is-active" data-codex-mode="casual">休闲模式</button>
+        <button type="button" class="codex-mode-btn" data-codex-mode="battle">对战模式</button>
+      </div>
+      <select id="codexTag" class="codex-tag-filter" aria-label="按舰船定位或作战能力筛选">
+        <option value="">全部定位与能力</option>
+      </select>
     </div>
     <div class="codex-era-tabs" role="tablist" aria-label="图鉴时代">
       <button type="button" class="codex-era-btn is-active" data-codex-era="ww2">二战</button>
@@ -442,6 +449,16 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<dialog id="parallelCoverDialog" class="dialog dialog-air-patrol">
+  <div class="dialog-head"><div>
+    <h2>并列掩护</h2>
+    <p class="dialog-note"></p>
+  </div></div>
+  <div class="dialog-actions">
+    <button id="parallelCoverYes" class="btn btn-primary" type="button">代为承受</button>
+    <button id="parallelCoverNo" class="btn btn-quiet" type="button">放弃掩护</button>
+  </div>
+</dialog>
 <dialog id="airPatrolDialog" class="dialog dialog-air-patrol">
   <div class="dialog-head">
     <div>
@@ -509,9 +526,9 @@
   </div>
 </dialog>
 
-<script defer src="lib/mqtt.min.js?v=20261224140608"></script>
-<script defer src="net.js?v=20261224140608"></script>
-<script defer src="board.js?v=20261224140608"></script>
-<script defer src="app.js?v=20261224140608"></script>
+<script defer src="lib/mqtt.min.js?v=20261224193003"></script>
+<script defer src="net.js?v=20261224193003"></script>
+<script defer src="board.js?v=20261224193003"></script>
+<script defer src="app.js?v=20261224193003"></script>
 </body>
 </html>
