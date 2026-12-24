@@ -413,10 +413,10 @@
   const HOME_SCENES = [
     { id: 'yamato', title: '大和号 · 破浪', layout: 'broadside' },
     { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
-    { id: 'enterprise', title: '企业号 · 远航', layout: 'bow', revision: 2 },
+    { id: 'enterprise', title: '企业号 · 远航', layout: 'bow', revision: 3 },
     { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
     { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 6 },
-    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 11 },
+    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 12 },
   ];
 
   function syncHomeVideo() {
@@ -438,20 +438,36 @@
     if (video?.paused && !video.error) syncHomeVideo();
   }
 
-  function showHomeScene(scene) {
-    if ($('#harborFilm video')) stopHomeScene();
+  // 手动切换时看完一轮再重新抽取，换片不触发返回首页的整屏加载。
+  let remainingScenes = [];
+  function switchHomeAnimation() {
+    if (document.body.dataset.menu !== 'home' || window.HarborBoot?.waiting) return;
+    const scene = $('#harborScene');
+    if (!remainingScenes.length) remainingScenes = HOME_SCENES.slice();
+    const choices = remainingScenes.filter(item => item.id !== scene.dataset.ship);
+    if (!choices.length) return;
+    const next = choices[Math.floor(Math.random() * choices.length)];
+    remainingScenes.splice(remainingScenes.indexOf(next), 1);
+    showHomeScene(scene, next);
+  }
+
+  function showHomeScene(scene, next) {
+    const film = $('#harborFilm');
+    const previous = next && film.dataset.poster;
+    if (film.querySelector('video')) stopHomeScene();
     const first = window.HarborBoot?.waiting && HOME_SCENES.find(s => s.id === window.HarborBoot.firstScene);
-    const { id, title, layout, revision } = first || HOME_SCENES[Math.floor(Math.random() * HOME_SCENES.length)];
+    const { id, title, layout, revision } = next || first || HOME_SCENES[Math.floor(Math.random() * HOME_SCENES.length)];
+    if (!next) remainingScenes = HOME_SCENES.filter(item => item.id !== id);
     const base = 'assets/icons/harbor/loops/' + id;
     const version = revision ? '?v=' + revision : '';
-    const film = $('#harborFilm');
     document.body.dataset.homeLayout = layout;
     delete scene.dataset.sky;
     scene.dataset.ship = id;
     $('#harborName').textContent = title;
     film.dataset.poster = base + '.webp' + version;
-    film.style.backgroundImage = 'url("' + film.dataset.poster + '")';
-    const manual = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cover = 'url("' + film.dataset.poster + '")';
+    film.style.backgroundImage = previous ? cover + ', url("' + previous + '")' : cover;
+    const manual = !next && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const mobile = window.matchMedia('(pointer: coarse), (max-width: 920px)').matches;
     const playButton = $('#btnPlayHarbor');
     playButton.hidden = !manual;
@@ -470,6 +486,7 @@
     if (manual) video.dataset.manual = '1';
     video.onplaying = () => {
       if (!video.isConnected) return;
+      film.style.backgroundImage = cover;
       playButton.hidden = true;
       video.classList.add('playing');
     };
@@ -493,7 +510,7 @@
     video.src = mobile ? compact : full;
     film.appendChild(video);
     if (manual) return;
-    if (window.HarborBoot && !window.HarborBoot.waiting) {
+    if (!next && window.HarborBoot && !window.HarborBoot.waiting) {
       window.HarborBoot.returnHome(video, film.dataset.poster, title, syncHomeVideo);
       return;
     }
@@ -14929,6 +14946,7 @@
     window.addEventListener('pageshow', resumeHarbor);
     document.addEventListener('touchend', resumeHarbor, { passive: true, capture: true });
     document.addEventListener('click', resumeHarbor, true);
+    $('#btnSwitchHarbor').addEventListener('click', switchHomeAnimation);
     $('#btnPlayHarbor').addEventListener('click', () => {
       const video = $('#harborFilm video');
       if (!video) return;

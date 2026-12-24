@@ -3661,7 +3661,7 @@ body[data-menu="home"] #harborName {
 @media (orientation: portrait) {
   body[data-home-layout="broadside"] { --scene-height: clamp(61vw, 38svh, 88vw); }
   body[data-home-layout="broadside"] #harborScene {
-    background: linear-gradient(#163e69, #609df6 calc(100% - 55vw), #77b2fc calc(100% - 35vw), #06111c 90%);
+    background: linear-gradient(#163e69, #538eef calc(100% - 61vw), #77b2fc calc(100% - 35vw), #06111c 90%);
   }
   [data-home-layout="broadside"] #harborFilm {
     top: auto;
@@ -3742,6 +3742,54 @@ body[data-menu="home"] #harborName {
   [data-home-layout="broadside"] #harborFilm { --film-edge: linear-gradient(#538eef, transparent 22%); }
   [data-home-layout] #harborScene[data-ship="ford"] #harborFilm { --film-edge: linear-gradient(#023279, transparent 14px); }
   [data-home-layout] #harborScene[data-ship="type055"] #harborFilm { --film-edge: linear-gradient(#427fcc, transparent 14px); }
+}
+
+#screen-home { position: relative; }
+body[data-menu="home"] #buildTag { right: auto; left: 12px; }
+#btnSwitchHarbor {
+  position: absolute;
+  right: max(3vw, env(safe-area-inset-right));
+  bottom: max(28px, 3svh, env(safe-area-inset-bottom));
+  padding: 0 13px;
+  height: 38px;
+  gap: 8px;
+  color: #e1f3ff;
+  background: #061b30cd;
+  border: 1px solid #c0e1ff55;
+  border-radius: 9px;
+  font-size: 13px;
+  touch-action: manipulation;
+}
+#btnSwitchHarbor .menu-icon { color: #a7dffc; }
+#btnSwitchHarbor:is(:hover,:focus-visible) { background: #133857; border-color: #a7dffc; }
+#btnSwitchHarbor:active { background: #1a4a68; }
+@media (orientation: landscape) and (min-width: 921px) and (min-aspect-ratio: 7/5) {
+  body[data-menu="home"] #harborName {
+    right: calc(3vw + 128px);
+    bottom: max(47px, 3svh + 19px);
+    transform: translateY(50%);
+  }
+}
+@media (orientation: portrait) {
+  #screen-home.active { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  #btnSwitchHarbor { height: 42px; bottom: calc(10px + env(safe-area-inset-bottom)); right: 5vw; }
+  body[data-menu="home"] #buildTag { left: 5vw; }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  #screen-home .hero h1 { font-size: clamp(36px, 6.7svh, 44px); }
+  #screen-home .hero-title-en { margin: 6px 0 8px; }
+  #screen-home .hero-actions { row-gap: 4px; }
+  #screen-home .hero-actions .btn { padding-block: 8px; }
+  #screen-home .mode-note { margin: 6px 0 10px; }
+}
+@media (orientation: landscape) and (max-height: 595px) {
+  body[data-home-layout="broadside"] #screen-home.active {
+    grid-template-columns: min(710px, 100% - 22px);
+    padding-right: calc(clamp(0px, 824px - 100vw, 46px) + env(safe-area-inset-right));
+  }
+  #btnSwitchHarbor { right: max(10px, env(safe-area-inset-right)); bottom: max(9px, env(safe-area-inset-bottom)); height: 40px; }
+  [data-home-layout="broadside"] #btnSwitchHarbor { width: 40px; padding: 0; }
+  [data-home-layout="broadside"] #btnSwitchHarbor span { display: none; }
 }
 
 /* 手机上移动时也能旋转：按钮常驻在操作栏里，只有移动模式时显示 */
