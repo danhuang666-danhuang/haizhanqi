@@ -33,7 +33,7 @@
   boot.firstScene = gallery[gallery.length - 1][0];
 
   function galleryUrl(id) {
-    const revision = { enterprise: 5, type055: 4 }[id];
+    const revision = { enterprise: 6, type055: 4 }[id];
     return 'assets/icons/harbor/gallery/' + id + '.webp' + (revision ? '?v=' + revision : '');
   }
 
