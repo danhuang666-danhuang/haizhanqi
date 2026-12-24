@@ -1522,6 +1522,22 @@ select.skill-dialog-btn option:checked {
   box-shadow: 0 0 5px rgba(255, 205, 90, 0.9);
   transform: translate(-50%, -50%);
 }
+.air-bullet.fighter-tracer {
+  width: 15px;
+  height: 3px;
+  background: linear-gradient(90deg,transparent,#ffcb19 40%,#fff9a3);
+  box-shadow: 0 0 5px #ffb400;
+  z-index: 3;
+  opacity: 0;
+}
+.fighter-smoke {
+  position: absolute;
+  opacity: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle,#15191e 10%,#41484fcc 55%,transparent 74%);
+}
 .air-bullet.is-vt {
   width: 8px;
   height: 8px;
@@ -1661,6 +1677,20 @@ select.skill-dialog-btn option:checked {
   image-rendering: pixelated;
   filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
 }
+
+.ship-sprite .cap-fighter {
+  position: absolute;
+  width: clamp(12px,calc(var(--cell)*.68),23px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  offset-path: ellipse(48% 72% at 50% 50%);
+  offset-rotate: auto 90deg;
+  animation: cap-orbit 7.2s linear infinite;
+  filter: drop-shadow(0 2px 1px #01101f);
+}
+.ship-sprite:is(.dir-v,.dir-u) .cap-fighter { offset-path: ellipse(72% 48% at 50% 50%); }
+@keyframes cap-orbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ship-sprite .cap-fighter { animation: none; } }
 
 .ship-sprite .ship-art {
   position: absolute;

@@ -833,7 +833,7 @@
     waveStrike: passiveSkill('多波次空袭', '出动至少 5 架时，可分攻两处已发现目标。首处 3 架，其余攻击第二处，也可集中攻击。'),
     fleetFighters: {
       name: '舰队战斗机', fighterType:'jet', uses: 2, cooldown: 0, reaction: true, interceptRate: 0.3,
-      desc: '出动喷气式战斗机拦截活塞机和喷气机。每架攻击机及侦察区覆盖友舰的侦察机独立判定，击落率 30%。限 2 次。',
+      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的侦察机，每架击落率 30%，限 2 次。',
       resolve: () => ({})
     },
     forrestalBomb: jetBomb(3, 4),
@@ -862,10 +862,10 @@
     airReadiness: passiveSkill('航空整备', '单次轰炸或火箭弹攻击损失至少 2 架时，本次技能冷却减少 1 个己方回合。每次出击至多触发一次。'),
     reinforcedDeck: passiveSkill('加厚飞行甲板', '每枚命中的航空炸弹减伤 1，最低为 0。对火箭弹、鱼雷和炮弹无效。'),
     armoredDeck: passiveSkill('装甲飞行甲板', '每枚命中的航空炸弹减伤 0–1。对火箭弹、鱼雷和炮弹无效。'),
-    earlyWarning: passiveSkill('空中预警', '我方有可用的选择性防空技能时，在决定是否拦截前，显示敌方空袭瞄准或侦察机覆盖的我方舰船名称，不显示侦察位置。'),
+    earlyWarning: passiveSkill('空中预警', '选择防空时显示敌机覆盖的友舰名称。提前确认的侦察只提示来袭，不显示舰名或侦察位置。'),
     fleetPatrol: {
       name: '舰队制空', fighterType:'jet', uses: 4, cooldown: 0, reaction: true, interceptRate: 0.4,
-      desc: '出动喷气式战斗机拦截活塞机和喷气机。每架攻击机及侦察区覆盖友舰的侦察机独立判定，击落率 40%。限 4 次。',
+      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的侦察机，每架击落率 40%，限 4 次。',
       resolve: () => ({})
     },
     carrier: {
@@ -1368,7 +1368,7 @@
     },
     jetPatrol: {
       name: '喷气式战斗机', fighterType:'jet', interceptRate: 0.3, uses: 3, cooldown: 0, reaction: true,
-      desc: '出动喷气式战斗机拦截活塞机和喷气机。每架攻击机及侦察区覆盖友舰的侦察机独立判定，击落率 30%。限 3 次。',
+      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的侦察机，每架击落率 30%，限 3 次。',
       resolve: () => ({})
     },
     gannet: {
@@ -1380,7 +1380,7 @@
     airGuidance: passiveSkill('航空引导', '轰炸本舰有效侦察区内的已发现目标时，首架基础散布为 0，仍受防空干扰。'),
     airPatrol: {
       name: '制空权', fighterType:'piston',
-      desc: '敌方空袭或侦察区覆盖友舰时，可出动活塞式战斗机拦截。每架独立判定，击落率 50%。无法拦截喷气机。限 3 次。',
+      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的活塞式侦察机，每架击落率 50%，限 3 次。',
       uses: 3, cooldown: 0, reaction: true,
       resolve: function () { return {}; },
     },
@@ -2091,13 +2091,16 @@
       const j=Math.min(i,Math.floor(random()*(i+1)));
       [patrol[i],patrol[j]]=[patrol[j],patrol[i]];
     }
-    const survivors=[];
+    const survivors=[], encounters=[];
     let available=escorts;
     for (const fighter of patrol) {
       const jet=fighter.wing.fighterType==='jet';
       if (available && (!jet || offense.fighterType==='jet')) {
         available--;
+        fighter.encounter={key:fighter.key,down:false,pick:-1};
+        encounters.push(fighter.encounter);
         if (random()<(offense.fighterType==='jet'&&!jet?0.6:0.4)) {
+          fighter.encounter.down=true;
           losses.push(fighter.key);
           continue;
         }
@@ -2109,10 +2112,13 @@
       const start=Math.min(planes-1,Math.floor(random()*planes));
       for (let i=0;i<Math.min(survivors.length,planes*2);i++) {
         const index=(start+i)%planes, {key,wing}=survivors[i];
-        if (!stops[index] && random()<wing.rate) stops[index]=key;
+        if (!stops[index] && random()<wing.rate) {
+          stops[index]=key;
+          if (survivors[i].encounter) survivors[i].encounter.pick=index;
+        }
       }
     }
-    return {escorts,losses,stops};
+    return {escorts,losses,stops,encounters};
   }
 
   // 只在防守端调用。先锁定按移动前的格子找舰号，先射后导按移动后的舰体找接触格。

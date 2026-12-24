@@ -1310,6 +1310,18 @@
     (ships || []).forEach(function (ship) {
       if (!ship || ship.ghost) return;
       const el = makeShipSprite(ship, !!(sunkSet && sunkSet.has(ship.key)));
+      if (el && grid.id==='ownGrid' && S.game?.phase==='battle' && !sunkSet?.has(ship.key)) {
+        const wing=B.fighterStatus(ship.key,mySide(),S.game.shots,S.game.turnCount);
+        for (let i=0;i<(wing?.left||0);i++) {
+          const fighter=document.createElement('img');
+          fighter.className='cap-fighter';
+          fighter.alt='';
+          fighter.src=shipArtPath(aircraftArt(ship.key,'combatPatrol'));
+          fighter.style.animationDelay=-(performance.now()%7200+i*7200/wing.left)+'ms';
+          fighter.style.offsetDistance=(100*i/wing.left)+'%';
+          el.appendChild(fighter);
+        }
+      }
       if (el) grid.appendChild(el);
     });
   }
@@ -1439,6 +1451,7 @@
   function aircraftArt(attacker, skill) {
     const ship = B.fleetDef(attacker);
     if (ship?.category !== 'carrier' || ship.era !== 'ww2') return 'aircraft';
+    if (skill==='combatPatrol') return {us:'aircraft-hellcat',jp:'aircraft-a6m',gb:'aircraft-seafire'}[ship.nation]||'aircraft';
     if (ship.nation === 'gb') {
       const mission = B.SKILLS[skill];
       if (mission?.scout || mission?.fighterType === 'piston') return 'aircraft-seafire';
@@ -1643,23 +1656,138 @@
     return shipCenter(grid, ship) || fallback;
   }
 
+  // 航迹按同一条毫秒时间线播放。先护航交火，再由幸存巡逻机截击攻击机。
+  function flightPath(layer,art,points,scale) {
+    const duration=points.at(-1)[0], plane=airPlane(layer,points[0][1],art,0,scale);
+    const frames=points.map(([time,p,heading,opacity=1])=>({
+      offset:time/duration,left:p.x+'px',top:p.y+'px',opacity,
+      transform:'translate(-50%,-50%) rotate('+heading+'deg) scale('+scale+')'
+    }));
+    plane.animate(frames,{duration,fill:'both'});
+    removeLater(plane,duration+850);
+    return plane;
+  }
+
+  function fighterBurst(layer,from,to,impact) {
+    for (let n=0;n<5;n++) {
+      const tracer=document.createElement('i');
+      tracer.className='air-bullet fighter-tracer';
+      layer.appendChild(tracer);
+      const dx=to.x-from.x,dy=to.y-from.y+(n%2?3:-3);
+      const angle=Math.atan2(dy,dx)*180/Math.PI;
+      const delay=impact-370+n*53;
+      const frame=f=>({left:from.x+dx*f+'px',top:from.y+dy*f+'px',
+        transform:'translate(-50%,-50%) rotate('+angle+'deg)',opacity:f===1?0:1});
+      tracer.animate([frame(.12),frame(.84),frame(1)],{duration:165,delay,fill:'forwards'});
+      removeLater(tracer,delay+200);
+    }
+  }
+
+  function downPlane(layer,plane,point,heading,time,shot) {
+    setTimeout(()=>{
+      if (!plane.isConnected) return;
+      airBurst(layer,point);
+      if (shot) showImpact(point,shot);
+      const dir=Math.sin(heading*Math.PI/180)>=0?1:-1;
+      const crash=t=>({left:point.x+dir*39*t+'px',top:point.y+48*t*t+'px'});
+      plane.animate([0,.26,.62,1].map(t=>({...crash(t),offset:t,opacity:1-t*t,
+        transform:'translate(-50%,-50%) rotate('+(heading+dir*115*t)+'deg) scale('+(1-.85*t)+')',
+        filter:'brightness('+(t===0?3:.62)+')'})),{duration:690,fill:'forwards'});
+      for (let n=0;n<7;n++) {
+        const smoke=document.createElement('i');
+        smoke.className='fighter-smoke';
+        Object.assign(smoke.style,crash(n/8));
+        layer.appendChild(smoke);
+        smoke.animate([{transform:'scale(.4)',opacity:.85},{transform:'translateY(-16px) scale(1.8)',opacity:0}],
+          {delay:n*82,duration:460,fill:'forwards'});
+        removeLater(smoke,500+n*82);
+      }
+      removeLater(plane,730);
+    },time);
+  }
+
+  function animateEscort(layer,role,start,enemyOrigin,ownGrid,grid,shot,flights) {
+    const battle=shot.airBattle;
+    if (!battle) return;
+    const target=cellCenter(grid,shot.r,shot.c);
+    if (!target) return;
+    const dx=target.x-start.x,dy=target.y-start.y,len=Math.max(1,Math.hypot(dx,dy));
+    const along=(f,d)=>({x:start.x+dx*f-dy/len*d,y:start.y+dy*f+dx/len*d});
+    const heading=flightHeading(start,target);
+    const originOf=key=>role==='defender'?airInterceptorOrigin(ownGrid,key,seaCenter(ownGrid)):enemyOrigin;
+    const engaged=new Set();
+    function patrol(key,pass,pick,down) {
+      const origin=originOf(key), art=aircraftArt(key,'combatPatrol');
+      const victim=flights[pick]?.[0];
+      const hit=victim?.fighter===key && !down;
+      const path=[[0,origin,flightHeading(origin,pass),0],[550,along(.85,pass.lane),flightHeading(origin,pass)],
+        [pass.time,pass,flightHeading(origin,pass)]];
+      if (down) {
+        const plane=flightPath(layer,art,path,.78);
+        downPlane(layer,plane,pass,flightHeading(origin,pass),pass.time);
+        return;
+      }
+      if (hit) {
+        engaged.add(pick);
+        const pos=cellCenter(grid,victim.r,victim.c);
+        const end={x:start.x+(pos.x-start.x)*.58,y:start.y+(pos.y-start.y)*.58};
+        const gun={x:end.x+dx/len*69,y:end.y+dy/len*69+(pick%2?36:-36)};
+        const aim=flightHeading(gun,end),time=2050+pick*170;
+        path.push([time-400,gun,aim],[time,gun,aim],
+          [time+420,along(.42,pass.lane+40),aim+65,.85],[time+1050,origin,aim+180,0]);
+        fighterBurst(layer,gun,end,time);
+      } else path.push([1600,along(.57,pass.lane*1.55),heading-100],[2390,origin,heading,0]);
+      flightPath(layer,art,path,.78);
+    }
+    for (let i=0;i<battle.escorts;i++) {
+      const contact=battle.encounters?.[i], sign=i%2?1:-1;
+      const lane=sign*(45+Math.floor(i/2)*36), time=1130+i*82;
+      const pass={...along(.65,lane),time,lane};
+      const gun=along(.65-Math.min(.29,78/len),lane*.75);
+      const aim=flightHeading(gun,pass);
+      flightPath(layer,aircraftArt(shot.attacker,'combatPatrol'),[
+        [0,start,heading,0],[430,along(.14,sign*(16+i*4)),heading],
+        [time-380,gun,aim],[time,gun,aim],[time+460,along(.74,lane*1.45),heading+sign*85],
+        [time+1450,start,heading+sign*180,0]],.78);
+      if (!contact) continue;
+      fighterBurst(layer,gun,contact.down?pass:{x:pass.x,y:pass.y+sign*22},time);
+      patrol(contact.key,pass,contact.pick,contact.down);
+    }
+    flights.forEach(([s],i)=>{
+      if (s.fighter && !engaged.has(i)) {
+        const lane=i%2?54:-54;
+        patrol(s.fighter,{...along(.8,lane),time:1240,lane},i,false);
+      }
+    });
+  }
+
   function animateAirStrike(shots, role) {
     if (!shots || !shots.length) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const bombs = shots.filter(function (s) {
-      return s && isBombSkillKey(s.skill) && s.by === mySide();
-    });
-    const incoming = shots.filter(function (s) {
-      return s && isBombSkillKey(s.skill) && s.by !== mySide();
-    });
-    const own = role === 'attacker' ? bombs : incoming;
-    if (!own.length) return;
-    if (!S.animatedAirActions) S.animatedAirActions = {};
-    const last = own[own.length - 1];
-    const aid = last.actionId || ('air-' + own.length + '-' + last.r + '-' + last.c);
-    if (S.animatedAirActions[aid]) return;
-    S.animatedAirActions[aid] = true;
-    const group = last.actionId ? own.filter(function (s) { return s.actionId === last.actionId; }) : [last];
+    const batches=new Map(), mine=role==='attacker';
+    S.animatedAirActions ||= {};
+    for (const s of shots) {
+      if (!s || (s.by===mySide())!==mine || !isBombSkillKey(s.skill)) continue;
+      if (s.at!=null && s.at<S.game.turnCount-ROUND_TICKS) continue;
+      const id=[S.game.epoch,s.by,s.at,s.actionId||s.attacker,s.skill].join('/');
+      if (S.animatedAirActions[id]) continue;
+      if (!batches.has(id)) batches.set(id,[]);
+      batches.get(id).push(s);
+    }
+    let delay=0;
+    for (const [id,group] of batches) {
+      S.animatedAirActions[id]=true;
+      const epoch=S.game.epoch;
+      const play=()=>{
+        if (S.game?.epoch===epoch && S.screen==='battle') animateAirBatch(group,role);
+      };
+      if (delay) setTimeout(play,delay); else play();
+      delay+=850;
+    }
+  }
+
+  function animateAirBatch(group,role) {
+    const last=group.at(-1);
     const ownGrid = $('#ownGrid');
     const enemyGrid = $('#enemyGrid');
     if (!ownGrid || !enemyGrid) return;
@@ -1687,6 +1815,7 @@
       flights.push(group.slice(n, n + count));
       n += count;
     }
+    animateEscort(layer,role,start,enemyOrigin,ownGrid,targetGrid,group[0],flights);
     flights.forEach(function (payload, i) {
       const shot = payload[0];
       const target = cellCenter(targetGrid, shot.r, shot.c);
@@ -1702,8 +1831,8 @@
         plane.animate([
           { left: ps.x + 'px', top: ps.y + 'px', opacity: 0.2 },
           { left: pe.x + 'px', top: pe.y + 'px', opacity: 1 },
-        ], { duration: 1400, delay: i * 120, easing: 'ease-in-out', fill: 'forwards' });
-        const arrive = 1400 + i * 120;
+        ], { duration: 2500, delay: i * 170, easing: 'ease-in-out', fill: 'both' });
+        const arrive = 2500 + i * 170;
         setTimeout(function () {
           airTorpedo(layer, pe, target, shot);
           plane.animate([
@@ -1721,26 +1850,31 @@
         : target;
       const rot = flightHeading(start, end);
       const plane = airPlane(layer, start, art, rot);
-      const planeMs = (1100 + i * 90) * 2.5;
-      const planeDelay = i * 120 * 2.5;
-      const flight = plane.animate([
+      const planeMs = shot.fighter ? 2050 : 2750;
+      const planeDelay = i * 170;
+      plane.animate([
         { left: start.x + 'px', top: start.y + 'px', opacity: 0.2 },
         { left: ((start.x + end.x) / 2) + 'px', top: ((start.y + end.y) / 2) + 'px', opacity: 1, offset: 0.65 },
         { left: end.x + 'px', top: end.y + 'px', opacity: 1 },
-      ], { duration: planeMs, delay: planeDelay, easing: 'ease-in-out', fill: 'forwards' });
+      ], { duration: planeMs, delay: planeDelay, easing: 'ease-in-out', fill: 'both' });
       const arrive = planeMs + planeDelay;
+      if (shot.fighter && group[0].airBattle) {
+        downPlane(layer,plane,end,rot,arrive,shot);
+        return;
+      }
       if (intercepted) {
         setTimeout(function () {
           const origin = role === 'defender'
             ? (isFighterInterception(shot.interceptBy)
-              ? airInterceptorOrigin(ownGrid, shot.interceptBy === 'airPatrol' ? 'hornet12' : shot.interceptBy, boundary)
+              ? airInterceptorOrigin(ownGrid, shot.fighter || (shot.interceptBy === 'airPatrol' ? 'hornet12' : shot.interceptBy), boundary)
               : (shot.interceptBy === 'aaNet'
                 ? target
                 : (shot.interceptBy === 'vt' ? airInterceptorOrigin(ownGrid, 'vtAntiAir', target) :
                   ['escortCommand','assignedEscort'].includes(shot.interceptBy) ? airInterceptorOrigin(ownGrid, shot.interceptBy, target) : target)))
             : enemyOrigin;
           if (isFighterInterception(shot.interceptBy)) {
-            const fighterArt = ['airPatrol', 'cabotPatrol'].includes(shot.interceptBy) ? 'aircraft-hellcat' : 'aircraft';
+            const fighterArt = shot.fighter ? aircraftArt(shot.fighter,'combatPatrol') :
+              ['airPatrol', 'cabotPatrol'].includes(shot.interceptBy) ? 'aircraft-hellcat' : 'aircraft';
             const fighter = airPlane(layer, origin, fighterArt, flightHeading(origin, end), 0.75);
             fighter.animate([
               { left: origin.x + 'px', top: origin.y + 'px', opacity: 0.4 },
@@ -2202,6 +2336,9 @@
       info.textContent += ' · 并列掩护剩余 ' + skillLeft(me, def, 'parallelCover') + ' 次';
     }
     const airState = carrierState(S.game, me, def.key);
+    const wing=B.fighterStatus(def.key,me,S.game.shots,S.game.turnCount);
+    if (wing) info.textContent+=' · 巡逻 '+wing.left+'/'+wing.size+' 架'+
+      (wing.cooldown?' · '+wing.cooldown+' 回合后补齐':' · 护航 '+wing.escorts+' 架');
     if (airState.escort || airState.reserve || airState.split || airState.readyPlanes) {
       const status = document.createElement('div');
       status.textContent = [airState.escort && '护航机待命', airState.reserve && '下次轰炸 +1 架',
@@ -4983,6 +5120,11 @@
     const passiveDefs = skillDefs.filter(function (x) {
       return x.def.passive || x.def.auto;
     });
+    const wing=B.fighterWing(shipDef || cls);
+    if (wing) passiveDefs.unshift({key:'combatPatrol',def:{name:'舰载战斗机巡逻',
+      desc:(wing.fighterType==='jet'?'喷气式':'活塞式')+'战斗机巡逻 '+wing.size+' 架，每批出击护航 '+wing.escort+
+        ' 架。护航机先攻击巡逻机，幸存的巡逻机自动拦截攻击机。全损后停飞 '+wing.delay+
+        ' 回合再补齐。'+(wing.airReach?'拦截范围延伸至海域外 '+wing.airReach+' 格。':'仅拦截进入海域的活塞机。')}});
     const activeDefs = skillDefs.filter(function (x) {
       return !(x.def.passive || x.def.auto);
     });
@@ -9660,7 +9802,7 @@
     });
   }
 
-  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread, patrol) {
+  function buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread, patrol, friendly=false) {
     B.setAttackContext(attacker);
     const airModifier = B.pearlHarborModifier(S.game, S.game.turn, skillKey);
     const torpedoVolley = attackBonuses(attacker, defenderSide === 'host' ? 'guest' : 'host');
@@ -9683,7 +9825,7 @@
     const aa = B.airDefense(board, prior, tr, tc, skillKey);
     const smoke = smokePenalty(board,tr,tc,defenderSide);
     const planes = B.bombCount(attacker, skillKey, S.game.turnCount);
-    const duel=blockedByPatrol || patrol ? null :
+    const duel=blockedByPatrol || patrol || friendly ? null :
       B.fighterBattle(board,prior,S.game.shots,defenderSide,attacker,skillKey,planes,S.game.turnCount);
     const protectedLead = firstPlaneProtected(defenderSide === 'guest' ? 'host' : 'guest',attacker,skillKey,prior);
     for (let i = 0; i < planes; i++) {
@@ -9757,7 +9899,7 @@
     }
     capRefusedVolleyShots(shots, board, prior, defenderSide);
     applyCarrierDefenses(shots, board, prior, defenderSide);
-    if (duel && shots.length) shots[0].airBattle={escorts:duel.escorts,losses:duel.losses};
+    if (duel && shots.length) shots[0].airBattle={escorts:duel.escorts,losses:duel.losses,encounters:duel.encounters};
     return shots;
   }
 
@@ -9894,7 +10036,7 @@
       board.some(s => B.fleetDef(s.key)?.skills.includes('parallelCover'));
     B.setAttackContext(attacker);
     if ((B.SKILLS[skillKey] || {}).torpedoBomber) {
-      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread, airPatrol);
+      return buildTorpedoBomberShots(board, center, prior, attacker, attackerName, skillKey, defenderSide, supportSpread, airPatrol, !!subCells);
     }
     const actionId = 'v' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const key = skillKey || 'fletcherGun';
@@ -10037,7 +10179,7 @@
         - Number(radarAimBonus(ship,attacker,shooter)) - Number(takeSalvoGuide(board,ship,shooter,attacker)));
     });
     const airBatch = {};
-    const duel=isBomb && !cabotBlock && !airPatrol ?
+    const duel=isBomb && !subCells && !cabotBlock && !airPatrol ?
       B.fighterBattle(board,prior,S.game.shots,defSide,attacker,key,shells,S.game.turnCount) : null;
     let planeInterference = 0;
     for (let i = 0; i < shells * payload; i++) {
@@ -10252,7 +10394,7 @@
     }
     capRefusedVolleyShots(shots, board, prior, defSide);
     applyCarrierDefenses(shots, board, prior, defSide);
-    if (duel && shots.length) shots[0].airBattle={escorts:duel.escorts,losses:duel.losses};
+    if (duel && shots.length) shots[0].airBattle={escorts:duel.escorts,losses:duel.losses,encounters:duel.encounters};
     return shots;
   }
 
@@ -13952,6 +14094,9 @@
       fighter: typeof s.fighter==='string' && B.fighterWing(s.fighter) ? s.fighter : undefined,
       airBattle: Array.isArray(s.airBattle?.losses) ? {
         escorts:Math.min(12,Math.max(0,Number(s.airBattle.escorts)||0)),
+        encounters:Array.isArray(s.airBattle.encounters)?s.airBattle.encounters.slice(0,12)
+          .filter(x=>typeof x?.key==='string' && B.fighterWing(x.key))
+          .map(x=>({key:x.key,down:!!x.down,pick:Number.isInteger(x.pick)?x.pick:-1})):[],
         losses:s.airBattle.losses.filter(k=>typeof k==='string' && B.fighterWing(k)).slice(0,12)
       } : undefined,
       interceptBy: isFighterInterception(s.interceptBy) || B.SKILLS[s.interceptBy]?.aircraftInterceptRate > 0 || B.SKILLS[s.interceptBy]?.missileInterceptRate > 0 ||
@@ -14430,7 +14575,8 @@
           friendlyFire: s.friendlyFire, selfFire: s.selfFire, owner: s.owner, privateSelf: !!s.privateSelf,
           behead: !!s.behead, evaded: !!s.evaded,
           interceptBy: s.interceptBy || '',
-          fighter:s.fighter, airBattle:s.airBattle && {...s.airBattle,losses:s.airBattle.losses.slice()},
+          fighter:s.fighter, airBattle:s.airBattle && {...s.airBattle,losses:s.airBattle.losses.slice(),
+            encounters:(s.airBattle.encounters||[]).map(x=>({...x}))},
           guardBlocked: s.guardBlocked,
           parallelCover: !!s.parallelCover,
           scout: s.scout, scoutCenters: s.scoutCenters,

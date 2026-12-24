@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261224231418";</script>
+<script>window.__BUILD__="20261224232153";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,9 +12,9 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="21×21 海战棋：单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<link rel="icon" href="favicon.svg?v=20261224231418" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261224231418">
-<script defer src="boot.js?v=20261224231418"></script>
+<link rel="icon" href="favicon.svg?v=20261224232153" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261224232153">
+<script defer src="boot.js?v=20261224232153"></script>
 </head>
 <body>
 <section id="arrival" aria-label="正在加载海战棋">
@@ -350,7 +350,8 @@
         <li>CV-6 企业号·老兵损管 / 幸运E / 灰色幽灵：每个自己的回合恢复 1 血；所有向其发动的攻击散布 +1；首次死亡后等待 8 个自己的回合才能重新放置。</li>
         <li>CV-8 大黄蜂号·杜立特空袭：3 架轰炸机，每架 3 伤，散布 0–2，并让对手下一个自己的回合空过；被动「拒绝沉没」首次致命伤保留 1 血。</li>
         <li>CV-9 埃塞克斯号·战斗之星：舰载机轰炸依次起飞 3、4、5 架，第三次及以后固定 5 架。</li>
-        <li>CV-12 大黄蜂号·制空权可拦截空袭和侦察区覆盖我方舰船的敌方侦察机。每架独立判定，拦截率 50%，共 3 次。拦截前只询问是否起飞，不显示敌机数量和种类。</li>
+        <li>所有航母自动派战斗机巡逻和护航。护航机先攻击敌方巡逻机，幸存的巡逻机再尝试拦截攻击机。每架战斗机每批出手一次，活塞机不能拦截喷气机。</li>
+        <li>巡逻机损失按舰累计，全损后该舰暂停巡逻和护航，冷却结束自动补满。轰炸和鱼雷攻击仍可出动。部分航母还能主动拦截覆盖友舰的侦察机。</li>
         <li>CV-9 埃塞克斯号·舰载机轰炸：基础 3 枚炸弹，每枚 3 伤，散布 0–1，冷却 2 个自己的回合，不限次数；只能轰炸已发现目标；侦察机同约克城。</li>
         <li>长岛级（CVE-1 长岛号）：护航航母，4×1，HP 5，1 星；舰载机轰炸 1 枚炸弹，3 伤；休闲模式侦察机限 4 次，对战模式不限次数。</li>
         <li>卡萨布兰卡级（CVE-55 卡萨布兰卡号）：护航航母，5×1，HP 5，1 星；舰载机轰炸 1 枚炸弹，3 伤；休闲模式侦察机限 5 次，对战模式不限次数。</li>
@@ -532,9 +533,9 @@
   </div>
 </dialog>
 
-<script defer src="lib/mqtt.min.js?v=20261224231418"></script>
-<script defer src="net.js?v=20261224231418"></script>
-<script defer src="board.js?v=20261224231418"></script>
-<script defer src="app.js?v=20261224231418"></script>
+<script defer src="lib/mqtt.min.js?v=20261224232153"></script>
+<script defer src="net.js?v=20261224232153"></script>
+<script defer src="board.js?v=20261224232153"></script>
+<script defer src="app.js?v=20261224232153"></script>
 </body>
 </html>
