@@ -413,7 +413,7 @@
   const HOME_SCENES = [
     { id: 'yamato', title: '大和号 · 破浪', layout: 'broadside' },
     { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
-    { id: 'enterprise', title: '企业号 · 远航', layout: 'bow', revision: 4 },
+    { id: 'enterprise', title: '企业号 · 远航', layout: 'bow', revision: 5 },
     { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
     { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 6 },
     { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 12 },
