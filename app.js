@@ -481,10 +481,10 @@
   const HOME_SCENES = [
     { id: 'yamato', title: '大和号 · 破浪', layout: 'broadside' },
     { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
-    { id: 'enterprise', title: '企业号 · 远航', layout: 'bow', revision: 6 },
-    { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow', revision: 7 },
-    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 6 },
-    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 12 },
+    { id: 'enterprise', title: '企业号 · 远航', layout: 'bow' },
+    { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
+    { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow' },
+    { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow' },
   ];
 
   function syncHomeVideo() {
@@ -508,13 +508,26 @@
 
   // 手动切换时看完一轮再重新抽取，换片不触发返回首页的整屏加载。
   let remainingScenes = [];
+  let upcomingScene, posterTimer;
+  function planNextScene(id) {
+    if (!remainingScenes.length) remainingScenes = HOME_SCENES.slice();
+    const choices = remainingScenes.filter(item => item.id !== id);
+    upcomingScene = choices[Math.floor(Math.random() * choices.length)];
+    clearTimeout(posterTimer);
+    if (!upcomingScene || navigator.connection?.saveData || !window.HarborBoot?.posterUrl) return;
+    // 留出首曲和当前视频的带宽，只预取下一张封面，不拉取下一段视频。
+    posterTimer = setTimeout(() => {
+      if (document.hidden || document.body.dataset.menu !== 'home') return;
+      const cover = new Image();
+      cover.fetchPriority = 'low';
+      cover.src = window.HarborBoot.posterUrl(upcomingScene.id);
+    }, 650);
+  }
   function switchHomeAnimation() {
     if (document.body.dataset.menu !== 'home' || window.HarborBoot?.waiting) return;
     const scene = $('#harborScene');
-    if (!remainingScenes.length) remainingScenes = HOME_SCENES.slice();
-    const choices = remainingScenes.filter(item => item.id !== scene.dataset.ship);
-    if (!choices.length) return;
-    const next = choices[Math.floor(Math.random() * choices.length)];
+    const next = upcomingScene;
+    if (!next) return;
     remainingScenes.splice(remainingScenes.indexOf(next), 1);
     showHomeScene(scene, next);
   }
@@ -524,15 +537,16 @@
     const previous = next && film.dataset.poster;
     if (film.querySelector('video')) stopHomeScene();
     const first = window.HarborBoot?.waiting && HOME_SCENES.find(s => s.id === window.HarborBoot.firstScene);
-    const { id, title, layout, revision } = next || first || HOME_SCENES[Math.floor(Math.random() * HOME_SCENES.length)];
+    const { id, title, layout } = next || first || HOME_SCENES[Math.floor(Math.random() * HOME_SCENES.length)];
+    const revision = window.HarborBoot?.loopRevision?.(id);
     if (!next) remainingScenes = HOME_SCENES.filter(item => item.id !== id);
+    planNextScene(id);
     const base = 'assets/icons/harbor/loops/' + id;
     const version = revision ? '?v=' + revision : '';
     document.body.dataset.homeLayout = layout;
-    delete scene.dataset.sky;
     scene.dataset.ship = id;
     $('#harborName').textContent = title;
-    film.dataset.poster = base + '.webp' + version;
+    film.dataset.poster = window.HarborBoot?.posterUrl?.(id) || base + '.webp';
     const cover = 'url("' + film.dataset.poster + '")';
     film.style.backgroundImage = previous ? cover + ', url("' + previous + '")' : cover;
     const manual = !next && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -586,6 +600,7 @@
   }
 
   function stopHomeScene() {
+    clearTimeout(posterTimer);
     $('#btnPlayHarbor').hidden = true;
     const film = $('#harborFilm');
     const video = film.querySelector('video');
@@ -599,81 +614,25 @@
     delete document.body.dataset.homeLayout;
   }
 
-  // 等候室的五星舰。第三项用于避免连续抽到同级舰或不同年代的改装型。
-  const HARBOR_SHIPS = [
-    // 战列舰
-    ['yamato', '大和级'],
-    ['iowa', '衣阿华级'],
-    ['missouri', '密苏里号', 'iowa'],
-    ['northcarolina', '北卡罗来纳号'],
-    ['vanguard', '前卫级'],
-    ['iowa52', '衣阿华级 · 冷战前期', 'iowa'],
-    ['iowa84', '衣阿华级 · 导弹改装型', 'iowa'],
-    // 航空母舰
+  // 等候室使用整幅静态像素画，舰体、水线和航迹共用一个取景框。
+  const LOBBY_SCENES = [
+    ['yamato', '大和号'],
     ['enterprise', '企业号 · CV-6'],
-    ['essex', '埃塞克斯级 · CV-9'],
-    ['illustrious', '光辉级'],
-    ['cabot', '卡伯特号'],
-    ['essex125', '埃塞克斯级 · SCB-125', 'essex'],
-    ['forrestal', '福莱斯特级'],
-    ['kittyhawk', '小鹰级'],
-    ['kennedy', '肯尼迪级'],
-    ['enterprise65', '企业级 · CVAN-65'],
-    ['nimitz', '尼米兹级 · CVN-68'],
-    ['kittyhawk91', '小鹰级 · 延寿改装型', 'kittyhawk'],
-    ['enterprise82', '企业级 · 现代化改装型', 'enterprise65'],
-    ['eisenhower', '尼米兹级 · CVN-69', 'nimitz'],
-    ['kuznetsov', '库兹涅佐夫级'],
-    ['enterprise01', '企业级 · 现代化型', 'enterprise65'],
-    ['vinson', '尼米兹级 · CVN-70', 'nimitz'],
-    ['roosevelt', '尼米兹级 · 罗斯福型', 'nimitz'],
-    ['queen', '伊丽莎白女王级'],
-    ['fujian', '福建舰 · 003型'],
-    ['ford', '福特级'],
-    ['004', '004型 · 假想方案'],
-    ['pang', 'PANG · 设计方案'],
-    ['ulyanovsk', '乌里扬诺夫斯克级 · 设计方案'],
-    ['shtorm', '风暴级 · 设计方案'],
-    ['cvx', 'CVX · 设计方案'],
-    ['iac2', 'IAC-2 · 设想方案'],
-    // 大型水面战舰
-    ['kirov', '基洛夫级 · 1144.2型'],
-    ['maya', '摩耶级'],
-    ['jeongjo', '正祖大王级 · Batch II'],
-    ['burke', '阿利·伯克级 · Flight III'],
-    ['zumwalt', '朱姆沃尔特级'],
-    ['055', '055型'],
-    ['ddgx', 'DDG(X) · 设计方案'],
-    ['lider', '领袖级 · 23560型设计方案'],
-    ['055a', '055A型 · 假想方案', '055'],
-    ['asev', 'ASEV · 设计方案'],
+    ['nanchang', '南昌舰 · 055型'],
+    ['iowa', '衣阿华号'],
   ];
-  const HARBOR_EVENTS = {
-    illustrious: ['moon', '塔兰托夜袭'],
-    enterprise: ['moon', '特鲁克夜袭'],
-    iowa: ['moon', '日立夜间炮击'],
-    missouri: ['moon', '日立夜间炮击'],
-    cabot: ['gold', '菲律宾海海战'],
-    essex: ['gold', '菲律宾海海战'],
-  };
-  let lastHarborFamily = '';
-  let nextLobbyScene;
+  let nextLobbyScene, lastLobbyId;
+  let lobbyDeck = [];
   function pickLobbyScene() {
-    // 刷新也避开上次的舰型。禁用存储时，仍可在本页内去重。
-    if (!lastHarborFamily) {
-      try { lastHarborFamily = sessionStorage.getItem('hz.harbor.last'); } catch (_) {}
+    if (!lastLobbyId) {
+      try { lastLobbyId = sessionStorage.getItem('hz.harbor.last'); } catch (_) {}
     }
-    const pool = HARBOR_SHIPS.filter(([id, , family]) => (family || id) !== lastHarborFamily);
-    const [id, title, family] = pool[Math.floor(Math.random() * pool.length)];
-    // 只有参战时的构型能触发彩蛋。其余使用三种晴天海景。
-    const event = HARBOR_EVENTS[id];
-    const special = event && Math.random() < 0.25;
-    const sky = special ? event[0] : ['sea', 'azure', 'breeze'][Math.floor(Math.random() * 3)];
-    const asset = key => 'assets/icons/harbor/' + key + '.png';
-    return {
-      id, family: family || id, sky, title: title + (special ? ' · ' + event[1] : ''),
-      shipImage: asset(id), seaImage: asset(sky),
-    };
+    if (!lobbyDeck.length) lobbyDeck = LOBBY_SCENES.slice();
+    const pool = lobbyDeck.filter(([id]) => id !== lastLobbyId);
+    const entry = pool[Math.floor(Math.random() * pool.length)];
+    lobbyDeck.splice(lobbyDeck.indexOf(entry), 1);
+    const [id, title] = entry;
+    return { id, title, image: 'assets/icons/harbor/lobby/' + id + '.webp' };
   }
 
   function showHarbor(menu) {
@@ -683,14 +642,11 @@
     if (!scene) return;
     if (menu === 'home') return showHomeScene(scene);
 
-    // 复用预载的首组等候室画面。真正进房后才写入去重记录。
-    const { id, family, sky, title, shipImage, seaImage } = nextLobbyScene || pickLobbyScene();
+    const { id, title, image } = nextLobbyScene || pickLobbyScene();
     nextLobbyScene = null;
-    lastHarborFamily = family;
-    try { sessionStorage.setItem('hz.harbor.last', family); } catch (_) {}
-    scene.style.setProperty('--ship-image', 'url("' + shipImage + '")');
-    scene.style.setProperty('--sea-image', 'url("' + seaImage + '")');
-    scene.dataset.sky = sky;
+    lastLobbyId = id;
+    try { sessionStorage.setItem('hz.harbor.last', id); } catch (_) {}
+    scene.style.setProperty('--lobby-image', 'url("' + image + '")');
     scene.dataset.ship = id;
     $('#harborName').textContent = title;
   }
@@ -19764,7 +19720,7 @@
       nextLobbyScene = pickLobbyScene();
       window.HarborBoot.start({
         video, poster: film.dataset.poster, play: syncHomeVideo,
-        lobby: [nextLobbyScene.shipImage, nextLobbyScene.seaImage],
+        lobby: [nextLobbyScene.image],
         room: Boolean(room && N.isValidCode(room)), shipArtPath,
       });
     } else {

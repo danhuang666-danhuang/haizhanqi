@@ -8,18 +8,22 @@
   const themes = {
     midway: ['穿云俯冲', 'midway.mp3'],
     yamato: ['重浪', 'yamato.mp3'],
-    iowa: ['齐射时刻', 'iowa.mp3'],
+    iowa: ['雷霆舰阵', 'iowa-salvo.mp3'],
     type055: ['破空', 'type055.mp3'],
   };
-  const wartime = [themes.midway, themes.yamato, themes.iowa];
-  const modern = [themes.type055, themes.iowa];
+  const salvo = ['齐射时刻', 'iowa.mp3'];
+  const wartime = [themes.midway, themes.yamato, salvo];
+  const battleship = [themes.iowa, themes.midway, themes.yamato];
+  const modern = [themes.type055, salvo];
   const scene = document.getElementById('harborScene');
   const panel = document.getElementById('homeMusic');
   const player = panel.querySelector('audio');
+  let stream = !!player.canPlayType('audio/webm; codecs="opus"');
   const toggle = document.getElementById('btnMusic');
   const next = document.getElementById('btnNextMusic');
   const header = document.querySelector('.topbar');
   const queue = [];
+  let alignPending = false;
   let track, tracks, ship, fade, blocked = false, enabled = true, failures = 0;
   try { enabled = localStorage.getItem('hz.homeMusic') !== 'off'; } catch (_) {}
 
@@ -45,7 +49,10 @@
     function load() {
       clearInterval(fade);
       fade = null;
-      player.src = 'assets/music/' + track[1];
+      // 流式音频先取开头的小段，避免和首张加载图、游戏脚本争抢带宽。
+      player.preload = !enabled || navigator.connection?.saveData ? 'none' : stream ? 'metadata' : 'auto';
+      alignPending = track === themes.iowa;
+      player.src = 'assets/music/' + (stream ? track[1].replace('.mp3', '.webm') : track[1]);
       player.volume = 1;
       display();
       sync();
@@ -62,10 +69,14 @@
 
   function syncScene() {
     panel.hidden = document.body.dataset.menu !== 'home';
-    if (!panel.hidden && scene.dataset.ship && scene.dataset.ship !== ship) {
-      ship = scene.dataset.ship;
+    // 首次进入时先缓冲已经抽中的一首，等菜单可用后再播放。
+    const initial = !track && !new URLSearchParams(location.search).has('room')
+      ? window.HarborBoot?.firstScene : null;
+    const id = panel.hidden ? initial : scene.dataset.ship;
+    if (id && id !== ship) {
+      ship = id;
       const preferred = themes[ship];
-      const list = ship === 'type055' ? modern : preferred ? wartime : cruising;
+      const list = ship === 'type055' ? modern : ship === 'iowa' ? battleship : preferred ? wartime : cruising;
       // 两个远航镜头共用歌单，来回切换时保留播放进度。
       if (list !== tracks || preferred) {
         tracks = list;
@@ -108,9 +119,26 @@
     choose();
   });
   player.addEventListener('ended', () => { if (!fade) choose(); });
+  // 仅在齐射首曲起播时校准一次，抵消切歌淡出和缓冲的时间差。
+  function alignSalvo() {
+    if (!alignPending || ship !== 'iowa' || fade || player.paused || player.readyState < 2) return;
+    const video = scene.querySelector('video');
+    if (!video || video.paused || video.readyState < 2 || video.seeking) return;
+    alignPending = false;
+    if (player.currentTime < 2 && Math.abs(video.currentTime - player.currentTime) > .09) {
+      video.currentTime = player.currentTime;
+    }
+  }
+  player.addEventListener('playing', alignSalvo);
+  scene.addEventListener('playing', alignSalvo, true);
   player.addEventListener('playing', () => { failures = 0; display(); });
   player.addEventListener('pause', display);
   player.addEventListener('error', () => {
+    if (stream) {
+      stream = false;
+      player.src = 'assets/music/' + track[1];
+      return sync();
+    }
     if (++failures < tracks.length) choose();
     else display();
   });

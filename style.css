@@ -392,10 +392,6 @@ body[data-menu] {
   --sea-shade: linear-gradient(90deg, #04132af7, #06203bea 24%, #05203edb 34%, #081b2d23 50%, transparent 57%);
 }
 #harborScene { display: none; }
-#harborScene[data-sky="breeze"] { --sky-edge: #207ac5; }
-#harborScene[data-sky="azure"] { --sky-edge: #1682b9; }
-#harborScene[data-sky="moon"] { --sky-edge: #192864; }
-#harborScene[data-sky="gold"] { --sky-edge: #5167b8; }
 body[data-menu] .sea-bg {
   background: var(--bg);
 }
@@ -404,10 +400,35 @@ body[data-menu] #harborScene {
   position: absolute;
   inset: 0;
   image-rendering: pixelated;
-  background-image: var(--ship-image), var(--sea-image), linear-gradient(var(--sky-edge, #1472c0) 50%, #092644 50%);
-  background-size: 100% 56.25vw, 100% 56.25vw, 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+}
+body[data-menu="lobby"] #harborScene {
+  background: var(--lobby-image) right top / auto 100% no-repeat;
+}
+@media (orientation: landscape) {
+  body[data-menu="lobby"] #harborScene {
+    /* 在菜单和顶栏之外完整显示舰体，窄屏也保留原画比例。 */
+    --art-width: min(91vw, 160svh);
+    background: none;
+  }
+  body[data-menu="lobby"] #harborScene::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: max(8svh, 50% - 25.6vw);
+    width: var(--art-width);
+    aspect-ratio: 16 / 9;
+    background: var(--lobby-image) center / 100% 100%;
+    mask-image: linear-gradient(90deg, transparent, black 22%),
+                linear-gradient(transparent, black 4%, black 88%, transparent);
+    mask-composite: intersect;
+  }
+  body[data-menu="lobby"] #harborName {
+    left: calc(100% - var(--art-width) * .29);
+    top: min(91%, 50% + 24vw);
+  }
+  body[data-menu="lobby"] {
+    --sea-shade: linear-gradient(90deg, #04132af7, #06203bbf 25%, #05203e94 36%, transparent 53%);
+  }
 }
 body[data-menu] .sea-bg::after {
   content: "";
@@ -418,7 +439,7 @@ body[data-menu] .sea-bg::after {
 #harborName {
   position: absolute;
   z-index: 1;
-  top: min(92%, calc(50% + 17.5vw));
+  top: 88%;
   left: 70.5%;
   transform: translate(-50%, -50%);
   white-space: nowrap;
@@ -439,7 +460,7 @@ body[data-menu] .sea-bg::after {
   background: linear-gradient(90deg, transparent, #cbeaff);
 }
 #harborName::after { transform: scaleX(-1); }
-#harborScene:is([data-sky="moon"],[data-sky="gold"]) #harborName { color: #ffe3a4; }
+#harborScene[data-ship="nanchang"] #harborName { color: #ffe3a4; }
 body[data-menu] :is(.sea-lines, .sea-glow, .footer > :not(#buildTag)) { display: none; }
 body[data-menu]::after { content: none; }
 body[data-menu] .topbar {
@@ -2469,11 +2490,17 @@ body:has(#screen-battle.active) .sea-bg {
   --point-color: #ffda78;
   --point-edge: #d9ab55;
   --point-tint: #473c2b;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: start;
+  gap: 0 .28em;
   font-size: var(--plot-font, 13px);
   border-radius: 2px;
   align-self: stretch;
-  min-width: 5.5em;
-  padding: .32em .52em .22em;
+  min-width: 7.4em;
+  padding: .26em .48em .18em;
   background: linear-gradient(110deg, var(--point-tint), #122636 92%);
   border-color: var(--point-edge);
   box-shadow: inset 0 2px var(--point-edge), 0 2px #102335;
@@ -2490,18 +2517,28 @@ body:has(#screen-battle.active) .sea-bg {
   --point-tint: #552e33;
 }
 #screen-battle .ap-label {
+  grid-area: 1 / 2;
+  align-self: end;
   font-size: 1em;
   font-weight: 700;
   letter-spacing: .09em;
   color: #fff8e8;
 }
+#screen-battle .ap-num { display: contents; }
 #screen-battle .ap-value {
-  font-size: 2.25em;
-  line-height: 1;
+  grid-area: 1 / 1 / 3 / 2;
+  font-size: 4.5em;
+  line-height: .79;
+  font-variant-numeric: tabular-nums;
   color: var(--point-color);
   text-shadow: 0 2px #0c1a26;
 }
-#screen-battle .ap-max { font-size: 1.04em; color: #d9e6eb; font-weight: 600; }
+#screen-battle .ap-max {
+  grid-area: 2 / 2;
+  font-size: 1.38em;
+  color: #d9e6eb;
+  font-weight: 600;
+}
 #screen-battle .engagement-gap { color: #d3e6ed; }
 #screen-battle .engagement-gap strong { color: var(--chart-brass); }
 #screen-battle .engagement-gap::before, #screen-battle .engagement-gap::after {
@@ -2638,7 +2675,12 @@ body:has(#screen-battle.active) .battle-info {
 }
 @media (max-width: 1059px) {
   #screen-battle .fleet-bars { grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr)); }
-  #screen-battle .ap-card { min-width: 4.4em; padding-inline: 4px; align-self: flex-start; }
+  #screen-battle .ap-card { min-width: 0; padding-inline: 4px; align-self: flex-start; }
+}
+@media (max-width: 600px) {
+  #screen-battle .ap-card { grid-template-columns: auto; justify-items: center; gap: 4px; min-width: 4.4em; }
+  #screen-battle .ap-label, #screen-battle .ap-value, #screen-battle .ap-max { grid-area: auto; }
+  #screen-battle .ap-max { font-size: 1.1em; }
 }
 @media (max-width: 1059px), (max-height: 600px) {
   body:has(#screen-battle.active) .topbar { flex-wrap: wrap; row-gap: 5px; }
@@ -4256,10 +4298,6 @@ body:has(#screen-battle.active) .battle-info {
 
 /* 首页与等待页的窄屏布局 */
 @media (orientation: landscape) and (max-width: 735px) {
-  body[data-menu] #harborScene {
-    background-size: 86% auto, 100% 56.25vw, 100% 100%;
-    background-position: right center, center, center;
-  }
   #harborName { left: 74.5%; font-size: 12px; }
 }
 @media (orientation: portrait) {
@@ -4272,12 +4310,11 @@ body:has(#screen-battle.active) .battle-info {
   body[data-menu] #harborScene {
     height: var(--scene-height);
     background-size: auto 100%;
-    /* 舰体重心在原画横向约 70.5% 处。竖屏只移动舰图，让它落在屏幕中央。 */
-    background-position: calc(50vw - var(--scene-height) * 1.2533) top, right top, center;
+    background-position: right top;
   }
   body[data-menu] .sea-bg::after { height: var(--scene-height); }
   #harborName {
-    top: calc(var(--scene-height) * .80);
+    top: calc(var(--scene-height) * .88);
     left: 50%;
     font-size: clamp(12px, 2.5vw, 16px);
   }

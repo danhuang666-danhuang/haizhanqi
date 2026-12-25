@@ -2,18 +2,12 @@
 (function () {
   'use strict';
 
-  const page = document.getElementById('arrival');
-  const slides = page.querySelector('.arrival-pictures');
-  const caption = page.querySelector('.arrival-caption');
-  const line = page.querySelector('.arrival-line span');
-  const status = page.querySelector('.arrival-status');
-  const skip = page.querySelector('.arrival-skip');
+  let page, slides, caption, line, status, skip, template;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const started = performance.now();
   const textures = Object.create(null);
-  const template = page.cloneNode(true);
-  const boot = window.HarborBoot = { waiting: true, textures, start, returnHome };
+  const boot = window.HarborBoot = { waiting: true, textures, start, returnHome, posterUrl, loopRevision };
   let seen = false;
   try { seen = sessionStorage.getItem('hz.arrival') === '1'; } catch (_) {}
 
@@ -32,6 +26,15 @@
   // 从洗好的图集中留一幕给首页，慢网下轮播到最后也不会重复。
   boot.firstScene = gallery[gallery.length - 1][0];
 
+  function loopRevision(id) {
+    return { enterprise: 6, midway: 7, ford: 6, type055: 13, iowa: 2 }[id];
+  }
+
+  function posterUrl(id) {
+    const revision = loopRevision(id);
+    return 'assets/icons/harbor/loops/' + id + '.webp' + (revision ? '?v=' + revision : '');
+  }
+
   function galleryUrl(id) {
     const revision = { enterprise: 6, type055: 4, midway: 2 }[id];
     return 'assets/icons/harbor/gallery/' + id + '.webp' + (revision ? '?v=' + revision : '');
@@ -49,12 +52,12 @@
     } catch (_) { return null; }
   }
 
-  async function showPictures() {
+  async function showPictures(firstImage) {
     let previous;
     for (const [id, title, focus] of gallery) {
       if (!boot.waiting) break;
       if (id === boot.firstScene) continue;
-      const im = await loadImage(galleryUrl(id), previous ? 'low' : 'high');
+      const im = await (id === gallery[0][0] ? firstImage : loadImage(galleryUrl(id), previous ? 'low' : 'high'));
       if (!im) continue;
       if (!boot.waiting) break;
       im.style.setProperty('--center', focus + '%');
@@ -78,7 +81,9 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3200);
     try {
-      const response = await fetch('assets/ships/textures.json?v=' + window.__BUILD__, { signal: controller.signal });
+      const response = await fetch('assets/ships/textures.json?v=' + window.__BUILD__, {
+        signal: controller.signal, priority: 'low',
+      });
       if (!response.ok) return;
       const pack = await response.json();
       for (const [key, src] of Object.entries(pack)) {
@@ -89,11 +94,26 @@
     finally { clearTimeout(timer); }
   }
 
-  const bundle = getTextures();
-  if (!new URLSearchParams(location.search).has('room')) showPictures();
+  // 与游戏脚本并行加载。首帧、背景和 video.poster 共用同一个 URL。
+  const directRoom = new URLSearchParams(location.search).has('room');
+  const firstImage = directRoom ? null : loadImage(galleryUrl(gallery[0][0]), 'high');
+  const firstPoster = directRoom ? null : loadImage(posterUrl(boot.firstScene), 'high');
+  function bindPage() {
+    page = document.getElementById('arrival');
+    slides = page.querySelector('.arrival-pictures');
+    caption = page.querySelector('.arrival-caption');
+    line = page.querySelector('.arrival-line span');
+    status = page.querySelector('.arrival-status');
+    skip = page.querySelector('.arrival-skip');
+    template = page.cloneNode(true);
+    if (firstImage) showPictures(firstImage);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('readystatechange', bindPage, { once: true });
+  } else bindPage();
 
   async function loadFleet(shipArtPath) {
-    await bundle;
+    await getTextures();
     const board = window.SeaBoard;
     const urls = new Set(Object.values(textures));
     if (!urls.size) {
@@ -125,16 +145,12 @@
     for (const nation of Object.values(board.NATIONS)) urls.add(nation.flag);
     urls.add('assets/icons/depth-charge.png');
     const queue = Array.from(urls);
-    let count = 0;
     async function worker() {
       while (queue.length) {
-        await loadImage(queue.shift());
-        count++;
-        if (boot.waiting) line.style.transform = 'scaleX(' + (.1 + .7 * count / urls.size) + ')';
+        await loadImage(queue.shift(), 'low');
       }
     }
-    await Promise.all(Array.from({ length: 8 }, worker));
-    if (boot.waiting) status.textContent = '正在准备首页';
+    await Promise.all(Array.from({ length: 4 }, worker));
   }
 
   // 返回时另选一张静帧，不让图片下载阻塞影片播放。
@@ -238,18 +254,25 @@
     }
     if (room) enter();
     else menu.forEach(el => { el.inert = true; });
-    status.textContent = '正在装载舰队';
-    line.style.transform = 'scaleX(.1)';
+    status.textContent = '正在准备首页';
+    line.style.transform = 'scaleX(.4)';
     skip.addEventListener('click', enter);
     const offerSkip = setTimeout(() => { skip.hidden = false; }, 1600);
-    const ready = Promise.all([
-      loadFleet(shipArtPath), loadImage(poster, 'high'), buffered(video),
-      ...lobby.map(src => loadImage(src, 'low')),
-    ]);
-    // 首次展示两张画。再次打开、低动态偏好和房间链接不额外等候。
-    const intro = seen || reduce || room || navigator.connection?.saveData ? 0 : 2450;
+    // 首屏只等当前镜头。舰队、等候室在后台继续预热。
+    const cover = firstPoster && poster === posterUrl(boot.firstScene)
+      ? firstPoster : loadImage(poster, 'high');
+    const ready = Promise.all([cover.then(() => {
+      if (boot.waiting) line.style.transform = 'scaleX(.7)';
+    }), buffered(video)]);
+    const intro = seen || reduce || room || navigator.connection?.saveData ? 0 : 1200;
+    const background = async () => {
+      await loadFleet(shipArtPath);
+      await Promise.all(lobby.map(src => loadImage(src, 'low')));
+    };
+    const warmup = room ? Promise.resolve() : Promise.race([ready, wait(1200)]);
+    warmup.then(background).catch(() => { /* 游戏内仍可按需读取原始贴图。 */ });
     try {
-      await Promise.race([ready, wait(6000)]);
+      await Promise.race([ready, wait(2500)]);
       if (!boot.waiting) return;
       line.style.transform = 'scaleX(1)';
       status.textContent = '准备就绪';
