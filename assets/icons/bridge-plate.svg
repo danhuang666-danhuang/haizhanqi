@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 56" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <!-- 边沿磨损，留出中央的文字区 -->
+  <g fill="#ffeed2">
+    <path opacity=".22" d="M6 2h17v1H6zm20 0h5v1h-5zm8 0h1v1h-1zm120 0h9v1h-9zm30 0h10v1h-10z"/>
+    <path opacity=".11" d="M2 5h2v5H3v4H2zm5-2h7v1H7zm12 3h3v1h-3zm26-3h18v1H45zm31 2h6v1h-6zm55-3h2v2h-2zm46 4h5v1h-5zm17-1h4v3h-1V6h-3z"/>
+    <path opacity=".07" d="M10 8h19v1H10zm24 0h3v1h-3zm-30 8h8v1H4zm143-7h24v1h-24zm26 0h5v1h-5zm15 7h9v1h-9zM2 36h1v7H2zm4 11h8v1H6zm163-4h14v1h-14zm17 0h3v1h-3zm-35 6h20v1h-20zm31-1h12v1h-12z"/>
+  </g>
+  <path fill="#06101d" opacity=".13" d="M2 46h2v3h9v2H2zm17 4h12v1H19zm31 0h18v1H50zm18-1h6v1h-6zm67 0h4v2h-4zm19 1h10v1h-10zm17-2h7v1h-7zm7 1h3v2h-3zm5 1h13v-2h1v-7h1v10h-15zm13-34h2v6h-1v-5h-1z"/>
+</svg>

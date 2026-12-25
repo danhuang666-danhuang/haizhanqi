@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 54" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#112b45"/><stop offset=".47" stop-color="#486079"/>
+      <stop offset=".72" stop-color="#ad8073"/><stop offset=".83" stop-color="#f6bc7a"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#49647b"/><stop offset=".2" stop-color="#25455b"/><stop offset="1" stop-color="#0c2437"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ffc780" stop-opacity=".78"/><stop offset="1" stop-color="#f09268" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade">
+      <stop stop-color="#061928" stop-opacity=".85"/><stop offset=".32" stop-color="#081c30" stop-opacity="0"/>
+      <stop offset=".72" stop-color="#081c30" stop-opacity="0"/><stop offset="1" stop-color="#061928" stop-opacity=".86"/>
+    </linearGradient>
+    <path id="escort" d="M0 0h55v-3h-4v-1h-5v-1h5v-1h-6v2h-4v-2h-4v-2h-2v-5h-1v-3h-1v3h-3v1h3v5h-4v-2h-3v4h-4v-3h-3v4h-4v1H8v1H0z"/>
+    <path id="gun" d="M0 0h10v-2h9v-1H9v-1H2v1H0z"/>
+    <pattern id="rule" width="20" height="7" patternUnits="userSpaceOnUse">
+      <path fill="#e3d8ad" d="M0 0h1v5H0zm5 0h1v2H5zm5 0h1v3h-1zm5 0h1v2h-1z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h400v45H0z"/>
+  <ellipse cx="274" cy="39" rx="84" ry="33" fill="url(#haze)"/>
+  <path fill="#ffe2a2" d="M264 44v-7h1v-3h2v-2h3v-1h7v1h3v2h2v3h1v7z"/>
+  <path fill="#213950" opacity=".6" d="M0 12h43v2h7v2h18v2h14v1h-9v1H40v2H15v3H0zM400 7h-31v3h-9v3h-6v1h-22v2h-10v2h-14v1h53v2h39zM149 22h11v-2h12v-3h6v2h6v2h18v2h-53z"/>
+  <path fill="#f5bd95" opacity=".43" d="M45 23h19v1H45zm17-2h12v1H62zm13 2h29v1H75zm-69 8h51v1H6zm183-7h33v1h-33zm42 1h18v1h-18zm60-4h35v1h-35zm28 6h40v1h-40z"/>
+  <path fill="#975f59" opacity=".6" d="M226 34h45v1h-45zm50 4h40v1h-40zm-22 3h33v1h-33z"/>
+  <path fill="#263e58" opacity=".6" d="M0 31h45v3h16v2h8v2h26v1H74v2H0zM400 25h-24v3h-11v3h-21v1h-9v1h-24v2h33v2h56z"/>
+  <path fill="url(#sea)" d="M0 43h400v11H0z"/>
+  <path fill="#e4ac7e" d="M229 43h88v1h-88zm32 2h25v1h-25zm6 2h15v1h-15zm-7 2h10v1h-10zm15 1h10v1h-10z"/>
+  <path fill="#9bc3c9" opacity=".46" d="M10 45h72v1H10zm64 3h53v1H74zm-43 3h28v1H31zm117 0h34v1h-34zm65-4h33v1h-33zm15 4h9v1h-9zm63-5h76v1h-76zm22 4h14v1h-14zm31-1h39v1h-39z"/>
+  <g fill="#23384b">
+    <use href="#escort" transform="translate(54 44) scale(.75)"/>
+    <use href="#escort" transform="translate(307 44) scale(.64)"/>
+    <use href="#escort" transform="translate(361 45) scale(.94)"/>
+  </g>
+  <g fill="#0a1929">
+    <path d="M99 41h20v-2h17v-1h49v1h50v-1h13v2h-3v3h-4v2h-5v1H109v-1h-5v-2h-5z"/>
+    <use href="#gun" transform="translate(199 39)"/>
+    <use href="#gun" transform="translate(215 40)"/>
+    <use href="#gun" transform="translate(142 39) scale(-1 1)"/>
+    <use href="#gun" transform="translate(129 41) scale(-1 1)"/>
+    <path d="M139 39v-6h6v-2h5v-3h3v4h4v-5h-1v-2h7v2h-1v8h4V24h-1v-2h7v2h-1v7h4v-3h3v-3h-2v-2h3v-4h-1v-2h6v2h-1v4h4v2h-2v3h4v2h-2v3h4v1h4v6z"/>
+    <path d="M146 31h1v-5h1v-5h1v-7h1v7h1v5h1v5h-1v-4h-2v4zm-3-10h13v1h-13zm2-3h8v1h-8zm35 0V8h1v10zm-5-5h12v1h-12zm-2 7h15v1h-15zM105 42V32h1v10z"/>
+  </g>
+  <path fill="#27394c" d="M116 42h102v1H116zm25-8h13v1h-13zm28 0h14v1h-14zm10-8h6v1h-6z"/>
+  <path fill="#eeaa63" d="M181 9h4v2h-4zm-1 20h1v1h-1zm3 0h2v1h-2zm-34 5h1v1h-1z"/>
+  <path fill="#90b4c1" d="M86 46h36v1H86zm135 0h15v-1h5v-1h4v2h-6v1h-18z"/>
+  <path fill="url(#shade)" d="M0 0h400v54H0z"/>
+  <path fill="url(#rule)" opacity=".56" d="M0 0h400v6H0z"/>
+</svg>

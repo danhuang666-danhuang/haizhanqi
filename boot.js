@@ -105,10 +105,22 @@
       }
       for (const key of ['carrier', 'battleship', 'cruiser', 'submarine', 'destroyer', 'aircraft',
         'aircraft-hellcat', 'aircraft-sbd', 'aircraft-avenger',
+        'aircraft-a3d', 'aircraft-a4d', 'aircraft-f9f', 'aircraft-f4u', 'aircraft-e1', 'aircraft-ad',
+        'aircraft-f4', 'aircraft-a6', 'aircraft-a4', 'aircraft-e2',
+        'aircraft-f14', 'aircraft-f14-open', 'aircraft-f14-sweep', 'aircraft-fa18', 'aircraft-e2c', 'aircraft-s3',
+        'aircraft-seaharrier', 'aircraft-yak38', 'aircraft-yak38-bomb', 'aircraft-yak38-rocket', 'aircraft-yak38-kh23m',
+        ...['seaking-aew','ka31','ka27','ka25b'].map(key => 'aircraft-' + key + (reduce ? '' : '-rotor')),
+        'aircraft-seavixen', 'aircraft-buccaneer', 'aircraft-scimitar',
         'aircraft-skua', 'aircraft-seafire', 'aircraft-swordfish',
+        'aircraft-attacker', 'aircraft-seahawk', 'aircraft-seavenom',
+        'aircraft-seafury', 'aircraft-gannet', 'aircraft-firefly',
         'aircraft-d3a', 'aircraft-a6m', 'aircraft-b6n', 'asw-buoy']) {
         urls.add(shipArtPath(key));
       }
+    }
+    for (const model of ['aim9b','firestreak','aim7e','kh23m']) {
+      const key='missile-'+model+(window.devicePixelRatio>1?'':'-mini');
+      urls.add(textures[key] || shipArtPath(key));
     }
     for (const nation of Object.values(board.NATIONS)) urls.add(nation.flag);
     urls.add('assets/icons/depth-charge.png');

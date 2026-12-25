@@ -104,6 +104,7 @@
     { key: 'cruiser', name: '巡洋舰' },
     { key: 'submarine', name: '潜艇' },
     { key: 'destroyer', name: '驱逐舰' },
+    { key: 'frigate', name: '护卫舰' },
   ];
 
   const RADAR_INTERVAL = 2;
@@ -342,6 +343,158 @@
     radarCells:8, radarEvery:RADAR_INTERVAL,
     skills:['deGrasseGun','surfaceRadar','vtAntiAir','sustainedBarrage']
   };
+  SHIP_CLASSES.baltimoreCold = {
+    key:'baltimoreCold', name:'巴尔的摩级', hull:'CA-68', era:'cold', nation:'us', category:'cruiser',
+    rarity:4, move:4, moveCost:2, len:4, width:1, hp:5, damage:null, art:'baltimore-cold',
+    skills:['baltimoreGun','calibratedRadar','denseAA','firstHitAP']
+  };
+  SHIP_CLASSES.worcester = {
+    key:'worcester', name:'伍斯特级', hull:'CL-144', era:'cold', nation:'us', category:'cruiser',
+    rarity:4, move:4, moveCost:2, len:4, width:1, hp:6, damage:null, art:'worcester',
+    radarCells:10, radarEvery:RADAR_INTERVAL,
+    skills:['worcesterGun','surfaceRadar','vtAntiAir','aaNet','dualMainAA']
+  };
+  SHIP_CLASSES.sverdlov = {
+    key:'sverdlov', name:'斯维尔德洛夫级', hull:'斯维尔德洛夫', era:'cold', nation:'su', category:'cruiser',
+    rarity:4, move:4, moveCost:2, len:4, width:1, hp:6, damage:null, art:'sverdlov',
+    radarCells:10, radarEvery:RADAR_INTERVAL, torpedoSelfDestructAt:8, torpedoRange:18,
+    skills:['sverdlovGun','surfaceRadar','sverdlovTorpedo','flagRange','shortMoveFire']
+  };
+  SHIP_CLASSES.desmoinesCold = {
+    key:'desmoinesCold', name:'得梅因级', hull:'CA-134', era:'cold', nation:'us', category:'cruiser',
+    rarity:5, move:4, moveCost:2, len:4, width:1, hp:6, damage:null, art:'desmoines-cold',
+    radarCells:8, radarEvery:RADAR_INTERVAL,
+    skills:['desmoinesGun','surfaceRadar','calibratedRadar','vtAntiAir']
+  };
+  SHIP_CLASSES.alaska = {
+    key:'alaska', name:'阿拉斯加级', hull:'CB-1', era:'cold', nation:'us', category:'cruiser',
+    rarity:5, move:4, moveCost:3, len:5, width:1, hp:7, damage:null, art:'alaska',
+    radarCells:10, radarEvery:RADAR_INTERVAL,
+    skills:['alaskaGun','surfaceRadar','denseAA','cruiserHunter','shortMoveFire']
+  };
+  SHIP_CLASSES.bostonCold = {
+    key:'bostonCold', name:'波士顿级', hull:'CAG-1', era:'cold', nation:'us', category:'cruiser',
+    rarity:5, move:4, moveCost:2, len:4, width:1, hp:6, damage:null, art:'boston-cold',
+    radarCells:12, radarEvery:RADAR_INTERVAL,
+    skills:['bostonGun','surfaceRadar','terrier','calibratedRadar','reserveLauncher']
+  };
+  SHIP_CLASSES.oClassCold = {
+    key:'oClassCold', name:'O级', hull:'O', era:'cold', nation:'gb', category:'destroyer',
+    rarity:1, move:4, moveCost:1, len:3, width:1, hp:2, damage:null, art:'o-class-cold',
+    torpedoSelfDestructAt:7, torpedoRange:14, skills:['oClassGun','oClassTorpedo']
+  };
+  SHIP_CLASSES.qClassCold = {
+    key:'qClassCold', name:'Q级', hull:'Q', era:'cold', nation:'gb', category:'destroyer',
+    rarity:1, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'q-class-cold',
+    torpedoSelfDestructAt:7, torpedoRange:14, skills:['oClassGun','depthCharge','qClassTorpedo']
+  };
+  SHIP_CLASSES.rClassCold = {
+    key:'rClassCold', name:'R级', hull:'R', era:'cold', nation:'gb', category:'destroyer',
+    rarity:1, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'r-class-cold',
+    torpedoSelfDestructAt:7, torpedoRange:14, skills:['oClassGun','passiveListening','oClassTorpedo']
+  };
+  SHIP_CLASSES.gnevny = {
+    key:'gnevny', name:'7型愤怒级', hull:'7型', era:'cold', nation:'su', category:'destroyer',
+    rarity:1, move:4, moveCost:1, len:3, width:1, hp:2, damage:null, art:'gnevny',
+    torpedoSelfDestructAt:7, torpedoRange:16,
+    skills:['gnevnyGun','gnevnyTorpedo']
+  };
+  SHIP_CLASSES.fletcherCold = {
+    key:'fletcherCold', name:'弗莱彻级', hull:'DD-445', era:'cold', nation:'us', category:'destroyer',
+    rarity:2, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'fletcher-cold',
+    torpedoSelfDestructAt:8, torpedoRange:18,
+    skills:['fletcherGun','fletcherTorpedo','depthCharge','repairParty']
+  };
+  SHIP_CLASSES.sumnerCold = {
+    key:'sumnerCold', name:'艾伦·萨姆纳级', hull:'DD-692', era:'cold', nation:'us', category:'destroyer',
+    rarity:2, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'sumner-cold',
+    torpedoSelfDestructAt:8, torpedoRange:18, radarCells:8, radarEvery:RADAR_INTERVAL,
+    skills:['sumnerGun','fletcherTorpedo','depthCharge','surfaceRadar','localBarrage']
+  };
+  SHIP_CLASSES.tribalCold = {
+    key:'tribalCold', name:'部族级', hull:'Tribal', era:'cold', nation:'gb', category:'destroyer',
+    rarity:2, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'tribal-cold',
+    torpedoSelfDestructAt:8, torpedoRange:18,
+    skills:['tribalColdGun','tribalColdTorpedo','depthCharge','closeSuppression']
+  };
+  SHIP_CLASSES.anshan = {
+    key:'anshan', name:'鞍山级（07型）', hull:'101', era:'cold', nation:'cn', category:'destroyer',
+    rarity:2, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'anshan',
+    torpedoSelfDestructAt:8, torpedoRange:16,
+    skills:['gnevnyGun','anshanTorpedo','anshanWake']
+  };
+  SHIP_CLASSES.gearingCold = {
+    key:'gearingCold', name:'基林级', hull:'DD-710', era:'cold', nation:'us', category:'destroyer',
+    rarity:3, move:4, moveCost:1, len:3, width:1, hp:4, damage:null, art:'gearing-cold',
+    torpedoSelfDestructAt:8, torpedoRange:18, radarCells:8, radarEvery:RADAR_INTERVAL,
+    skills:['gearingGun','fletcherTorpedo','depthCharge','surfaceRadar','hunterSearch']
+  };
+  SHIP_CLASSES.skory = {
+    key:'skory', name:'30bis型快速级', hull:'30bis', era:'cold', nation:'su', category:'destroyer',
+    rarity:3, move:4, moveCost:1, len:3, width:1, hp:3, damage:null, art:'skory',
+    torpedoSelfDestructAt:8, torpedoRange:18,
+    skills:['skoryGun','twinFanTorpedo','depthCharge','shortRangeBarrage']
+  };
+  SHIP_CLASSES.surcoufT47 = {
+    key:'surcoufT47', name:'骏马级（法国T47型）', hull:'T47', era:'cold', nation:'fr', category:'destroyer',
+    rarity:3, move:4, moveCost:1, len:3, width:1, hp:4, damage:null, art:'surcouf-t47',
+    torpedoSelfDestructAt:10, torpedoRange:20,
+    skills:['sumnerGun','t47Torpedo','localBarrage','depthCharge']
+  };
+  SHIP_CLASSES.daringCold = {
+    key:'daringCold', name:'达林级', hull:'Daring', era:'cold', nation:'gb', category:'destroyer',
+    rarity:4, move:4, moveCost:1, len:3, width:1, hp:4, damage:null, art:'daring-cold',
+    torpedoSelfDestructAt:9, torpedoRange:18,
+    skills:['daringGun','shortMoveFire','vtAntiAir','daringTorpedo','depthCharge']
+  };
+  SHIP_CLASSES.kotlin = {
+    key:'kotlin', name:'科特林级（56型）', hull:'56型', era:'cold', nation:'su', category:'destroyer',
+    rarity:4, move:4, moveCost:1, len:3, width:1, hp:4, damage:null, art:'kotlin',
+    torpedoSelfDestructAt:9, torpedoRange:19, radarCells:6, radarEvery:RADAR_INTERVAL,
+    skills:['kotlinGun','kotlinTorpedo','quickReload','surfaceRadar','shortRangeBarrage']
+  };
+  SHIP_CLASSES.sherman = {
+    key:'sherman', name:'福雷斯特·谢尔曼级', hull:'DD-931', era:'cold', nation:'us', category:'destroyer',
+    rarity:4, move:4, moveCost:1, len:3, width:1, hp:4, damage:null, art:'sherman',
+    radarCells:10, radarEvery:RADAR_INTERVAL, depthRange:5,
+    skills:['shermanGun','surfaceRadar','calibratedRadar','depthCharge','alertWatch']
+  };
+  // 081–105 护卫舰代表舰。声呐 [半径,冷却]，迫击炮 [射程,次数,冷却]。
+  const frigates=[
+    ['flower','花级','gb',1,2,2,102,2,3,'depthCharge',{depthRange:3,charges:3}],
+    ['castle','城堡级','gb',1,2,2,102,2,3,'aswMortar',{mortar:[3,2,2]}],
+    ['river','河级','gb',1,2,2,102,2,3,'bearingWatch depthCharge',{bearing:3,depthRange:3,charges:3}],
+    ['buckley','巴克利级','us',1,2,3,76,2,2,'buckleyTorpedo depthCharge',{charges:3,torpedoSelfDestructAt:6,torpedoRange:12}],
+    ['cannon','坎农级','us',2,2,2,76,3,3,'bearingWatch hedgehog',{bearing:3}],
+    ['butler','约翰·巴特勒级','us',2,3,3,127,3,2,'butlerTorpedo hedgehog',{torpedoSelfDestructAt:7,torpedoRange:14}],
+    ['loch','洛赫级','gb',2,3,2,102,2,2,'activeSonar aswMortar',{sonar:[4,2],mortar:[4,3,2]}],
+    ['type15','15型','gb',3,3,4,102,3,2,'aswMortar fastSweep depthCharge',{mortar:[5,4,2],charges:4}],
+    ['blackwood','14型黑木级','gb',3,2,3,40,2,2,'activeSonar aswMortar bearingWatch',{sonar:[5,1],mortar:[5,4,1],bearing:4}],
+    ['riga','50型里加级','su',3,3,3,100,4,2,'rigaTorpedo activeSonar depthCharge',{sonar:[3,2],charges:4,torpedoSelfDestructAt:7,torpedoRange:16}],
+    ['chengdu','01型成都级','cn',3,3,3,100,4,2,'chengduTorpedo surfaceRadar depthCharge',{charges:4,radarCells:6,radarEvery:2,torpedoSelfDestructAt:8,torpedoRange:16}],
+    ['whitby','12型惠特比级','gb',4,3,3,114,4,2,'activeSonar aswMortar sonarRelay shortRangeBarrage',{sonar:[5,1],mortar:[5,5,1]}],
+    ['stLaurent','圣洛朗级','ca',4,4,3,76,4,2,'escortSonar aswMortar areaBarrage damageRepair',{mortar:[6,5,1]}],
+    ['rothesay','12M型罗思西级','gb',5,4,3,114,4,1,'activeSonar aswMortar sonarTrack vtAntiAir',{sonar:[6,1],mortar:[6,5,1]}],
+    ['restigouche','雷斯蒂古什级','ca',5,4,3,76,4,1,'dualSonar aswMortar jointHunt shortRangeBarrage',{mortar:[6,5,1]}],
+  ];
+  for (const [key,name,nation,rarity,hp,move,caliber,shells,spread,equipment,options] of frigates) {
+    SHIP_CLASSES[key]={key,name,hull:name,nation,rarity,hp,move,moveCost:1,len:2,width:1,
+      category:'frigate',era:'cold',art:'ff-'+key,damage:null,...options,
+      skills:[key+'Gun',...equipment.split(' ')]};
+  }
+
+  SHIP_CLASSES.charlesAdams = {
+    key:'charlesAdams', name:'查尔斯·亚当斯级', hull:'DDG-2', era:'cold', nation:'us', category:'destroyer',
+    rarity:5, move:4, moveCost:1, len:3, width:1, hp:4, damage:null, art:'charles-adams',
+    radarCells:8, radarEvery:RADAR_INTERVAL,
+    skills:['adamsGun','surfaceRadar','tartar','adamsAsroc','shortMoveFire']
+  };
+  SHIP_CLASSES.farragutCold = {
+    key:'farragutCold', name:'法拉格特级（1959型）', hull:'DLG-6', era:'cold', nation:'us', category:'destroyer',
+    rarity:5, move:4, moveCost:1, len:3, width:1, hp:5, damage:null, art:'farragut-cold',
+    radarCells:12, radarEvery:RADAR_INTERVAL, terrierLimit:4,
+    skills:['farragutGun','surfaceRadar','terrier','firstSalvoGuide','aswMortar']
+  };
   SHIP_CLASSES.southDakotaCold = {
     key: 'southDakotaCold', name: '南达科他级', hull: 'BB-57', era: 'cold', nation: 'us',
     category: 'battleship', rarity: 4, move: 3, moveCost: 3, len: 5, width: 2, hp: 8, damage: null,
@@ -364,6 +517,61 @@
     ...SHIP_CLASSES.northcarolina, key: 'northcarolinaCold', era: 'cold', art: 'northcarolina-cold', moveCost: 3,
     skills: ['northcarolinaGun', 'secondaryBattery', 'surfaceRadar', 'firstSalvoGuide', 'localBarrage']
   };
+
+  // 冷战试配。制导、库存及声学性能独立于贴图与国家，可按后续时代替换。
+  const coldBoats = [
+    ['whiskey','613型威士忌级','su',2,6,7,10,'straight',['silentRun','periscope']],
+    ['romeo','633型罗密欧级','su',3,7,7,10,'passive',['bubbleDecoy','silentRun']],
+    ['tang','唐级','us',4,8,8,11,'wire',['dive','listening']],
+    ['foxtrot','641型狐步级','su',4,8,8,12,'wake',['bubbleDecoy','subPing']],
+    ['oberon','奥伯龙级','gb',4,8,9,12,'active',['silentRun','listening','periscope']],
+    ['november','627型十一月级','su',5,8,8,12,'combined',['subSprint','subPing']],
+  ];
+  for (const [key,name,nation,rarity,ammo,torpedoSelfDestructAt,torpedoRange,guidance,extra] of coldBoats) {
+    const nuclear=key==='november';
+    SHIP_CLASSES[key]={key,name,hull:name,art:key,nation,rarity,era:'cold',category:'submarine',
+      len:2,width:1,hp:nuclear?2:1,move:nuclear?3:2,damage:1,torpedoRange,torpedoSelfDestructAt,
+      underwater:{guidance,ammo,cooldown:key==='tang'?0:1,nuclear,damage:5,
+        capacity:nuclear?null:12,noise:nuclear?2:key==='oberon'?0:1,mission:nuclear?'攻击核潜艇':null},
+      skills:['singleTorpedo','boatSonar',...(nuclear?[]:['snorkel']),'surfaceWatch',...extra]};
+  }
+  // 每局布雷次数、冷却回合。系游戏配额，不等于历史最大载雷量。
+  const mineLoadouts = {
+    viia:[1,0], ixc:[3,3], viic41:[2,4], tclass:[3,3], xxi:[2,3],
+    gato:[2,4], balao:[2,4],
+    whiskey:[2,4], romeo:[3,3], tang:[2,3], foxtrot:[4,2], oberon:[3,3], november:[2,4]
+  };
+  for (const key of Object.keys(mineLoadouts)) {
+    const skills=SHIP_CLASSES[key].skills;
+    if (!skills.includes('subMine')) skills.push('subMine');
+  }
+  const sonarEquipment = {
+    qClassCold: ['passiveSonar'],
+    fletcherCold: ['passiveSonar','activeSonar'],
+    sumnerCold: ['passiveSonar','activeSonar'],
+    tribalCold: ['passiveSonar'],
+    gearingCold: ['passiveSonar','activeSonar','lightAswTorpedo'],
+    skory: ['passiveSonar'],
+    surcoufT47: ['passiveSonar','activeSonar'],
+    daringCold: ['passiveSonar','activeSonar'],
+    kotlin: ['passiveSonar','aswRocket'],
+    sherman: ['passiveSonar','activeSonar','lightAswTorpedo'],
+    farragutCold: ['passiveSonar','activeSonar','asroc'],
+    charlesAdams: ['passiveSonar','activeSonar'],
+    commencementBay: ['passiveBuoy'],
+    casablancaCold: ['passiveBuoy'],
+    centaur: ['aswHelicopter'],
+    audacious: ['aswHelicopter'],
+    forrestal: ['aswHelicopter'],
+    midway: ['aswHelicopter'],
+    benson: ['simpleHydrophone'],
+    fletcher: ['simpleHydrophone'],
+    sumner: ['simpleHydrophone'],
+    battle: ['simpleHydrophone'],
+  };
+  for (const [key,skills] of Object.entries(sonarEquipment)) {
+    SHIP_CLASSES[key].skills=[...SHIP_CLASSES[key].skills,...skills];
+  }
 
   // 功勋号：引用一个型号，名字和技能是它自己的。
   // 想给某艘船单独改 hp / damage / 贴图，直接在这条上写 hp / damage / art。
@@ -513,6 +721,7 @@
 
   /** 肉鸽开局候选：某类别、星级不超过上限的「基础型号」classKey 列表（不含功勋号）。 */
   function rogueStartPool(category, cfg) {
+    if (category==='frigate') return [];
     const conf = cfg || ROGUE.startFleet;
     const maxRarity = Math.max(1, Number(conf.maxRarity) || 5);
     const out = [];
@@ -586,11 +795,11 @@
   }
 
   /** 某类别、星级 ≥ minRarity 的基础型号候选（rarity 取型号星级）。 */
-  function rogueBasePool(category, minRarity, tagFilter) {
+  function rogueBasePool(category, minRarity, tagFilter, era='ww2') {
     const out = [];
     Object.keys(SHIP_CLASSES).forEach(function (classKey) {
       const cls = SHIP_CLASSES[classKey];
-      if (!cls || cls.category !== category || (cls.era || 'ww2') !== 'ww2') return;
+      if (!cls || cls.category !== category || (cls.era || 'ww2') !== era) return;
       if ((Number(cls.rarity) || 1) < minRarity) return;
       if (!matchesShipTags(cls, tagFilter)) return;
       out.push(baseFleetDef(classKey, 0));
@@ -626,7 +835,7 @@
     const rule = ROGUE.cards[type];
     const { min, max } = rogueShipRange(type, stage, current);
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
-    const bases = rogueBasePool(category, min).filter(d => d.rarity <= max &&
+    const bases = rogueBasePool(category, min,rule.tags,stage?.era).filter(d => d.rarity <= max &&
       (rule.refresh || !current?.base || d.classKey !== current.classKey));
     const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
       weight: rule.uniform ? 1 : weight,
@@ -637,7 +846,7 @@
     const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
     const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
     if (rule.guaranteedHonor || Math.random() < gachaHonoredChance()) {
-      const honors = rogueNamedPool(category, 1, skip).filter(d => d.classKey === model.classKey);
+      const honors = rogueNamedPool(category, 1, skip,rule.tags).filter(d => d.classKey === model.classKey && d.era===model.era);
       if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
     }
     return rogueInstantiate(model, skip);
@@ -648,9 +857,19 @@
     return drawRogueShip(current.category, excludeKeys, stage, type, current);
   }
 
+  // 随机增援和自选增援共用可用舰种，不能抽到当前时代尚无型号的空池。
+  function reinforceCategories(type,stage) {
+    const rule=ROGUE.cards[type];
+    if (!rule?.pool) return [];
+    const {min,max}=rogueShipRange(type,stage);
+    return rule.pool.filter(category=>Object.values(SHIP_CLASSES).some(cls=>
+      cls.category===category && (cls.era||'ww2')===(stage?.era||'ww2') &&
+      cls.rarity>=min && cls.rarity<=max && matchesShipTags(cls,rule.tags)));
+  }
+
   function drawRogueReinforce(excludeKeys, type = 'reinforce', stage, choice) {
     const rule = ROGUE.cards[type];
-    const pool = rule?.pool;
+    const pool = reinforceCategories(type,stage);
     if (!pool?.length || (rule.choose && !pool.includes(choice))) return null;
     const category = rule.choose ? choice : pool[Math.floor(Math.random() * pool.length)];
     return drawRogueShip(category, excludeKeys, stage, type);
@@ -675,6 +894,7 @@
       moveCost: Number.isFinite(Number(cls.moveCost)) ? Number(cls.moveCost) : null,
       nation: cls.nation || 'us',
       era: cls.era || 'ww2',
+      underwater: cls.underwater,
       modes: Array.isArray(cls.modes) ? cls.modes.slice() : ['casual', 'battle'],
       len: cls.len,
       width: Math.max(1, Number(cls.width) || 1),
@@ -691,6 +911,7 @@
       // 副炮每轮追加的发数；0 表示没有副炮。
       secondaryShells: Math.max(0, Number(cls.secondaryShells) || 0),
       // 对海搜索雷达开局点亮的格数；null 表示用默认值（15）。
+      depthRange: cls.depthRange, terrierLimit: cls.terrierLimit,
       radarCells: Number.isFinite(Number(cls.radarCells)) ? Number(cls.radarCells) : null,
       // 对战模式：对海搜索雷达每隔几回合自动触发一次（0 = 只在开局触发一次）
       radarEvery: Number.isFinite(Number(cls.radarEvery)) ? Number(cls.radarEvery) : 0,
@@ -783,15 +1004,16 @@
   // 203mm 主炮共用基础伤害与档位，各舰保留自己的齐射规模、散布和装填速度。
   function gun356(shells, spread) {
     const gun = navalGun(shells, 2, 3, spread, 3, 2, '356mm');
-    const rollDamage = () => Math.random() < 0.8 ? 2 : 3;
-    return { ...gun, rollDamage, resolve: () => ({damage: rollDamage()}) };
+    const highDamagePercent = 20;
+    const rollDamage = () => Math.random() < (100-highDamagePercent)/100 ? 2 : 3;
+    return { ...gun, highDamagePercent, rollDamage, resolve: () => ({damage: rollDamage()}) };
   }
 
   function gun203(shells, spread, cooldown, twoDamagePercent = 50) {
     const gun = navalGun(shells, 1, 2, spread, 3, cooldown, '203mm');
     const oneDamageChance = (100 - twoDamagePercent) / 100;
     const rollDamage = () => Math.random() < oneDamageChance ? 1 : 2;
-    return { ...gun, rollDamage, resolve: () => ({damage: rollDamage()}) };
+    return { ...gun, highDamagePercent:twoDamagePercent, rollDamage, resolve: () => ({damage: rollDamage()}) };
   }
 
   function surfaceTorpedo(uses, angleError, oxygen = false, dudDenominator = oxygen ? 10 : 4, cooldown = 1) {
@@ -816,6 +1038,10 @@
     };
   }
 
+  const VOLNA_KILL_RATE = 0.20;
+  const TERRIER_KILL_RATE = 0.30;
+  const VOLNA_AIR_REACH = 4;
+  const TERRIER_AIR_REACH = 6;
   const SKILLS = {
     midwayBomb: {
       name: '舰载机轰炸', carrierBomb: true, air: true, uses: Infinity, cooldown: 3,
@@ -832,8 +1058,8 @@
     steamCatapults: passiveSkill('四部蒸汽弹射器', '己方回合结束时，若本舰轰炸可用且本回合未轰炸，储备 1 架，最多 2 架。下次轰炸自动全部出动，冷却期间不储备。'),
     waveStrike: passiveSkill('多波次空袭', '出动至少 5 架时，可分攻两处已发现目标。首处 3 架，其余攻击第二处，也可集中攻击。'),
     fleetFighters: {
-      name: '舰队战斗机', fighterType:'jet', uses: 2, cooldown: 0, reaction: true, interceptRate: 0.3,
-      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的侦察机，每架击落率 30%，限 2 次。',
+      name: '舰队战斗机', fighterType:'jet', airReach:3, uses: 2, cooldown: 0, reaction: true, interceptRate: 0.3,
+      desc: '可主动拦截覆盖友舰的侦察机，最远至海域外 3 格，每架击落率 30%，限 2 次。',
       resolve: () => ({})
     },
     forrestalBomb: jetBomb(3, 4),
@@ -865,7 +1091,7 @@
     earlyWarning: passiveSkill('空中预警', '选择防空时显示敌机覆盖的友舰名称。提前确认的侦察只提示来袭，不显示舰名或侦察位置。'),
     fleetPatrol: {
       name: '舰队制空', fighterType:'jet', uses: 4, cooldown: 0, reaction: true, interceptRate: 0.4,
-      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的侦察机，每架击落率 40%，限 4 次。',
+      desc: '可主动拦截覆盖友舰的侦察机，每架击落率 40%，限 4 次。',
       resolve: () => ({})
     },
     carrier: {
@@ -991,15 +1217,104 @@
       resolve: () => ({})
     },
     p35Salvo: {
-      name:'P-35 反舰导弹', missile:'search', searchRadius:1, accuracy:0.85, trackedAccuracy:1,
+      name:'P-35 反舰导弹', missile:'search', searchRadius:1, maxRange:46, guidanceRange:33, accuracy:0.85, trackedAccuracy:1,
       shells:1, damageMin:3, damageMax:6, uses:8, cooldown:3,
-      desc:'先射后导。向敌方任意一格发射 1 枚导弹，移动结算后搜索周围 3×3 海域，命中一艘敌舰造成 3–6 伤。未找到目标仍消耗次数，冷却 3 个自己的回合。',
+      desc:'先射后导。33 格内可盲射，超过 33 格需持续侦察覆盖，最远 46 格。移动后搜索 3×3 内可制导的格子，命中一艘敌舰造成 3–6 伤。搜索无果仍消耗次数，冷却 3 回合。',
       resolve:()=>({damage:3+Math.floor(Math.random()*4)})
     },
     kyndaGun: navalGun(4,0,1,2,1,0,'76mm'),
     operatorGuidance: passiveSkill('人在回路','搜索到多艘敌舰时，由你指定其中一艘。导弹命中率 85%，目标处于持续侦察区内时提高至 100%。'),
-    m1Volna: {...passiveSkill('M-1 防空导弹','每架来袭敌机有 20% 概率被击落，可拦截在海域外 5 格内发动攻击的飞机。侦察机仅在侦察区覆盖我方舰船时受拦截。'),
-      aaType:'missile', aircraftInterceptRate:0.20, airReach:5},
+    m1Volna: {...passiveSkill('M-1 防空导弹','每架来袭敌机有 '+Math.round(VOLNA_KILL_RATE*100)+'% 概率被击落，可拦截海域外 '+VOLNA_AIR_REACH+' 格内的飞机。侦察机仅在侦察区覆盖我方舰船时受拦截。'),
+      aaType:'missile', aircraftInterceptRate:VOLNA_KILL_RATE, airReach:VOLNA_AIR_REACH},
+    oClassGun: navalGun(3,0,1,3,1,0,'120mm'),
+    passiveListening: passiveSkill('被动听音','敌艇移动进入本舰周围 2 格时，显示其位置。移出时只标记离开前的最后位置。标记保留至下回合结束。本舰靠近静止敌艇不会触发。'),
+    oClassTorpedo: surfaceTorpedo(2,15,false,4,2),
+    qClassTorpedo: surfaceTorpedo(1,15,false,4,2),
+    simpleHydrophone: passiveSkill('水下听音','基础监听 4 格，仅报告方位。静默目标可能漏检，高速航行时暂停。'),
+    passiveSonar: passiveSkill('被动声呐','监听距离随目标噪声变化。静止艇可能漏检，噪声越大，探测距离越远、误差越小。多站联合定位。本舰移动 2 格时范围 −2，3 格起暂停。'),
+    boatSonar: passiveSkill('水下搜索','艇艏周围 2 格精确视野。被动监听基础 7 格，静止增加 2 格，移动 2 格减少 2 格，3 格起或开火时暂停。情报仅供本艇使用。'),
+    snorkel:{name:'通气管充电',subTool:true,uses:Infinity,cooldown:0,recharge:6,
+      desc:'点击敌方海域确认。原地恢复 6 点电量，保持潜航，产生较大噪音。',resolve:()=>({})},
+    surfaceWatch:{name:'上浮观察',subTool:true,uses:Infinity,cooldown:1,
+      desc:'点击敌方海域确认。上浮至下回合结束，艇艏视野扩大至 4 格，可被常规武器攻击。普通敌舰 4 格、反潜舰 5 格内可目视发现。随后自动下潜。',resolve:()=>({})},
+    subPing:{name:'主动搜索',subTool:true,uses:Infinity,cooldown:3,
+      desc:'点击敌方海域确认，从艇艏搜索周围 6 格，精确定位水面舰，同时暴露本艇至下回合结束。冷却 3 回合。',resolve:()=>({})},
+    activeSonar:{name:'主动声呐',depth:true,range:0,uses:Infinity,cooldown:2,
+      desc:'点击本舰确认，精确定位舰体周围 4 格内的敌艇至下回合结束。8 格内的敌艇能反向定位本舰，即使搜索落空。冷却 2 回合。'},
+    passiveBuoy:{name:'被动声呐浮标',depth:true,range:Infinity,uses:3,cooldown:2,
+      desc:'在己方海域投放浮标，持续 3 回合。基础监听 6 格，静止艇可能漏检。投放时有 10% 概率产生短暂假接触。限 3 次，冷却 2 回合。'},
+    aswRocket:{name:'反潜火箭',depth:true,range:7,radius:2,uses:5,cooldown:2,
+      desc:'7 格内覆盖 5×5。中心 3×3 必中，外圈每艘敌艇独立判定 50%，各 1 伤。不受诱饵影响。限 5 次，冷却 2 回合。'},
+    lightAswTorpedo:{name:'轻型反潜鱼雷',depth:true,range:8,radius:0,lockOnly:true,homing:true,uses:4,cooldown:2,
+      desc:'锁定 8 格内精确定位的敌艇，追击移动后的目标。2 伤，可被诱饵引开。限 4 次，冷却 2 回合。'},
+    asroc:{name:'阿斯洛克反潜导弹',depth:true,range:10,radius:2,homing:true,uses:4,cooldown:3,
+      desc:'10 格内投放自导鱼雷。直接点选精确定位的敌艇可追踪，否则搜索落点 5×5。攻击 1 艘，2 伤，可被诱饵引开。限 4 次，冷却 3 回合。'},
+    aswHelicopter:{name:'反潜直升机',depth:true,range:10,radius:2,homing:true,uses:Infinity,cooldown:3,
+      desc:'10 格内吊放声呐，精确搜索 5×5，并投放 1 枚自导鱼雷，2 伤，可被诱饵引开。冷却 3 回合。'},
+    hunterSearch: passiveSkill('猎潜搜索','本舰实际移动结束时，标记距舰体 2 格内的敌艇至本回合结束。原地转向不触发。'),
+    skoryGun: navalGun(4,0,1,2,1,0,'130mm'),
+    twinFanTorpedo: {...surfaceTorpedo(2,6,false,5,2),name:'双联鱼雷',
+      desc:'从同一交界格发射 2 枚鱼雷，沿瞄准方向左右各偏转 6°。每枚独立判定，哑弹率 1/5，有效命中造成 3 伤。限 2 次，冷却 2 回合。'},
+    t47Torpedo: surfaceTorpedo(4,9,false,6,1),
+    daringGun: navalGun(6,0,1,1,1,0,'114mm'),
+    daringTorpedo: surfaceTorpedo(3,10,false,5,1),
+    kotlinGun: navalGun(5,0,1,2,1,0,'130mm'),
+    kotlinTorpedo: surfaceTorpedo(4,9,false,6,1),
+    quickReload: passiveSkill('快速再装填','本舰鱼雷造成伤害时，本次发射冷却减少 1 回合。每局前 2 次生效。'),
+    shermanGun: navalGun(6,0,1,1,1,0,'127mm'),
+    alertWatch: passiveSkill('预警值班','上回合未使用主炮时，攻击本舰 3 格内其他友舰的每批首架敌机有 25% 概率被击落。'),
+    ...Object.fromEntries(frigates.map(([key,,,,,,caliber,shells,spread])=>
+      [key+'Gun',navalGun(shells,0,1,spread,1,0,caliber+'mm')])),
+    buckleyTorpedo:surfaceTorpedo(1,15,false,4,2),
+    butlerTorpedo:surfaceTorpedo(2,12,false,4,2),
+    rigaTorpedo:surfaceTorpedo(2,12,false,5,2),
+    chengduTorpedo:surfaceTorpedo(2,10,false,5,2),
+    bearingWatch:passiveSkill('被动听音','每回合报告本舰 3 格内最近敌艇的方位，不标记位置。'),
+    fastSweep:passiveSkill('快速扫潜','实际移动至少 3 格后，报告终点 4 格内最近敌艇的方位。'),
+    escortSonar:passiveSkill('伴随声呐','每回合可免费指定一艘其他友舰。下回合报告该舰 3 格内最近敌艇的方位。'),
+    hedgehog:{name:'刺猬弹',depth:true,range:4,radius:1,uses:3,cooldown:1,
+      desc:'向 4 格内指定中心发射，击沉中心和上下左右共 5 格内的敌艇。不残留，不伤友舰。限 3 次，冷却 1 回合。'},
+    dualSonar:{name:'双站搜索',depth:true,range:Infinity,uses:Infinity,cooldown:2,
+      desc:'点击另一艘友舰，同时搜索两舰周围各 4 格，标记敌艇至下回合结束。8 格内敌艇可反向定位发声舰。冷却 2 回合。'},
+    sonarRelay:passiveSkill('声呐接力','主动声呐发现敌艇后，下一艘其他友舰的反潜迫击炮或刺猬弹射程增加 2 格。下回合结束失效。'),
+    sonarTrack:passiveSkill('持续跟踪','标记的敌艇下次移动后若仍在本舰 6 格内，更新位置一次。脱离或标记到期则终止。'),
+    jointHunt:passiveSkill('联合猎潜','安排双站搜索后可追加一艘友舰的免费反潜攻击。搜索成功才执行，仍消耗该舰行动、次数和冷却。每局 2 次。'),
+    farragutGun: navalGun(4,0,1,1,1,0,'127mm'),
+    adamsGun: navalGun(5,0,1,1,1,0,'127mm'),
+    tartar: {
+      name:'鞑靼人防空导弹', reaction:true, aaType:'missile', airReach:3, uses:5, cooldown:1,
+      limit:2, killRate:0.5,
+      desc:'敌机攻击或侦察覆盖我方舰船时可发射。按出动顺序拦截前 2 架符合条件的敌机，每架击落率 50%，对喷气机同样有效。可拦截海域外 3 格内的飞机。限 5 次，冷却 1 回合。'
+    },
+    adamsAsroc: {
+      name:'阿斯洛克反潜火箭', depth:true, range:8, radius:0, homing:true, lockOnly:true, sinkRate:0.75, uses:3, cooldown:2,
+      desc:'锁定本舰 8 格内精确定位的敌艇，跨越屏护舰追击移动后的目标。75% 概率击沉，可被气泡诱饵引开。未击沉不延长标记。限 3 次，冷却 2 回合。'
+    },
+    aswMortar: {name:'反潜迫击炮',uses:3,cooldown:2,depth:true,
+      desc:'选择本舰 5 格内的中心，击沉其周围 3×3 区域内的敌艇。不残留，不伤友舰。限 3 次，冷却 2 回合。',resolve:()=>({})},
+    gnevnyGun: navalGun(4,0,1,3,1,0,'130mm'),
+    gnevnyTorpedo: surfaceTorpedo(3,14,false,4,2),
+    repairParty: passiveSkill('损管小组','首次受伤后若仍存活，下回合开始时恢复 1 点血量。每局限 1 次。'),
+    tribalColdGun: navalGun(6,0,1,2,1,0,'120mm'),
+    tribalColdTorpedo: surfaceTorpedo(2,12,false,4,2),
+    closeSuppression: passiveSkill('近距压制','主炮瞄准敌方海域靠近交界线的前 3 列时，追加 1 发同散布炮弹。'),
+    anshanTorpedo: surfaceTorpedo(3,12,false,5,1),
+    anshanWake: passiveSkill('航迹警戒','本舰鱼雷实际航迹的末尾 5 格在接下来 3 回合内保持警戒。敌方水面舰经过时标记接触格，不造成额外伤害。'),
+    alaskaGun: navalGun(5,2,2,2,4,1,'305mm'),
+    cruiserHunter: passiveSkill('巡洋舰猎手','主炮瞄准已发现的巡洋舰或驱逐舰时，前 3 发炮弹的散布上限降低 1 格。'),
+    bostonGun: gun203(4,2,1,70),
+    terrier: {
+      name:'小猎犬双联拦截', reaction:true, aaType:'missile', airReach:TERRIER_AIR_REACH, uses:4, cooldown:2,
+      limit:3, killRate:TERRIER_KILL_RATE,
+      desc:'敌机攻击或侦察覆盖我方舰船时可发射。按出动顺序拦截前 3 架符合条件的敌机，每架击落率 '+Math.round(TERRIER_KILL_RATE*100)+'%，对喷气机同样有效。可拦截海域外 '+TERRIER_AIR_REACH+' 格内的飞机。限 4 次，冷却 2 回合。',
+    },
+    reserveLauncher: passiveSkill('备用发射架','若本批小猎犬导弹未击落任何敌机，返还 1 次使用机会，仍需冷却。每局限返还 1 次。'),
+    worcesterGun: navalGun(7,0,1,2,2,0,'152mm'),
+    sverdlovGun: navalGun(7,0,1,2,2,0,'152mm'),
+    sverdlovTorpedo: surfaceTorpedo(3,10,false,5,1),
+    firstHitAP: passiveSkill('穿甲弹','每轮齐射中，首枚实际命中的主炮炮弹忽略 1 点装甲减伤。'),
+    dualMainAA: passiveSkill('两用主炮','若上一回合未使用主炮，每批攻击其他友舰的前 2 架飞机各额外接受一次 15% 的舰炮拦截。'),
+    flagRange: passiveSkill('旗舰测距','本舰雷达发现敌舰后，其他友舰首次用主炮瞄准该舰时，射程提高 1 档。有效至下个己方回合结束。'),
     deGrasseGun: navalGun(8, 0, 1, 2, 1, 0),
     sustainedBarrage: passiveSkill('持续弹幕','每批来袭机群从第 3 架起，攻击我方舰船时，轰炸散布额外增加 1 格，机载鱼雷偏差额外增加 5°。'),
     juneauGun: navalGun(7, 0, 1, 2, 1, 0),
@@ -1054,17 +1369,17 @@
     subSprint: passiveSkill('水下高速', '连续 2 个自己的回合未攻击，下次移动距离增加 2 格，移动超过 2 格才消耗高速机会并暂停监听。'),
     listening: passiveSkill('被动监听', '敌舰在艇艏 5 格内结束移动时，报告接触方位，持续至下个己方回合结束。高速转场或开火后暂停监听至下个己方回合开始。'),
     deckGun: { name: '甲板炮', gun: true, gunTier: 1, gunRange: 5, shells: 3, spread: 1, damageMin: 0, damageMax: 1,
-      desc: '艇艏 5 格内发射 3 枚炮弹，散布 0–1 格，每枚 0–1 伤。开火后暴露 1 个敌方回合，冷却 2 个自己的回合。',
+      desc: '艇艏 5 格内发射 3 枚炮弹，散布 0–1 格，每枚 0–1 伤。开火后上浮至下回合结束，冷却 2 回合。',
       uses: Infinity, cooldown: 2, resolve: () => ({ damage: Math.floor(Math.random()*2) }) },
     subBomb: { name: '舰载攻击机', air: true, carrierBomb: true, shells: 3, spread: 1, damageMin: 2, damageMax: 2,
-      desc: '出动 3 架攻击机，各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。受防空影响。起飞后本艇暴露 1 个回合，本回合敌舰对本艇的探测距离 +2 格。限 5 次，冷却 5 个自己的回合。',
+      desc: '出动 3 架攻击机，各投放 1 枚炸弹，每枚 2 伤，散布 0–1 格。受防空影响。起飞后上浮至下回合结束，本回合敌舰对本艇的探测距离 +2 格。限 5 次，冷却 5 回合。',
       uses: 5, cooldown: 5, resolve: () => ({damage: 2}) },
     airScoutSub: { name: '水上侦察机', uses: 4, cooldown: 4, planes: 1, scout: true,
-      desc: '出动 1 架侦察机，侦察指定 3×3 区域，仅覆盖敌舰时受防空影响，起飞后向敌方提示本艇大致位置 1 个敌方回合，限 4 次，冷却 4 个自己的回合。', resolve: () => ({}) },
-    subMine: { name: '潜艇布雷', subTool: true, uses: 3, cooldown: 3,
-      desc: '在艇身相邻空格布置水雷，保留 10 个自己的回合。敌舰压中时引爆造成 2 伤。限 3 次，冷却 3 个自己的回合。休闲模式改为潜望镜侦察。', resolve: () => ({}) },
+      desc: '出动 1 架侦察机，侦察指定 3×3 区域，仅覆盖敌舰时受防空影响。起飞后上浮并提示本艇大致位置至下回合结束。限 4 次，冷却 4 回合。', resolve: () => ({}) },
+    subMine: { name:'潜艇布雷', subTool:true, uses:3, cooldown:3, duration:10, damage:2,
+      desc:'在艇身相邻空格布置 1 枚隐蔽水雷，含斜角。', resolve:()=>({}) },
     bubbleDecoy: { name: '气泡诱饵', subTool: true, uses: 3, cooldown: 4,
-      desc: '在艇艏 3 格内制造假潜艇信号，能被敌方声呐探测，受攻击消失，不触发深水炸弹。诱饵存在时静默移动 1 格并脱离探测可重新隐藏。持续 3 个自己的回合，限 3 次，冷却 4 个自己的回合。', resolve: () => ({}) },
+      desc: '在艇艏 3 格内制造假信号。可被声呐发现，可引开 3 格内的自导反潜鱼雷，使用后消失。无法干扰深弹和反潜火箭。静默航行艇可借此移动 1 格脱离探测。持续 3 回合，限 3 次，冷却 4 回合。', resolve: () => ({}) },
     periscope: { name: '潜望镜侦察', subTool: true, uses: Infinity, cooldown: 3,
       desc: '侦察艇艏 5 格内指定位置周围 3×3 区域，持续 2 个自己的回合。不限次数，冷却 3 个自己的回合。', resolve: () => ({}) },
     aerialPhoto: passiveSkill('航空摄影', '本舰侦察机发现敌舰时，在舰名下显示剩余血量和最大血量。仅在侦察有效时显示，不延长视野。'),
@@ -1184,8 +1499,9 @@
       resolve: function () { return {}; },
     },
     cabotPatrol: {
-      name: '空中巡逻', fighterType:'piston', desc: '出动 3 架活塞式战斗机巡逻，持续 3 回合（含本回合）。拦截敌方空袭和侦察区覆盖友舰的侦察机，无法拦截喷气机。限 1 次。',
-      uses: 1, cooldown: 0, patrol: true,
+      name: '空战王牌', fighterType:'piston', airReach:0, planes:3,
+      desc: '增派 3 架活塞式战斗机巡逻，持续 3 回合（含本回合）。对进入己方海域的敌方攻击机、护航机和侦察区覆盖友舰的侦察机，击落率为 100%。无法拦截喷气机或海域外的飞机。再次发动刷新持续时间。限 3 次。',
+      uses: 3, cooldown: 0, patrol: true,
       resolve: function () { return {}; },
     },
     calibratedRadar: {
@@ -1207,7 +1523,7 @@
     },
     fakeDamage: {
       name: '虚假战损',
-      desc: '本舰受伤后若仍存活且剩余血量不超过 3 点，有 25% 概率在敌方视角中显示为已沉没。',
+      desc: '本舰受伤后若仍存活且剩余血量不超过 3 点，有 25% 概率在敌方视角中显示为已沉没。敌方使用可识别舰船型号的侦察手段发现本舰或覆盖假沉船所在任一格时，伪装解除。',
       passive: true,
       resolve: function () { return {}; },
     },
@@ -1368,7 +1684,7 @@
     },
     jetPatrol: {
       name: '喷气式战斗机', fighterType:'jet', interceptRate: 0.3, uses: 3, cooldown: 0, reaction: true,
-      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的侦察机，每架击落率 30%，限 3 次。',
+      desc: '可主动拦截覆盖友舰的侦察机，每架击落率 30%，限 3 次。',
       resolve: () => ({})
     },
     gannet: {
@@ -1380,7 +1696,7 @@
     airGuidance: passiveSkill('航空引导', '轰炸本舰有效侦察区内的已发现目标时，首架基础散布为 0，仍受防空干扰。'),
     airPatrol: {
       name: '制空权', fighterType:'piston',
-      desc: '巡逻机自动拦截攻击机的击落率提高至 45%。另可主动拦截覆盖友舰的活塞式侦察机，每架击落率 50%，限 3 次。',
+      desc: '可主动拦截覆盖友舰的活塞式侦察机，每架击落率 50%，限 3 次。',
       uses: 3, cooldown: 0, reaction: true,
       resolve: function () { return {}; },
     },
@@ -1755,7 +2071,7 @@
       resolve: function () { return { damage: Math.random() < 0.5 ? 0 : 1 }; },
     },
     depthCharge: {
-      name: '深水炸弹', desc: '5 次，在自身 4 格内投放，保留 10 个己方回合。敌方潜艇进入以炸弹为中心的 3×3 区域即沉没。友舰移动时舰体直接压中炸弹才受伤，每枚 2 伤。引爆后移除。',
+      name: '深水炸弹', desc: '5 次，在自身 4 格内投放，保留 10 个己方回合。敌方潜艇进入以炸弹为中心的 3×3 区域受到 1 伤。友舰移动时舰体直接压中炸弹才受伤，每枚 2 伤。引爆后移除。',
       uses: 5, cooldown: 0, depth: true,
       resolve: function () { return {}; },
     },
@@ -1792,7 +2108,7 @@
     return SKILLS[key] || null;
   }
 
-  // 主定位在前，副定位可选。与战舰列表一致，低星通用舰可只标普通型。
+  // 主定位在前，副定位可选。旧分类名在生成标签时转换，兼容早期卡牌条件。
   const CLASS_ROLES = {
     // 二战航母
     casablanca: ['辅助型'], taiyo: ['普通型'], longisland: ['普通型'],
@@ -1834,6 +2150,20 @@
     atlanta: ['辅助型', '生存型'], fiji: ['辅助型'],
     town:['攻击型','信息型'], kirov:['攻击型'], leander:['生存型'],
     clevelandCold:['辅助型','信息型'], oregonCity:['辅助型','攻击型'],
+    oClassCold:['普通型'], qClassCold:['封锁型'], rClassCold:['信息型'],
+    gnevny:['攻击型'], fletcherCold:['生存型','辅助型'], sumnerCold:['辅助型','信息型'],
+    whiskey:['伏击型'], romeo:['生存型'], tang:['攻击型'], foxtrot:['封锁型'], oberon:['信息型'], november:['攻击型'],
+    gearingCold:['信息型','辅助型'], skory:['攻击型'], surcoufT47:['攻击型','辅助型'],
+    daringCold:['辅助型','攻击型'], kotlin:['攻击型'], sherman:['信息型','攻击型'], farragutCold:['辅助型','信息型'],
+    charlesAdams:['支援型','信息型'],
+    flower:['支援型'],castle:['支援型'],river:['信息型','支援型'],buckley:['攻击型','支援型'],
+    cannon:['支援型','信息型'],butler:['攻击型','支援型'],loch:['支援型','信息型'],
+    type15:['支援型','信息型'],blackwood:['信息型','支援型'],riga:['攻击型','支援型'],
+    chengdu:['信息型','攻击型'],whitby:['支援型','信息型'],stLaurent:['支援型'],
+    rothesay:['信息型','支援型'],restigouche:['支援型','信息型'],
+    tribalCold:['攻击型'], anshan:['封锁型','信息型'],
+    desmoinesCold:['攻击型','信息型'], alaska:['攻击型'], bostonCold:['辅助型','攻击型'],
+    baltimoreCold:['攻击型'], worcester:['辅助型','生存型'], sverdlov:['辅助型','信息型'],
     kyndaEarly:['攻击型'],
     juneau:['辅助型','生存型'], chapayev:['信息型','攻击型'], stLouis:['攻击型'], deGrasse:['辅助型','信息型']
   };
@@ -1841,43 +2171,73 @@
   // 舰级与功勋舰按实际技能归类。防空包括三种手段，编队防空也涵盖舰队战斗机。
   const TAG_SKILLS = {
     '自身防空': ['aaNet', 'denseBarrage', 'shortRangeBarrage', 'aaBarrage', 'denseAA', 'closeAA', 'sanshikiAA'],
-    '编队防空': ['dualPurpose', 'areaBarrage', 'localBarrage', 'vtAntiAir', 'escortCommand', 'assignedEscort','sustainedBarrage'],
+    '编队防空': ['dualPurpose', 'areaBarrage', 'localBarrage', 'vtAntiAir', 'escortCommand', 'assignedEscort','sustainedBarrage','alertWatch'],
     '制空': ['airPatrol', 'cabotPatrol'], // 其余战斗机按 interceptRate 自动识别
-    '反潜': ['depthCharge', 'aswBeacon', 'aswPatrol', 'gannet', 'hunterKiller', 'hunterCoordination', 'gearingSonar'],
+    '反潜': ['hedgehog','bearingWatch','fastSweep','escortSonar','dualSonar','depthCharge', 'aswBeacon', 'aswPatrol', 'gannet', 'hunterKiller', 'hunterCoordination', 'gearingSonar','passiveListening','hunterSearch','aswMortar','simpleHydrophone','passiveSonar','activeSonar','passiveBuoy','lightAswTorpedo','asroc','adamsAsroc','aswRocket','aswHelicopter'],
     '对海雷达': ['surfaceRadar'],
-    '火控支援': ['salvoGuide', 'fireDirector', 'firstSalvoGuide', 'radarLink', 'spotting', 'steadySupport', 'flagship'],
+    '火控支援': ['salvoGuide', 'fireDirector', 'firstSalvoGuide', 'radarLink', 'spotting', 'steadySupport', 'flagship','flagRange'],
     '掩护': ['smokeCover', 'parallelCover', 'convoyEscort', 'escortFlight'],
     '装甲': ['heavyArmor', 'armorPlate', 'lightBelt', 'bowArmor', 'turtleback', 'citadelGuard',
       'armoredHangar', 'armoredDeck', 'reinforcedDeck'],
     '机动': ['fastManeuver', 'shortMoveFire', 'sternFire', 'subSprint', 'woundedCharge', 'forwardBattery'],
     '布雷': ['subMine']
   };
-  const SHIP_ROLES = ['攻击型', '信息型', '生存型', '辅助型', '伏击型', '封锁型', '普通型'];
-  const SHIP_CAPABILITIES = ['防空', ...Object.keys(TAG_SKILLS), '航空侦察', '雷击','反舰导弹'];
+  // 主定位可跨类，能力只描述具体手段，不能因为有一门炮就进入攻击型卡池。
+  const ROLE_GROUPS = {
+    '攻击型':['舰炮','雷击','航空打击','反舰导弹','伏击','布雷','封锁','攻击核潜艇','巡航导弹核潜艇','战略核潜艇'],
+    '信息型':['对海雷达','航空侦察','主动声呐','被动监听','水下侦察'],
+    '支援型':['防空','自身防空','编队防空','导弹拦截','制空','反潜','火控支援','掩护']
+  };
+  const SHIP_ROLES = Object.keys(ROLE_GROUPS);
+  const SHIP_TRAITS = ['装甲','机动','生存','普通'];
+  const SHIP_CAPABILITIES = [...Object.values(ROLE_GROUPS).flat(),...SHIP_TRAITS];
+  const TAG_ALIASES = {'辅助型':'支援型','生存型':'生存','伏击型':'伏击','封锁型':'封锁','普通型':'普通',
+    '攻击':'攻击型','信息':'信息型','支援':'支援型'};
+  const normalizeTag = tag => TAG_ALIASES[tag] || tag;
 
   function buildShipTags(classKey, skills) {
     const capabilities = new Set();
+    const mission=SHIP_CLASSES[classKey]?.underwater?.mission;
+    if (mission) capabilities.add(mission);
     if (SHIP_CLASSES[classKey]?.category==='carrier') capabilities.add('制空');
     if (skills.some(k => SKILLS[k]?.missile)) capabilities.add('反舰导弹');
     for (const [tag, keys] of Object.entries(TAG_SKILLS)) {
       if (keys.some(k => skills.includes(k))) capabilities.add(tag);
     }
-    if (skills.some(k => SKILLS[k]?.aircraftInterceptRate > 0)) capabilities.add('编队防空');
+    if (skills.some(k => SKILLS[k]?.aircraftInterceptRate > 0 || SKILLS[k]?.aaType==='missile')) capabilities.add('编队防空');
     if (skills.some(k => SKILLS[k]?.interceptRate > 0)) capabilities.add('制空');
     if (capabilities.has('制空')) capabilities.add('编队防空');
     if (capabilities.has('自身防空') || capabilities.has('编队防空')) capabilities.add('防空');
     if (skills.some(k => SKILLS[k]?.scout && !SKILLS[k].instantSearch)) capabilities.add('航空侦察');
     if (skills.some(k => SKILLS[k]?.torpedo || SKILLS[k]?.torpedoBomber)) capabilities.add('雷击');
-    return Object.freeze([...(CLASS_ROLES[classKey] || ['普通型']), ...SHIP_CAPABILITIES.filter(t => capabilities.has(t))]);
+    if (skills.some(k=>SKILLS[k]?.gun)) capabilities.add('舰炮');
+    if (skills.some(k=>SKILLS[k]?.carrierBomb || SKILLS[k]?.torpedoBomber)) capabilities.add('航空打击');
+    if (skills.some(k=>SKILLS[k]?.aaType==='missile')) capabilities.add('导弹拦截');
+    if (skills.some(k=>['dualSonar','activeSonar','subPing','aswHelicopter'].includes(k))) capabilities.add('主动声呐');
+    if (skills.some(k=>['bearingWatch','fastSweep','escortSonar','passiveSonar','simpleHydrophone','passiveListening','passiveBuoy','boatSonar','listening','hydrophone'].includes(k))) capabilities.add('被动监听');
+    if (SHIP_CLASSES[classKey]?.category==='submarine') capabilities.add('水下侦察');
+    const roles=[];
+    for (const tag of (CLASS_ROLES[classKey] || []).map(normalizeTag)) {
+      if (SHIP_ROLES.includes(tag)) roles.push(tag);
+      else capabilities.add(tag);
+    }
+    if (!roles.length) {
+      const support=SHIP_CLASSES[classKey]?.category==='frigate' || capabilities.has('反潜') || capabilities.has('掩护');
+      roles.push(support?'支援型':'攻击型');
+    }
+    return Object.freeze([...roles,...SHIP_CAPABILITIES.filter(t => capabilities.has(t))]);
   }
 
   // 图鉴、实战与标签使用相同的模式技能列表。
-  const CASUAL_HIDDEN_SKILLS = new Set(['fastManeuver', 'shortMoveFire', 'fireDirector',
+  const CASUAL_HIDDEN_SKILLS = new Set(['fastSweep','hunterSearch','anshanWake', 'fastManeuver', 'shortMoveFire', 'fireDirector',
     'radarSweep', 'continuousSweep', 'sternFire', 'forwardBattery', 'woundedCharge', 'rudderHit']);
   function skillKeysForMode(def, mode) {
     const keys = def.skills?.length ? def.skills : [def.skill || def.key];
     if (mode !== 'casual') return keys;
-    return [...new Set(keys.map(k => k === 'subMine' ? 'periscope' : k).filter(k => !CASUAL_HIDDEN_SKILLS.has(k)))];
+    // 休闲模式没有水面移动。只保留原有 IX 型、T 级的潜望镜替代规则。
+    const substitute=['ixc','tclass'].includes(def.classKey || def.key);
+    return [...new Set(keys.map(k=>k==='subMine' && substitute?'periscope':k)
+      .filter(k=>k!=='subMine' && !CASUAL_HIDDEN_SKILLS.has(k)))];
   }
 
   function shipTagsForMode(def, mode) {
@@ -1891,10 +2251,11 @@
   function matchesShipTags(def, filter, mode) {
     if (!filter) return true;
     const tags = shipTagsForMode(def, mode);
-    const has = tag => tags.includes(tag);
+    const has = tag => tags.includes(normalizeTag(tag));
     if (typeof filter === 'string') return has(filter);
     if (Array.isArray(filter)) return filter.every(has);
-    const {all = [], any = [], exclude = []} = filter;
+    const {primary,all = [], any = [], exclude = []} = filter;
+    if (primary && normalizeTag(primary)!==tags[0]) return false;
     return all.every(has) && (!any.length || any.some(has)) && !exclude.some(has);
   }
 
@@ -1950,6 +2311,10 @@
   }
 
   function skillForMode(def, sk, mode, round = 1) {
+    if (def?.underwater?.capacity) {
+      if (sk===SKILLS.surfaceWatch) return {...sk,desc:sk.desc+'上浮时充满电量。'};
+      if (sk===SKILLS.subPing) return {...sk,desc:sk.desc+'消耗 1 点电量。'};
+    }
     if (sk === SKILLS.operatorGuidance && mode === 'casual') {
       return {...sk,desc:'搜索到多艘敌舰时，由你指定其中一艘。导弹命中率 85%，目标在航空侦察中被发现时提高至 100%。'};
     }
@@ -1958,12 +2323,46 @@
     }
     const skills = def && def.skills || [];
     const model = def && (def.classKey || def.key);
+    const cls=SHIP_CLASSES[model];
+    if (sk===SKILLS.subMine && mineLoadouts[model]) {
+      const [uses,cooldown]=mineLoadouts[model];
+      return {...sk,uses,cooldown,desc:sk.desc+'保留 '+sk.duration+' 回合。敌方水面舰移动或转向压中时引爆，造成 '+
+        sk.damage+' 伤。限 '+uses+' 次。'+(cooldown?'冷却 '+cooldown+' 回合。':'')};
+    }
+    if (cls?.category==='frigate') {
+      if (sk===SKILLS.depthCharge) return {...sk,uses:cls.charges,
+        desc:sk.desc.replace('5 次',cls.charges+' 次').replace('4 格',(cls.depthRange||4)+' 格')};
+      if (sk===SKILLS.aswMortar && cls.mortar) {
+        const [range,uses,cooldown]=cls.mortar;
+        return {...sk,range,uses,cooldown,desc:'向本舰 '+range+' 格内指定中心发射，击沉 3×3 内敌艇。不残留，不伤友舰。限 '+uses+' 次，冷却 '+cooldown+' 回合。'};
+      }
+      if (sk===SKILLS.activeSonar && cls.sonar) {
+        const [radius,cooldown]=cls.sonar;
+        return {...sk,radius,cooldown,desc:sk.desc.replace('4 格',radius+' 格').replace('冷却 2','冷却 '+cooldown)};
+      }
+      if (sk===SKILLS.hedgehog && model==='butler') return {...sk,uses:2,desc:sk.desc.replace('3 次','2 次')};
+      if (sk===SKILLS.bearingWatch) return {...sk,desc:sk.desc.replace('3 格',cls.bearing+' 格')};
+    }
     if (model === 'saipanCold' && sk === SKILLS.yorktownBomb) {
       return {...sk, cooldown: 3, desc: '2 架飞机各投 1 枚炸弹，散布 0–1 格，每枚 3 伤。只能轰炸已发现目标，冷却 3 个己方回合。'};
     }
     if (model === 'commencementBay' && sk === SKILLS.aswBeacon) {
       return {...sk, uses: 2, cooldown: 3, buoyRounds: 3,
         desc: '在己方海域投放反潜信标，持续 3 个回合（含投放当轮）。持续标记 5×5 范围内的敌艇。限 2 次，冷却 3 个己方回合。'};
+    }
+    if (def?.underwater && sk===SKILLS.singleTorpedo) {
+      const {guidance,ammo,cooldown,damage}=def.underwater;
+      const [name,detail]={
+        straight:['重型直航鱼雷','沿瞄准方向直航，偏差 ±3°。双方可见航迹。'],
+        passive:['被动声自导鱼雷','沿途监听 2 格内移动的敌舰，优先追踪噪声最大的目标。'],
+        active:['主动声自导鱼雷','直抵瞄准区，在落点周围 2 格内追踪最近的敌舰。'],
+        wire:['线导鱼雷','锁定已发现舰体格，追击该舰移动后的实际位置。'],
+        wake:['尾流自导鱼雷','接触有效尾流后追踪对应舰船。驱逐舰、巡洋舰、大型舰尾流分别保留 1、2、3 回合。未捕获继续直航。'],
+        combined:['复合制导鱼雷','优先追踪已发现的目标，未锁定时沿途听音，末段主动搜索 2 格。']
+      }[guidance];
+      return {...sk,name,uses:ammo,ammo,cost:1,cooldown,guidance,desc:detail+
+        (guidance==='straight'?'发射后暴露大致位置。':'敌方不可见航迹。')+'从艇艏发射 1 枚，命中 '+damage+' 伤。第 '+def.torpedoSelfDestructAt+
+        ' 格起每格有 18% 概率自爆，最远 '+def.torpedoRange+' 格。发射时产生较大噪音。限 '+ammo+' 次。'+(cooldown?'冷却 '+cooldown+' 回合。':'')};
     }
     const load = subLoadouts[model];
     if (load && (sk === SKILLS.singleTorpedo || sk === SKILLS.torpedo)) {
@@ -1972,10 +2371,10 @@
       const uses = salvo && !load.salvo ? 0 : Math.floor(load.ammo / cost);
       const cooldown = (salvo ? load.salvo : load.single) || 0;
       const pattern = salvo ? '扇形发射 3 枚（−15° / 0° / +15°）' : '发射 1 枚，角度误差 ±3°';
-      const shared = load.salvo ? '单发与齐射共用 ' + load.ammo + ' 枚鱼雷，分别装填。' : '';
-      const cd = cooldown && uses > 1 ? '冷却 ' + cooldown + ' 个自己的回合。' : '';
+      const shared = load.salvo ? '单发与齐射共用 ' + load.ammo + ' 枚鱼雷，分别装填。' : '备弹 '+load.ammo+' 枚。';
+      const cd = cooldown && uses > 1 ? '冷却 ' + cooldown + ' 回合。' : '';
       return {...sk, uses, cooldown:uses > 1 ? cooldown : 0, cost, ammo:load.ammo,
-        desc:pattern + '，每枚 3 伤，最远 10 格，第 7 格起每格有 18% 概率自爆。发射后暴露大致位置。' + shared + cd};
+        desc:pattern + '，每枚 3 伤，最远 10 格，第 7 格起每格有 18% 概率自爆。双方可见航迹，发射后暴露大致位置。' + shared + cd};
     }
     if (model === 'iowa' && sk === SKILLS.heavyArmor) {
       return { ...sk, desc: '每发来袭炮弹有 35% 概率减伤 1，最低为 0。' };
@@ -1992,6 +2391,13 @@
     if (model === 'cleveland' && sk === SKILLS.vtAntiAir) {
       return { ...sk, desc: '保护其他友舰，来袭轰炸散布增加 1 格，机载鱼雷角度偏差增加 5°。每架敌机有 20% 概率被击落。多区侦察只拦截首个覆盖友舰的区域。' };
     }
+    if (sk === SKILLS.depthCharge) {
+      if (def?.depthRange) return {...sk,desc:sk.desc.replace('4 格',def.depthRange+' 格')};
+      const uses = {qClassCold:3, sumnerCold:4, tribalCold:3, skory:3, surcoufT47:3, daringCold:3}[model];
+      if (uses) return {...sk,uses,desc:sk.desc.replace('5 次',uses+' 次')};
+    }
+    if (sk===SKILLS.terrier && def?.terrierLimit) return {...sk,name:'小猎犬区域防空',
+      limit:def.terrierLimit,desc:sk.desc.replace('前 3 架','前 '+def.terrierLimit+' 架')};
     if (skills.includes('hunterKiller')) {
       if (sk === SKILLS.depthCharge) return { ...sk, uses: 7, desc: sk.desc.replace('5 次', '7 次') };
     }
@@ -2033,26 +2439,35 @@
     return (weapon?.airReach || 0) >= (flight?.standoffDistance || 0);
   }
 
-  // 常驻巡逻数、每批护航数、全损后停飞回合、机种与海域外拦截距离。
+  // 常驻巡逻数、每批护航数（固定或区间）、全损后停飞回合、机种和武器。
   // 数值是游戏编队规模，不等同于历史搭载架数。功勋舰继承舰级。
   const FIGHTER_WINGS = {
     longisland:[1,1,4], casablanca:[1,1,3], taiyo:[1,1,4],
     shoho:[1,1,3], ryuho:[2,1,3], sable:[1,1,4], independence:[2,1,2],
     soryu:[2,2,3], hiryu:[2,2,3], yorktown:[3,2,2], arkroyal:[3,2,3],
-    illustrious:[2,2,2], shokaku:[3,3,3], essex:[4,3,2],
+    illustrious:[2,2,2], shokaku:[3,2,3], essex:[4,[2,3],2],
     casablancaCold:[1,1,3], commencementBay:[2,1,3], colossus:[2,1,3],
     independenceCold:[2,1,2], majestic:[2,2,3], implacable:[3,2,2],
-    saipanCold:[2,1,2,'jet',1], centaur:[2,2,2,'jet',1],
-    essex27:[3,2,2,'jet',1], audacious:[3,2,2,'jet',2],
-    midway:[4,3,2,'jet',2], essex125:[4,3,2,'jet',2], forrestal:[5,3,1,'jet',3]
+    saipanCold:[2,1,2,'jet'], centaur:[2,2,2,'jet','firestreak'],
+    essex27:[3,2,2,'jet','aim9b'], audacious:[3,2,2,'jet','firestreak'],
+    midway:[4,[2,3],2,'jet','aim9b'], essex125:[4,[2,3],2,'jet','aim9b'],
+    forrestal:[5,3,1,'jet','aim7e']
+  };
+  const FIGHTER_WEAPONS = {
+    gun:{kind:'gun',name:'机枪 / 机炮',airReach:0},
+    aim9b:{kind:'wvr',name:'AIM-9B 响尾蛇',airReach:0},
+    firestreak:{kind:'wvr',name:'火光',airReach:0},
+    aim7e:{kind:'bvr',name:'AIM-7E 麻雀',airReach:3}
   };
 
   function fighterWing(ship) {
     if (typeof ship==='string') ship=fleetDef(ship);
     if (ship?.category!=='carrier') return null;
-    const [size,escort,delay,fighterType='piston',airReach=0]=FIGHTER_WINGS[ship.classKey||ship.key]||[1,1,3];
-    const specialist=ship.skills.some(k=>k==='airPatrol'||SKILLS[k]?.interceptRate);
-    return {size,escort,delay,fighterType,airReach,rate:specialist?0.45:0.35};
+    const [size,count,delay,fighterType='piston',weapon='gun']=FIGHTER_WINGS[ship.classKey||ship.key]||[1,1,3];
+    const [escort,escortMax]=Array.isArray(count)?count:[count,count];
+    const {kind,name,airReach}=FIGHTER_WEAPONS[weapon];
+    return {size,escort,escortMax,delay,fighterType,weapon,kind,weaponName:name,airReach,
+      rate:0.25,jetRate:kind==='gun'?0.25:0.30,escortRate:kind==='gun'?0.40:0.45};
   }
 
   // 战报中每批仅首条记载巡逻损失。按舰号回放，重复同步或重连不会重复扣机。
@@ -2077,7 +2492,12 @@
 
   function fighterBattle(board, prior, history, side, attacker, attack, planes, tick, random=Math.random) {
     const offense=fighterStatus(attacker,side==='host'?'guest':'host',history,tick);
-    const escorts=offense?.escorts||0, losses=[], stops=[];
+    // 仅在结算出击时抽一次，战报与动画复用这批的实际架数。
+    let escorts=offense?.escorts||0;
+    if (escorts && offense.escortMax>escorts && random()<0.5) escorts=offense.escortMax;
+    const losses=[], stops=[], attempts=[];
+    const jetAttack=isJetFlight(attack);
+    const distance=(typeof attack==='string'?SKILLS[attack]:attack)?.standoffDistance||0;
     const sunk=sunkKeys(board,prior);
     const patrol=[];
     for (const ship of board) {
@@ -2095,11 +2515,12 @@
     let available=escorts;
     for (const fighter of patrol) {
       const jet=fighter.wing.fighterType==='jet';
-      if (available && (!jet || offense.fighterType==='jet')) {
+      // 区外发射时，短程护航机不能隔着发射距离反击远程巡逻机。
+      if (available && offense.airReach>=distance && (!jet || offense.fighterType==='jet')) {
         available--;
         fighter.encounter={key:fighter.key,down:false,pick:-1};
         encounters.push(fighter.encounter);
-        if (random()<(offense.fighterType==='jet'&&!jet?0.6:0.4)) {
+        if (random()<(offense.fighterType==='jet'&&!jet?0.8:offense.escortRate)) {
           fighter.encounter.down=true;
           losses.push(fighter.key);
           continue;
@@ -2107,22 +2528,30 @@
       }
       survivors.push(fighter);
     }
-    // 每架巡逻机只出手一次。同批优先分配不同目标，单机最多遭遇两次拦截。
+    // 全舰队一对一分配，即使拦截失败也不再给该目标分配第二架巡逻机。
     if (planes && survivors.length) {
       const start=Math.min(planes-1,Math.floor(random()*planes));
-      for (let i=0;i<Math.min(survivors.length,planes*2);i++) {
+      for (let i=0;i<Math.min(survivors.length,planes);i++) {
         const index=(start+i)%planes, {key,wing}=survivors[i];
-        if (!stops[index] && random()<wing.rate) {
-          stops[index]=key;
-          if (survivors[i].encounter) survivors[i].encounter.pick=index;
-        }
+        attempts[index]=key;
+        if (survivors[i].encounter) survivors[i].encounter.pick=index;
+        if (random()<(jetAttack?wing.jetRate:wing.rate)) stops[index]=key;
       }
     }
-    return {escorts,losses,stops,encounters};
+    return {escorts,losses,stops,encounters,attempts};
   }
 
   // 只在防守端调用。先锁定按移动前的格子找舰号，先射后导按移动后的舰体找接触格。
-  function missileTargets(weapon, aim, board, prior, beforeMove = board) {
+  // 与舰炮共用纵深坐标。敌方第一列占 1 格，后撤和海域间距按格全额扣除。
+  function missileRange(weapon,round,setback,mode) {
+    if (!weapon?.maxRange) return null;
+    const offset=engagementGap(round,mode)+setback;
+    const depth=range=>Math.min(SIZE,Math.max(0,range-offset));
+    return {independent:depth(Math.min(weapon.maxRange,weapon.guidanceRange??weapon.maxRange)),
+      maximum:depth(weapon.maxRange)};
+  }
+
+  function missileTargets(weapon, aim, board, prior, beforeMove = board, allowed) {
     const [r,c] = aim;
     if (!inBounds(r,c) || !['lock','search'].includes(weapon.missile)) return [];
     const locked = weapon.missile === 'lock';
@@ -2134,6 +2563,7 @@
       let nearest = null;
       for (const [y,x] of cellsOfShip(ship)) {
         if (!locked && Math.max(Math.abs(y-r),Math.abs(x-c)) > (weapon.searchRadius ?? 1)) continue;
+        if (allowed && !allowed(y,x)) continue;
         const distance = (y-r)**2 + (x-c)**2;
         if (!nearest || distance < nearest.distance) nearest = {key:ship.key,r:y,c:x,distance};
       }
@@ -2157,12 +2587,13 @@
     return '';
   }
 
-  function airDefense(board, prior, r, c, attack) {
+  function airDefense(board, prior, r, c, attack, priorGunners) {
     const sunk = sunkKeys(board, prior || []);
     const idx = shipAt(board, r, c);
     const target = idx < 0 ? null : board[idx];
     const aircraftWeapons = new Set();
     let assigned = false, focused = false, area = false, adjacent = false, dual = false, priorityVT = false, openingVT = false;
+    let dualMain = false, alertWatch = false;
     const self = new Set(), allies = new Set();
     for (const ship of board) {
       if (ship.ghost || sunk.has(ship.key)) continue;
@@ -2170,6 +2601,10 @@
       const skills = (def.skills || []).filter(k => canReachAircraft(k,attack));
       for (const k of skills) if (SKILLS[k]?.aircraftInterceptRate > 0) aircraftWeapons.add(k);
       if (target && target !== ship) {
+        if (skills.includes('dualMainAA') && !priorGunners?.has(ship.key)) dualMain = true;
+        if (skills.includes('alertWatch') && !priorGunners?.has(ship.key)) {
+          alertWatch ||= cellsOfShip(ship).some(([y,x])=>Math.max(Math.abs(y-r),Math.abs(x-c))<=3);
+        }
         if (def.classKey === 'cleveland' && skills.includes('vtAntiAir')) priorityVT = true;
         if (def.classKey === 'clevelandCold' && skills.includes('vtAntiAir')) openingVT = true;
         if (skills.includes('dualPurpose')) {
@@ -2193,6 +2628,9 @@
     const liveTarget = !!target && !target.ghost && !sunk.has(target.key);
     return {
       attack, aircraftWeapons, vt: liveTarget && allies.has('vtAntiAir'), priorityVT, openingVT, net: net,
+      liveTarget,
+      dualMain: liveTarget && dualMain,
+      alertWatch: liveTarget && alertWatch,
       sustained: liveTarget && (self.has('sustainedBarrage') || allies.has('sustainedBarrage')),
       sanshiki: liveTarget && self.has('sanshikiAA'),
       assigned: liveTarget && assigned, focused, area: liveTarget && area, escort: liveTarget && allies.has('escortCommand'),
@@ -2240,7 +2678,7 @@
     return '';
   }
 
-  function airIntercept(aa, patrol, sanshiki, jet = isJetFlight(aa.attack), batch = aa) {
+  function airIntercept(aa, patrol, sanshiki, jet = isJetFlight(aa.attack), batch = aa, planeIndex = 0) {
     if (patrolIntercepts(patrol,aa.attack,jet)) return patrolSkill(patrol);
     const weapon = aircraftWeaponHit(aa.aircraftWeapons, jet);
     if (weapon) return weapon;
@@ -2251,6 +2689,8 @@
       if (first) batch.openingVTUsed = true;
       if (roll(aa.priorityVT || first ? 0.2 : 0.1)) return 'vt';
     }
+    if (aa.dualMain && planeIndex < 2 && roll(0.15)) return 'dualMainAA';
+    if (aa.alertWatch && planeIndex===0 && roll(0.25)) return 'alertWatch';
     if (aa.assigned && roll(0.2)) return 'assignedEscort';
     if (aa.escort && roll(aa.focused ? 0.4 : 0.15)) return 'escortCommand';
     if (aa.net && roll(0.2)) return 'aaNet';
@@ -2271,6 +2711,21 @@
   }
 
   // 每架只检查自己的侦察区，空海域不触发任何拦截。
+  // 兼容旧战报的 terrier 字段，按发射舰实际装备读取本批参数。
+  function reactionMissile(def) {
+    return def?.skills.find(k=>SKILLS[k]?.reaction && SKILLS[k].aaType==='missile');
+  }
+  function terrierHit(batch) {
+    if (!batch) return false;
+    const def=fleetDef(batch.source);
+    const weapon=SKILLS[reactionMissile(def)];
+    if (!weapon || batch.attempts >= (def.terrierLimit || weapon.limit)) return false;
+    batch.attempts++;
+    if (Math.random() >= weapon.killRate) return false;
+    batch.kills++;
+    return true;
+  }
+
   function scoutAirDefense(board, prior, zones, defense, coverage = scoutCoverage(board, prior, zones)) {
     const { ships, targets } = coverage;
     const attack = defense.attack;
@@ -2288,7 +2743,11 @@
       const covered = targets[i];
       if (!covered.length) return true;
       if (defense.cabot && canReachAircraft('cabotPatrol',attack)) return false;
-      if (patrolIntercepts(defense.patrol,attack)) return false;
+      if (terrierHit(defense.terrier)) return false;
+      if (patrolIntercepts(defense.patrol,attack)) {
+        defense.onPatrolKill?.();
+        return false;
+      }
       if (aircraftWeaponHit(weapons, jet)) return false;
       if (!canReachAircraft(null,attack)) return true;
       if (defense.sanshiki && covered.some(s => s.skills.includes('sanshikiAA')) && aircraftKillRoll(0.2,jet)) return false;
@@ -2352,7 +2811,7 @@
 
   // 从船池里抽 count 艘（自己这边不重复）。
   function drawFleet(count, pool) {
-    const src = (pool || FLEET).slice();
+    const src = (pool || FLEET).filter(d=>d.category!=='frigate');
     const n = Math.min(Math.max(0, Number(count) || DRAFT_SIZE), src.length);
     for (let i = src.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -2627,7 +3086,7 @@
       s.cells = s.sunk ? cellsOfShip(target) : null;
     }
     if (changed.size) {
-      const over = board.length > 0 && board.every(t => !t.ghost && totals[t.key] >= hpOf(t));
+      const over = mainFleetSunk(board,t=>!t.ghost && totals[t.key]>=hpOf(t));
       shots.forEach(s => { s.allSunk = over; });
     }
   }
@@ -2846,6 +3305,7 @@
       })
       : {};
     let dealt = effect.damage == null ? base : Number(effect.damage);
+    if (skillKey==='singleTorpedo' && ATTACKER_CONTEXT) dealt=fleetDef(ATTACKER_CONTEXT)?.underwater?.damage ?? dealt;
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
     const history = beforeVolley || priorShots;
     const targetClass = fleetDef(ship.key);
@@ -2892,6 +3352,10 @@
           targetDef.classKey === 'iowa' ? 0.35 : 0.5;
         if (Math.random() < chance) dealt = Math.max(0, dealt - 1);
       }
+    }
+    if (volley?.firstHitAP && SKILLS[skillKey]?.gun && !ship.ghost && prior < maxHp) {
+      dealt = Math.min(beforeArmor, dealt + 1);
+      volley.firstHitAP = false;
     }
     const aerialBomb = SKILLS[skillKey]?.carrierBomb || ['pearlHarbor','doolittleRaid','rogueLandAir','lexingtonFire'].includes(skillKey);
     // 每枚重弹只抵消一次减伤，未触发装甲时不增加伤害。
@@ -2951,18 +3415,7 @@
     const damage = dmg[ship.key];
     const sunk = damage >= maxHp;
 
-    let allSunk = true;
-    for (let i = 0; i < ships.length; i++) {
-      const s = ships[i];
-      if (s.ghost) {
-        allSunk = false;
-        break;
-      }
-      if ((dmg[s.key] || 0) < hpOf(s)) {
-        allSunk = false;
-        break;
-      }
-    }
+    const allSunk = mainFleetSunk(ships,s=>!s.ghost && (dmg[s.key]||0)>=hpOf(s));
 
     return {
       hit: true,
@@ -2987,6 +3440,17 @@
    * 从对局炮弹推导：每发带 skill 的炮弹消耗开火舰；
    * 本局抽到的舰艇全部进冷却后一起清空刷新。
    */
+  // 棋盘存档可能只有舰船 key。非主力舰仍参与布阵、受击和沉没结算。
+  function countsForVictory(ship) {
+    const category=ship.category || fleetDef(ship.key)?.category;
+    return category!=='submarine' && category!=='frigate';
+  }
+
+  function mainFleetSunk(ships,isSunk) {
+    const main=(ships||[]).filter(countsForVictory);
+    return main.length>0 && main.every(isSunk);
+  }
+
   function usedSkills(shots, side, fleet, aliveFleet) {
     const usable = Array.isArray(aliveFleet) ? aliveFleet : (fleet || FLEET);
     const keys = new Set(usable.map(function (d) { return d.key; }));
@@ -3018,12 +3482,15 @@
     return (ships || []).map(function (s) {
       const data = { key: s.key, r: s.r, c: s.c, dir: s.dir };
       if (Number.isInteger(s.lastMovedAt)) data.lastMovedAt = s.lastMovedAt;
+      if (s.wakes) data.wakes=s.wakes;
+      if (s.lastSpeed) data.lastSpeed=s.lastSpeed;
       if (Number.isInteger(s.joinedAt)) data.joinedAt = s.joinedAt;
       if (Number.isInteger(s.smokeUntil)) data.smokeUntil = s.smokeUntil;
       if (Number.isInteger(s.escapeUntil)) data.escapeUntil = s.escapeUntil;
       if (s.salvoGuide) data.salvoGuide = {...s.salvoGuide};
       if (s.escortTarget) {
         data.escortTarget = s.escortTarget;
+        data.previousEscort=s.previousEscort;
         data.escortTurn = s.escortTurn;
       }
       return data;
@@ -3045,13 +3512,16 @@
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
       if (Number.isInteger(data[i].lastMovedAt)) out[i].lastMovedAt = data[i].lastMovedAt;
+      if (Array.isArray(data[i].wakes)) out[i].wakes=data[i].wakes.filter(w=>w && inBounds(w.r,w.c) && Number.isFinite(w.until));
+      if (data[i].lastSpeed) out[i].lastSpeed=Number(data[i].lastSpeed)||0;
       if (Number.isInteger(data[i].smokeUntil)) out[i].smokeUntil = data[i].smokeUntil;
       if (Number.isInteger(data[i].escapeUntil)) out[i].escapeUntil = data[i].escapeUntil;
       const guide = data[i].salvoGuide;
       if (Number.isInteger(guide?.until) && fleetDef(guide.source)?.skills.includes('salvoGuide'))
         out[i].salvoGuide = {...guide};
       if (Number.isInteger(data[i].joinedAt)) out[i].joinedAt = data[i].joinedAt;
-      if ((def.skills.includes('escortCommand') || def.skills.includes('assignedEscort')) && typeof data[i].escortTarget === 'string') {
+      if ((def.skills.includes('escortCommand') || def.skills.includes('assignedEscort') || def.skills.includes('escortSonar')) && typeof data[i].escortTarget === 'string') {
+        out[i].previousEscort=data[i].previousEscort;
         out[i].escortTarget = data[i].escortTarget;
         out[i].escortTurn = data[i].escortTurn;
       }
@@ -3087,8 +3557,9 @@
     gunSetback,
     gunRange: gunRange,
     SHIP_CLASSES: SHIP_CLASSES,
-    SHIP_ROLES, SHIP_CAPABILITIES, skillKeysForMode, shipTagsForMode, matchesShipTags,
-    rogueBasePool, rogueNamedPool,
+    JET_AA_FACTOR, SHIP_ROLES, ROLE_GROUPS, SHIP_TRAITS, SHIP_CAPABILITIES, skillKeysForMode, shipTagsForMode, matchesShipTags,
+    countsForVictory, mainFleetSunk,
+    rogueBasePool, rogueNamedPool, reinforceCategories,
     SHIP_CATEGORIES: SHIP_CATEGORIES,
     SHIPS: SHIPS,
     DRAFT_SIZE: DRAFT_SIZE,
@@ -3109,8 +3580,8 @@
     baseFleetDef: baseFleetDef,
     skillDef: skillDef,
     radarMultiplier, pickRadarCells,
-    airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile, missileTargets,
-    scoutCoverage, scoutAirDefense, fighterWing, fighterStatus, fighterBattle,
+    airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile, missileTargets, missileRange,
+    scoutCoverage, scoutAirDefense, reactionMissile, terrierHit, fighterWing, fighterStatus, fighterBattle,
     skillForMode: skillForMode,
     scoutZonesFor: scoutZonesFor,
     skillUses: skillUses,
