@@ -887,6 +887,35 @@ body[data-menu] :is(.topbar, .hero, .room-panel, #createDialog, #joinDialog, #te
   background: linear-gradient(#36576d, #213f54);
   border-color: #7996a9;
 }
+.era-picker:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  margin-bottom: .65em;
+  color: #c8dae4;
+}
+.era-picker span { margin-right: .45em; }
+.era-picker button {
+  min-width: 6.5em;
+  padding: .38em .65em;
+  font: inherit;
+  color: #ccdee8;
+  border: 1px solid #819aaa80;
+  background: #081928bd;
+}
+.era-picker button[aria-pressed="true"] {
+  color: #ffe0a1;
+  background: #594328ce;
+  border-color: #e1b56d;
+}
+.era-picker button:enabled:hover { border-color: #f6d392; }
+.era-picker button:disabled { opacity: 1; cursor: default; }
+#lobbyEra button { flex: 1; }
+@media (max-height: 500px) {
+  #homeEra { margin-bottom: .3em; }
+  #homeEra button { padding-block: .2em; }
+}
 .lobby-players { display: grid; gap: .67em; margin-bottom: 1.6em; }
 .lobby-player {
   display: flex;

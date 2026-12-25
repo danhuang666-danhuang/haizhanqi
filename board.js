@@ -1,7 +1,7 @@
 /* =============================================================
  * board.js —— 海战棋的纯规则层（不依赖 DOM）
  *
- * 21×21 海域，普通随机对局 7 艘舰艇：
+ * 二战 21×21、冷战早期 24×24 海域，普通随机对局 7 艘舰艇：
  *   航空母舰 5 · 战列舰 4 · 巡洋舰 3 · 潜艇 2 · 驱逐舰 3
  *
  * 坐标约定：r = 行（0..23，显示为 1..24），c = 列（0..23，显示为 A..X）。
@@ -15,7 +15,14 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const SIZE = 21;
+  const boardSize = era => era === 'cold' ? 24 : 21;
+  let SIZE = boardSize('ww2');
+  let LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0,SIZE);
+
+  function setBoardEra(era) {
+    SIZE = boardSize(era);
+    LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0,SIZE);
+  }
   const NATIONS = {
     us: { key: 'us', name: '美国', flag: 'assets/flags/us.svg' },
     jp: { key: 'jp', name: '日本', flag: 'assets/flags/jp.svg' },
@@ -165,7 +172,7 @@
     navigatori: {key: 'navigatori', name: '航海家级', hull: '航海家', nation: 'it', rarity: 1, category: 'destroyer', move: 5, len: 3, width: 1, hp: 2, damage: 1, art: 'navigatori', torpedoSelfDestructAt: 6, torpedoRange: 15, skills: ['navigatoriGun', 'navigatoriTorpedo', 'visualSearch']},
     fletcher: {key: 'fletcher', name: '弗莱彻级', hull: 'DD-445', nation: 'us', rarity: 2, category: 'destroyer', move: 4, len: 3, width: 1, hp: 3, damage: 2, art: 'fletcher', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['fletcherGun', 'fletcherTorpedo', 'depthCharge', 'damageControl']},
     kagero: {key: 'kagero', name: '阳炎级', hull: '阳炎', nation: 'jp', rarity: 2, category: 'destroyer', move: 4, len: 3, width: 1, hp: 3, damage: 1, art: 'kagero', torpedoSelfDestructAt: 8, torpedoRange: 20, skills: ['kageroGun', 'kageroLance', 'specialType']},
-    tribal: {key: 'tribal', name: '部族级', hull: '部族', nation: 'gb', rarity: 2, category: 'destroyer', move: 4, len: 3, width: 1, hp: 3, damage: 1, art: 'tribal', torpedoSelfDestructAt: 7, torpedoRange: 16, skills: ['tribalGun', 'tribalTorpedo', 'concentratedFire']},
+    tribal: {key: 'tribal', name: '部族级', hull: '部族', nation: 'gb', rarity: 2, category: 'destroyer', move: 4, len: 3, width: 1, hp: 5, damage: 1, art: 'tribal', torpedoSelfDestructAt: 7, torpedoRange: 16, skills: ['tribalGun', 'tribalTorpedo', 'concentratedFire', 'sacrificeTorpedo']},
     benson: {key: 'benson', name: '本森级', hull: 'DD-421', nation: 'us', rarity: 3, category: 'destroyer', move: 4, len: 3, width: 1, hp: 3, damage: 1, art: 'benson', torpedoSelfDestructAt: 8, torpedoRange: 18, radarCells: 6, radarEvery: RADAR_INTERVAL, skills: ['bensonGun', 'fletcherTorpedo', 'depthCharge', 'surfaceRadar', 'engineProtection']},
     fubuki: {key: 'fubuki', name: '吹雪级', hull: '吹雪', nation: 'jp', rarity: 3, category: 'destroyer', move: 4, len: 3, width: 1, hp: 3, damage: 1, art: 'fubuki', torpedoSelfDestructAt: 8, torpedoRange: 18, skills: ['fubukiGun', 'focusedSalvo', 'fanSalvo']},
     mogador: {key: 'mogador', name: '莫加多尔级', hull: '莫加多尔', nation: 'fr', rarity: 3, category: 'destroyer', move: 4, len: 3, width: 1, hp: 4, damage: 1, art: 'mogador', torpedoSelfDestructAt: 8, torpedoRange: 16, skills: ['mogadorGun', 'mogadorTorpedo', 'fastManeuver']},
@@ -667,7 +674,9 @@
     musashi: { key:'musashi', name:'武藏号', classKey:'yamato', rarity:5, honored:true, hp:SHIP_CLASSES.yamato.hp+4, skills:['fearlessTorpedo','unsinkableHull'] },
     // 信浓仍挂在大和级下，普通技能由独立的 baseSkills 配置。
     shinano: { key:'shinano', name:'信浓号', classKey:'yamato', category:'carrier', art:'shinano',
-      rarity:5, honored:true, secondaryShells:0, baseSkills:[], skills:['carrierConversion','incompleteArmament','deficientControl'] },
+      rarity:5, honored:true, secondaryShells:0, kamikazeUses:3,
+      baseSkills:['shokakuBomb','shokakuTorpedoBomber','airScout','kamikaze'],
+      skills:['carrierConversion','incompleteArmament','deficientControl'] },
     karlsruhe: { key:'karlsruhe', name:'卡尔斯鲁厄号', classKey:'konigsberg', rarity:3, honored:true, skills:['landingCover'] },
     dido: { key:'dido', name:'黛朵号', classKey:'dido', rarity:2, honored:true, skills:['copenhagen'] },
     euryalus: { key:'euryalus', name:'欧律阿勒斯号', classKey:'dido', rarity:1, honored:true, skills:['medVeteran'] },
@@ -679,9 +688,19 @@
     gorizia: { key:'gorizia', name:'戈里齐亚号', classKey:'zara', rarity:4, honored:true, skills:['narrowEscape'] },
     takao: { key:'takao', name:'高雄号', classKey:'takao', rarity:4, honored:true, skills:['floatingAA'] },
     maya: { key:'maya', name:'摩耶号', classKey:'takao', rarity:4, honored:true, skills:['aaRefit'] },
+    tone: { key:'tone', name:'利根号', classKey:'tone', rarity:4, honored:true, skills:['pearlHarbor','scoutBoost'] },
+    chikuma: { key:'chikuma', name:'筑摩号', classKey:'tone', rarity:5, honored:true, skills:['pearlHarbor','guidedFire'] },
+    desmoines: { key:'desmoines', name:'德梅因号', classKey:'desmoines', rarity:5, honored:true, skills:['lateArrival','fireFirst'] },
+    ward: { key:'ward', name:'沃德号', classKey:'wickes', rarity:3, honored:true, skills:['pacificFirst','wardASW'] },
+    taylor: { key:'taylor', name:'泰勒号', classKey:'wickes', rarity:3, honored:true, skills:['sacrifice'] },
+    z1936a: { key:'z1936a', name:'Z型1936A型号', classKey:'z1934', rarity:2, honored:true, skills:['topHeavy'] },
+    tarigo: { key:'tarigo', name:'卢卡·塔里戈号', classKey:'navigatori', rarity:2, honored:true, skills:['deathTorpedoes'] },
+    akigumo: { key:'akigumo', name:'秋云号', classKey:'kagero', rarity:4, honored:true, move:5, skills:['pearlHarbor','swiftMove'] },
+    cossack: { key:'cossack', name:'哥萨克号', classKey:'tribal', rarity:5, honored:true, hp:SHIP_CLASSES.tribal.hp+2, skills:['supplyRaid','cutSupply','fineArmor'] },
+    laffey: { key:'laffey', name:'拉菲号', classKey:'benson', rarity:4, honored:true, skills:['closeStrafe'] },
+    inazuma: { key:'inazuma', name:'电号', classKey:'fubuki', rarity:4, honored:true, hp:6, skills:['peakDesign','weakStructure'] },
   };
 
-  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0,SIZE);
   const DRAFT_SIZE = 7;
 
   /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
@@ -772,14 +791,14 @@
   let rogueUnitSeq = 0;
 
   /** 肉鸽开局候选：某类别、星级不超过上限的「基础型号」classKey 列表（不含功勋号）。 */
-  function rogueStartPool(category, cfg) {
+  function rogueStartPool(category, cfg, era = 'ww2') {
     if (category==='frigate') return [];
     const conf = cfg || ROGUE.startFleet;
     const maxRarity = Math.max(1, Number(conf.maxRarity) || 5);
     const out = [];
     Object.keys(SHIP_CLASSES).forEach(function (classKey) {
       const cls = SHIP_CLASSES[classKey];
-      if (!cls || cls.category !== category || (cls.era || 'ww2') !== 'ww2') return;
+      if (!cls || cls.category !== category || (cls.era || 'ww2') !== era) return;
       if ((Number(cls.rarity) || 1) > maxRarity) return;
       out.push(classKey);
     });
@@ -787,11 +806,11 @@
   }
 
   /** 按 ROGUE.startFleet 抽一支肉鸽初始舰队（基础型号；同型号允许重复，但实例 key 唯一）。 */
-  function drawRogueStartFleet() {
+  function drawRogueStartFleet(era = 'ww2') {
     const conf = ROGUE.startFleet;
     const out = [];
     (conf.slots || []).forEach(function (category) {
-      const pool = rogueStartPool(category, conf);
+      const pool = rogueStartPool(category, conf, era);
       if (!pool.length) return;
       const classKey = pool[Math.floor(Math.random() * pool.length)];
       rogueUnitSeq++;
@@ -883,7 +902,7 @@
       const rarity = SHIP_CLASSES[current.classKey].rarity;
       min = Math.max(min, rarity + (rule.strict ? 1 : 0));
     }
-    return { min, max };
+    return { min, max, era: stage?.era || 'ww2' };
   }
 
   // 所有肉鸽抽船都先抽基础型号，再独立抽该型号的功勋舰。
@@ -1112,6 +1131,22 @@
   const VOLNA_AIR_REACH = 4;
   const TERRIER_AIR_REACH = 6;
   const SKILLS = {
+    fireFirst: {name:'火力至上',uses:2,cooldown:4,desc:'不消耗技能点。下次主炮齐射可选择两个不同格子，各发射 5 发炮弹，共 10 发。限 2 次，冷却 4 回合。'},
+    pacificFirst: passiveSkill('太平洋第一枪','本舰在场时，友方首次击沉敌方单位后，所有存活友军恢复 1 点血量，下次攻击每发命中增伤 1。每局触发 1 次。'),
+    sacrifice: {name:'自我牺牲',uses:1,cooldown:0,desc:'牺牲本舰，在本舰附近复活 1 艘已沉没的友舰，恢复其最大血量的 1/3，向上取整。限 1 次。'},
+    sacrificeTorpedo: passiveSkill('牺牲鱼雷','最大血量增加 2 点。鱼雷使用次数减少 1 次，冷却增加 1 回合。'),
+    supplyRaid: {name:'攻击补给船',unavailable:true,uses:1,cooldown:0,desc:'暂未开放。选择已探查的敌方补给船，突入其附近，双方技能失效 1 回合。回合末若双方仍存活，各受到对方当前血量的伤害，随后本舰返回原位。限 1 次。'},
+    closeStrafe: passiveSkill('近距离扫射','敌方水面舰突入己方海域后，首次被己方水面舰在 6 格内发现时，本舰自动对其齐射 1 次。每艘敌舰每次突入限触发 1 次。'),
+    peakDesign: passiveSkill('设计巅峰','最大血量增加 3 点，每发攻击命中增伤 1。'),
+    weakStructure: passiveSkill('结构强度不足','剩余血量降至 3 点及以下时，永久失去「设计巅峰」，最大血量恢复为 3 点，当前血量不额外扣减。'),
+    scoutBoost: passiveSkill('侦察强化','侦察机侦察冷却减少 1 回合，降至 1 回合。'),
+    guidedFire: passiveSkill('引导射击','本舰在场时，友方单位攻击已探查的敌舰，散布减少 1 格，最低为 0。'),
+    topHeavy: passiveSkill('头重脚轻','本舰炮击散布增加 1 格，炮弹和鱼雷每发命中增伤 1。'),
+    deathTorpedoes: passiveSkill('沉没鱼雷','本舰被击沉后，向敌方海域随机发射 2 枚鱼雷。各自判定航向、哑弹和自爆，不消耗剩余次数。'),
+    swiftMove: passiveSkill('高速机动','移动距离增加 1 格，每次最多移动 5 格。'),
+    wardASW: passiveSkill('反潜','本舰每次命中潜艇时增伤 1。'),
+    cutSupply: passiveSkill('切断补给','本舰每击沉 1 个敌方单位，随机使 1 艘存活敌舰的 1 个主动技能冷却永久增加 1 回合。'),
+    fineArmor: passiveSkill('优秀装甲','最大血量增加 2 点。'),
     landingCover: passiveSkill('掩护登陆','其他友方水面舰主炮齐射时，若瞄准格在本舰射程内，本舰向该格支援射击 1–2 发 150mm 炮弹，每发 0–1 伤，散布 0–2 格。不消耗技能点。'),
     coconutBow: passiveSkill('椰木舰艏','每局 1 次。首次受到致命伤害时取消该次伤害，血量变为 2 点，向己方后场后退 5 格。受阻时退至可到达的最远格。'),
     narrowEscape: {name:'逃过一劫',uses:1,cooldown:0,desc:'每局 1 次。交战前离场，期间不能行动或被攻击。3 回合后在原位满血返回。离场期间若无其他主力舰存活则判负。'},
@@ -1253,7 +1288,7 @@
     wickesTorpedo: surfaceTorpedo(4, 12.5, false, 3),
     z1934Torpedo: surfaceTorpedo(4, 20, false, 5),
     navigatoriTorpedo: surfaceTorpedo(2, 15),
-    tribalTorpedo: surfaceTorpedo(2, 17.5, false, 3),
+    tribalTorpedo: surfaceTorpedo(1, 17.5, false, 3, 2),
     mogadorTorpedo: surfaceTorpedo(4, 12.5),
     akizukiTorpedo: surfaceTorpedo(2, 15, false),
     battleTorpedo: surfaceTorpedo(2, 17.5, false, 3),
@@ -1719,7 +1754,7 @@
     },
     woundedCharge: {
       name: '负伤冲锋',
-      desc: '受伤后可突入敌方海域。炮击基础散布降至 0 格，鱼雷角度偏差由 ±12.5° 降至 ±3°。仅可攻击已发现或本舰视野内的目标。血量降至 0 后仍可生存 2 回合，随后沉没。限 1 次。',
+      desc: '受伤后可突入敌方海域。突入期间，敌方水面舰距本舰 6 格内可见本舰，按舰体最近格计算，含斜角。炮击基础散布降至 0 格，鱼雷角度偏差由 ±12.5° 降至 ±3°。仅可攻击已发现或本舰视野内的目标。血量降至 0 后仍可生存 2 回合，随后沉没。限 1 次。',
       uses: 1, cooldown: 0, charge: true,
       resolve: function () { return {}; },
     },
@@ -1887,7 +1922,7 @@
     normandy: passiveSkill('辅助诺曼底', '敌舰受到本舰攻击时，无法因这次攻击发动反击。其他友舰的攻击仍可触发反击。'),
     loneBattleship: passiveSkill('终战孤舰', '开始缩距后，若任一方剩余不超过 3 艘舰船，且本舰是我方最后一艘战列舰，本舰沉没后的 2 回合内，敌方只看到命中，不显示击沉和残骸。本舰立即退出战斗，正常判定胜负。'),
     malta: {name:'马耳他停战',uses:1,cooldown:0,desc:'每局限 1 次。回合结束时，双方各随机选中 1 艘存活舰船，可能选中本舰。被选中的舰船永久失去全部主动和被动技能，仍可移动。若一方只剩被停战的舰船，该方立即恢复技能，不重置次数或冷却。'},
-    nightRam: {name:'黑夜撞击',uses:1,cooldown:0,desc:'每局限 1 次。常规移动后，沿本舰所在行突入敌方交界线，可立即免费移动 1 次。未撞中则留在敌方海域，不能使用任何技能，之后每回合可消耗 2 点行动点移动 1 次。撞到首艘敌舰时对其造成 3 伤，本舰失去 1 点血量，退回己方交界线附近并恢复技能。此后主炮和鱼雷冷却永久增加 1 回合。'},
+    nightRam: {name:'黑夜撞击',uses:1,cooldown:0,desc:'每局限 1 次。常规移动后，沿本舰所在行突入敌方交界线，可立即免费移动 1 次。突入期间，敌方水面舰距本舰 6 格内可见本舰，按舰体最近格计算，含斜角。未撞中则留在敌方海域，不能使用任何技能，之后每回合可消耗 2 点行动点移动 1 次。撞到首艘敌舰时对其造成 3 伤，本舰失去 1 点血量，退回己方交界线附近并恢复技能。此后主炮和鱼雷冷却永久增加 1 回合。'},
     primeVoyage: passiveSkill('首相之旅','每次平移消耗 4 点行动点。双方移动后，若本舰距其他存活友方水面舰的最近舰体格不超过 2 格（含斜角），本舰和范围内各友舰正在冷却的技能缩短 1 回合，最低为 0。多艘友舰在范围内时本舰只减 1 次，原地转向不触发。'),
     rhineExercise: passiveSkill('莱茵演习','移动后，若主炮瞄准格有存活的敌方驱逐舰或巡洋舰，本轮每发命中的主炮和副炮在减伤前增加 1 伤。按瞄准格判定，散布到其他舰船仍有加成。'),
     northernQueen: passiveSkill('北方孤独的皇后','强化穹甲防护。原始档位 1–4 的舰炮不论距离，每发独立有 50% 概率减伤 1。空袭每次命中也独立判定，最低为 0。与原穹甲防护不重复判定。'),
@@ -2342,7 +2377,7 @@
   }
 
   // 图鉴、实战与标签使用相同的模式技能列表。
-  const CASUAL_HIDDEN_SKILLS = new Set(['fuelLeak','primeVoyage','ramSub','nightRam','fastSweep','hunterSearch','anshanWake', 'fastManeuver', 'shortMoveFire', 'fireDirector',
+  const CASUAL_HIDDEN_SKILLS = new Set(['swiftMove','fuelLeak','primeVoyage','ramSub','nightRam','fastSweep','hunterSearch','anshanWake', 'fastManeuver', 'shortMoveFire', 'fireDirector',
     'radarSweep', 'continuousSweep', 'sternFire', 'forwardBattery', 'woundedCharge', 'rudderHit']);
   function skillKeysForMode(def, mode) {
     const keys = def.skills?.length ? def.skills : [def.skill || def.key];
@@ -2390,6 +2425,7 @@
     soryu: { planes: 2, cooldown: 3 },
     hiryu: { planes: 2, cooldown: 3 },
     shokaku: { planes: 2, cooldown: 2 },
+    shinano: { planes: 2, cooldown: 2 },
     illustrious: { planes: 2, cooldown: 2 },
     arkroyal: { planes: 2, cooldown: 2 },
     essex: { planes: 3, cooldown: 2 },
@@ -2416,15 +2452,34 @@
     return Math.floor((INITIAL_GAP - engagementGap(round,mode)) / 5);
   }
 
-  function surfaceTorpedoRange(def, round = 1, mode) {
-    const bonus = torpedoBonus(round,mode);
+  // 按本次发射的鱼雷判断。祖鲁级的单发有制导，齐射仍是直航。
+  function torpedoProfile(def, sk, round = 1, mode) {
+    const sub=def?.category==='submarine' || sk===SKILLS.singleTorpedo || sk===SKILLS.torpedo;
+    const salvo=sub && sk===SKILLS.torpedo && def?.underwater;
+    const guidance=sk?.guidance || (sk===SKILLS.singleTorpedo && def?.underwater?.guidance);
+    const guided=!!guidance && guidance!=='straight';
+    const cold=def?.era==='cold';
+    const bonus=(sub?0:torpedoBonus(round,mode)) + (cold && !guided ? 2 : 0);
+    const baseRisk=salvo?7:Number(def?.torpedoSelfDestructAt)||7;
+    const baseMax=salvo?10:Number(def?.torpedoRange)||(sub?10:20);
     return {
-      risk: (Number(def?.torpedoSelfDestructAt) || 7) + bonus,
-      max: (Number(def?.torpedoRange) || 20) + bonus
+      risk: cold && guided ? null : baseRisk + bonus,
+      max: baseMax + bonus
     };
   }
 
+  function surfaceTorpedoRange(def,round=1,mode) {
+    return torpedoProfile(def,null,round,mode);
+  }
+
   function skillForMode(def, sk, mode, round = 1) {
+    if (def?.honored && def.key==='desmoines' && sk===SKILLS.desmoinesGun) return {...sk,damageMin:2,highDamagePercent:100,rollDamage:()=>2,resolve:()=>({damage:2}),desc:sk.desc.replace('1–2 伤','2 伤')};
+    if (def?.honored && def.key==='desmoines' && sk===SKILLS.lateArrival)
+      return {...sk,desc:'前 5 回合不能移动或使用技能。第 6 回合起解除限制，每发主炮基础伤害固定为 2 点。'};
+    if (def?.honored && def.key==='tone' && sk===SKILLS.airScoutTone) return {...sk,cooldown:1,desc:'每次出动 2 架侦察机，分别侦察指定和随机的两个不重叠 3×3 区域。限 4 次，冷却 1 回合。'};
+    if (sk===SKILLS.kamikaze && def?.kamikazeUses) {
+      return {...sk,uses:def.kamikazeUses};
+    }
     if (mode==='casual' && sk===SKILLS.coconutBow) return {...sk,desc:'每局 1 次。首次受到致命伤害时取消该次伤害，血量变为 2 点。'};
     if (def?.key==='mogami' && sk===SKILLS.airScout3cd2) return {...sk,planes:2,descByMode:null,
       desc:'选择两个不同格子，各派 1 架侦察机侦察 3×3 区域。'+(mode==='casual'?'':'持续 2 回合。')+'限 3 次，冷却 2 回合。'};
@@ -2476,6 +2531,8 @@
       desc:sk.desc.replace('静默航行艇','本艇').replace('限 3 次','限 1 次')};
     if (def?.underwater && sk===SKILLS.singleTorpedo) {
       const {guidance,ammo,cooldown,damage}=def.underwater;
+      const {risk,max}=torpedoProfile(def,sk);
+      const riskText=risk==null?'':'第 '+risk+' 格起每格有 18% 概率自爆，';
       const [name,detail]={
         straight:['重型直航鱼雷','沿瞄准方向直航，偏差 ±3°。双方可见航迹。'],
         passive:['被动声自导鱼雷','沿途监听 2 格内移动的敌舰，优先追踪噪声最大的目标。'],
@@ -2485,12 +2542,13 @@
         combined:['复合制导鱼雷','优先追踪已发现的目标，未锁定时沿途听音，末段主动搜索 2 格。']
       }[guidance];
       return {...sk,name,uses:ammo,ammo,cost:1,cooldown,guidance,desc:detail+
-        (guidance==='straight'?'发射后暴露大致位置。':'敌方不可见航迹。')+'从艇艏发射 1 枚，命中 '+damage+' 伤。第 '+def.torpedoSelfDestructAt+
-        ' 格起每格有 18% 概率自爆，最远 '+def.torpedoRange+' 格。发射时产生较大噪音。限 '+ammo+' 次。'+(subLoadouts[model]?.salvo?'与齐射共用鱼雷，分别装填。':'')+(cooldown?'冷却 '+cooldown+' 回合。':'')};
+        (guidance==='straight'?'发射后暴露大致位置。':'敌方不可见航迹。')+'从艇艏发射 1 枚，命中 '+damage+' 伤。'+
+        riskText+'最远 '+max+' 格。发射时产生较大噪音。限 '+ammo+' 次。'+(subLoadouts[model]?.salvo?'与齐射共用鱼雷，分别装填。':'')+(cooldown?'冷却 '+cooldown+' 回合。':'')};
     }
     const load = subLoadouts[model];
     if (load && (sk === SKILLS.singleTorpedo || sk === SKILLS.torpedo)) {
       const salvo = sk === SKILLS.torpedo;
+      const {risk,max}=torpedoProfile(def,sk);
       const cost = salvo ? 3 : 1;
       const uses = salvo && !load.salvo ? 0 : Math.floor(load.ammo / cost);
       const cooldown = (salvo ? load.salvo : load.single) || 0;
@@ -2498,7 +2556,7 @@
       const shared = load.salvo ? '单发与齐射共用 ' + load.ammo + ' 枚鱼雷，分别装填。' : '备弹 '+load.ammo+' 枚。';
       const cd = cooldown && uses > 1 ? '冷却 ' + cooldown + ' 回合。' : '';
       return {...sk, uses, cooldown:uses > 1 ? cooldown : 0, cost, ammo:load.ammo,
-        desc:pattern + '，每枚 3 伤，最远 10 格，第 7 格起每格有 18% 概率自爆。双方可见航迹，发射后暴露大致位置。' + shared + cd};
+        desc:pattern + '，每枚 3 伤，最远 '+max+' 格，第 '+risk+' 格起每格有 18% 概率自爆。双方可见航迹，发射后暴露大致位置。' + shared + cd};
     }
     if (model === 'iowa' && sk === SKILLS.heavyArmor) {
       return { ...sk, desc: '每发来袭炮弹有 35% 概率减伤 1，最低为 0。' };
@@ -2528,13 +2586,13 @@
 
 
 
-    if (def && sk?.torpedo && ['destroyer','cruiser','battleship'].includes(def.category)) {
+    if (def && sk?.torpedo && ['destroyer','cruiser','battleship','frigate'].includes(def.category)) {
       if (skills.includes('specialType')) {
         sk = { ...sk, cooldown: Math.max(0, sk.cooldown - 1), desc: sk.desc.replace('，冷却 1 个自己的回合', '') };
       }
-      const {risk,max} = surfaceTorpedoRange(def,round,mode);
+      const {risk,max} = torpedoProfile(def,sk,round,mode);
       const text = sk.desc.replace(/。?$/, '。');
-      return {...sk, desc:text + '按直线距离计算，第 ' + risk + ' 格起有自爆风险，最远 ' + max + ' 格。'};
+      return {...sk, desc:text + '按直线距离计算，'+(risk==null?'':'第 ' + risk + ' 格起有自爆风险，')+'最远 ' + max + ' 格。'};
     }
     if (def && sk === SKILLS.surfaceRadar) {
       const when = mode === 'casual' ? '开局一次' : '每 ' + def.radarEvery + ' 个自己的回合';
@@ -2543,7 +2601,7 @@
       return Object.assign({}, sk, { descByMode: null, desc: when + '，自动搜索敌方海域 ' + def.radarCells + ' 格，不消耗技能点。' + bonus });
     }
     if (mode !== 'battle' || !sk || !sk.scout || sk.sensor || !def || def.category !== 'carrier') return sk;
-    const config = BATTLE_SCOUTS[def.classKey || def.key];
+    const config = BATTLE_SCOUTS[def.key] || BATTLE_SCOUTS[def.classKey];
     const planes = config ? config.planes : 1;
     const cooldown = config ? config.cooldown : sk.cooldown;
     const targets = planes === 1 ? '侦察指定位置' :
@@ -2569,7 +2627,7 @@
     longisland:[1,1,4], casablanca:[1,1,3], taiyo:[1,1,4],
     shoho:[1,1,3], ryuho:[2,1,3], sable:[1,1,4], independence:[2,1,2],
     soryu:[2,2,3], hiryu:[2,2,3], yorktown:[3,2,2], arkroyal:[3,2,3],
-    illustrious:[2,2,2], shokaku:[3,2,3], essex:[4,[2,3],2],
+    illustrious:[2,2,2], shokaku:[3,2,3], shinano:[3,1,3], essex:[4,[2,3],2],
     casablancaCold:[1,1,3], commencementBay:[2,1,3], colossus:[2,1,3],
     independenceCold:[2,1,2], majestic:[2,2,3], implacable:[3,2,2],
     saipanCold:[2,1,2,'jet'], centaur:[2,2,2,'jet','firestreak'],
@@ -2587,7 +2645,7 @@
   function fighterWing(ship) {
     if (typeof ship==='string') ship=fleetDef(ship);
     if (ship?.category!=='carrier') return null;
-    const [size,count,delay,fighterType='piston',weapon='gun']=FIGHTER_WINGS[ship.classKey||ship.key]||[1,1,3];
+    const [size,count,delay,fighterType='piston',weapon='gun']=FIGHTER_WINGS[ship.key]||FIGHTER_WINGS[ship.classKey]||[1,1,3];
     const [escort,escortMax]=Array.isArray(count)?count:[count,count];
     const {kind,name,airReach}=FIGHTER_WEAPONS[weapon];
     return {size,escort,escortMax,delay,fighterType,weapon,kind,weaponName:name,airReach,
@@ -3433,6 +3491,7 @@
       })
       : {};
     let dealt = effect.damage == null ? base : Number(effect.damage);
+    if (skillKey==='desmoinesGun' && ATTACKER_CONTEXT==='desmoines' && turnCount>=10) dealt=2;
     if (skillKey==='singleTorpedo' && ATTACKER_CONTEXT) dealt=fleetDef(ATTACKER_CONTEXT)?.underwater?.damage ?? dealt;
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
     const history = beforeVolley || priorShots;
@@ -3453,6 +3512,7 @@
     if (volley?.rhine && SKILLS[skillKey]?.gun) dealt++;
     if (volley?.unfired && skillKey==='vanguardGun') dealt+=volley.unfired;
     if (volley?.woundedFire && skillKey==='neworleansGun') dealt++;
+    if (volley?.honorDamage) dealt+=volley.honorDamage;
     if (dealt > 0 && volley?.tigerBonus) dealt += volley.tigerBonus;
     if (ATTACKER_CONTEXT === 'victorious' && targetClass && skillKey &&
         (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber) &&
@@ -3628,6 +3688,7 @@
       if (s.key==='yamato' && s.beached) data.beached=true;
       if (Number.isInteger(s.lastMovedAt)) data.lastMovedAt = s.lastMovedAt;
       if (s.key==='neworleans' && s.bowRetreated) data.bowRetreated=true;
+      if (s.revived) data.revived=true;
       if (s.wakes) data.wakes=s.wakes;
       if (s.lastSpeed) data.lastSpeed=s.lastSpeed;
       if (Number.isInteger(s.joinedAt)) data.joinedAt = s.joinedAt;
@@ -3659,6 +3720,7 @@
       });
       if (Number.isInteger(data[i].lastMovedAt)) out[i].lastMovedAt = data[i].lastMovedAt;
       if (def.key==='neworleans' && data[i].bowRetreated===true) out[i].bowRetreated=true;
+      if (data[i].revived===true) out[i].revived=true;
       if (def.key==='yamato' && data[i].beached===true) out[i].ghost=out[i].beached=true;
       if (Array.isArray(data[i].wakes)) out[i].wakes=data[i].wakes.filter(w=>w && inBounds(w.r,w.c) && Number.isFinite(w.until));
       if (data[i].lastSpeed) out[i].lastSpeed=Number(data[i].lastSpeed)||0;
@@ -3692,10 +3754,11 @@
   }
 
   return {
-    SIZE: SIZE,
+    get SIZE() { return SIZE; },
+    boardSize, setBoardEra,
     FLEET: FLEET,
     NATIONS: NATIONS,
-    GUN_TIER_RANGE, GUN_MAX_TIER, engagementGap, INITIAL_GAP, CLOSING_ROUND, closingRound, torpedoBonus, surfaceTorpedoRange,
+    GUN_TIER_RANGE, GUN_MAX_TIER, engagementGap, INITIAL_GAP, CLOSING_ROUND, closingRound, torpedoBonus, surfaceTorpedoRange, torpedoProfile,
     GUN_FORWARD_TIER_BONUS: GUN_FORWARD_TIER_BONUS,
     GUN_FORWARD_DEPTH: GUN_FORWARD_DEPTH,
     gunSeamDepth: gunSeamDepth,
@@ -3722,7 +3785,7 @@
     drawRogueReinforce: drawRogueReinforce,
     drawFleet: drawFleet,
     fixedFleet: fixedFleet,
-    LETTERS: LETTERS,
+    get LETTERS() { return LETTERS; },
     SKILLS: SKILLS,
     fleetDef: fleetDef,
     baseFleetDef: baseFleetDef,
@@ -3750,7 +3813,7 @@
     resolveRecon: resolveRecon,
     // 同步模式前五轮共十个计时单位。
     lateArrivalLocked: function (key, turnCount) {
-      return key === 'sable' && (Number(turnCount) || 0) < 10;
+      return (key === 'sable' || key === 'desmoines') && (Number(turnCount) || 0) < 10;
     },
     bombCount: function (key, skill, turnCount) {
       const bonus = key === 'sable' && skill === 'sableBomb' && turnCount >= 10;
