@@ -520,23 +520,47 @@
 
   // 冷战试配。制导、库存及声学性能独立于贴图与国家，可按后续时代替换。
   const coldBoats = [
+    ['uCold','U级（英国）','gb',1,3,7,10,'straight',[],1,2],
+    ['viicCold','VIIC型','de',1,5,7,10,'straight',['bubbleDecoy'],1],
+    ['ixcCold','IXC型','de',1,7,7,10,'straight',[]],
+    ['gatoCold','猫鲨级','us',2,8,7,10,'straight',['torpedo','hydrophone']],
+    ['balaoCold','巴劳级','us',2,8,7,10,'straight',['dive','hiddenAim']],
+    ['xxiCold','XXI型','de',3,8,7,10,'straight',['subSprint','silentRun','listening'],2,0,0],
+    ['zulu','611型祖鲁级','su',3,8,9,13,'passive',['torpedo','hydrophone','ambush']],
+    ['nautilus','鹦鹉螺级','us',5,9,9,13,'passive',['listening','periscope','nuclearCruise','reactorNoise'],2,0,3,'攻击核潜艇'],
+    ['georgeWashington','乔治·华盛顿级','us',5,6,8,12,'wire',['periscope','silentRun','strategicRecon','fleetBriefing','strategicStrike'],3,1,3,'战略核潜艇'],
     ['whiskey','613型威士忌级','su',2,6,7,10,'straight',['silentRun','periscope']],
-    ['romeo','633型罗密欧级','su',3,7,7,10,'passive',['bubbleDecoy','silentRun']],
-    ['tang','唐级','us',4,8,8,11,'wire',['dive','listening']],
+    ['romeo','633型罗密欧级','su',3,7,7,10,'passive',['surfaceWatch','bubbleDecoy','silentRun']],
+    ['tang','唐级','us',4,8,8,11,'wire',['surfaceWatch','dive','listening']],
     ['foxtrot','641型狐步级','su',4,8,8,12,'wake',['bubbleDecoy','subPing']],
     ['oberon','奥伯龙级','gb',4,8,9,12,'active',['silentRun','listening','periscope']],
-    ['november','627型十一月级','su',5,8,8,12,'combined',['subSprint','subPing']],
+    ['november','627型十一月级','su',5,8,8,12,'combined',['subSprint','subPing'],2,1,2,'攻击核潜艇'],
   ];
-  for (const [key,name,nation,rarity,ammo,torpedoSelfDestructAt,torpedoRange,guidance,extra] of coldBoats) {
-    const nuclear=key==='november';
+  // 613 采用装有通气管的后期批次。电量取游戏平衡值，核动力艇不使用电池上限。
+  const coldBatteries = {uCold:10,viicCold:8,ixcCold:7,gatoCold:9,balaoCold:9,xxiCold:12,zulu:13,whiskey:11, romeo:11, tang:12, foxtrot:14, oberon:13};
+  for (const [key,name,nation,rarity,ammo,torpedoSelfDestructAt,torpedoRange,guidance,extra,len=2,cooldown=key==='tang'?0:1,noise=key==='oberon'?0:1,mission=null] of coldBoats) {
+    const nuclear=!!mission;
     SHIP_CLASSES[key]={key,name,hull:name,art:key,nation,rarity,era:'cold',category:'submarine',
-      len:2,width:1,hp:nuclear?2:1,move:nuclear?3:2,damage:1,torpedoRange,torpedoSelfDestructAt,
-      underwater:{guidance,ammo,cooldown:key==='tang'?0:1,nuclear,damage:5,
-        capacity:nuclear?null:12,noise:nuclear?2:key==='oberon'?0:1,mission:nuclear?'攻击核潜艇':null},
-      skills:['singleTorpedo','boatSonar',...(nuclear?[]:['snorkel']),'surfaceWatch',...extra]};
+      len,width:1,hp:key==='november'?2:1,move:nuclear?3:2,damage:1,torpedoRange,torpedoSelfDestructAt,
+      underwater:{guidance,ammo,cooldown,nuclear,damage:5,
+        capacity:nuclear?null:coldBatteries[key],noise,mission},
+      skills:['singleTorpedo','boatSonar',...extra]};
+  }
+  // 电池与冷战制导、抗炮击规则分开。IX C、VII C/41、伊-400 采用战时通气管配置。
+  const wartimeBatteries = {
+    uclass:10, viia:9, serie600:7, ixc:7, i15:9, i400:6,
+    viic41:8, tclass:8, xxi:12, gato:9, balao:9
+  };
+  for (const cls of Object.values(SHIP_CLASSES)) {
+    if (cls.category!=='submarine') continue;
+    const capacity=cls.underwater?.capacity ?? wartimeBatteries[cls.key];
+    if (!capacity) continue;
+    const snorkel=cls.underwater?.capacity>0 || ['ixc','viic41','xxi','i400'].includes(cls.key);
+    cls.batteryPack={capacity,charge:snorkel?'snorkel':'surfaceCharge'};
   }
   // 每局布雷次数、冷却回合。系游戏配额，不等于历史最大载雷量。
   const mineLoadouts = {
+    viicCold:[1,0], ixcCold:[3,3], gatoCold:[2,4], balaoCold:[2,4], xxiCold:[2,3],
     viia:[1,0], ixc:[3,3], viic41:[2,4], tclass:[3,3], xxi:[2,3],
     gato:[2,4], balao:[2,4],
     whiskey:[2,4], romeo:[3,3], tang:[2,3], foxtrot:[4,2], oberon:[3,3], november:[2,4]
@@ -603,6 +627,12 @@
     omaha: { key: 'omaha', name: 'CL-4 奥马哈号', classKey: 'omaha', rarity: 1, honored: true, skills: ['supplyBlockade'] },
     cleveland: { key: 'cleveland', name: 'CL-55 克利夫兰号', classKey: 'cleveland', rarity: 4, honored: true, skills: ['clevelandGun', 'vtAntiAir', 'radarCounter'] },
     columbia: { key: 'columbia', name: 'CL-56 哥伦比亚号', classKey: 'cleveland', rarity: 5, honored: true, skills: ['clevelandGun', 'columbiaTorpedo', 'vtAntiAir', 'woundedCharge'] },
+    dreadnought: { key: 'dreadnought', name: '无畏号', classKey: 'dreadnought', rarity: 3, honored: true, skills: ['ramSub','postDreadnought'] },
+    nassau: { key: 'nassau', name: '拿骚号', classKey: 'nassau', rarity: 2, honored: true, skills: ['nightRam'] },
+    posen: { key: 'posen', name: '波森号', classKey: 'nassau', rarity: 3, honored: true, skills: ['crossfire'] },
+    nelson: { key: 'nelson', name: '纳尔逊号', classKey: 'nelson', rarity: 3, honored: true, skills: ['malta'] },
+    rodney: { key: 'rodney', name: '罗德尼号', classKey: 'nelson', rarity: 2, honored: true, skills: ['normandy'] },
+    nagato: { key: 'nagato', name: '长门号', classKey: 'nagato', rarity: 3, honored: true, skills: ['pearlHarbor','loneBattleship'] },
     colorado: { key: 'colorado', name: 'BB-45 科罗拉多号', classKey: 'colorado', rarity: 4, honored: true, skills: ['fixedBattery'] },
     maryland: { key: 'maryland', name: 'BB-46 马里兰号', classKey: 'colorado', rarity: 4, honored: true, art: 'colorado', skills: ['fightMary'] },
     iowa: { key: 'iowa', name: 'BB-61 衣阿华号', classKey: 'iowa', rarity: 4, honored: true, skills: ['iowaGun', 'airScout6', 'heavyArmor', 'calibratedRadar', 'surfaceRadar', 'cooperative', 'debut'] },
@@ -627,6 +657,28 @@
     washington: { key: 'washington', name: 'BB-56 华盛顿号', classKey: 'northcarolina', rarity: 4, honored: true, skills: ['behead'] },
     belleauwood: { key: 'belleauwood', name: 'CVL-24 贝劳伍德号', classKey: 'independence', rarity: 3, honored: true, skills: ['independenceBomb', 'fragileHull', 'weakPointStrike'] },
     cabot: { key: 'cabot', name: 'CVL-28 卡伯特号', classKey: 'independence', rarity: 5, honored: true, skills: ['independenceBomb', 'fragileHull', 'cabotPatrol'] },
+    princeOfWales: { key:'princeOfWales', name:'威尔士亲王号', classKey:'kinggeorgev', rarity:4, honored:true, moveCost:4, skills:['primeVoyage'] },
+    bismarck: { key:'bismarck', name:'俾斯麦号', classKey:'bismarck', rarity:4, honored:true, skills:['rhineExercise'] },
+    tirpitz: { key:'tirpitz', name:'提尔皮茨号', classKey:'bismarck', rarity:5, honored:true, skills:['northernQueen'] },
+    veneto: { key:'veneto', name:'维内托号', classKey:'veneto', rarity:3, honored:true, skills:['torpedoVeer'] },
+    richelieu: { key:'richelieu', name:'黎塞留号', classKey:'richelieu', rarity:3, honored:true, skills:['unfinished','modernize'] },
+    vanguard: { key:'vanguard', name:'前卫号', classKey:'vanguard', rarity:4, honored:true, skills:['unfired'] },
+    yamato: { key:'yamato', name:'大和号', classKey:'yamato', rarity:5, honored:true, skills:['secretLaunch','beachShip'] },
+    musashi: { key:'musashi', name:'武藏号', classKey:'yamato', rarity:5, honored:true, hp:SHIP_CLASSES.yamato.hp+4, skills:['fearlessTorpedo','unsinkableHull'] },
+    // 信浓仍挂在大和级下，普通技能由独立的 baseSkills 配置。
+    shinano: { key:'shinano', name:'信浓号', classKey:'yamato', category:'carrier', art:'shinano',
+      rarity:5, honored:true, secondaryShells:0, baseSkills:[], skills:['carrierConversion','incompleteArmament','deficientControl'] },
+    karlsruhe: { key:'karlsruhe', name:'卡尔斯鲁厄号', classKey:'konigsberg', rarity:3, honored:true, skills:['landingCover'] },
+    dido: { key:'dido', name:'黛朵号', classKey:'dido', rarity:2, honored:true, skills:['copenhagen'] },
+    euryalus: { key:'euryalus', name:'欧律阿勒斯号', classKey:'dido', rarity:1, honored:true, skills:['medVeteran'] },
+    phoenix: { key:'phoenix', name:'菲尼克斯号', classKey:'brooklyn', rarity:3, honored:true, skills:['pearlSurvivor'] },
+    honolulu: { key:'honolulu', name:'火奴鲁鲁号', classKey:'brooklyn', rarity:3, honored:true, skills:['minorDamage'] },
+    mogami: { key:'mogami', name:'最上号', classKey:'mogami', rarity:3, honored:true, moveCost:3, skills:['aviationRefit','fuelLeak'] },
+    neworleans: { key:'neworleans', name:'新奥尔良号', classKey:'neworleans', rarity:4, honored:true, skills:['coconutBow'] },
+    sanfrancisco: { key:'sanfrancisco', name:'旧金山号', classKey:'neworleans', rarity:3, honored:true, skills:['woundedFire'] },
+    gorizia: { key:'gorizia', name:'戈里齐亚号', classKey:'zara', rarity:4, honored:true, skills:['narrowEscape'] },
+    takao: { key:'takao', name:'高雄号', classKey:'takao', rarity:4, honored:true, skills:['floatingAA'] },
+    maya: { key:'maya', name:'摩耶号', classKey:'takao', rarity:4, honored:true, skills:['aaRefit'] },
   };
 
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0,SIZE);
@@ -780,12 +832,16 @@
   }
 
   /** 某类别、星级 ≥ minRarity 的功勋号定义（去掉 excludeKeys 里的重复 key）。 */
+  function inShipPool(def, category) {
+    return def.category === category || (def.key === 'shinano' && category === 'battleship');
+  }
+
   function rogueNamedPool(category, minRarity, excludeKeys, tagFilter) {
     const out = [];
     const skip = excludeKeys || [];
     Object.keys(SHIPS).forEach(function (key) {
       const d = fleetDef(key);
-      if (!d || d.category !== category) return;
+      if (!d || !inShipPool(d, category)) return;
       if (d.rarity < minRarity) return;
       if (skip.indexOf(d.key) >= 0) return;
       if (!matchesShipTags(d, tagFilter)) return;
@@ -799,7 +855,7 @@
     const out = [];
     Object.keys(SHIP_CLASSES).forEach(function (classKey) {
       const cls = SHIP_CLASSES[classKey];
-      if (!cls || cls.category !== category || (cls.era || 'ww2') !== era) return;
+      if (!cls || cls.key==='georgeWashington' || cls.category !== category || (cls.era || 'ww2') !== era) return;
       if ((Number(cls.rarity) || 1) < minRarity) return;
       if (!matchesShipTags(cls, tagFilter)) return;
       out.push(baseFleetDef(classKey, 0));
@@ -837,6 +893,12 @@
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
     const bases = rogueBasePool(category, min,rule.tags,stage?.era).filter(d => d.rarity <= max &&
       (rule.refresh || !current?.base || d.classKey !== current.classKey));
+    // 航母池可直接抽中信浓，不生成可重复的普通信浓或额外的基础舰级。
+    if (category==='carrier' && (stage?.era || 'ww2')==='ww2' && !skip.includes('shinano')) {
+      const ship=fleetDef('shinano');
+      const rarity=SHIP_CLASSES[ship.classKey].rarity;
+      if (rarity>=min && rarity<=max && matchesShipTags(ship,rule.tags)) bases.push({...ship,rarity});
+    }
     const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
       weight: rule.uniform ? 1 : weight,
       bases: bases.filter(d => d.rarity === i + 1)
@@ -845,9 +907,14 @@
     let roll = Math.random() * tiers.reduce((n, t) => n + t.weight, 0);
     const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
     const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
+    if (model.key==='shinano') return fleetDef(model.key);
     if (rule.guaranteedHonor || Math.random() < gachaHonoredChance()) {
       const honors = rogueNamedPool(category, 1, skip,rule.tags).filter(d => d.classKey === model.classKey && d.era===model.era);
-      if (honors.length) return rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
+      if (honors.length) {
+        const picked=rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
+        if (picked.key==='shinano') picked.drawCategory=category;
+        return picked;
+      }
     }
     return rogueInstantiate(model, skip);
   }
@@ -863,7 +930,7 @@
     if (!rule?.pool) return [];
     const {min,max}=rogueShipRange(type,stage);
     return rule.pool.filter(category=>Object.values(SHIP_CLASSES).some(cls=>
-      cls.category===category && (cls.era||'ww2')===(stage?.era||'ww2') &&
+      cls.key!=='georgeWashington' && cls.category===category && (cls.era||'ww2')===(stage?.era||'ww2') &&
       cls.rarity>=min && cls.rarity<=max && matchesShipTags(cls,rule.tags)));
   }
 
@@ -895,6 +962,7 @@
       nation: cls.nation || 'us',
       era: cls.era || 'ww2',
       underwater: cls.underwater,
+      batteryPack: cls.batteryPack,
       modes: Array.isArray(cls.modes) ? cls.modes.slice() : ['casual', 'battle'],
       len: cls.len,
       width: Math.max(1, Number(cls.width) || 1),
@@ -937,7 +1005,7 @@
     const num = function (v, fallback) {
       return Number.isFinite(Number(v)) ? Number(v) : fallback;
     };
-    const classSkills = Array.isArray(cls.skills) ? cls.skills : [];
+    const classSkills = meta.baseSkills ?? cls.skills ?? [];
     const namedSkills = Array.isArray(meta.skills) ? meta.skills : [];
     const skills = [];
     classSkills.concat(namedSkills).forEach(function (k) {
@@ -950,13 +1018,14 @@
       key: key,
       name: meta.name || cls.name,
       classKey: cls.key,
-      tags: meta.tags || buildShipTags(cls.key, skills),
+      tags: meta.tags || buildShipTags(cls.key, skills, meta.category),
       className: cls.name,
-      category: cls.category,
+      category: meta.category || cls.category,
       move: Math.max(0, num(meta.move, Number(cls.move) || 0)),
       moveCost: num(meta.moveCost, Number.isFinite(Number(cls.moveCost)) ? Number(cls.moveCost) : null),
       nation: meta.nation || cls.nation || 'us',
       era: meta.era || cls.era || 'ww2',
+      batteryPack: cls.batteryPack,
       modes: Array.isArray(meta.modes) ? meta.modes.slice() :
         (Array.isArray(cls.modes) ? cls.modes.slice() : ['casual', 'battle']),
       len: num(meta.len, cls.len),
@@ -1043,6 +1112,21 @@
   const VOLNA_AIR_REACH = 4;
   const TERRIER_AIR_REACH = 6;
   const SKILLS = {
+    landingCover: passiveSkill('掩护登陆','其他友方水面舰主炮齐射时，若瞄准格在本舰射程内，本舰向该格支援射击 1–2 发 150mm 炮弹，每发 0–1 伤，散布 0–2 格。不消耗技能点。'),
+    coconutBow: passiveSkill('椰木舰艏','每局 1 次。首次受到致命伤害时取消该次伤害，血量变为 2 点，向己方后场后退 5 格。受阻时退至可到达的最远格。'),
+    narrowEscape: {name:'逃过一劫',uses:1,cooldown:0,desc:'每局 1 次。交战前离场，期间不能行动或被攻击。3 回合后在原位满血返回。离场期间若无其他主力舰存活则判负。'},
+    floatingAA: {name:'防空浮炮台',uses:1,cooldown:0,desc:'每局 1 次。公开本舰位置，最大血量降至 3 点，当前血量不超过新上限。此后攻击本舰的飞机额外有 20% 概率被击落。'},
+    aaRefit: passiveSkill('防空改装','203mm舰炮齐射由 4 发减至 3 发。攻击本舰的飞机额外有 20% 概率被击落。'),
+    copenhagen: passiveSkill('哥本哈根受降','133mm舰炮齐射后，随机选中 1 艘存活敌舰，其航空主动技能冷却延长 1 回合。未冷却的航空技能下回合也无法使用。'),
+    medVeteran: passiveSkill('地中海老兵','本舰技能不受延长冷却的效果影响，正常计算技能自身冷却。'),
+    pearlSurvivor: passiveSkill('珍珠港幸存','每次受到增伤、技能卡或持续伤害时，额外伤害减少 1 点，最低为 0。普通攻击的基础伤害不变。'),
+    minorDamage: passiveSkill('轻微损伤','回合结束时，若本回合恰好损失 1 点血量且仍存活，恢复 1 点血量。累计恢复 3 点后失效。'),
+    aviationRefit: passiveSkill('航空巡洋舰改装','侦察机侦察改为选择两个不同格子，各派 1 架侦察机。限 3 次，冷却 2 回合。'),
+    fuelLeak: passiveSkill('油仓破裂','移动额外消耗 1 点行动点，共消耗 3 点。'),
+    woundedFire: passiveSkill('负伤参战','本回合受到至少 2 次伤害时，下回合主炮每发命中增伤 1。'),
+    carrierConversion: { name:'战列舰改装', passive:true, desc:'可从战列舰池和航母池抽取，也参与航母普通型号抽取。入场后视为航母，不继承大和级技能。' },
+    incompleteArmament: { name:'武器不全', passive:true, desc:'使用任意技能后，本舰所有主动技能下回合无法使用。原有冷却更长时保留原冷却。' },
+    deficientControl: { name:'不完善损管', passive:true, desc:'每次受到伤害叠加 1 层损管缺陷。回合开始时，若有缺陷则失去 1 点血量，随后移除 2 层。该失血不叠加缺陷。' },
     midwayBomb: {
       name: '舰载机轰炸', carrierBomb: true, air: true, uses: Infinity, cooldown: 3,
       shells: 4, spread: 1, damageMin: 3, damageMax: 3, resolve: () => ({damage: 3}),
@@ -1233,8 +1317,17 @@
     simpleHydrophone: passiveSkill('水下听音','基础监听 4 格，仅报告方位。静默目标可能漏检，高速航行时暂停。'),
     passiveSonar: passiveSkill('被动声呐','监听距离随目标噪声变化。静止艇可能漏检，噪声越大，探测距离越远、误差越小。多站联合定位。本舰移动 2 格时范围 −2，3 格起暂停。'),
     boatSonar: passiveSkill('水下搜索','艇艏周围 2 格精确视野。被动监听基础 7 格，静止增加 2 格，移动 2 格减少 2 格，3 格起或开火时暂停。情报仅供本艇使用。'),
+    nuclearCruise: passiveSkill('核动力巡航','移动 1–2 格后仍可发射单发鱼雷，照常消耗技能点。发射后不能再移动。'),
+    reactorNoise: passiveSkill('反应堆噪声','连续两回合发射鱼雷后，下回合本艇噪音增大。'),
+    strategicRecon: {name:'战略侦察',subTool:true,uses:2,cooldown:4,resolve:()=>({}),
+      desc:'在指定的 7×7 区域随机搜索 16 格，向己方共享本次结果。本艇暴露至下回合结束。限 2 次，冷却 4 回合。'},
+    fleetBriefing: passiveSkill('战情通报','战略侦察发现至少两艘不同水面舰时，下回合首艘进行常规侦察的友方航母额外放飞 1 架随机侦察机。预警机不受影响。'),
+    strategicStrike: {name:'战略打击',subTool:true,uses:1,cooldown:0,resolve:()=>({}),
+      desc:'指定敌方海域一格，中心水面舰直接击沉，向外第 1–4 圈分别造成 5、3、2、1 伤。每舰只取最高伤害，不提供情报。每局限 1 次。'},
     snorkel:{name:'通气管充电',subTool:true,uses:Infinity,cooldown:0,recharge:6,
       desc:'点击敌方海域确认。原地恢复 6 点电量，保持潜航，产生较大噪音。',resolve:()=>({})},
+    surfaceCharge:{name:'上浮充电',subTool:true,uses:Infinity,cooldown:0,
+      desc:'点击敌方海域确认。原地充满电量，产生较大噪音。上浮至下回合结束，更易被发现。',resolve:()=>({})},
     surfaceWatch:{name:'上浮观察',subTool:true,uses:Infinity,cooldown:1,
       desc:'点击敌方海域确认。上浮至下回合结束，艇艏视野扩大至 4 格，可被常规武器攻击。普通敌舰 4 格、反潜舰 5 格内可目视发现。随后自动下潜。',resolve:()=>({})},
     subPing:{name:'主动搜索',subTool:true,uses:Infinity,cooldown:3,
@@ -1788,9 +1881,27 @@
       desc: '本舰所有舰载机每次命中时都有 50% 概率伤害 +1，每次独立判定。',
       resolve: function () { return {}; },
     },
+    ramSub: passiveSkill('撞沉潜艇', '移动结算时，本舰舰体沿途经过的敌方潜艇全部沉没，包括未发现的潜艇。按双方移动后的潜艇位置判定，原地转向不触发。'),
+    postDreadnought: passiveSkill('后无畏舰时代', '本舰在场时，我方无畏级、叙弗朗级和拿骚级（含本舰及功勋舰）的主炮和副炮散布上限减少 1 格，最低为 0 格，移动上限增加 1 格。鱼雷角度偏差不变。'),
+    crossfire: passiveSkill('集火夹击', '若目标在上回合或本回合已被其他友舰造成伤害，本舰每发命中的炮弹、每枚引爆的鱼雷在减伤前增加 2 伤。多艘友舰命中同一目标时不叠加。'),
+    normandy: passiveSkill('辅助诺曼底', '敌舰受到本舰攻击时，无法因这次攻击发动反击。其他友舰的攻击仍可触发反击。'),
+    loneBattleship: passiveSkill('终战孤舰', '开始缩距后，若任一方剩余不超过 3 艘舰船，且本舰是我方最后一艘战列舰，本舰沉没后的 2 回合内，敌方只看到命中，不显示击沉和残骸。本舰立即退出战斗，正常判定胜负。'),
+    malta: {name:'马耳他停战',uses:1,cooldown:0,desc:'每局限 1 次。回合结束时，双方各随机选中 1 艘存活舰船，可能选中本舰。被选中的舰船永久失去全部主动和被动技能，仍可移动。若一方只剩被停战的舰船，该方立即恢复技能，不重置次数或冷却。'},
+    nightRam: {name:'黑夜撞击',uses:1,cooldown:0,desc:'每局限 1 次。常规移动后，沿本舰所在行突入敌方交界线，可立即免费移动 1 次。未撞中则留在敌方海域，不能使用任何技能，之后每回合可消耗 2 点行动点移动 1 次。撞到首艘敌舰时对其造成 3 伤，本舰失去 1 点血量，退回己方交界线附近并恢复技能。此后主炮和鱼雷冷却永久增加 1 回合。'},
+    primeVoyage: passiveSkill('首相之旅','每次平移消耗 4 点行动点。双方移动后，若本舰距其他存活友方水面舰的最近舰体格不超过 2 格（含斜角），本舰和范围内各友舰正在冷却的技能缩短 1 回合，最低为 0。多艘友舰在范围内时本舰只减 1 次，原地转向不触发。'),
+    rhineExercise: passiveSkill('莱茵演习','移动后，若主炮瞄准格有存活的敌方驱逐舰或巡洋舰，本轮每发命中的主炮和副炮在减伤前增加 1 伤。按瞄准格判定，散布到其他舰船仍有加成。'),
+    northernQueen: passiveSkill('北方孤独的皇后','强化穹甲防护。原始档位 1–4 的舰炮不论距离，每发独立有 50% 概率减伤 1。空袭每次命中也独立判定，最低为 0。与原穹甲防护不重复判定。'),
+    torpedoVeer: passiveSkill('不易鱼雷','水面、潜艇或机载鱼雷首次经过本舰舰体格的上、下、左、右相邻格时，每枚独立有 50% 概率转向避开本舰。转向后仍可命中其他舰船，不重新计算航程。'),
+    unfinished: passiveSkill('半成品','改装完成前，主炮和副炮每发基础伤害减半。奇数伤害每发独立以各 50% 的概率向上或向下取整，再计算增伤和减伤。'),
+    modernize: {name:'现代化改装',uses:1,cooldown:0,desc:'每局限 1 次。从下回合起连续 5 回合不能攻击或移动，每回合开始时恢复 1 点血量，不超过上限。第 6 回合开始时移除「半成品」，380mm舰炮齐射由 4 发增至 5 发，密集防空对每架来袭飞机的基础击落率从 15% 提高至 25%。'},
+    unfired: passiveSkill('一炮未发','本舰每个未攻击的回合结束时独立判定 1 次，有 50% 概率使下次主炮齐射每发增加 1 伤，最多累计增加 2 伤。整轮主炮共用加成，副炮不受影响。攻击后清空，全部落空也清空。'),
+    secretLaunch: passiveSkill('秘密下水','本舰入场时不增加敌方界面显示的舰队总数。侦察、命中和击沉照常显示，击沉后计入敌方统计。'),
+    beachShip: {name:'主动搁浅',uses:1,cooldown:0,desc:'每局限 1 次。移动结束后，本舰永久离开地图，无法被选为目标或移动，仅保留常规 460mm舰炮齐射，次数和冷却不重置。不再计入胜负判定，若无其他主力舰存活则判负。'},
+    fearlessTorpedo: passiveSkill('无畏鱼雷','每枚命中的水面、潜艇或机载鱼雷减伤 1–2，每枚舰载机炸弹减伤 0–1。每次独立判定，两档各占 50%，最低为 0。机载鱼雷只计算鱼雷减伤。'),
+    unsinkableHull: passiveSkill('不沉','本舰最大血量由 9 点提高至 13 点，满血入场。'),
     pearlHarbor: {
       name: '偷袭珍珠港',
-      desc: '仅可轰炸已发现格。出动 5 架舰载机，散布 0–1 格，每架 2 伤。从下回合起，敌方舰载机轰炸和鱼雷轰炸机每架伤害先降低 1 点，持续 3 回合，随后增加 1 点，持续 4 回合。再次发动时覆盖原效果。限 2 次，冷却 5 个自己的回合。',
+      desc: '每局限 2 次。指定已发现的敌方格子，出动 5 架舰载机，每架基础伤害 2，散布 0–1 格。即使全被击落或未命中，从下回合起，敌方舰载机轰炸和鱼雷轰炸机每架伤害减少 1，持续 3 回合，随后增加 1，持续 4 回合。再次发动从下回合起覆盖原效果。冷却 5 回合。',
       uses: 2, cooldown: 5, shells: 5, spread: 1, damageMin: 2, damageMax: 2, air: true,
       resolve: function () { return { damage: 2 }; },
     },
@@ -2153,6 +2264,8 @@
     oClassCold:['普通型'], qClassCold:['封锁型'], rClassCold:['信息型'],
     gnevny:['攻击型'], fletcherCold:['生存型','辅助型'], sumnerCold:['辅助型','信息型'],
     whiskey:['伏击型'], romeo:['生存型'], tang:['攻击型'], foxtrot:['封锁型'], oberon:['信息型'], november:['攻击型'],
+    uCold:['伏击型'], viicCold:['生存型'], ixcCold:['封锁型'], gatoCold:['攻击型'], balaoCold:['伏击型'],
+    xxiCold:['信息型'], zulu:['攻击型'], nautilus:['攻击型'], georgeWashington:['信息型','攻击型'],
     gearingCold:['信息型','辅助型'], skory:['攻击型'], surcoufT47:['攻击型','辅助型'],
     daringCold:['辅助型','攻击型'], kotlin:['攻击型'], sherman:['信息型','攻击型'], farragutCold:['辅助型','信息型'],
     charlesAdams:['支援型','信息型'],
@@ -2195,11 +2308,11 @@
     '攻击':'攻击型','信息':'信息型','支援':'支援型'};
   const normalizeTag = tag => TAG_ALIASES[tag] || tag;
 
-  function buildShipTags(classKey, skills) {
+  function buildShipTags(classKey, skills, category) {
     const capabilities = new Set();
     const mission=SHIP_CLASSES[classKey]?.underwater?.mission;
     if (mission) capabilities.add(mission);
-    if (SHIP_CLASSES[classKey]?.category==='carrier') capabilities.add('制空');
+    if ((category || SHIP_CLASSES[classKey]?.category)==='carrier') capabilities.add('制空');
     if (skills.some(k => SKILLS[k]?.missile)) capabilities.add('反舰导弹');
     for (const [tag, keys] of Object.entries(TAG_SKILLS)) {
       if (keys.some(k => skills.includes(k))) capabilities.add(tag);
@@ -2229,7 +2342,7 @@
   }
 
   // 图鉴、实战与标签使用相同的模式技能列表。
-  const CASUAL_HIDDEN_SKILLS = new Set(['fastSweep','hunterSearch','anshanWake', 'fastManeuver', 'shortMoveFire', 'fireDirector',
+  const CASUAL_HIDDEN_SKILLS = new Set(['fuelLeak','primeVoyage','ramSub','nightRam','fastSweep','hunterSearch','anshanWake', 'fastManeuver', 'shortMoveFire', 'fireDirector',
     'radarSweep', 'continuousSweep', 'sternFire', 'forwardBattery', 'woundedCharge', 'rudderHit']);
   function skillKeysForMode(def, mode) {
     const keys = def.skills?.length ? def.skills : [def.skill || def.key];
@@ -2244,7 +2357,7 @@
     if (mode !== 'casual') return def.tags;
     // SHIPS 的原始条目只列出专属技能，先补全继承的舰级技能。
     if (def === SHIPS[def.key]) def = fleetDef(def.key);
-    return buildShipTags(def.classKey || def.key, skillKeysForMode(def, mode));
+    return buildShipTags(def.classKey || def.key, skillKeysForMode(def, mode), def.category);
   }
 
   // 抽船条件示例：{all:['反潜'], any:['编队防空','火控支援'], exclude:['普通型']}。
@@ -2285,6 +2398,7 @@
   // 实艇携雷量约按 3:1 折算，T 级向上取整以支持两次完整齐射。
   // 单发和齐射共用本艇库存，独立装填。齐射的可用次数由剩余枚数决定。
   const subLoadouts = {
+    gatoCold:{ammo:8,single:1,salvo:3}, zulu:{ammo:8,single:1,salvo:3},
     uclass:   { ammo:3, single:2 },
     viia:     { ammo:4, single:2, salvo:3 },
     serie600: { ammo:4, single:2, salvo:3 },
@@ -2311,6 +2425,14 @@
   }
 
   function skillForMode(def, sk, mode, round = 1) {
+    if (mode==='casual' && sk===SKILLS.coconutBow) return {...sk,desc:'每局 1 次。首次受到致命伤害时取消该次伤害，血量变为 2 点。'};
+    if (def?.key==='mogami' && sk===SKILLS.airScout3cd2) return {...sk,planes:2,descByMode:null,
+      desc:'选择两个不同格子，各派 1 架侦察机侦察 3×3 区域。'+(mode==='casual'?'':'持续 2 回合。')+'限 3 次，冷却 2 回合。'};
+    if (def?.key==='maya' && sk===SKILLS.takaoGun) return {...sk,shells:3,desc:sk.desc.replace('4 发','3 发')};
+    if (def?.key==='tirpitz' && sk===SKILLS.turtleback) return {...sk,desc:'原始档位 1–4 的舰炮和空袭不受距离限制，每次命中有 50% 概率减伤 1，最低为 0。'};
+    if (mode==='casual' && sk===SKILLS.modernize) return {...sk,desc:sk.desc.replace('不能攻击或移动','不能攻击')};
+    if (sk===SKILLS.loneBattleship) return {...sk,desc:sk.desc.replace('开始缩距后','从第 '+closingRound(mode)+' 回合开始缩距时起')};
+    if (sk===SKILLS.postDreadnought && mode==='casual') return {...sk,desc:sk.desc.replace('，移动上限增加 1 格','')};
     if (def?.underwater?.capacity) {
       if (sk===SKILLS.surfaceWatch) return {...sk,desc:sk.desc+'上浮时充满电量。'};
       if (sk===SKILLS.subPing) return {...sk,desc:sk.desc+'消耗 1 点电量。'};
@@ -2350,6 +2472,8 @@
       return {...sk, uses: 2, cooldown: 3, buoyRounds: 3,
         desc: '在己方海域投放反潜信标，持续 3 个回合（含投放当轮）。持续标记 5×5 范围内的敌艇。限 2 次，冷却 3 个己方回合。'};
     }
+    if (model==='viicCold' && sk===SKILLS.bubbleDecoy) return {...sk,uses:1,
+      desc:sk.desc.replace('静默航行艇','本艇').replace('限 3 次','限 1 次')};
     if (def?.underwater && sk===SKILLS.singleTorpedo) {
       const {guidance,ammo,cooldown,damage}=def.underwater;
       const [name,detail]={
@@ -2362,7 +2486,7 @@
       }[guidance];
       return {...sk,name,uses:ammo,ammo,cost:1,cooldown,guidance,desc:detail+
         (guidance==='straight'?'发射后暴露大致位置。':'敌方不可见航迹。')+'从艇艏发射 1 枚，命中 '+damage+' 伤。第 '+def.torpedoSelfDestructAt+
-        ' 格起每格有 18% 概率自爆，最远 '+def.torpedoRange+' 格。发射时产生较大噪音。限 '+ammo+' 次。'+(cooldown?'冷却 '+cooldown+' 回合。':'')};
+        ' 格起每格有 18% 概率自爆，最远 '+def.torpedoRange+' 格。发射时产生较大噪音。限 '+ammo+' 次。'+(subLoadouts[model]?.salvo?'与齐射共用鱼雷，分别装填。':'')+(cooldown?'冷却 '+cooldown+' 回合。':'')};
     }
     const load = subLoadouts[model];
     if (load && (sk === SKILLS.singleTorpedo || sk === SKILLS.torpedo)) {
@@ -2501,7 +2625,7 @@
     const sunk=sunkKeys(board,prior);
     const patrol=[];
     for (const ship of board) {
-      if (ship.ghost || sunk.has(ship.key)) continue;
+      if (ship.ghost || ship.silenced || sunk.has(ship.key)) continue;
       const wing=fighterStatus(ship.key,side,prior,tick);
       if (!wing?.left || !canReachAircraft(wing,attack)) continue;
       for (let n=0;n<wing.left;n++) patrol.push({key:ship.key,wing});
@@ -2576,7 +2700,7 @@
   function interceptMissile(board, prior, r, c) {
     const sunk = sunkKeys(board, prior || []);
     for (const ship of board) {
-      if (ship.ghost || sunk.has(ship.key)) continue;
+      if (ship.ghost || ship.silenced || sunk.has(ship.key)) continue;
       for (const key of (fleetDef(ship.key) || ship).skills || []) {
         const sk = SKILLS[key];
         if (!(sk?.missileInterceptRate > 0)) continue;
@@ -2596,7 +2720,7 @@
     let dualMain = false, alertWatch = false;
     const self = new Set(), allies = new Set();
     for (const ship of board) {
-      if (ship.ghost || sunk.has(ship.key)) continue;
+      if (ship.ghost || ship.silenced || sunk.has(ship.key)) continue;
       const def = fleetDef(ship.key) || ship;
       const skills = (def.skills || []).filter(k => canReachAircraft(k,attack));
       for (const k of skills) if (SKILLS[k]?.aircraftInterceptRate > 0) aircraftWeapons.add(k);
@@ -2634,7 +2758,8 @@
       sustained: liveTarget && (self.has('sustainedBarrage') || allies.has('sustainedBarrage')),
       sanshiki: liveTarget && self.has('sanshikiAA'),
       assigned: liveTarget && assigned, focused, area: liveTarget && area, escort: liveTarget && allies.has('escortCommand'),
-      close: self.has('closeAA'), dense: self.has('denseAA'),
+      close: self.has('closeAA'), dense: self.has('denseAA'), improvedDense: !!target?.modernized,
+      refitAA:self.has('aaRefit') || (self.has('floatingAA') && !!target?.floatingAA),
       fixed: net || self.has('denseBarrage') || self.has('shortRangeBarrage'), barrage: self.has('aaBarrage'),
       adjacent: liveTarget && adjacent, dual: liveTarget && dual
     };
@@ -2695,7 +2820,8 @@
     if (aa.escort && roll(aa.focused ? 0.4 : 0.15)) return 'escortCommand';
     if (aa.net && roll(0.2)) return 'aaNet';
     if (aa.close && roll(0.1)) return 'closeAA';
-    if (aa.dense && roll(0.15)) return 'denseAA';
+    if (aa.refitAA && roll(0.2)) return 'aaRefit';
+    if (aa.dense && roll(aa.improvedDense ? 0.25 : 0.15)) return 'denseAA';
     if (sanshiki && roll(0.2)) return 'sanshiki';
     return '';
   }
@@ -2703,7 +2829,7 @@
   function scoutCoverage(board, prior, zones) {
     const sunk = sunkKeys(board, prior);
     const ships = board.filter(s => !s.ghost && !sunk.has(s.key)).map(s => ({
-      key: s.key, escortTarget: s.escortTarget, skills: (fleetDef(s.key) || s).skills || [], cells: cellsOfShip(s)
+      key: s.key, floatingAA:s.floatingAA, modernized:s.modernized, escortTarget: s.escortTarget, skills: s.silenced ? [] : (fleetDef(s.key) || s).skills || [], cells: cellsOfShip(s)
     }));
     const targets = zones.map(zone => ships.filter(s => s.cells.some(p =>
       zone.cells.some(q => p[0] === q[0] && p[1] === q[1]))));
@@ -2758,7 +2884,8 @@
         focused: escorts.some(e => covered.some(s => s.key === e.escortTarget)),
         escort: escorts.some(e => covered.some(s => s.key !== e.key)),
         close: covered.some(s => s.skills.includes('closeAA')),
-        dense: covered.some(s => s.skills.includes('denseAA'))
+        refitAA: covered.some(s=>s.skills.includes('aaRefit') || (s.floatingAA && s.skills.includes('floatingAA'))),
+        dense: covered.some(s => s.skills.includes('denseAA')), improvedDense:covered.some(s=>s.modernized && s.skills.includes('denseAA'))
       })) return false;
       const protects = v => covered.some(s => s.key !== v.key);
       const first = !openingUsed && opening.some(protects);
@@ -2872,6 +2999,7 @@
 
   /** 舰艇占据的所有格子，返回 [[r,c], ...] */
   function cellsOfShip(ship) {
+    if (ship.beached && ship.key==='yamato') return [];
     const out = [];
     // 突入舰等独立于棋盘保存的单位只有标识、坐标和方向。
     const def = ship.len == null ? fleetDef(ship.key) : null;
@@ -3047,7 +3175,7 @@
 
   // 分摊记在原命中记录上，不额外生成一发炮弹，也不泄露护航舰坐标。
   function carrierDefenses(board, prior, shots, shield) {
-    const escort = board.some(s => s.key === 'indomitable' && !s.ghost);
+    const escort = board.some(s => s.key === 'indomitable' && !s.ghost && !s.silenced);
     if (!escort && !shield) return;
     const totals = damageByShip(board, prior);
     let lost = prior.some(s => s.escortEnded) ? 5 : (totals.indomitable || 0);
@@ -3308,17 +3436,23 @@
     if (skillKey==='singleTorpedo' && ATTACKER_CONTEXT) dealt=fleetDef(ATTACKER_CONTEXT)?.underwater?.damage ?? dealt;
     if (!Number.isFinite(dealt) || dealt < 0) dealt = base;
     const history = beforeVolley || priorShots;
-    const targetClass = fleetDef(ship.key);
+    const targetClass = ship.silenced ? {...fleetDef(ship.key),skills:[]} : fleetDef(ship.key);
     const thick = targetClass?.skills.some(k => k === 'heavyArmor' || k === 'armorPlate');
     if (volley?.steady && skillKey === 'coloradoGun' && dealt === 2) {
       dealt = SKILLS.coloradoGun.resolve().damage;
       volley.steady = false;
     }
     if (volley) volley.shellRoll = dealt;
-    const ignoreBonus = ignoresBonus(history, ship.key);
+    const ignoreBonus = !ship.silenced && ignoresBonus(history, ship.key);
     const pierce = swordfishActive(history, ATTACKER_CONTEXT, skillKey) ||
       (skillKey === 'venetoGun' && Math.random() < (thick ? 0.35 : 0.25));
+    if (volley?.unfinished && SKILLS[skillKey]?.gun)
+      dealt=Math.floor(dealt/2)+(dealt%2 && Math.random()<0.5 ? 1 : 0);
     const normal = dealt;
+    if (volley?.crossfire?.has(ship.key)) dealt += 2;
+    if (volley?.rhine && SKILLS[skillKey]?.gun) dealt++;
+    if (volley?.unfired && skillKey==='vanguardGun') dealt+=volley.unfired;
+    if (volley?.woundedFire && skillKey==='neworleansGun') dealt++;
     if (dealt > 0 && volley?.tigerBonus) dealt += volley.tigerBonus;
     if (ATTACKER_CONTEXT === 'victorious' && targetClass && skillKey &&
         (SKILLS[skillKey].carrierBomb || SKILLS[skillKey].torpedoBomber) &&
@@ -3342,8 +3476,9 @@
         dealt = 0;
         if (volley) volley.protectedBows.add(ship.key);
       }
-      if (targetDef && targetDef.skills.includes('turtleback') && SKILLS[skillKey].gunTier <= 2 &&
-          gunInReach(volley?.side || 'host', c, 7) && Math.random() < 0.5) {
+      const queen=targetDef?.skills.includes('northernQueen');
+      if (targetDef?.skills.includes('turtleback') && SKILLS[skillKey].gunTier <= (queen?4:2) &&
+          (queen || gunInReach(volley?.side || 'host', c, 7)) && Math.random() < 0.5) {
         dealt = Math.max(0, dealt - 1);
       }
       if (targetDef && targetDef.skills.indexOf('armorPlate') >= 0) dealt = Math.max(0, dealt - 1);
@@ -3360,6 +3495,13 @@
     const aerialBomb = SKILLS[skillKey]?.carrierBomb || ['pearlHarbor','doolittleRaid','rogueLandAir','lexingtonFire'].includes(skillKey);
     // 每枚重弹只抵消一次减伤，未触发装甲时不增加伤害。
     let ignoreArmor = SKILLS[skillKey]?.ignoreArmor || 0;
+    const torpedoHit=SKILLS[skillKey]?.torpedo || SKILLS[skillKey]?.torpedoBomber || skillKey==='precise';
+    if (!pierce && dealt>0 && targetClass?.skills.includes('northernQueen') &&
+        (aerialBomb || SKILLS[skillKey]?.air || SKILLS[skillKey]?.torpedoBomber) && Math.random()<0.5) dealt--;
+    if (!pierce && dealt>0 && targetClass?.skills.includes('fearlessTorpedo') &&
+        (torpedoHit || SKILLS[skillKey]?.carrierBomb || skillKey==='pearlHarbor')) {
+      dealt=Math.max(0,dealt-(torpedoHit?1:0)-Math.floor(Math.random()*2));
+    }
     if (!pierce && aerialBomb && dealt > 0 && (targetClass?.skills.includes('reinforcedDeck') ||
         (targetClass?.skills.includes('armoredDeck') && Math.random() < 0.5))) {
       if (ignoreArmor > 0) ignoreArmor--;
@@ -3367,7 +3509,7 @@
     }
     const bombSkills = ['taranto', 'illustriousBomb', 'illustriousTorpedoBomber', 'pearlHarbor', 'yorktownBomb', 'essexBomb', 'essexTorpedoBomber', 'escortBomb', 'longislandBomb', 'independenceBomb', 'doolittleRaid'];
     if (skillKey && (bombSkills.includes(skillKey) || (SKILLS[skillKey]?.carrierBomb && fleetDef(ship.key)?.classKey === 'independenceCold'))) {
-      const targetDef = fleetDef(ship.key);
+      const targetDef = targetClass;
       if (targetDef && targetDef.skills.indexOf('fragileHull') >= 0) {
         if (Math.random() < 0.5) dealt += 1;
       }
@@ -3379,14 +3521,14 @@
       }
       // 致命潜艇（大鹰级）：被潜艇打时伤害 +2
       if (atkDef && atkDef.category === 'submarine') {
-        const tDef = fleetDef(ship.key);
+        const tDef = targetClass;
         if (tDef && tDef.skills.indexOf('subVulnerable') >= 0) dealt += 2;
       }
     }
 
     // 舰体脆弱（苍龙级）：任何来源的伤害都有 50% 概率 +1
     if (ship.key) {
-      const weakDef = fleetDef(ship.key);
+      const weakDef = targetClass;
       if (weakDef && (weakDef.skills || []).indexOf('weakHull') >= 0 && Math.random() < 0.5) dealt += 1;
       if (ignoreBonus) dealt = Math.max(0, normal + Math.min(0, airModifier || 0));
       if (!pierce && !ignoreArmor) dealt = applyArmoredHangar(weakDef, dealt);
@@ -3409,13 +3551,15 @@
     const bonusUsed = !!volley?.firstBlood && dealt > 0 && !ignoreBonus &&
       !(priorShots || []).some(s => s.bonusUsed && s.attacker === volley.firstBlood && s.at === turnCount);
     if (bonusUsed) dealt++;
+    if (targetClass?.skills.includes('pearlSurvivor') && (dealt>normal || skillKey==='rogueLandAir'))
+      dealt=Math.max(0,dealt-1);
     if (targetClass?.skills.includes('damageControl') && prior === 0 && dealt >= maxHp &&
         !(priorShots || []).some(s => s.ship === ship.key && s.hit && s.dmg > 0)) dealt = maxHp - 1;
     dmg[ship.key] = prior + dealt;
     const damage = dmg[ship.key];
     const sunk = damage >= maxHp;
 
-    const allSunk = mainFleetSunk(ships,s=>!s.ghost && (dmg[s.key]||0)>=hpOf(s));
+    const allSunk = mainFleetSunk(ships,s=>s.beached || (!s.ghost && (dmg[s.key]||0)>=hpOf(s)));
 
     return {
       hit: true,
@@ -3481,7 +3625,9 @@
   function serialize(ships) {
     return (ships || []).map(function (s) {
       const data = { key: s.key, r: s.r, c: s.c, dir: s.dir };
+      if (s.key==='yamato' && s.beached) data.beached=true;
       if (Number.isInteger(s.lastMovedAt)) data.lastMovedAt = s.lastMovedAt;
+      if (s.key==='neworleans' && s.bowRetreated) data.bowRetreated=true;
       if (s.wakes) data.wakes=s.wakes;
       if (s.lastSpeed) data.lastSpeed=s.lastSpeed;
       if (Number.isInteger(s.joinedAt)) data.joinedAt = s.joinedAt;
@@ -3512,6 +3658,8 @@
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
       if (Number.isInteger(data[i].lastMovedAt)) out[i].lastMovedAt = data[i].lastMovedAt;
+      if (def.key==='neworleans' && data[i].bowRetreated===true) out[i].bowRetreated=true;
+      if (def.key==='yamato' && data[i].beached===true) out[i].ghost=out[i].beached=true;
       if (Array.isArray(data[i].wakes)) out[i].wakes=data[i].wakes.filter(w=>w && inBounds(w.r,w.c) && Number.isFinite(w.until));
       if (data[i].lastSpeed) out[i].lastSpeed=Number(data[i].lastSpeed)||0;
       if (Number.isInteger(data[i].smokeUntil)) out[i].smokeUntil = data[i].smokeUntil;
@@ -3559,7 +3707,7 @@
     SHIP_CLASSES: SHIP_CLASSES,
     JET_AA_FACTOR, SHIP_ROLES, ROLE_GROUPS, SHIP_TRAITS, SHIP_CAPABILITIES, skillKeysForMode, shipTagsForMode, matchesShipTags,
     countsForVictory, mainFleetSunk,
-    rogueBasePool, rogueNamedPool, reinforceCategories,
+    rogueBasePool, rogueNamedPool, reinforceCategories, inShipPool,
     SHIP_CATEGORIES: SHIP_CATEGORIES,
     SHIPS: SHIPS,
     DRAFT_SIZE: DRAFT_SIZE,

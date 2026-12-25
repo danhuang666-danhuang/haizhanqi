@@ -3999,6 +3999,16 @@ body:has(#screen-battle.active) .battle-info {
 }
 .ship-sprite[data-ship="taiyo"] .ship-art { background-image: var(--ship-taiyo, url("assets/ships/taiyo.png?v=20261212taiyo2")); }
 .ship-sprite[data-ship="yamato"] .ship-art { background-image: var(--ship-yamato, url("assets/ships/yamato.png?v=yamato6-20261219012409")); }
+.ship-sprite[data-ship="shinano"] .ship-art { background-image: var(--ship-shinano, url("assets/ships/shinano.png")); }
+.ship-sprite[data-ship="shinano"]:is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  background-image: var(--ship-shinano-vertical, url("assets/ships/shinano-vertical.png"));
+  background-size: 100% 100%;
+}
+.ship-sprite[data-ship="shinano"].dir-u .ship-art { transform: rotate(180deg); transform-origin: center; }
 
 /* 大和竖向直接使用竖版素材，避免旋转方向反 */
 .ship-sprite[data-ship="yamato"].dir-v .ship-art {
@@ -4856,6 +4866,24 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 .ship-sprite[data-ship="foxtrot"] .ship-art { background-image: var(--ship-foxtrot, url("assets/ships/foxtrot.png")); }
 .ship-sprite[data-ship="oberon"] .ship-art { background-image: var(--ship-oberon, url("assets/ships/oberon.png")); }
 .ship-sprite[data-ship="november"] .ship-art { background-image: var(--ship-november, url("assets/ships/november.png")); }
+.ship-sprite[data-ship="uCold"] .ship-art { background-image: var(--ship-uCold, url("assets/ships/uCold.png")); --boat-vertical: var(--ship-uCold-vertical, url("assets/ships/uCold-vertical.png")); }
+.ship-sprite[data-ship="viicCold"] .ship-art { background-image: var(--ship-viicCold, url("assets/ships/viicCold.png")); --boat-vertical: var(--ship-viicCold-vertical, url("assets/ships/viicCold-vertical.png")); }
+.ship-sprite[data-ship="ixcCold"] .ship-art { background-image: var(--ship-ixcCold, url("assets/ships/ixcCold.png")); --boat-vertical: var(--ship-ixcCold-vertical, url("assets/ships/ixcCold-vertical.png")); }
+.ship-sprite[data-ship="gatoCold"] .ship-art { background-image: var(--ship-gatoCold, url("assets/ships/gatoCold.png")); --boat-vertical: var(--ship-gatoCold-vertical, url("assets/ships/gatoCold-vertical.png")); }
+.ship-sprite[data-ship="balaoCold"] .ship-art { background-image: var(--ship-balaoCold, url("assets/ships/balaoCold.png")); --boat-vertical: var(--ship-balaoCold-vertical, url("assets/ships/balaoCold-vertical.png")); }
+.ship-sprite[data-ship="xxiCold"] .ship-art { background-image: var(--ship-xxiCold, url("assets/ships/xxiCold.png")); --boat-vertical: var(--ship-xxiCold-vertical, url("assets/ships/xxiCold-vertical.png")); }
+.ship-sprite[data-ship="zulu"] .ship-art { background-image: var(--ship-zulu, url("assets/ships/zulu.png")); --boat-vertical: var(--ship-zulu-vertical, url("assets/ships/zulu-vertical.png")); }
+.ship-sprite[data-ship="nautilus"] .ship-art { background-image: var(--ship-nautilus, url("assets/ships/nautilus.png")); --boat-vertical: var(--ship-nautilus-vertical, url("assets/ships/nautilus-vertical.png")); }
+.ship-sprite[data-ship="georgeWashington"] .ship-art { background-image: var(--ship-georgeWashington, url("assets/ships/georgeWashington.png")); --boat-vertical: var(--ship-georgeWashington-vertical, url("assets/ships/georgeWashington-vertical.png")); }
+.ship-sprite:is([data-ship="uCold"],[data-ship="viicCold"],[data-ship="ixcCold"],[data-ship="gatoCold"],[data-ship="balaoCold"],[data-ship="xxiCold"],[data-ship="zulu"],[data-ship="nautilus"],[data-ship="georgeWashington"]):is(.dir-v,.dir-u) .ship-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--boat-vertical) center / 100% 100% no-repeat;
+  transform: none;
+  transform-origin: center;
+}
+.ship-sprite:is([data-ship="uCold"],[data-ship="viicCold"],[data-ship="ixcCold"],[data-ship="gatoCold"],[data-ship="balaoCold"],[data-ship="xxiCold"],[data-ship="zulu"],[data-ship="nautilus"],[data-ship="georgeWashington"]).dir-v .ship-art { transform: rotate(180deg); transform-origin: center; }
 .ship-sprite[data-ship="uclass"] .ship-art { background-image: var(--ship-uclass, url("assets/ships/uclass.png")); }
 .ship-sprite[data-ship="viia"] .ship-art { background-image: var(--ship-viia, url("assets/ships/viia.png")); }
 .ship-sprite[data-ship="serie600"] .ship-art { background-image: var(--ship-serie600, url("assets/ships/serie600.png")); }
@@ -5077,6 +5105,15 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
   filter: none;
 }
 .move-ghost .ship-art { opacity: .57; filter: brightness(1.45); }
+.ship-sprite.move-ghost[data-edit-move] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ship-sprite.move-ghost[data-edit-move]:hover {
+  --ghost-color: #efffff;
+  background: rgba(51,191,227,.34);
+  box-shadow: 0 0 8px #62e5ff99;
+}
 .move-ghost.is-preview, .move-ghost.is-blocked {
   --ghost-color: #ffdb81;
   outline-style: solid;
