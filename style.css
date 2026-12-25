@@ -466,6 +466,15 @@ body[data-menu] .topbar .btn {
   gap: .55em;
   padding: .55em 1em;
 }
+#homeMusic { display: flex; gap: 2px; }
+#homeMusic .menu-icon { width: 1em; height: 1em; color: #f6d48d; }
+#homeMusic:not(.playing) .music-pause, #homeMusic.playing .music-play { display: none; }
+#homeMusic #btnNextMusic { padding-inline: .75em; }
+#btnMusic span { min-width: 5em; text-align: left; }
+@media (max-width: 520px) {
+  #btnMusic span { display: none; }
+  #homeMusic .btn { min-width: 34px; }
+}
 body[data-menu] .brand:hover .brand-mark { border-color: var(--gold); }
 body[data-menu] main {
   max-width: none;
@@ -2457,12 +2466,42 @@ body:has(#screen-battle.active) .sea-bg {
 #screen-battle .fleet-bar-class, #screen-battle .fleet-bar:not(.is-ghost) .fleet-bar-hp { color: #bfdae6; }
 #screen-battle .fleet-bar-top { color: #f1f6f7; }
 #screen-battle .ap-card {
+  --point-color: #ffda78;
+  --point-edge: #d9ab55;
+  --point-tint: #473c2b;
+  font-size: var(--plot-font, 13px);
   border-radius: 2px;
   align-self: stretch;
-  min-width: 0;
-  padding-inline: .56em;
+  min-width: 5.5em;
+  padding: .32em .52em .22em;
+  background: linear-gradient(110deg, var(--point-tint), #122636 92%);
+  border-color: var(--point-edge);
+  box-shadow: inset 0 2px var(--point-edge), 0 2px #102335;
+  white-space: nowrap;
 }
-#screen-battle .ap-label { color: #fff0cd; }
+#screen-battle .sp-card {
+  --point-color: #87f1ff;
+  --point-edge: #5eb6ce;
+  --point-tint: #164959;
+}
+#screen-battle .ap-card.is-low {
+  --point-color: #ffaca3;
+  --point-edge: #d8796d;
+  --point-tint: #552e33;
+}
+#screen-battle .ap-label {
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: .09em;
+  color: #fff8e8;
+}
+#screen-battle .ap-value {
+  font-size: 2.25em;
+  line-height: 1;
+  color: var(--point-color);
+  text-shadow: 0 2px #0c1a26;
+}
+#screen-battle .ap-max { font-size: 1.04em; color: #d9e6eb; font-weight: 600; }
 #screen-battle .engagement-gap { color: #d3e6ed; }
 #screen-battle .engagement-gap strong { color: var(--chart-brass); }
 #screen-battle .engagement-gap::before, #screen-battle .engagement-gap::after {
@@ -2584,10 +2623,6 @@ body:has(#screen-battle.active) .battle-info {
   #screen-battle .fleet-bar-class, #screen-battle .fleet-bar-hp { font-size: calc(.78 * var(--plot-font)); }
   #screen-battle .fleet-bar-top { font-size: calc(.9 * var(--plot-font)); line-height: 1.25; }
   #screen-battle .fleet-bar-name { white-space: nowrap; }
-  #screen-battle .ap-card { font-size: var(--plot-font); }
-  #screen-battle .ap-label { font-size: .78em; }
-  #screen-battle .ap-value { font-size: 1.54em; }
-  #screen-battle .ap-max { font-size: .8em; }
   .battle-layout .log-panel {
     width: 100%;
     min-height: 0;
@@ -2603,7 +2638,7 @@ body:has(#screen-battle.active) .battle-info {
 }
 @media (max-width: 1059px) {
   #screen-battle .fleet-bars { grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr)); }
-  #screen-battle .ap-card { padding-inline: 4px; align-self: flex-start; }
+  #screen-battle .ap-card { min-width: 4.4em; padding-inline: 4px; align-self: flex-start; }
 }
 @media (max-width: 1059px), (max-height: 600px) {
   body:has(#screen-battle.active) .topbar { flex-wrap: wrap; row-gap: 5px; }
@@ -4991,6 +5026,26 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 }
 
 .cell.plan-move, .cell.plan-fire { outline: 2px dashed #62e5ff; outline-offset: -3px; z-index: 3; }
+.moving-hull .ship-sprite, .ship-sprite.move-ghost, .ship-sprite.move-ghost * {
+  pointer-events: none;
+}
+.ship-sprite.move-ghost {
+  --ghost-color: #64e6ff;
+  z-index: 4;
+  outline: 2px dashed var(--ghost-color);
+  outline-offset: -2px;
+  background: rgba(51,191,227,.16);
+  filter: none;
+}
+.move-ghost .ship-art { opacity: .57; filter: brightness(1.45); }
+.move-ghost.is-preview, .move-ghost.is-blocked {
+  --ghost-color: #ffdb81;
+  outline-style: solid;
+  z-index: 5;
+  background: rgba(255,207,94,.17);
+}
+.move-ghost.is-blocked { --ghost-color: #ff7979; background: rgba(238,71,71,.2); }
+.move-ghost.is-blocked .ship-art { opacity: .35; }
 .cell.plan-fire { outline: 2px solid #ffa85b; outline-offset: -3px; background-color: #9c4d263d; }
 .grid .cell.sensor-zone { background-image: radial-gradient(#6cf8d635 1px,transparent 1px); background-size:6px 6px; }
 .grid-enemy .cell.private-intel {

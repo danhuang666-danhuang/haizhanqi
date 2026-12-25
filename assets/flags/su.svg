@@ -1,10 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16">
-  <path fill="#c00" d="M0 0h24v16H0z"/>
-  <g fill="#ffdf30" transform="translate(.4 0)">
-    <path transform="translate(1.1 .12) scale(.89)" fill-rule="evenodd" d="M7 0.52 7.56 1.8 9 1.91 7.9 2.85 8.24 4.2 7 3.47 5.76 4.2 6.1 2.85 5 1.91 6.44 1.8Z M7 1.64 6.76 2.22 6.09 2.27 6.6 2.69 6.45 3.32 7 2.99 7.55 3.32 7.4 2.69 7.91 2.27 7.24 2.22Z"/>
-    <path d="M1.7 7.08 4.3 4.48 7.03 4.48 3.3 8.68Z"/>
-    <path d="M3.93 7.04 5.1 5.85 12.88 12.91Q13.67 13.68 12.93 14.44T11.43 14.2Z"/>
-    <path d="M8.8 4.53C12.71 5.47 14.1 9.93 11.52 12.55 9.45 14.68 5.35 14.47 3.55 11.74L3 10.76 3.8 10.02C5.53 12.28 8.77 12.32 10.25 10.65 11.83 8.88 11.39 6.5 8.8 4.53Z"/>
-    <path d="M3.97 10.38 5.21 11.62 2.76 14.47C1.84 15.33.72 14.08 1.54 13.2Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 96">
+  <path fill="#c00" d="M0 0h144v96H0z"/>
+  <g fill="#ffd800">
+    <path d="M32 6h1v1h-1z
+      M32 7h1v1h-1z
+      M31 8h1v1h-1zM33 8h1v1h-1z
+      M31 9h1v1h-1zM33 9h1v1h-1z
+      M26 10h5v1h-5zM34 10h5v1h-5z
+      M27 11h1v1h-1zM37 11h1v1h-1z
+      M28 12h2v1h-2zM35 12h2v1h-2z
+      M29 13h1v1h-1zM35 13h1v1h-1z
+      M29 14h1v1h-1zM32 14h1v1h-1zM35 14h1v1h-1z
+      M28 15h1v1h-1zM30 15h2v1h-2zM33 15h2v1h-2zM36 15h1v1h-1z
+      M28 16h2v1h-2zM35 16h2v1h-2z"/>
+    <path d="M32 18h1v1h-1z
+      M33 19h2v1h-2z
+      M26 20h6v1h-6zM34 20h3v1h-3z
+      M25 21h6v1h-6zM35 21h3v1h-3z
+      M24 22h6v1h-6zM36 22h3v1h-3z
+      M23 23h6v1h-6zM37 23h3v1h-3z
+      M22 24h6v1h-6zM38 24h3v1h-3z
+      M21 25h7v1h-7zM38 25h3v1h-3z
+      M22 26h7v1h-7zM38 26h4v1h-4z
+      M23 27h7v1h-7zM38 27h4v1h-4z
+      M24 28h3v1h-3zM28 28h3v1h-3zM38 28h4v1h-4z
+      M25 29h1v1h-1zM29 29h3v1h-3zM38 29h4v1h-4z
+      M30 30h3v1h-3zM37 30h5v1h-5z
+      M31 31h3v1h-3zM36 31h5v1h-5z
+      M23 32h1v1h-1zM32 32h9v1h-9z
+      M23 33h2v1h-2zM33 33h7v1h-7z
+      M23 34h4v1h-4zM33 34h6v1h-6z
+      M24 35h15v1h-15z
+      M23 36h17v1h-17z
+      M22 37h4v1h-4zM27 37h10v1h-10zM38 37h3v1h-3z
+      M21 38h4v1h-4zM29 38h6v1h-6zM39 38h3v1h-3z
+      M20 39h4v1h-4zM40 39h3v1h-3z
+      M20 40h3v1h-3zM41 40h3v1h-3z
+      M21 41h1v1h-1zM42 41h2v1h-2z"/>
   </g>
 </svg>

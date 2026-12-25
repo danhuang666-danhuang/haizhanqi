@@ -3010,8 +3010,8 @@
     if (rotateBtn) {
       const rogueReinforceArmed = !!(S.rogueCardArmed &&
         isReinforcement(rogueFindCard(mySide(), S.rogueCardArmed)));
-      rotateBtn.hidden = !(S.shipMoveMode || S.subMoveMode || rogueReinforceArmed);
-      rotateBtn.disabled = !(S.shipMoveMode || S.subMoveMode || rogueReinforceArmed);
+      rotateBtn.hidden = !(S.shipMoveMode || S.subMoveMode || S.columbiaMoveMode || rogueReinforceArmed);
+      rotateBtn.disabled = rotateBtn.hidden;
     }
     const subBtn = $('#btnSubMove');
     if (subBtn) {
@@ -3109,6 +3109,7 @@
           (mvDef ? B.moveCostOf(mvDef) : 0) + ' 点行动点）';
         if (mvDef && mvDef.skills.includes('fastManeuver')) hint.textContent = '高速机动 · 1–2 格耗 2 点，可继续开主炮。3–4 格耗 ' + B.moveCostOf(mvDef) + ' 点，结束本舰行动。Esc 取消';
         if (mvDef?.skills.includes('shortMoveFire')) hint.textContent = '短移射击 · 移动消耗 ' + B.moveCostOf(mvDef) + ' 点，移动 1–2 格后仍可开主炮。Esc 取消';
+        if (S.previewTurn) hint.textContent = '点击金色虚影确认移动和转向，点击转向后的起点可只转向。R 恢复朝向，Esc 取消';
       } else if (S.subMoveMode) {
         hint.textContent = S.torpedoMovePending
           ? '鱼雷已发射！请点击高亮的格子，把潜艇移动到移动力范围内的位置'
@@ -6050,12 +6051,12 @@
     if (S.shipMoveMode && S.board) {
       const mvShip = S.board.find(function (s) { return s.key === S.shipMoveKey && !s.ghost; });
       if (mvShip) {
-        const mmap = shipMoveCells(S.board, mvShip);
+        const mmap = surfacePreview(mvShip).cells;
         Object.keys(mmap).forEach(function (k) { shipMoves[k] = true; });
       }
     }
     const raiderMoveCells = (S.columbiaMoveMode && S.columbiaRaiderMode &&
-      g.raiders && g.raiders[me]) ? raiderMoves(g.raiders[me]) : {};
+      g.raiders && g.raiders[me]) ? raiderMoves(columbiaPreview(g.raiders[me])) : {};
     const myTrail = {};
     const myPath = {};
     const myTrailAction = myShotsFresh.length ? myShotsFresh[myShotsFresh.length - 1].actionId : '';
@@ -6196,7 +6197,7 @@
       (depthMap[key] ||= []).push(Math.ceil((ch.until - (Number(g.turnCount) || 0)) / 2));
     }
     const colShip = (S.board || []).find(function (s) { return s.key === 'columbia'; });
-    const colMoves = (S.columbiaMoveMode && colShip) ? columbiaMoves(colShip) : {};
+    const colMoves = (S.columbiaMoveMode && !S.columbiaRaiderMode && colShip) ? columbiaMoves(columbiaPreview(colShip)) : {};
     const exposedEnemyCells = {};
     ((S.game.exposed && S.game.exposed[otherSide()]) || []).forEach(function (x) {
       (x.cells || []).forEach(function (p) { exposedEnemyCells[p[0] + ',' + p[1]] = true; });
@@ -6484,8 +6485,7 @@
     renderShipSprites(enemyGrid, revealedEnemyShips(), enemySunkKeys);
     renderSubWrecks(enemyGrid,me);
     for (const boat of subList(me)) {
-      const shown = mySub?.key === boat.key ? mySub : boat;
-      const el = makeShipSprite({...shown,model:ownSubLabel(boat.key)},false);
+      const el = makeShipSprite({...boat,model:ownSubLabel(boat.key)},false);
       if (el) { el.dataset.subKey = boat.key; el.classList.add('is-own-sub'); enemyGrid.appendChild(el); }
     }
     function appendRaider(grid, raider) {
@@ -6509,6 +6509,7 @@
       cooldownSet(me));
     renderSkillBar();
     drawOrders();
+    drawMoveGhosts(ownGrid,enemyGrid,shipMoves,subMoves,colMoves,raiderMoveCells);
 
     // 舰队状态
     if (S.board) {
@@ -7294,8 +7295,8 @@
     const moveDef = B.fleetDef(ship.key);
     const available = apOf(side);
     const blocked = {};
-    (board || []).forEach(function (s) {
-      if (s === ship || s.ghost) return;
+    movementBoard(board,ship).forEach(function (s) {
+      if (s.key === ship.key || s.ghost) return;
       B.cellsOfShip(s).forEach(function (p) { blocked[p[0] + ',' + p[1]] = true; });
     });
     // 敌方潜艇也在本方海域里：当成障碍，不能压上去，航路也不能从它身上穿过
@@ -7349,6 +7350,7 @@
       return;
     }
     S.shipMoveMode = true;
+    S.previewTurn = false;
     S.shipMoveKey = shipKey;
     S.subMoveMode = false;
     S.armedSkill = null;
@@ -7364,12 +7366,22 @@
   // 贴边修正和半格取整都不可逆，记住转向前的位置，避免来回转向造成漂移。
   const rotationHistory = new WeakMap();
 
+  function movementBoard(board,ship) {
+    if (board!==S.board || !planning()) return board || [];
+    const moves=roundPlan().moves;
+    return board.map(s=>{
+      if (s.key===ship.key) return s;
+      const m=moves.findLast(m=>m.attacker===s.key && !m.raider && !m.subMove);
+      return m?{...s,r:m.r,c:m.c,dir:m.dir||s.dir}:s;
+    });
+  }
+
   function rotationTarget(ship) {
     const dir = ship.dir === 'h' ? 'v' : 'h';
     const last = rotationHistory.get(ship);
     const reverse = last && last.to.dir === ship.dir && last.to.r === ship.r && last.to.c === ship.c;
     const options = reverse ? [last.from] : centeredPositions(ship, dir, hullCenter(ship));
-    const others = S.board.filter(s => s !== ship && !s.ghost);
+    const others = movementBoard(S.board,ship).filter(s => s.key!==ship.key && !s.ghost);
     const sub = enemySubCellsOn(S.board);
     return options.find(pos => {
       const candidate = { ...ship, ...pos };
@@ -7378,15 +7390,28 @@
     });
   }
 
-  /** 选目标时按 R 旋转舰体（横 ↔ 竖）。 */
+  // 按原地转向后的舰位计算移动距离，预览不改变真实舰位或触发水雷。
+  function surfacePreview(ship) {
+    const turn = S.previewTurn && planning() ? rotationTarget(ship) : null;
+    const origin = turn ? {...ship,...turn} : ship;
+    const cells = shipMoveCells(S.board,origin);
+    if (turn) cells[turn.r+','+turn.c] = true;
+    return {turn,origin,cells};
+  }
+
   function rotateShipMove(planned) {
     if (!S.shipMoveMode) return;
     const ship = (S.board || []).find(function (s) { return s.key === S.shipMoveKey && !s.ghost; });
     if (!ship) return;
+    if (!planned && planning()) {
+      if (!S.previewTurn && !rotationTarget(ship)) return toast('转向空间不足，请先移动舰船',true);
+      S.previewTurn = !S.previewTurn;
+      renderBattle();
+      return;
+    }
     const next = planned || rotationTarget(ship);
     if (!next) { toast('转向空间不足，请先移动舰船', true); return; }
     const side = mySide();
-    if (planning()) return recordOrder({...next, rotate:true, attacker:ship.key},true);
     const before = B.cellsOfShip(ship);
     rotationHistory.set(ship, { from: {r:ship.r, c:ship.c, dir:ship.dir}, to:next });
     Object.assign(ship, {r:next.r,c:next.c,dir:next.dir});
@@ -7702,11 +7727,14 @@
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== me) return;
     const ship = (S.board || []).find(function (s) { return s.key === S.shipMoveKey && !s.ghost; });
     if (!ship) { S.shipMoveMode = false; S.shipMoveKey = ''; renderBattle(); return; }
-    const legal = shipMoveCells(S.board, ship);
+    const {cells:legal,origin,turn} = surfacePreview(ship);
     if (!legal[r + ',' + c]) { toast('只能移动到高亮的格子', true); return; }
+    if (turn && r===origin.r && c===origin.c) {
+      return recordOrder({...turn,rotate:true,attacker:ship.key},true);
+    }
     const def = B.fleetDef(ship.key);
-    const distance = Math.abs(ship.r - r) + Math.abs(ship.c - c);
-    const retreat = def.skills.includes('sternFire') && retreats(me, ship.c, c);
+    const distance = Math.abs(origin.r - r) + Math.abs(origin.c - c);
+    const retreat = def.skills.includes('sternFire') && retreats(me, origin.c, c);
     const fast = canFireAfterMove(def, distance, retreat);
     const cost = fastMoveCost(def, distance);
     ensureAp();
@@ -7717,7 +7745,7 @@
       renderBattle();
       return;
     }
-    if (planning()) return recordOrder({attacker:ship.key,r,c,fast,cost},true);
+    if (planning()) return recordOrder({attacker:ship.key,r,c,fast,cost,dir:origin.dir,turn},true);
     const depthHits = moveThroughDepthCharges(me, ship, def, r, c);
     const lost = !!sunkShipKeys(me)[ship.key];
     recordShipMove(ship);
@@ -8337,8 +8365,8 @@
     const out = {};
     if (!ship) return out;
     const occupied = new Set();
-    (S.board || []).forEach(function (s) {
-      if (s === ship || s.ghost) return;
+    movementBoard(S.board,ship).forEach(function (s) {
+      if (s.key===ship.key || s.ghost) return;
       B.cellsOfShip(s).forEach(function (p) { occupied.add(p[0] + ',' + p[1]); });
     });
     enemySubCellsOn(S.board).forEach(function (p) { occupied.add(p[0] + ',' + p[1]); });
@@ -8905,6 +8933,7 @@
   }
 
   function enterColumbiaMove() {
+    S.columbiaPreviewDir='';
     if (B.rudderLocked(S.game, mySide(), 'columbia')) { toast('命中舵机，本回合无法移动', true); return; }
     if (!S.game || S.game.phase !== 'battle' || S.game.turn !== mySide()) return;
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
@@ -8949,7 +8978,12 @@
     renderBattle();
   }
 
-  function moveColumbiaRaider(r, c) {
+  function columbiaPreview(ship,dir) {
+    const facing=dir || (planning() && S.columbiaPreviewDir);
+    return facing ? {...ship,dir:facing} : ship;
+  }
+
+  function moveColumbiaRaider(r, c, dir) {
     if (B.rudderLocked(S.game, mySide(), 'columbia')) { toast('命中舵机，本回合无法移动', true); return; }
     if (!S.columbiaMoveMode || !S.columbiaRaiderMode) return;
     const side = mySide();
@@ -8959,11 +8993,13 @@
       S.columbiaRaiderMode = false;
       return;
     }
-    if (!raiderMoves(raider)[r + ',' + c]) {
+    const preview=columbiaPreview(raider,dir);
+    if (!raiderMoves(preview)[r + ',' + c]) {
       toast('哥伦比亚号只能移动到 4 格内可容纳舰体的位置', true);
       return;
     }
-    if (planning()) return recordOrder({columbia:true,raider:true,attacker:'columbia',r,c},true);
+    if (planning()) return recordOrder({columbia:true,raider:true,attacker:'columbia',r,c,dir:preview.dir},true);
+    raider.dir=preview.dir;
     raider.r = r;
     raider.c = c;
     raider.lastMovedAt = S.game.turnCount;
@@ -8981,22 +9017,24 @@
     }
     if (S.net) {
       reportLocal({
-        action: 'guestLocal', local: 'columbiaMove', by: 'guest', r: r, c: c,
+        action: 'guestLocal', local: 'columbiaMove', by: 'guest', r: r, c: c, dir:raider.dir,
       });
     }
     switchAfterSkill('guest');
   }
 
-  function moveColumbiaTo(r, c) {
+  function moveColumbiaTo(r, c, dir) {
     if (B.rudderLocked(S.game, mySide(), 'columbia')) { toast('命中舵机，本回合无法移动', true); return; }
     if (!S.columbiaMoveMode) return;
     const ship = (S.board || []).find(function (s) { return s.key === 'columbia' && !s.ghost; });
     if (!ship) { S.columbiaMoveMode = false; return; }
-    if (!columbiaMoves(ship)[r + ',' + c]) {
+    const preview=columbiaPreview(ship,dir);
+    if (!columbiaMoves(preview)[r + ',' + c]) {
       toast('哥伦比亚号只能移动到 4 格内可容纳舰体的位置', true);
       return;
     }
-    if (planning()) return recordOrder({columbia:true,attacker:'columbia',r,c},true);
+    if (planning()) return recordOrder({columbia:true,attacker:'columbia',r,c,dir:preview.dir},true);
+    ship.dir=preview.dir;
     ship.r = r;
     ship.c = c;
     recordShipMove(ship);
@@ -9013,6 +9051,14 @@
     if (!S.game.columbiaActive || !S.game.columbiaActive[mySide()]) return;
     // 冲锋后的突入舰也能旋转：直接改突入舰方向并同步。
     const raid = S.game.raiders && S.game.raiders[mySide()];
+    if (planning() && S.columbiaMoveMode) {
+      const hull=S.columbiaRaiderMode?raid:S.board.find(s=>s.key==='columbia');
+      if (!hull) return;
+      const dirs=['h','v','l','u'];
+      S.columbiaPreviewDir=dirs[(dirs.indexOf(columbiaPreview(hull).dir)+1)%4];
+      renderBattle();
+      return;
+    }
     if (raid && !raid.expired) {
       const order = ['h', 'v', 'l', 'u'];
       const next = order[(Math.max(0, order.indexOf(raid.dir || 'v')) + 1) % 4];
@@ -14133,8 +14179,12 @@
       for (const m of p.moves.concat(order)) {
         const ship = preview.find(s => s.key === m.attacker);
         if (!ship) continue;
+        const others = preview.filter(x => x !== ship);
         Object.assign(ship, {r:m.r, c:m.c, dir:m.dir || ship.dir});
-        if (!B.canPlace(preview.filter(x => x !== ship), ship)) {
+        // 哥伦比亚号可反向航行，转换为左上角坐标再检查占格。
+        const hull=ship.dir==='l'?{...ship,c:ship.c-ship.len+1,dir:'h'}:
+          ship.dir==='u'?{...ship,r:ship.r-ship.len+1,dir:'v'}:ship;
+        if ((m.turn && !B.canPlace(others,{...ship,...m.turn})) || !B.canPlace(others,hull)) {
           toast('移动目的地与其他舰船冲突', true);
           return false;
         }
@@ -14335,6 +14385,82 @@
     const [removed]=p.attacks.splice(i,1);
     if (removed.skill==='dualSonar') p.attacks=p.attacks.filter(a=>a.joint!==removed.attacker);
     renderBattle();
+  }
+
+  // 虚影只从本地指令生成，不进入棋盘占位、视野或联机数据。
+  let moveCursor = null;
+  function addMoveGhost(grid,ship,state) {
+    const def=B.fleetDef(ship.key);
+    if (!def) return;
+    const el=makeShipSprite({...ship,len:def.len,width:def.width||1,model:''},false);
+    el.classList.add('move-ghost',state);
+    el.setAttribute('aria-hidden','true');
+    grid.appendChild(el);
+    return el;
+  }
+
+  function showMoveCursor(pos) {
+    const cur=moveCursor;
+    if (!cur) return;
+    cur.el?.remove();
+    cur.pos=pos;
+    if (!pos) return;
+    const hull={...cur.ship,...pos};
+    const valid=cur.cells[pos.r+','+pos.c];
+    cur.el=addMoveGhost(cur.grid,hull,valid?'is-preview':'is-blocked');
+    // 锚点靠边时仍显示朝向，把越界部分裁掉，避免盖住相邻海域。
+    if (!valid && cur.el) {
+      const cells=B.cellsOfShip(hull), rows=cells.map(p=>p[0]), cols=cells.map(p=>p[1]);
+      const clip=(axis,reverse=false)=>{
+        const min=Math.min(...axis),max=Math.max(...axis);
+        return 100*Math.max(0,reverse?max+1-B.SIZE:-min)/(max-min+1)+'%';
+      };
+      cur.el.style.clipPath='inset('+[clip(rows),clip(cols,true),clip(rows,true),clip(cols)].join(' ')+')';
+    }
+  }
+
+  function drawMoveGhosts(own,enemy,ships,subs,col,raids) {
+    const previous=moveCursor;
+    moveCursor=null;
+    own.classList.remove('moving-hull');
+    enemy.classList.remove('moving-hull');
+    if (S.game.phase!=='battle' || S.game.sim?.stage!=='plan') return;
+    const me=mySide(), raid=S.game.raiders?.[me];
+    const home=key=>S.board?.find(s=>s.key===key && !s.ghost);
+    const moves=roundPlan().moves;
+    for (const m of moves) {
+      const ship=m.subMove?subByKey(me,m.attacker):m.raider?raid:home(m.attacker);
+      if (!ship || (m.rotate && moves.some(n=>n.attacker===m.attacker && !n.rotate))) continue;
+      addMoveGhost(m.subMove||m.raider?enemy:own,
+        {...ship,r:m.r,c:m.c,dir:m.dir||ship.dir},'is-planned');
+    }
+    if (!planning()) return;
+    let ship,grid=own,cells=ships;
+    if (S.shipMoveMode) {
+      ship=home(S.shipMoveKey);
+      if (ship && S.previewTurn) ship={...ship,...rotationTarget(ship)};
+    } else if (S.subMoveMode) {
+      ship=subMovePreview(selectedSub());
+      grid=enemy;
+      cells=subs;
+      for (const m of moves.filter(m=>m.subMove)) {
+        const occupied=new Set(subShapeCells({...subByKey(me,m.attacker),...m}).map(p=>p.join(',')));
+        for (const k of Object.keys(cells)) {
+          const [r,c]=k.split(',').map(Number);
+          if (subShapeCells({...ship,r,c}).some(p=>occupied.has(p.join(',')))) delete cells[k];
+        }
+      }
+    } else if (S.columbiaMoveMode) {
+      ship=S.columbiaRaiderMode?raid:home('columbia');
+      if (ship) ship=columbiaPreview(ship);
+      cells=S.columbiaRaiderMode?raids:col;
+      if (S.columbiaRaiderMode) grid=enemy;
+    }
+    if (!ship) return;
+    grid.classList.add('moving-hull');
+    moveCursor={grid,ship:{...ship,len:B.fleetDef(ship.key).len},cells};
+    const last=previous?.grid===grid && previous.ship.key===ship.key && previous.pos;
+    showMoveCursor(last || (S.shipMoveMode && S.previewTurn ? {r:ship.r,c:ship.c} : null));
   }
 
   function drawOrders() {
@@ -14607,14 +14733,14 @@
       if (m.columbia) {
         S.columbiaMoveMode = true;
         S.columbiaRaiderMode = !!m.raider;
-        if (m.raider) moveColumbiaRaider(m.r,m.c);
-        else moveColumbiaTo(m.r,m.c);
+        if (m.raider) moveColumbiaRaider(m.r,m.c,m.dir);
+        else moveColumbiaTo(m.r,m.c,m.dir);
         continue;
       }
       S.shipMoveKey = m.attacker;
       S.shipMoveMode = true;
-      if (m.rotate) rotateShipMove(m);
-      else moveShipTo(m.r,m.c);
+      if (m.rotate || m.turn) rotateShipMove(m.turn || m);
+      if (!m.rotate && S.shipMoveMode) moveShipTo(m.r,m.c);
     }
     S.shipMoveMode = false;
     S.shipMoveKey = '';
@@ -17619,6 +17745,7 @@
           const nc = Math.max(0, Math.min(B.SIZE - 1, Number(msg.c)));
           rd.r = nr;
           rd.c = nc;
+          if (['h','v','u','l'].includes(msg.dir) && B.cellsOfShip({...rd,dir:msg.dir}).every(([r,c])=>B.inBounds(r,c))) rd.dir=msg.dir;
           rd.lastMovedAt = S.game.turnCount;
         }
         markAction('guest', 'skill');
@@ -19208,8 +19335,8 @@
       }
       // 舰船移动模式：点自家海域的格子选终点
       if (S.shipMoveMode) {
-        const mvCell = e.target.closest('.cell[data-r]');
-        if (mvCell) moveShipTo(Number(mvCell.dataset.r), Number(mvCell.dataset.c));
+        const pos = rogueCellFromEvent(e.currentTarget,e);
+        if (pos) moveShipTo(pos.r,pos.c);
         return;
       }
       // 点舰船贴图也能弹技能框（贴图覆盖在格子上，之前 only 单位牌可点）
@@ -19265,6 +19392,7 @@
     $('#btnRotateMove').addEventListener('click', function () {
       if (S.shipMoveMode) rotateShipMove();
       else if (S.subMoveMode) rotateSubMove();
+      else if (S.columbiaMoveMode) rotateColumbia();
       else if (S.rogueCardArmed && isReinforcement(rogueFindCard(mySide(), S.rogueCardArmed))) {
         S.rogueDir = S.rogueDir === 'h' ? 'v' : 'h';
         renderBattle();
@@ -19287,6 +19415,11 @@
 
     $('#cancelTarget').addEventListener('click',cancelTargeting);
     for (const grid of [$('#ownGrid'),$('#enemyGrid')]) {
+      grid.addEventListener('pointermove',e=>{
+        if (moveCursor?.grid!==grid) return;
+        const pos=rogueCellFromEvent(grid,e), last=moveCursor.pos;
+        if (last?.r!==pos?.r || last?.c!==pos?.c) showMoveCursor(pos);
+      });
       grid.addEventListener('pointerover',e=>aimPreview(grid,grid.id==='ownGrid',e));
       grid.addEventListener('pointerleave',clearAimPreview);
     }
@@ -19362,7 +19495,7 @@
       const targetC = Number(cell.dataset.c);
       if (S.columbiaMoveMode && S.columbiaRaiderMode) {
         const rd = S.game.raiders && S.game.raiders[mySide()];
-        if (rd && raiderMoves(rd)[targetR + ',' + targetC]) {
+        if (rd && raiderMoves(columbiaPreview(rd))[targetR + ',' + targetC]) {
           moveColumbiaRaider(targetR, targetC);
           return;
         }
