@@ -488,13 +488,15 @@ body[data-menu] .topbar .btn {
   padding: .55em 1em;
 }
 #homeMusic { display: flex; gap: 2px; }
-#homeMusic .menu-icon { width: 1em; height: 1em; color: #f6d48d; }
+#homeMusic .menu-icon { display: block; width: 1em; height: 1em; color: #f6d48d; }
 #homeMusic:not(.playing) .music-pause, #homeMusic.playing .music-play { display: none; }
 #homeMusic #btnNextMusic { padding-inline: .75em; }
 #btnMusic span { min-width: 5em; text-align: left; }
 @media (max-width: 520px) {
   #btnMusic span { display: none; }
   #homeMusic .btn { min-width: 34px; }
+  body[data-menu="lobby"] #btnMusic .menu-icon { display: block; }
+  body[data-menu="lobby"] #btnLandscape { padding-inline: 7px; }
 }
 body[data-menu] .brand:hover .brand-mark { border-color: var(--gold); }
 body[data-menu] main {
