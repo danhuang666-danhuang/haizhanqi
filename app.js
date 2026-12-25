@@ -482,7 +482,7 @@
     { id: 'yamato', title: '大和号 · 破浪', layout: 'broadside' },
     { id: 'iowa', title: '衣阿华号 · 齐射', layout: 'bow' },
     { id: 'enterprise', title: '企业号 · 远航', layout: 'bow', revision: 6 },
-    { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow' },
+    { id: 'midway', title: '中途岛 · 俯冲赤城', layout: 'bow', revision: 5 },
     { id: 'ford', title: '福特级 · 双机掠海', layout: 'bow', revision: 6 },
     { id: 'type055', title: '055 型南昌舰 · 冷发射', layout: 'bow', revision: 12 },
   ];
@@ -1324,6 +1324,7 @@
       const el = makeShipSprite(ship, !!(sunkSet && sunkSet.has(ship.key)));
       if (el && grid.id==='ownGrid' && S.game?.phase==='battle' && !sunkSet?.has(ship.key)) {
         const wing=B.fighterStatus(ship.key,mySide(),S.game.shots,S.game.turnCount);
+        if (wing) el.dataset.carrier=ship.key;
         const regular=wing?.left||0;
         const aces=ship.key==='cabot' && cabotPatrolActive(mySide()) ? B.SKILLS.cabotPatrol.planes : 0;
         for (let i=0;i<regular+aces;i++) {
@@ -1760,27 +1761,35 @@
     const start=points[0][1], [duration,end]=points.at(-1);
     const returns=end.x===start.x && end.y===start.y;
     const plane=airPlane(layer,start,art,0,scale,duration,returns);
-    const frames=points.map(([time,p,heading,opacity=1])=>({
-      offset:time/duration,left:p.x+'px',top:p.y+'px',opacity,
-      transform:'translate(-50%,-50%) rotate('+heading+'deg) scale('+scale+')'
-    }));
-    plane.animate(frames,{duration,fill:'both'});
+    flyTrack(plane,points,scale);
     removeLater(plane,duration+850);
     return plane;
   }
 
-  function fighterBurst(layer,from,to,impact) {
+  function flyTrack(plane,points,scale) {
+    const duration=points.at(-1)[0];
+    let angle=points[0][2];
+    const frames=points.map(([time,p,heading,opacity=1])=>{
+      angle+=((heading-angle)%360+540)%360-180;
+      return {offset:time/duration,left:p.x+'px',top:p.y+'px',opacity,
+        transform:'translate(-50%,-50%) rotate('+angle+'deg) scale('+scale+')'};
+    });
+    plane.animate(frames,{duration,fill:'both'});
+  }
+
+  function fighterBurst(layer,from,to,impact,slow=false) {
     for (let n=0;n<5;n++) {
       const tracer=document.createElement('i');
       tracer.className='air-bullet fighter-tracer';
       layer.appendChild(tracer);
       const dx=to.x-from.x,dy=to.y-from.y+(n%2?3:-3);
       const angle=Math.atan2(dy,dx)*180/Math.PI;
-      const delay=impact-370+n*53;
+      const duration=slow?285:165;
+      const delay=impact-duration-(4-n)*(slow?100:53);
       const frame=f=>({left:from.x+dx*f+'px',top:from.y+dy*f+'px',
         transform:'translate(-50%,-50%) rotate('+angle+'deg)',opacity:f===1?0:1});
-      tracer.animate([frame(.12),frame(.84),frame(1)],{duration:165,delay,fill:'forwards'});
-      removeLater(tracer,delay+200);
+      tracer.animate([frame(.12),frame(.84),frame(1)],{duration,delay,fill:'forwards'});
+      removeLater(tracer,delay+duration+35);
     }
   }
 
@@ -1807,10 +1816,10 @@
     },time);
   }
 
-  function fighterFire(layer,key,from,to,impact) {
+  function fighterFire(layer,key,from,to,impact,slow=false) {
     const wing=B.fighterWing(key);
-    if (!wing || wing.kind==='gun') return fighterBurst(layer,from,to,impact);
-    airMissileFlight(layer,wing.weapon,from,to,impact,wing.kind==='bvr'?560:430);
+    if (!wing || wing.kind==='gun') return fighterBurst(layer,from,to,impact,slow);
+    airMissileFlight(layer,wing.weapon,from,to,impact,slow?(wing.kind==='bvr'?750:640):(wing.kind==='bvr'?560:430));
   }
 
   function airMissileFlight(layer,weapon,from,to,impact,duration) {
@@ -1838,62 +1847,124 @@
     return wing.escortMax>wing.escort ? '随机 '+wing.escort+'–'+wing.escortMax : String(wing.escort);
   }
 
+  // 以防守海域的入界点为编队基准，整批飞机共享时钟和迎击点。
+  function airApproach(grid,start,target) {
+    const center=seaCenter(grid),corner=cellCenter(grid,0,0);
+    if (!corner) return null;
+    const vertical=Math.abs(start.y-center.y)>Math.abs(start.x-center.x) &&
+      Math.abs(start.x-center.x)<Math.abs(center.x-corner.x);
+    const sign=(vertical?center.y-start.y:center.x-start.x)>0?1:-1;
+    const width=Math.max(1,Math.abs(vertical?center.y-corner.y:center.x-corner.x)*2);
+    const cross=vertical?'x':'y';
+    const lane=Math.max(-.18*width,Math.min(.18*width,(target[cross]-center[cross])*.65));
+    const at=(depth,offset=0)=>{
+      const a=sign*(depth-.5)*width,b=lane+offset;
+      return {x:center.x+(vertical?b:a),y:center.y+(vertical?a:b)};
+    };
+    const edge=at(0);
+    const enter=Math.round(Math.max(1150,Math.min(2250,Math.hypot(edge.x-start.x,edge.y-start.y)*4)));
+    return {at,enter,width,heading:flightHeading(edge,center)};
+  }
+
   function animateEscort(layer,role,start,enemyOrigin,ownGrid,grid,shot,flights) {
     const battle=shot.airBattle;
     if (!battle) return;
     const target=cellCenter(grid,shot.r,shot.c);
-    if (!target) return;
-    const dx=target.x-start.x,dy=target.y-start.y,len=Math.max(1,Math.hypot(dx,dy));
-    const along=(f,d)=>({x:start.x+dx*f-dy/len*d,y:start.y+dy*f+dx/len*d});
-    const heading=flightHeading(start,target);
-    const originOf=key=>role==='defender'?airInterceptorOrigin(ownGrid,key,seaCenter(ownGrid)):enemyOrigin;
-    const reach=key=>({gun:69,wvr:128,bvr:208})[B.fighterWing(key)?.kind]||69;
+    const route=target && airApproach(grid,start,target);
+    if (!route) return;
+    const {at,enter,width,heading}=route;
+    const encounters=battle.encounters||[],attempts=battle.attempts||[];
+    const combat=encounters.length || attempts.some(Boolean) || flights.some(([s])=>s.fighter);
+    const split=enter+650;
+    const exchange=split+1550;
+    const intercept=(encounters.length?exchange+1750+(encounters.length-1)*220:enter+2220);
+    const spacing=Math.min(32,width*.075);
+    const lane=i=>(i%2?1:-1)*(1+Math.floor(i/2))*spacing;
+    const flank=i=>(i%2?1:-1)*Math.min(width*.29,(2.55+Math.floor(i/2))*spacing);
+    const reach=key=>({gun:.19,wvr:.30,bvr:.42})[B.fighterWing(key)?.kind]||.19;
     const engaged=new Set();
-    function patrol(key,pass,pick,down) {
-      const origin=originOf(key), art=aircraftArt(key,'combatPatrol');
-      const victim=flights[pick]?.[0];
-      const hit=victim?.fighter===key && !down;
-      const path=[[0,origin,flightHeading(origin,pass),0],[550,along(.85,pass.lane),flightHeading(origin,pass)],
-        [pass.time,pass,flightHeading(origin,pass)]];
-      if (down) {
-        const plane=flightPath(layer,art,path,.78);
-        downPlane(layer,plane,pass,flightHeading(origin,pass),pass.time);
-        return;
+    const launched=new Map();
+    function patrol(key,pick,contactIndex) {
+      const contact=encounters[contactIndex];
+      const slot=contact?contactIndex:encounters.length+pick;
+      const side=slot%2?1:-1, offset=flank(slot);
+      const origin=role==='defender'?airInterceptorOrigin(ownGrid,key,seaCenter(ownGrid)):enemyOrigin;
+      const departure=enter+100+slot*95;
+      const pass=at(.45,offset),aim=flightHeading(origin,pass);
+      const path=[[0,origin,aim,0],[departure,origin,aim,0],
+        [departure+260,{x:origin.x+(pass.x-origin.x)*.2,y:origin.y+(pass.y-origin.y)*.2},aim]];
+      const art=aircraftArt(key,'combatPatrol');
+      if (contact) {
+        const time=exchange+contactIndex*220;
+        path.push([time-680,at(.54,offset),heading+180],[time,pass,heading+180]);
+        if (contact.down) {
+          downPlane(layer,flightPath(layer,art,path,.82),pass,heading+180,time);
+          return;
+        }
       }
-      if (victim && (hit || battle.attempts?.[pick]===key)) {
+      const victim=flights[pick]?.[0],hit=victim?.fighter===key;
+      if (victim && (hit || attempts[pick]===key)) {
         engaged.add(pick);
-        const pos=cellCenter(grid,victim.r,victim.c);
-        const end={x:start.x+(pos.x-start.x)*.58,y:start.y+(pos.y-start.y)*.58};
-        const range=Math.min(reach(key),len*.4);
-        const gun={x:end.x+dx/len*range,y:end.y+dy/len*range+(pick%2?36:-36)};
-        const aim=flightHeading(gun,end),time=2050+pick*170;
-        path.push([time-570,gun,aim],[time,gun,aim],
-          [time+420,along(.42,pass.lane+40),aim+65,.85],[time+1050,origin,aim+180,0]);
-        fighterFire(layer,key,gun,hit?end:{x:end.x,y:end.y+(pick%2?-38:38)},time);
-      } else path.push([1600,along(.57,pass.lane*1.55),heading-100],[2390,origin,heading,0]);
-      flightPath(layer,art,path,.78);
+        const time=intercept+pick*210, y=lane(pick)*.75;
+        const end=at(.29,y),gun=at(.29+reach(key),y+side*spacing*.75);
+        const angle=flightHeading(gun,end);
+        path.push([time-760,gun,angle],[time,gun,angle],
+          [time+680,at(.36,side*width*.23),angle+side*65,.9]);
+        fighterFire(layer,key,gun,hit?end:at(.29,y+side*spacing*1.3),time,true);
+      } else {
+        path.push([path.at(-1)[0]+780,at(.33,offset*1.35),heading+side*100]);
+      }
+      const [time,turn]=path.at(-1);
+      path.push([time+1350,origin,flightHeading(turn,origin),0]);
+      flightPath(layer,art,path,.82);
+      if (role==='defender') {
+        const orbitIndex=launched.get(key)||0;
+        launched.set(key,orbitIndex+1);
+        const home=Array.from(ownGrid.querySelectorAll('.ship-sprite')).find(el=>el.dataset.carrier===key);
+        if (home) {
+          home.querySelectorAll('.cap-fighter:not(.cabot-ace)')[orbitIndex]?.animate([{opacity:0},{opacity:0,offset:.94},{opacity:1}],
+            {delay:departure,duration:time+1350-departure});
+        }
+      }
     }
     for (let i=0;i<battle.escorts;i++) {
-      const contact=battle.encounters?.[i], sign=i%2?1:-1;
-      const lane=sign*(45+Math.floor(i/2)*36), time=1130+i*82;
-      const pass={...along(.65,lane),time,lane};
-      const gun=along(.65-Math.min(.44,reach(shot.attacker)/len),lane*.75);
-      const aim=flightHeading(gun,pass);
-      flightPath(layer,aircraftArt(shot.attacker,'combatPatrol'),[
-        [0,start,heading,0],[430,along(.14,sign*(16+i*4)),heading],
-        [time-570,gun,aim],[time,gun,aim],[time+460,along(.74,lane*1.45),heading+sign*85],
-        [time+1450,start,heading+sign*180,0]],.78);
+      const contact=encounters[i],side=i%2?1:-1,offset=flank(i);
+      const art=aircraftArt(shot.attacker,'combatPatrol');
+      if (!combat) {
+        const near={x:start.x+(target.x-start.x)*.79,y:start.y+(target.y-start.y)*.79+lane(i)};
+        const aim=flightHeading(start,near);
+        flightPath(layer,art,[[0,start,aim,0],[650,{x:start.x+(near.x-start.x)*.24,y:start.y+(near.y-start.y)*.24},aim],
+          [2350,near,aim],[2900,{x:near.x,y:near.y+lane(i)*.6},aim+side*100],[4550,start,aim+side*180,0]],.8);
+        continue;
+      }
+      const time=exchange+i*220,wing=lane(i)*1.15;
+      const pass=at(.45,offset),gun=at(.45-reach(shot.attacker),offset*.94);
+      const aim=flightHeading(gun,pass),turn=at(.32,offset*1.12);
+      const entry=at(-.075,wing),breakaway=at(.01,wing);
+      flightPath(layer,art,[
+        [0,start,flightHeading(start,entry),0],[enter,entry,heading],
+        [split,breakaway,heading],[split+360,at(.09,(wing+offset)*.5),flightHeading(breakaway,gun)],
+        [time-760,gun,aim],[time,gun,aim],
+        [time+780,turn,heading+side*90],[time+1400,at(.13,offset*1.1),heading+side*170],
+        [time+3000,start,flightHeading(turn,start),0]],.82);
       if (!contact) continue;
-      fighterFire(layer,shot.attacker,gun,contact.down?pass:{x:pass.x,y:pass.y+sign*28},time);
-      patrol(contact.key,pass,contact.pick,contact.down);
+      fighterFire(layer,shot.attacker,gun,contact.down?pass:at(.45,offset+side*spacing),time,true);
+      patrol(contact.key,contact.pick,i);
     }
     flights.forEach(([s],i)=>{
-      const key=battle.attempts?.[i]||s.fighter;
-      if (key && !engaged.has(i)) {
-        const lane=i%2?54:-54;
-        patrol(key,{...along(.8,lane),time:1240,lane},i,false);
-      }
+      const key=attempts[i]||s.fighter;
+      if (key && !engaged.has(i)) patrol(key,i,-1);
     });
+    if (!combat) return;
+    return function approach(plane,i,end,stopped) {
+      const y=lane(i)*.75,meet=at(.29,y),time=intercept+i*210;
+      const arrive=stopped?time:time+Math.max(1000,Math.hypot(end.x-meet.x,end.y-meet.y)*4);
+      const points=[[0,start,flightHeading(start,at(0,y)),0],[enter,at(0,y),heading],
+        [split,at(.06,y),heading],[time,meet,heading]];
+      if (!stopped) points.push([arrive,end,flightHeading(meet,end)]);
+      flyTrack(plane,points,1);
+      return {arrive,end:stopped?meet:end,rot:points.at(-1)[2]};
+    };
   }
 
   function animateAirStrike(shots, role) {
@@ -1910,15 +1981,22 @@
       if (!batches.has(id)) batches.set(id,[]);
       batches.get(id).push(s);
     }
-    let delay=0;
+    // 双方同时出击时也使用同一条播放队列，避免两批交火重叠。
+    if (!batches.size) return;
+    const now=performance.now();
+    if (!S.airSchedule || S.airSchedule.epoch!==S.game.epoch) S.airSchedule={epoch:S.game.epoch,next:now};
     for (const [id,group] of batches) {
+      const delay=Math.max(0,S.airSchedule.next-now);
       S.animatedAirActions[id]=true;
       const epoch=S.game.epoch;
       const play=()=>{
         if (S.game?.epoch===epoch && S.screen==='battle') animateAirBatch(group,role);
       };
       if (delay) setTimeout(play,delay); else play();
-      delay+=850;
+      const battle=group[0].airBattle;
+      const duel=battle?.encounters?.length || battle?.attempts?.some(Boolean) ||
+        group.some(s=>s.fighter || s.interceptBy==='cabotPatrol');
+      S.airSchedule.next=now+delay+(duel?4900:1500);
     }
   }
 
@@ -1929,37 +2007,36 @@
     const origin=defending?airInterceptorOrigin(grid,'cabot',center):center;
     const edge=cellCenter(grid,0,0);
     if (!edge) return;
-    const sign=start.x<center.x?-1:1;
-    const w=Math.abs(center.x-edge.x), h=Math.abs(center.y-edge.y);
+    const {at,enter,width}=airApproach(grid,start,center);
     const n=B.SKILLS.cabotPatrol.planes;
     const paths=Array.from({length:n},()=>[]);
     const orbit=defending?Array.from(grid.querySelectorAll('.cabot-ace')):[];
     targets.forEach((target,i)=>{
       const slot=i%n, wave=Math.floor(i/n), lane=(slot+1)/(n+1)*2-1;
-      const impact=1500+slot*155+wave*920;
-      const hit={x:center.x+sign*w*(.52-.14*(wave%3)),y:center.y+h*(lane+(wave%2?-.08:.08))};
-      const approach={x:center.x+sign*w*.95,y:hit.y-lane*h*.16};
+      const impact=enter+2180+slot*290+wave*1660;
+      const hit=at(.24+.07*(wave%3),width*(lane*.5+(wave%2?-.04:.04)));
+      const approach=at(0,width*lane*.38);
       const heading=flightHeading(approach,hit);
       const plane=flightPath(layer,target.art,[
-        [0,start,flightHeading(start,approach),0],[290+wave*510,start,flightHeading(start,approach)],
-        [impact-450,approach,heading],[impact,hit,heading]
+        [0,start,flightHeading(start,approach),0],[enter+wave*920,approach,heading],[impact,hit,heading]
       ],target.scale||1);
       downPlane(layer,plane,hit,heading,impact,target.shot);
-      const gun={x:hit.x-sign*w*.32,y:hit.y+(slot%2?1:-1)*h*.16};
+      const gun=at(.46+.07*(wave%3),width*(lane*.5+(slot%2?.08:-.08)));
       const aim=flightHeading(gun,hit), path=paths[slot];
       if (!path.length) path.push([0,origin,flightHeading(origin,gun),0],
-        [400,{x:(origin.x+gun.x)/2,y:(origin.y+gun.y)/2+lane*h*.28},flightHeading(origin,gun)]);
-      path.push([impact-395,gun,aim],[impact,gun,aim]);
-      fighterBurst(layer,gun,hit,impact);
+        [enter+100,origin,flightHeading(origin,gun),0],
+        [enter+720,{x:(origin.x+gun.x)/2,y:(origin.y+gun.y)/2},flightHeading(origin,gun)]);
+      path.push([impact-730,gun,aim],[impact,gun,aim]);
+      fighterBurst(layer,gun,hit,impact,true);
     });
     paths.forEach((path,slot)=>{
       if (!path.length) return;
       const [time,gun,aim]=path.at(-1);
-      const turn={x:gun.x+sign*w*.18,y:gun.y+(slot%2?1:-1)*h*.2};
-      path.push([time+320,turn,aim+60],[time+590,turn,flightHeading(turn,origin)],
-        [time+1280,origin,flightHeading(turn,origin),0]);
+      const turn=at(.33,width*((slot+1)/(n+1)-.5));
+      path.push([time+550,turn,aim+60],[time+920,turn,flightHeading(turn,origin)],
+        [time+2100,origin,flightHeading(turn,origin),0]);
       flightPath(layer,aircraftArt('cabot','combatPatrol'),path,.84);
-      orbit[slot]?.animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{duration:time+1280});
+      orbit[slot]?.animate([{opacity:0},{opacity:0,offset:.9},{opacity:1}],{delay:enter+100,duration:time+2000-enter});
     });
   }
 
@@ -2003,7 +2080,7 @@
       flights.push(group.slice(n, n + count));
       n += count;
     }
-    animateEscort(layer,role,start,enemyOrigin,ownGrid,targetGrid,group[0],flights);
+    const approach=animateEscort(layer,role,start,enemyOrigin,ownGrid,targetGrid,group[0],flights);
     flights.forEach(function (payload, i) {
       const shot = payload[0];
       const target = cellCenter(targetGrid, shot.r, shot.c);
@@ -2014,13 +2091,15 @@
         const ps = start;
         const pe = cellCenter(targetGrid, shot.release.r, shot.release.c);
         if (!ps || !pe) return;
-        const rot = flightHeading(ps, pe);
+        let rot = flightHeading(ps, pe);
         const plane = airPlane(layer, ps, art, rot);
-        plane.animate([
+        let arrive = 2500 + i * 170;
+        if (approach) ({arrive,rot}=approach(plane,i,pe,false));
+        else plane.animate([
           { left: ps.x + 'px', top: ps.y + 'px', opacity: 0.2 },
           { left: pe.x + 'px', top: pe.y + 'px', opacity: 1 },
         ], { duration: 2500, delay: i * 170, easing: 'ease-in-out', fill: 'both' });
-        const arrive = 2500 + i * 170;
+        // 投雷与返航均从实际抵达投雷点时计时。
         setTimeout(function () {
           airTorpedo(layer, pe, target, shot);
           plane.animate([
@@ -2034,19 +2113,20 @@
       }
       const intercepted = !!shot.intercepted;
       const launch = isAirMissileStrike(shot);
-      const end = intercepted || launch
+      let end = intercepted || launch
         ? { x: start.x + (target.x - start.x) * 0.58, y: start.y + (target.y - start.y) * 0.58 }
         : target;
-      const rot = flightHeading(start, end);
+      let rot = flightHeading(start, end);
       const plane = airPlane(layer, start, art, rot);
       const planeMs = shot.fighter ? 2050 : 2750;
       const planeDelay = i * 170;
-      plane.animate([
+      let arrive=planeMs+planeDelay;
+      if (approach) ({arrive,end,rot}=approach(plane,i,intercepted && !shot.fighter?target:end,!!shot.fighter));
+      else plane.animate([
         { left: start.x + 'px', top: start.y + 'px', opacity: 0.2 },
         { left: ((start.x + end.x) / 2) + 'px', top: ((start.y + end.y) / 2) + 'px', opacity: 1, offset: 0.65 },
         { left: end.x + 'px', top: end.y + 'px', opacity: 1 },
       ], { duration: planeMs, delay: planeDelay, easing: 'ease-in-out', fill: 'both' });
-      const arrive = planeMs + planeDelay;
       if (shot.fighter && group[0].airBattle) {
         downPlane(layer,plane,end,rot,arrive,shot);
         return;
@@ -2133,7 +2213,7 @@
               { left: start.x + 'px', top: start.y + 'px', transform: 'translate(-50%, -50%) rotate(' + (rot + 180) + 'deg)', opacity: 0.25 },
             ], { duration: 1750, fill: 'forwards' });
             removeLater(plane, 1900);
-          }, launch ? 180 : arrive + 180);
+          }, launch ? 180 : 500);
         }, arrive);
       }
     });
