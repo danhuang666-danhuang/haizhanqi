@@ -3987,6 +3987,12 @@ body:has(#screen-battle.active) .battle-info {
   vertical-align: -1px;
   flex: 0 0 auto;
 }
+.codex-flag[src*="flags/cn.svg"] {
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  outline: 1px solid rgba(255, 255, 255, 0.18);
+}
 .codex-ship-item .codex-flag {
   width: 18px;
   height: 12px;
