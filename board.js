@@ -34,6 +34,8 @@
     it: { key: 'it', name: '意大利', flag: 'assets/flags/it.svg' },
     fr: { key: 'fr', name: '法国', flag: 'assets/flags/fr.svg' },
     ca: { key: 'ca', name: '加拿大', flag: 'assets/flags/ca.svg' },
+    in: { key: 'in', name: '印度', flag: 'assets/flags/in.svg' },
+    es: { key: 'es', name: '西班牙', flag: 'assets/flags/es.svg' },
     // 德意志帝国（1871–1918）黑-白-红三色旗：用于一战时期的德国舰（如拿骚级）
     de_empire: { key: 'de_empire', name: '德意志帝国', flag: 'assets/flags/de-empire.svg' },
     de_ww2: { key: 'de_ww2', name: '德国（二战）', flag: 'assets/flags/de-ww2.svg' },
@@ -573,13 +575,15 @@
     ['clemenceau','克莱蒙梭级','fr','R98',4,5,2,7,4,3,0,
       ['britishJetBomb','airScoutRadar','alizeSearch','navalSpotter']],
     ['midwayMid','中途岛级（SCB-101.66型）','us','CV-41',4,6,2,9,3,3,0,
-      ['forrestalBomb','airScoutJet','shrike','heavyStrike','armoredDeck']],
+      ['forrestalBomb','agm12b','airScoutJet','shrike','heavyStrike','armoredDeck']],
     ['kiev','基辅级（1143型）','su','1143',4,5,2,8,3,3,30,
       ['kh23m','airScoutRadar','p500','aswHelicopter','m11Storm']],
     ['kittyHawk','小鹰级','us','CV-63',5,7,2,9,4,3,0,
-      ['forrestalBomb','airScoutWarning','jetRocketWave','shrike','deckReserve']],
+      ['forrestalBomb','agm12bWave','airScoutWarning','jetRocketWave','shrike','deckReserve']],
+    ['arkRoyalMid','大胆级（皇家方舟号 R09 现代化改装型）','gb','R09',5,6,2,9,3,3,0,
+      ['britishJetBomb','aj168','airScoutWarning']],
     ['enterprise65','企业级','us','CVN-65',5,7,2,10,4,3,0,
-      ['forrestalBomb','airScoutJet','airScoutWarning','prowler','nuclearSortie']],
+      ['forrestalBomb','agm12c','airScoutJet','airScoutWarning','prowler','nuclearSortie']],
     ['nimitz','尼米兹级','us','CVN-68',5,7,2,11,3,3,0,
       ['nimitzBomb','airScoutWarning','vikingHunt','prowler','strikeVector']]
   ];
@@ -701,6 +705,129 @@
       underwater:{guidance,ammo,cooldown,nuclear,damage:5,capacity:battery||null,noise,mission}};
   }
 
+  // 冷战后期代表舰。舰体与星级对应美术索引 294–487，三艘已跨期归档的舰保留原键。
+  // 型号、舰名、国家、类别、星级、长宽、耐久、航速、搜索格数、技能。
+  const lateSurface=[
+    ['colossusLate','巨像级（南美服役型）','ar','carrier',1,4,1,6,3,20,'compactJetBomb airScoutRadar trackerPatrol'],
+    ['vikrant','尊严级（印度改装型）','in','carrier',2,4,1,6,3,22,'compactJetBomb airScoutRadar alizeSearch chaff'],
+    ['hermesLate','半人马级（垂直起降改装型）','gb','carrier',2,5,2,7,3,26,'harrierBomb airScoutRadar lynxFlight fighterSweep esm'],
+    ['moskvaLate','莫斯科级','su','carrier',3,4,2,7,3,32,'moskvaGun airScoutRadar ka25Sweep m11Storm aswRocket areaEcm'],
+    ['garibaldiLate','朱塞佩·加里波第级','it','carrier',3,4,1,6,3,32,'harrierBomb airScoutRadar otomat aspide passiveSonar chaff'],
+    ['principe','阿斯图里亚斯亲王级','es','carrier',3,4,1,6,3,31,'harrierBomb airScoutWarning lampsPair esm selfEcm'],
+    ['invincible','无敌级','gb','carrier',3,4,2,7,3,34,'seaEagle airScoutWarning seaDart lynxFlight fighterSweep phalanx'],
+    ['kievLate','基辅级','su','carrier',4,5,2,8,3,35,'kh23m airScoutRadar p500 aswHelicopter m11Storm osaM ak630Defense selfEcm'],
+    ['midwayLate','中途岛级（最终改装型）','us','carrier',4,6,2,9,3,30,'hornetStrike forrestalBomb airScoutWarning harm seaSparrow phalanx'],
+    ['forrestalLate','福莱斯特级（延寿改装型）','us','carrier',4,7,2,10,4,32,'intruderStrike airScoutWarning vikingHunt fighterSweep seaSparrow phalanx esm'],
+    ['enterpriseLate','企业级（现代化改装型）','us','carrier',5,7,2,10,4,35,'hornetStrike airScoutWarning harm prowler fighterSweep phalanx advancedEcm'],
+    ['nimitzLate','尼米兹级','us','carrier',5,7,2,11,3,36,'carrierWave nimitzBomb airScoutWarning fighterSweep seaSparrow phalanx advancedChaff'],
+    ['kuznetsov','1143.5型库兹涅佐夫级','su','carrier',5,6,2,10,3,38,'flankerBomb airScoutRadar granit kinzhal fighterSweep ak630Defense esmPlus'],
+    ['iowaLate','衣阿华级（1980年代导弹改装型）','us','battleship',5,5,2,12,4,34,'iowaGun tomahawkAS harpoonLate calibratedRadar armorPlate phalanx chaff'],
+    ['sverdlovLate','斯维尔德洛夫级（晚期型）','su','cruiser',1,4,1,6,4,23,'sverdlovGun radarLink'],
+    ['brooklynLate','布鲁克林级（南美现代化型）','ar','cruiser',1,4,1,6,3,22,'brooklynGun closeAA'],
+    ['colbertLate','科尔贝尔级（导弹改装型）','fr','cruiser',2,4,1,5,3,28,'colbertGun exocet masurca chaff'],
+    ['kyndaLate','58型肯达级','su','cruiser',2,3,1,5,4,32,'p35Salvo kyndaGun m1Volna esm'],
+    ['doria','安德烈亚·多里亚级','it','cruiser',2,3,1,5,3,30,'oto76 standardER activeSonar aswMortar'],
+    ['kresta','1134型克列斯塔Ⅰ级','su','cruiser',3,3,1,5,4,32,'p35Salvo twinVolna passiveSonar aswRocket selfEcm'],
+    ['krestaII','1134A型克列斯塔Ⅱ级','su','cruiser',3,3,1,6,4,32,'metel m11Storm towedArray aswRocket ak630Defense'],
+    ['belknapLate','贝尔纳普级','us','cruiser',3,3,1,6,4,35,'mk42Single harpoonLate sm2er asroc phalanx areaEcm'],
+    ['venetoLate','维托里奥·维内托级','it','cruiser',3,4,1,6,3,34,'oto76 otomat standardER passiveSonar esmPlus chaff'],
+    ['longBeachLate','长滩级（1980年代改装型）','us','cruiser',4,4,1,7,3,39,'mk38Twin tomahawkAS sm2er asroc fixedArray phalanx esmPlus'],
+    ['californiaLate','加利福尼亚级','us','cruiser',4,4,1,7,3,36,'mk45Gun harpoonLate sm2mr asroc fleetEcm phalanx'],
+    ['virginiaLate','弗吉尼亚级','us','cruiser',4,4,1,7,3,37,'mk45Gun tomahawkAS sm2mr quickAsroc phalanx advancedChaff'],
+    ['slava','1164型光荣级','su','cruiser',5,4,1,8,4,38,'ak130Gun p500 fort osaM ak630Defense advancedEcm'],
+    ['ticonderoga','提康德罗加级（垂直发射型）','us','cruiser',5,4,1,8,4,43,'mk45Gun tomahawkAS sm2vls quickAsroc phalanx esmPlus fleetEcm'],
+    ['kirovLate','1144型基洛夫级','su','cruiser',5,5,1,10,4,41,'ak100Gun granit fort osaM metel ak630Defense areaEcm'],
+    ['gearingLate','基林级（晚期改装型）','us','destroyer',1,3,1,3,4,20,'framGun passiveSonar asroc earlyChaff'],
+    ['fletcherLate','弗莱彻级（晚期改装型）','us','destroyer',1,3,1,3,4,19,'fletcherGun activeSonar depthCharge'],
+    ['anshanLate','鞍山级','cn','destroyer',1,3,1,3,4,19,'gnevnyGun sy1'],
+    ['kotlinLate','科特林级','su','destroyer',1,3,1,3,4,21,'ludaGun aswRocket passiveSonar'],
+    ['ludaLate','051型旅大Ⅰ级','cn','destroyer',2,3,1,4,4,25,'ludaGun hy1 aswRocket earlyChaff'],
+    ['kashinLate','61型卡辛级','su','destroyer',2,3,1,4,4,26,'kashinGun twinVolna activeSonar aswRocket selfEcm'],
+    ['countyLate','郡级','gb','destroyer',2,3,1,4,3,28,'countyGun exocet seaSlug esm'],
+    ['sheffieldLate','42型Ⅰ批次','gb','destroyer',3,3,1,4,3,32,'mk8Gun seaDart firstSalvoGuide esmPlus chaff'],
+    ['adamsLate','查尔斯·亚当斯级','us','destroyer',3,3,1,4,4,30,'adamsGun standardMR asroc passiveSonar advancedChaff'],
+    ['hatsuyuki','初雪级','jp','destroyer',3,3,1,4,3,31,'oto76 harpoonLate seaSparrow asroc phalanx'],
+    ['harunaLate','榛名级','jp','destroyer',3,3,1,5,4,33,'adamsGun seaKingGroup seaSparrow passiveSonar asroc phalanx esm'],
+    ['kidd','基德级','us','destroyer',5,3,1,5,4,36,'mk45Gun harpoonLate sm2mr quickAsroc areaEcm phalanx'],
+    ['burke','阿利·伯克级（FlightⅠ）','us','destroyer',5,3,1,6,4,40,'mk45Gun harpoonLate sm2vls asroc phalanx advancedChaff esmPlus'],
+    ['jianghuLate','053H型江湖Ⅰ级','cn','frigate',1,2,1,2,3,17,'twin100 sy1'],
+    ['rigaLate','50型里加级','su','frigate',1,2,1,2,3,16,'rigaGun activeSonar depthCharge'],
+    ['rothesayLate','12M型罗思西级','gb','frigate',1,2,1,2,3,19,'rothesayGun passiveSonar aswMortar'],
+    ['jianghu2','053H1型江湖Ⅱ级','cn','frigate',2,2,1,3,3,20,'twin100 sy1 aswRocket'],
+    ['garciaLate','加西亚级','us','frigate',2,3,1,3,3,24,'adamsGun asroc passiveSonar earlyChaff'],
+    ['leanderLate','利安得级','gb','frigate',2,2,1,3,3,23,'whitbyGun waspHunt activeSonar chaff'],
+    ['jianghu3','053H2型江湖Ⅲ级','cn','frigate',3,2,1,3,3,24,'twin100 yj8 aswRocket chaff'],
+    ['krivakLate','1135型克里瓦克Ⅰ级','su','frigate',3,3,1,4,4,28,'kashinGun metel towedArray osaM selfEcm'],
+    ['knoxLate','诺克斯级','us','frigate',3,3,1,4,3,27,'mk42Single towedArray asroc phalanx chaff'],
+    ['bremen','不来梅级','de','frigate',4,3,1,4,3,30,'oto76 harpoonLate seaSparrow lynxFlight chaff'],
+    ['maestrale','西北风级（意大利）','it','frigate',4,3,1,4,4,31,'mk42Single otomat aspide passiveSonar areaEcm'],
+    ['perryLate','奥利弗·哈泽德·佩里级','us','frigate',4,3,1,4,3,30,'oto76 harpoonLate standardMR lampsPair phalanx esm'],
+    ['duke','23型公爵级','gb','frigate',5,3,1,4,3,34,'mk8Gun harpoonLate seaWolf lynxFlight towedArray esmPlus'],
+    ['perryLong','佩里级（长舰体型）','us','frigate',5,3,1,5,3,33,'oto76 harpoonLate standardMR lampsPair phalanx advancedChaff passiveSonar'],
+  ];
+  for (const [key,name,nation,category,rarity,len,width,hp,move,radarCells,kit] of lateSurface) {
+    SHIP_CLASSES[key]={key,name,nation,category,rarity,len,width,hp,move,radarCells,radarEvery:RADAR_INTERVAL,
+      era:'coldLate',art:key,hull:name,damage:null,moveCost:category==='cruiser'?2:['destroyer','frigate'].includes(category)?1:3,
+      skills:[...kit.split(' '),'surfaceRadar'],ciwsMounts:key==='kievLate'||key==='kirovLate'||key==='kuznetsov'?8:undefined};
+  }
+  SHIP_CLASSES.iowaLate.skills.splice(1,0,'secondaryBattery');
+  SHIP_CLASSES.iowaLate.secondaryShells=3;
+  aswOnly.add('moskvaLate');
+  // 型号、舰名、国家、星级、长宽、耐久、航速、电量、噪声、制导、弹量、航程、装填、专属技能。
+  const lateBoats=[
+    ['type033Late','033型','cn',1,2,1,1,2,13,2,'passive',6,10,1,'subMine'],
+    ['whiskeyLate','613型威士忌级','su',1,2,1,1,2,11,2,'passive',6,10,1,'hydrophone'],
+    ['type205Late','205型','de',1,1,1,1,2,10,0,'wire',5,11,1,'periscope silentRun'],
+    ['mingLate','035型明级','cn',2,2,1,1,2,15,1,'active',8,12,1,'boatSonar subMine'],
+    ['foxtrotLate','641型狐步级','su',2,2,1,1,2,15,1,'wake',9,14,1,'subPing subMine'],
+    ['oberonLate','奥伯龙级','gb',2,2,1,1,2,16,0,'active',8,14,1,'boatSonar silentRun radioBuoy'],
+    ['type206','206型','de',2,1,1,1,2,12,0,'wire',6,12,1,'boatSonar periscope subMine'],
+    ['tangoLate','641B型探戈级','su',3,2,1,2,2,19,1,'wake',10,15,1,'acousticTiles subMine boatSonar'],
+    ['type209Late','209/1200型','de',3,1,1,1,2,14,0,'wire',8,14,0,'silentRun periscope bubbleDecoy'],
+    ['agostaLate','阿戈斯塔70型','fr',3,2,1,2,2,17,1,'wire',9,15,1,'sm39 silentRun bubbleDecoy'],
+    ['type206a','206A型','de',4,1,1,1,2,15,0,'wire',7,15,0,'boatSonar periscope subMine silentRun'],
+    ['harushio','春潮级','jp',4,2,1,2,2,19,0,'wire',10,16,0,'subHarpoon bowArray boatSonar bubbleDecoy'],
+    ['kilo','877型基洛级','su',4,2,1,2,2,18,0,'wake',10,16,1,'acousticTiles boatSonar subMine silentRun'],
+    ['kiloEKM','877EKM型基洛级','su',5,2,1,2,2,20,0,'combined',11,16,0,'acousticTiles subMine bubbleDecoy boatSonar'],
+    ['walrus','海象级','nl',5,2,1,2,2,21,0,'wire',12,17,0,'subHarpoon radioBuoy silentRun boatSonar'],
+    ['novemberLate','627A型十一月级','su',1,2,1,1,3,0,3,'passive',7,12,2,'subSprint reactorNoise'],
+    ['hanLate','091型汉级','cn',2,2,1,2,3,0,3,'active',8,13,1,'nuclearCruise subPing'],
+    ['victorLate','671型维克托Ⅰ级','su',2,2,1,2,3,0,2,'wake',10,15,1,'boatSonar subSprint'],
+    ['thresherLate','长尾鲨级','us',2,2,1,2,3,0,1,'wire',10,15,1,'bowArray silentRun radioBuoy boatSonar'],
+    ['valiant','勇士级','gb',2,2,1,2,3,0,2,'wire',9,14,1,'bubbleDecoy subSprint periscope'],
+    ['sturgeon','鲟鱼级','us',3,2,1,2,3,0,1,'wire',11,16,1,'subHarpoon boatSonar bowArray radioBuoy'],
+    ['victorII','671RT型维克托Ⅱ级','su',3,2,1,2,3,0,2,'wake',11,16,0,'subSprint bubbleDecoy subPing'],
+    ['charlieLate','670型查理Ⅰ级','su',3,2,1,2,3,0,2,'active',7,12,1,'p70 radioBuoy'],
+    ['rubis','红宝石级','fr',3,2,1,2,3,0,1,'wire',9,15,1,'sm39 boatSonar silentRun'],
+    ['alfaLate','705型阿尔法级','su',4,2,1,2,4,0,3,'active',9,15,0,'highSpeedScope bubbleDecoy subSprint'],
+    ['laLate','洛杉矶级Ⅰ批次','us',4,2,1,2,3,0,1,'combined',12,17,0,'subHarpoon boatSonar bowArray radioBuoy'],
+    ['trafalgar','特拉法尔加级','gb',4,2,1,2,3,0,1,'wire',12,17,0,'subHarpoon acousticTiles silentRun bubbleDecoy'],
+    ['improvedLA','688I型改进洛杉矶级','us',5,2,1,3,3,0,0,'combined',12,18,0,'subTomahawk boatSonar radioBuoy bowArray'],
+    ['akula','971型阿库拉级','su',5,2,1,3,4,0,1,'combined',12,18,0,'acousticTiles silentRun boatSonar subSprint'],
+    ['oscarII','949A型奥斯卡Ⅱ级','su',5,3,1,3,3,0,2,'wake',10,16,1,'subGranit radioBuoy boatSonar bubbleDecoy'],
+    ['yankeeLate','667A型杨基级','su',2,3,1,2,3,0,3,'wake',6,12,1,'subPing'],
+    ['lafayetteLate','拉斐特级','us',2,3,1,2,2,0,2,'wire',6,13,1,'bubbleDecoy'],
+    ['xia','092型夏级','cn',3,3,1,2,2,0,3,'active',6,13,1,'subSprint'],
+    ['deltaI','667B型德尔塔Ⅰ级','su',3,3,1,2,3,0,2,'wake',7,13,1,'subPing bubbleDecoy'],
+    ['franklin','本杰明·富兰克林级','us',3,3,1,2,2,0,2,'wire',7,13,1,'fleetBriefing'],
+    ['resolutionLate','决心级','gb',3,3,1,2,2,0,1,'wire',7,14,1,'silentRun fleetBriefing'],
+    ['deltaLate','667BDR型德尔塔Ⅲ级','su',4,3,1,3,3,0,2,'wake',8,14,1,'distantRecon'],
+    ['redoutableLate','可畏级（法国）','fr',4,3,1,2,3,0,1,'wire',8,15,1,'bubbleDecoy silentRun'],
+    ['inflexible','不屈号改进型（法国）','fr',4,3,1,3,3,0,1,'wire',8,15,1,'distantRecon bubbleDecoy'],
+    ['deltaIV','667BDRM型德尔塔Ⅳ级','su',5,3,1,3,3,0,1,'combined',9,15,1,'distantRecon acousticTiles'],
+    ['ohio','俄亥俄级','us',5,3,1,3,3,0,0,'wire',9,16,1,'silentRun fleetBriefing bubbleDecoy'],
+    ['typhoon','941型台风级','su',5,3,1,4,3,0,2,'wake',10,16,1,'acousticTiles bubbleDecoy distantRecon'],
+  ];
+  for (const [key,name,nation,rarity,len,width,hp,move,battery,noise,guidance,ammo,torpedoRange,cooldown,kit] of lateBoats) {
+    const skills=['singleTorpedo',...kit.split(' ')];
+    const strategic=['yankeeLate','lafayetteLate','xia','deltaI','franklin','resolutionLate','deltaLate','redoutableLate','inflexible','deltaIV','ohio','typhoon'].includes(key);
+    if (strategic) skills.push('strategicRecon','strategicStrike');
+    const mission=battery?null:strategic?'战略核潜艇':['charlieLate','oscarII'].includes(key)?'巡航导弹核潜艇':'攻击核潜艇';
+    SHIP_CLASSES[key]={key,name,hull:name,art:key,nation,rarity,len,width,hp,move,damage:1,
+      era:'coldLate',category:'submarine',torpedoRange,skills,
+      underwater:{guidance,ammo,cooldown,nuclear:!battery,damage:5,capacity:battery||null,noise,mission}};
+  }
+
   // 远距听音按艇型与任务分配。近距视野独立，战略艇只保留原有战略侦察。
   const boatListenCd = {
     xxi:2, xxiCold:2, nautilus:2, tang:2, oberon:2, november:2,
@@ -708,6 +835,9 @@
     han:2, victor:1, thresher:1, losAngeles:1
   };
   for (const key of Object.keys(boatListenCd)) SHIP_CLASSES[key].skills.splice(1,0,'boatSonar');
+  // 通信能力按侦察与导弹协同定位选配，不随动力类型或星级自动继承。
+  for (const key of ['nautilus','oberonMid','thresher','losAngeles','echoII','charlieII'])
+    SHIP_CLASSES[key].skills.push('radioBuoy');
 
   // 电池与冷战制导、抗炮击规则分开。IX C、VII C/41、伊-400 采用战时通气管配置。
   const wartimeBatteries = {
@@ -723,6 +853,7 @@
   }
   // 每局布雷次数、冷却回合。系游戏配额，不等于历史最大载雷量。
   const mineLoadouts = {
+    type033Late:[2,4],mingLate:[3,3],foxtrotLate:[4,2],type206:[3,3],tangoLate:[5,2],type206a:[4,2],kilo:[4,2],kiloEKM:[5,2],
     whiskeyMid:[2,4],type033:[3,3],romeoMid:[3,3],foxtrotMid:[4,2],ming:[3,3],
     oberonMid:[3,3],agosta:[3,2],tango:[5,2],
     viicCold:[1,0], ixcCold:[3,3], gatoCold:[2,4], balaoCold:[2,4], xxiCold:[2,3],
@@ -903,6 +1034,38 @@
       damageControl: { rarity: 1, category: '一次性支援卡', name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
       speed: { rarity: 1, category: '一次性支援卡', name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
       recon: { rarity: 1, category: '一次性支援卡', name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
+      lineSweep: { era: 'ww2', rarity: 1, category: '一次性支援卡', name: '横向搜索', icon: '━', scan: 'line',
+        desc: '选择敌方一格，向左右各搜索 4 格，含中心共至多 9 格。情报保留至下回合结束。' },
+      gridSweep: { era: 'ww2', rarity: 2, category: '一次性支援卡', name: '撒网搜索', icon: '⠿', scan: 'grid',
+        desc: '选择敌方一格，在周围 5×5 内隔行隔列搜索 9 格，情报保留至下回合结束。' },
+      diamondSweep: { era: 'ww2', rarity: 3, category: '一次性支援卡', name: '扇区排查', icon: '◇', scan: 'diamond',
+        desc: '搜索距指定格上下左右合计不超过 2 格的菱形区域，最多 13 格，情报保留至下回合结束。' },
+      patchRun: { era: 'ww2', rarity: 2, category: '一次性支援卡', name: '抢修撤离', icon: '✚', heal: 1, ap: 2,
+        desc: '选择受损水面舰，恢复 1 HP，并补充 2 行动点，最多补至 6。' },
+      rescueTeam: { era: 'ww2', rarity: 4, category: '一次性支援卡', name: '危舰救援', icon: '✚', heal: 5, critical: true,
+        desc: '选择只剩 1～2 HP 的水面舰，恢复 5 HP。不能复活沉舰。' },
+      tender: { era: 'ww2', rarity: 3, category: '一次性支援卡', name: '随队补给', icon: '⚓', groupHeal: 1, limit: 3, instant: true,
+        desc: '为损失血量最多的 3 艘未沉水面舰各恢复 1 HP。' },
+      regroup: { era: 'ww2', rarity: 3, category: '一次性支援卡', name: '紧急转进', icon: '↝', ap: 6, instant: true,
+        desc: '将基础行动点补满至 6。保留已安排的行动及其消耗，不重置已行动标记。' },
+      dockFleet: { era: 'ww2', rarity: 5, category: '一次性支援卡', name: '浮动船坞', icon: '⚓', groupHeal: 2, limit: 4, instant: true, once: true,
+        desc: '为损失血量最多的 4 艘未沉水面舰各恢复 2 HP。每局限抽一次。' },
+      smokeScreen: { era: 'ww2', rarity: 1, category: '增益卡', name: '烟幕掩护', icon: '≋', duration: 2, unit: true,
+        desc: '选择一艘水面舰，含本回合共 2 回合，敌舰炮瞄准该舰所在格时散布 +1。' },
+      aaCurtain: { era: 'ww2', rarity: 2, category: '增益卡', name: '防空火幕', icon: '✧', duration: 3, unit: true,
+        desc: '选择一艘水面舰，含本回合共 3 回合，瞄准该舰所在格的敌机轰炸散布 +1。' },
+      repairCrew: { era: 'ww2', rarity: 2, category: '增益卡', name: '随舰工班', icon: '✚', duration: 3, unit: true, tick: true,
+        desc: '选择一艘水面舰，接下来 3 个回合开始时各恢复 1 HP。沉没或换舰后失效。' },
+      rangeFinder: { era: 'ww2', rarity: 3, category: '增益卡', name: '远距测距仪', icon: '⌖', duration: 4, unit: true, requires: '舰炮',
+        desc: '选择一艘有舰炮的水面舰，含本回合共 4 回合，主炮射程 +1 档。与炮术校正的射程加成不叠加。' },
+      bombSight: { era: 'ww2', rarity: 3, category: '增益卡', name: '俯冲瞄准具', icon: '✈', duration: 4, unit: true, requires: '航空打击',
+        desc: '选择一艘具备航空打击能力的水面舰，含本回合共 4 回合，该舰航空轰炸基础散布 −1，最低 0。' },
+      shellHoist: { era: 'ww2', rarity: 4, category: '增益卡', name: '快速扬弹机', icon: '▲', duration: 3, unit: true, requires: '舰炮',
+        desc: '选择一艘有舰炮的水面舰，含本回合共 3 回合，该舰常规舰炮齐射多发射 1 枚炮弹。' },
+      fuelTrain: { era: 'ww2', rarity: 4, category: '增益卡', name: '油船编队', icon: '↝', duration: 3, instant: true, tick: true,
+        desc: '接下来 3 个回合开始时各额外补充 1 行动点，最多补至 6。' },
+      linkedFire: { era: 'ww2', rarity: 5, category: '增益卡', name: '联合火控', icon: '◎', duration: 3, instant: true, once: true,
+        desc: '含本回合共 3 回合，全舰队舰炮和舰载机轰炸瞄准已侦察格时散布 −1，最低 0。每局限抽一次。' },
       outpost: {name: '前哨轮换',rarity: 1,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['destroyer','cruiser'],sameTier: true,baseOnly: true,retain: true,desc: '选择一艘驱逐舰或巡洋舰，随机换成同星、同舰种的另一种基础型号。不出功勋舰，保留当前血量比例和本轮行动状态。'},
       reserveDD: {name: '后备舰艇',rarity: 1,category: '补船',era: 'ww2',icon: '＋',pool: ['destroyer'],range: [1,1],baseOnly: true,desc: '随机获得一艘1星驱逐舰，不出功勋舰。'},
       destroyerAid: {name: '驱逐舰增援',rarity: 2,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer'],desc: '随机获得一艘驱逐舰，星级随回合变化。'},
@@ -928,6 +1091,26 @@
       fleetCall: {name: '舰队征召',rarity: 5,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship','submarine'],roleChoice: true,selectThree: true,once: true,desc: '指定攻击型、信息型或支援型，随机生成3艘符合该定位的舰船，从中选一艘加入舰队。每局限抽一次。'},
       twinAid: {name: '双舰增援',rarity: 5,category: '补船',era: 'ww2',icon: '＋',pool: ['destroyer','cruiser'],range: [2,3],baseOnly: true,pair: true,once: true,desc: '分别随机获得一艘驱逐舰和一艘巡洋舰，基础型号均为2～3星，不出功勋舰。每局限抽一次。'},
       capitalRefit: {name: '主力舰改建',rarity: 5,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['cruiser'],convert: ['carrier','battleship'],sameTier: true,once: true,desc: '选择一艘巡洋舰，将其改建为同星级的随机战列舰或航空母舰。可出功勋舰。每局限抽一次。'},
+      coldLine: { era:'cold', tactical:true, field:'own', rarity:3, category:'一次性支援卡', name:'海上警戒线', icon:'≡',
+        desc:'点击己方海域，选一行或一列及其两侧相邻线。监听2回合，首次有敌艇穿越时报告一次模糊方位。静止不报。' },
+      coldPatrol: { era:'cold', tactical:true, field:'own', radius:2, rarity:4, category:'一次性支援卡', name:'岸基反潜巡逻', icon:'✈',
+        desc:'移动后搜索己方指定5×5区域一次，精确标记区内敌艇至下回合结束，不投雷。' },
+      coldTrack: { era:'cold', tactical:true, field:'enemy', radius:0, rarity:5, once:true, category:'一次性支援卡', name:'海空联合搜索', icon:'◎',
+        desc:'选择敌方海域一个已共享的水面接触，连续2次移动结算后各更新1格舰位。起始格已空则失联，不提供精准制导。每局限一张。' },
+      coldPush: { era:'cold', tactical:true, field:'enemy', instant:true, front:GUN_FORWARD_DEPTH, rarity:2, category:'一次性支援卡', name:'逼退令', icon:'»',
+        desc:'移动后、开火前，舰体进入敌方靠近交界线前7列的所有水面舰后撤2格，受阻即停。无需侦察，不报告命中。' },
+      coldCurrent: { era:'cold', tactical:true, field:'enemy', radius:2, rarity:1, category:'一次性支援卡', name:'横切洋流', icon:'↕',
+        desc:'选择敌方5×5海域及上、下方向。移动和逼退后，区内所有水面舰沿该方向漂移1格，受阻不动。可盲打，不报告命中。' },
+      coldAnchor: { era:'cold', unit:true, duration:2, rarity:2, category:'增益卡', name:'抛锚固守', icon:'⚓',
+        desc:'选己方一艘水面舰，2回合内免疫逼退与洋流，当回合未移动时瞄准该舰的敌方舰炮散布+1（与烟幕卡不叠加）。' },
+      coldBuoy: { era:'cold', tactical:true, rarity:1, category:'一次性支援卡', name:'听音浮标', icon:'◉', radius:4,
+        desc:'在己方海域投放浮标，监听本回合和下回合半径 4 格内的潜艇。结算后只报告可疑区域，可能漏报或误报。最多同时部署 2 枚。' },
+      coldQuiet: { era:'cold', tactical:true, rarity:2, category:'增益卡', name:'低速护航', icon:'≋', unit:true,
+        desc:'选择己方水面舰。本回合和下回合若只移动 1 格，敌方鱼雷不会靠航行噪声锁定该舰。直接碰撞、尾流和主动制导仍有效。' },
+      coldWatch: { era:'cold', tactical:true, rarity:2, category:'增益卡', name:'雷达值更', icon:'◎', unit:true,
+        desc:'选择已开机且预热完毕的对海搜索雷达舰，下次自动搜索提前 1 回合。最快下回合触发，关机失效。' },
+      coldRelief: { era:'cold', tactical:true, rarity:3, category:'增益卡', name:'战斗机换班', icon:'✈', unit:true,
+        desc:'选择巡逻机受损的航母，补充 1 架巡逻战斗机。若已全损，整备缩短 1 回合，最快下回合恢复。' },
       airWarning: { era:'cold', rarity: 5, category: '一次性支援卡', name: '空中预警支援', icon: '◎', sensor:'support', size:7, rounds:3,
         desc:'指定敌方 7×7 海域，连续 3 回合显示区内水面舰的完整舰体和型号，不显示血量。每张使用一次。' },
       barrage: { rarity: 1, category: '增益卡', name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
@@ -1078,13 +1261,67 @@
     return picked;
   }
 
+  // 只继承明确列入冷战早期的牌。共用出牌逻辑和手牌 ID，差异仅在该时代生效。
+  const coldMain = ['carrier','cruiser','destroyer','battleship'];
+  const coldScreen = ['frigate','destroyer','cruiser'];
+  const coldSurface = [...coldMain,'frigate'];
+  const coldRoles = {strikeGroup:'攻击型',scoutGroup:'信息型',supportGroup:'支援型',
+    torpedoGroup:'雷击',aswGroup:'反潜',aaGroup:'编队防空'};
+  const coldVariants = {
+    capital: {pool:coldMain,minimum:3,desc:'随机获得一艘航母、巡洋舰、驱逐舰或战列舰。基础型号至少 3 星，上限随回合变化。'},
+    capital2: {pool:coldMain,minimum:3,desc:'自选航母、巡洋舰、驱逐舰或战列舰。基础型号至少 3 星，上限随回合变化。每局限抽一次。'},
+    capital3: {pool:coldMain,desc:'第 20 回合起可用。自选航母、巡洋舰、驱逐舰或战列舰，抽取 4～5 星基础型号。每局限抽一次。'},
+    refresh: {desc:'按当前回合的星级范围重抽同舰种基础型号，可能降星。'},
+    refresh2: {desc:'重抽同舰种基础型号，不受回合限制。可用星级等概率。'},
+    upgrade: {desc:'选择己方一艘在场舰船，换成当前星级范围内同舰种、星级不低于原舰的另一型号。'},
+    upgrade2: {desc:'选择己方一艘在场舰船，换成当前星级范围内同舰种、星级更高的型号。'},
+    upgrade3: {name:'五星换装',desc:'选择己方一艘在场舰船，换成同舰种的另一款 5 星基础型号。'},
+    escortAid: {pool:coldScreen,desc:'随机获得一艘具有「编队防空」或「反潜」能力的 1～3 星护卫舰、驱逐舰或巡洋舰。'},
+    radarAid: {pool:coldSurface,desc:'随机获得一艘具备「对海雷达」的水面舰，星级随回合变化。'},
+    fireAid: {pool:coldSurface,desc:'随机获得一艘具备「火控支援」的水面舰，星级随回合变化。'},
+    airAid: {pool:coldSurface,desc:'随机获得一艘具备「航空打击」或「航空侦察」的水面舰。基础型号至少 3 星，上限随回合变化。'},
+    fleetCall: {pool:[...coldSurface,'submarine']},
+    roleSwap: {sources:coldScreen,desc:'选择一艘护卫舰、驱逐舰或巡洋舰，指定攻击型、信息型或支援型，重抽符合定位的同舰种型号。可降星。'}
+  };
+  for (const [type,tag] of Object.entries(coldRoles)) {
+    const tier=type==='strikeGroup'?'基础型号至少 2 星，上限随回合变化':'星级随回合变化';
+    const pool=type==='aswGroup' ? ['frigate','destroyer'] : coldScreen;
+    const kinds=type==='aswGroup' ? '护卫舰或驱逐舰' : '护卫舰、驱逐舰或巡洋舰';
+    coldVariants[type]={pool,desc:'随机获得一艘具备「'+tag+'」的'+kinds+'。'+tier+'。'};
+  }
+  const coldImports = [
+    'lineSweep','gridSweep','patchRun','rescueTeam','tender','regroup',
+    'smokeScreen','aaCurtain','repairCrew','rangeFinder','bombSight','fuelTrain',
+    'destroyerAid','subAid','escortCarrier','roleRefit','eliteSelection'
+  ];
+  const coldCards=Object.fromEntries([...coldImports,...Object.keys(coldVariants)].map(type=>
+    [type,{...ROGUE.cards[type],...coldVariants[type],era:'cold'}]));
+
+  // 后续时代独立登记通用技能，避免冷战早期将来的专属牌自动进入其他卡包。
+  // 补船、升级沿用测试模式原本的冷战早期舰池及其选舰规则。
+  const sharedPostwar = [
+    ...coldImports,...Object.keys(coldVariants),
+    'coldLine','coldPatrol','coldTrack','coldPush','coldCurrent','coldAnchor',
+    'coldBuoy','coldQuiet','coldWatch','coldRelief','airWarning'
+  ];
+  const eraCards={cold:coldCards};
+  for (const era of ['coldMid','coldLate','modern']) {
+    eraCards[era]=Object.fromEntries(sharedPostwar.map(type=>
+      [type,{...(coldCards[type] || ROGUE.cards[type]),era}]));
+  }
+
+  function rogueCardRule(type,era='ww2') {
+    if (!Object.hasOwn(ROGUE.cards,type)) return null;
+    return eraCards[era]?.[type] || ROGUE.cards[type];
+  }
+
   function rogueCardAvailable(type,era='ww2') {
-    const card=ROGUE.cards[type];
-    return Object.hasOwn(ROGUE.cards,type) && (!card.era || card.era===era);
+    const card=rogueCardRule(type,era);
+    return !!card && (!card.era || card.era===era);
   }
 
   function rogueShipRange(type, stage, current) {
-    const rule = ROGUE.cards[type];
+    const rule = rogueCardRule(type,stage?.era);
     let min = rule.range?.[0] || stage?.min || 1;
     const max = rule.range?.[1] || stage?.max || 5;
     min=Math.max(min,rule.minimum || 1);
@@ -1106,7 +1343,7 @@
   }
 
   function rogueModels(category, excludeKeys, stage, type, current, role) {
-    const rule = ROGUE.cards[type];
+    const rule = rogueCardRule(type,stage?.era);
     const { min, max } = rogueShipRange(type, stage, current);
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
     if (!rogueCardAvailable(type,stage?.era) || (rule.roleChoice && role && !SHIP_ROLES.includes(role))) return [];
@@ -1126,7 +1363,7 @@
   }
 
   function drawRogueShip(category, excludeKeys, stage, type, current, role, models) {
-    const rule=ROGUE.cards[type];
+    const rule=rogueCardRule(type,stage?.era);
     const skip=(excludeKeys || []).concat(current ? [current.key] : []);
     const bases=models || rogueModels(category,skip,stage,type,current,role);
     if (rule.honorOnly) return bases.length ? pickGachaRarity(bases,rollGachaRarity()) : null;
@@ -1151,18 +1388,18 @@
   }
 
   function drawRogueUpgrade(current, excludeKeys, stage, type = 'upgrade') {
-    if (!current || ROGUE.cards[type]?.category !== '舰船升级') return null;
+    if (!current || rogueCardRule(type,stage?.era)?.category !== '舰船升级') return null;
     return rogueOffers(type,stage,current,excludeKeys)[0] || null;
   }
 
   function rogueOptions(type,stage,current,skip,role) {
-    const rule=ROGUE.cards[type];
+    const rule=rogueCardRule(type,stage?.era);
     const kinds=current ? replacementKinds(rule,current) : rule.pool || [];
     return kinds.map(kind=>({kind,models:rogueModels(kind,skip,stage,type,current,role)})).filter(o=>o.models.length);
   }
 
   function rogueOffers(type,stage,current,skip=[],role) {
-    const rule=ROGUE.cards[type];
+    const rule=rogueCardRule(type,stage?.era);
     const options=rogueOptions(type,stage,current,skip,role);
     const results=[];
     for (let i=0;i<(rule.selectThree ? 3 : rule.pair ? 2 : 1);i++) {
@@ -1178,7 +1415,7 @@
   }
 
   function validRogueShip(type,stage,current,ship,role) {
-    const rule=ROGUE.cards[type];
+    const rule=rogueCardRule(type,stage?.era);
     if (!ship || ship.era!==stage.era || (rule.baseOnly && !ship.base) || (!rule.roleChoice && role) ||
         (rule.roleChoice && !SHIP_ROLES.includes(role)) || !matchesShipTags(ship,role || rule.tags)) return false;
     return rogueOptions(type,stage,current,[],role).some(o=>inShipPool(ship,o.kind) &&
@@ -1187,7 +1424,7 @@
 
   // 随机增援和自选增援共用可用舰种，不能抽到当前时代尚无型号的空池。
   function reinforceCategories(type,stage) {
-    const rule=ROGUE.cards[type];
+    const rule=rogueCardRule(type,stage?.era);
     if (!rule?.pool || !rogueCardAvailable(type,stage?.era)) return [];
     const {min,max}=rogueShipRange(type,stage);
     return rule.pool.filter(category=>Object.values(SHIP_CLASSES).some(cls=>
@@ -1196,7 +1433,7 @@
   }
 
   function drawRogueReinforce(excludeKeys, type = 'reinforce', stage, choice) {
-    const rule = ROGUE.cards[type];
+    const rule = rogueCardRule(type,stage?.era);
     const pool = reinforceCategories(type,stage);
     if (!pool?.length || (rule.choose && !pool.includes(choice))) return null;
     const category = rule.choose ? choice : pool[Math.floor(Math.random() * pool.length)];
@@ -1368,6 +1605,20 @@
     };
   }
 
+  // 距离均从防守海域边界向外量。载机从发射线前出到引导线，逐架判定失导。
+  function guidedAirStrike(name,model,planes,min,cooldown,standoffDistance,guideDistance) {
+    const tv=model==='aj168', aircraft=tv?'buccaneer':'a4';
+    const flightArt=tv?'aircraft-buccaneer-martel':'aircraft-a4-'+model;
+    return {name,air:true,jet:true,airMissile:true,airGuidance:'command',seeker:tv?'optical':'command',
+      aircraft,flightArt,standoffDistance,guideDistance,
+      flightPath:'low',speedBand:tv?'subsonic':'supersonic',
+      uses:Infinity,cooldown,shells:planes,missilesPerPlane:1,spread:0,damageMin:min,damageMax:min+1,
+      resolve:()=>({damage:min+Math.floor(Math.random()*2)}),
+      desc:planes+' 架'+(tv?'掠夺者 S.2D':'A-4E 天鹰')+'各发射 1 枚导弹，攻击已发现的指定格。每枚 '+
+        min+'–'+(min+1)+' 伤，基础散布 0，不追踪移动目标。载机前出'+(tv?'电视':'无线电')+
+        '引导，被击落时对应导弹失效。冷却 '+cooldown+' 回合。'};
+  }
+
   const VOLNA_KILL_RATE = 0.20;
   const TERRIER_KILL_RATE = 0.30;
   const VOLNA_AIR_REACH = 4;
@@ -1391,6 +1642,12 @@
   }
 
   const rotorTypes={
+    hermesLate:['海王','hss2',1,8,5,2,6],moskvaLate:['卡-25PL','ka25pl',2,8,6,3,6],
+    principe:['海王','hss2',1,8,5,3,5],invincible:['山猫','lynx',2,9,5,2,4],
+    kievLate:['卡-27','ka27',1,8,6,2,7],harunaLate:['海王','hss2',2,8,6,2,6],
+    leanderLate:['黄蜂','wasp',1,9,4,2,0],bremen:['山猫','lynx',1,9,5,2,4],
+    duke:['山猫','lynx',1,9,6,2,5],perryLate:['SH-2F','sh2f',1,8,5,2,5],
+    perryLong:['SH-60B','mh60r',2,9,6,2,6],
     centaur:['威塞克斯','wessex',1,8,5,3,5],centaurMid:['威塞克斯','wessex',2,8,5,2,5],
     tigerHeli:['威塞克斯','wessex',1,8,5,2,5],leanderMid:['黄蜂','wasp',1,9,4,2,0],
     broadsword:['山猫','lynx',1,9,4,2,3],perry:['SH-2F','sh2f',1,8,5,3,5],
@@ -1403,6 +1660,10 @@
     moskva:{guide:{name:'卡-25Ts',art:'ka25ts',guide:2,ammo:0,listen:0,label:'目标指示 · 卡-25Ts'}},
     kiev:{guide:{name:'卡-25Ts',art:'ka25ts',guide:2,ammo:0,listen:0,label:'目标指示 · 卡-25Ts'}}
   };
+  for (const key of ['invincible','duke','bremen']) rotorOptions[key]=rotorOptions.broadsword;
+  rotorOptions.leanderLate=rotorOptions.leanderMid;
+  rotorOptions.kievLate=rotorOptions.kiev;
+  rotorOptions.moskvaLate=rotorOptions.moskva;
   function heloProfile(def,loadout='asw') {
     const type=rotorTypes[def?.classKey||def?.key];
     if (!type) return null;
@@ -1419,6 +1680,12 @@
 
   // 技能与弹体分开，多种发射架可以共用同一种导弹。
   const MISSILE_ART = Object.freeze({
+    // 尚无单独贴图的弹种暂用同系列或同用途外形。
+    otomat:'exocet',granit:'p500',subGranit:'p500',tomahawkAS:'harpoon',subTomahawk:'harpoon',harpoonLate:'harpoon',
+    sm39:'exocet',subHarpoon:'harpoon',yj8:'exocet',aspide:'seasparrow',masurca:'terrier',
+    sm2mr:'sm1mr',sm2er:'sm1er',sm2vls:'sm1mr',fort:'shtorm',
+    seaEagle:'seaeagle',hornetStrike:'agm84a',intruderStrike:'agm84a',carrierWave:'agm84a',harm:'agm88a',
+    aim54a:'aim54a',aim7f:'aim7f',aim9l:'aim9l',r60:'r60',r27:'aim7f',
     as12:'as12',seaskua:'seaskua',
     p6:'p6',p70:'p70',p120:'p120',
     sy1:'sy1',hy1:'hy1',p35Salvo:'p35',p500:'p500',moskit:'moskit',harpoonEarly:'harpoon',exocet:'exocet',
@@ -1426,10 +1693,26 @@
     talos:'talos',terrier:'terrier',tartar:'tartar',standardMR:'sm1mr',standardER:'sm1er',
     seaSparrow:'seasparrow',seaSlug:'seaslug',seaDart:'seadart',seaWolf:'seawolf',hq61:'hq61',
     m1Volna:'volna',twinVolna:'volna',m11Storm:'shtorm',osaM:'osam',uragan:'uragan',kinzhal:'kinzhal',
-    aim9b:'aim9b',aim7e:'aim7e',firestreak:'firestreak',kh23m:'kh23m',shrike:'aim7e'
+    aim9b:'aim9b',aim7e:'aim7e',firestreak:'firestreak',kh23m:'kh23m',shrike:'aim7e',
+    agm12b:'agm12b',agm12bWave:'agm12b',agm12c:'agm12c',aj168:'aj168'
   });
 
   const SKILLS = {
+    harrierBomb:{...jetBomb(2,3),aircraft:'seaharrier'},
+    flankerBomb:{...jetBomb(2,4),aircraft:'su33'},
+    phalanx:{...passiveSkill('密集阵近防炮','自动拦截突破外层防御的导弹，保护本舰与近邻。雷达静默时停用。'),aaType:'ciws'},
+    aspide:fleetSam('蝮蛇',4,.34),masurca:fleetSam('马舒尔卡',7,.32),
+    sm2mr:fleetSam('标准-2 中程',9,.42),sm2er:fleetSam('标准-2 增程',13,.44),
+    sm2vls:fleetSam('标准-2 垂直发射型',11,.44),fort:fleetSam('S-300F 堡垒',12,.43),
+    otomat:shipMissile('奥托马特','lock',42,30,.89,3,5,8,2),
+    granit:shipMissile('P-700 花岗岩','search',58,34,.85,5,7,8,3),
+    tomahawkAS:shipMissile('BGM-109B 反舰战斧','search',56,32,.84,4,6,8,3),
+    harpoonLate:shipMissile('RGM-84 鱼叉','lock',40,32,.92,3,5,8,2),
+    yj8:shipMissile('鹰击-8','lock',30,25,.86,3,5,6,2),
+    sm39:boatMissile('SM39 飞鱼',15,.88,3,5,4,3),
+    subHarpoon:boatMissile('UGM-84 潜射鱼叉',19,.9,3,5,5,3),
+    subGranit:boatMissile('P-700 潜射花岗岩',31,.85,5,7,8,3),
+    subTomahawk:boatMissile('UGM-109B 反舰战斧',28,.86,4,6,6,3),
     dutch152:navalGun(4,0,1,1,2,0,'152mm'),
     colbertGun:navalGun(9,0,1,2,1,0,'127mm'),
     tiger152:navalGun(5,0,1,1,2,0,'152mm'),
@@ -1473,7 +1756,7 @@
     mk45Gun:navalGun(6,0,1,1,1,0,'127mm'),
     ak130Gun:navalGun(8,0,1,1,1,0,'130mm'),
     ak100Gun:navalGun(6,0,1,1,1,0,'100mm'),
-    ak630Defense:{...passiveSkill('AK-630 近防炮','在舰体附近自动拦截来袭反舰导弹。'),aaType:'ciws'},
+    ak630Defense:{...passiveSkill('AK-630 近防炮','自动以密集炮火拦截突破外层防御的导弹，保护本舰和附近友舰。雷达静默时停用。'),aaType:'ciws'},
     sy1:shipMissile('上游一号','lock',32,32,0.7,3,5,4,3),
     hy1:shipMissile('海鹰一号','lock',40,32,0.8,3,6,6,3),
     harpoonEarly:shipMissile('RGM-84 鱼叉','search',44,33,0.85,3,5,8,2),
@@ -1578,10 +1861,15 @@
     shrike:{name:'AGM-45 百舌鸟反辐射导弹',air:true,jet:true,airMissile:true,antiRadar:true,searchRadius:2,
       aircraft:'a4',flightArt:'aircraft-a4-shrike',missileArt:'agm45',standoffDistance:4,airGuidance:'passive',
       shells:1,spread:0,damageMin:2,damageMax:4,uses:Infinity,cooldown:2,resolve:()=>({damage:2+Math.floor(Math.random()*3)}),
-      desc:'派 1 架 A-4 发射 1 枚导弹，搜索指定 5×5 区域，攻击距中心最近的开机雷达舰，造成 2–4 伤。可盲射，无辐射源时失锁。冷却 2 回合。'},
+      suppressRounds:2,
+      desc:'派 1 架 A-4 发射 1 枚导弹，攻击指定 5×5 区域内距中心最近的开机雷达舰，造成 2–4 伤，命中后压制其雷达 2 回合。可盲射，无辐射源时失锁。冷却 2 回合。'},
     prowler:{name:'EA-6B 电子压制',air:true,jet:true,airJammer:true,searchRadius:2,duration:3,
       aircraft:'a6',flightArt:'aircraft-ea6b',shells:1,spread:0,uses:Infinity,cooldown:4,resolve:()=>({damage:0}),
       desc:'派 1 架徘徊者压制指定 5×5 海域。突防后削弱区内舰船的对海搜索和雷达制导防空，持续 3 回合（含本回合）。先于普通攻击结算，同类不叠加。冷却 4 回合。'},
+    agm12b:guidedAirStrike('AGM-12B 小斗犬','agm12b',3,1,2,3,1),
+    agm12bWave:guidedAirStrike('AGM-12B 小斗犬','agm12b',4,1,2,3,1),
+    agm12c:guidedAirStrike('AGM-12C 重型小斗犬','agm12c',3,2,3,4,2),
+    aj168:guidedAirStrike('AJ.168 马特尔','aj168',3,2,3,7,4),
     kh23m:{name:'Kh-23M 空对舰导弹',air:true,jet:true,airMissile:true,standoffDistance:3,airGuidance:'command',guideDistance:1,
       uses:Infinity,cooldown:2,shells:2,missilesPerPlane:2,spread:0,damageMin:1,damageMax:2,resolve:()=>({damage:1+Math.floor(Math.random()*2)}),
       desc:'2 架雅克-38 各发射 2 枚导弹，随后前出引导。载机被击落时该机的导弹均失效。攻击已发现的指定格，每枚 1–2 伤，基础散布 0，不追踪移动目标。冷却 2 回合。'},
@@ -1766,6 +2054,8 @@
     qClassTorpedo: surfaceTorpedo(1,15,false,4,2),
     simpleHydrophone: passiveSkill('水下听音','基础监听 4 格，仅报告方位。静默目标可能漏检，高速航行时暂停。'),
     passiveSonar: passiveSkill('被动声呐','监听距离随目标噪声变化。静止艇可能漏检，噪声越大，探测距离越远、误差越小。多站联合定位。本舰移动 2 格时范围 −2，3 格起暂停。'),
+    radioBuoy:{name:'实时通信浮标',uses:Infinity,cooldown:5,duration:3,radius:4,
+      desc:'在艇艏投放固定浮标，立即共享本艇精确接触，离开通信范围后中断。敌方在结算后收到模糊信号。不耗技能点，持续 3 回合，冷却 5 回合。'},
     boatSonar:{name:'被动监听',subTool:true,uses:Infinity,cooldown:2,resolve:()=>({}),
       desc:'消耗 1 技能点，从艇艏监听附近水面舰，标出可疑区域。目标越快越易定位，远处可能漏听。不暴露本艇，情报不共享。'},
     nuclearCruise: passiveSkill('核动力巡航','移动 1–2 格后仍可发射单发鱼雷，照常消耗技能点。发射后不能再移动。'),
@@ -2657,6 +2947,23 @@
   };
 
   // 防空参数为游戏平衡值。每艘舰的每套系统按一批来袭目标独立计数。
+  for (const [key,name,aircraft,model,shells,standoffDistance,cooldown] of [
+    ['seaEagle','海鹰反舰导弹','seaharrier','seaeagle',2,6,2],
+    ['hornetStrike','大黄蜂 · AGM-84 鱼叉','fa18','agm84a',3,7,2],
+    ['intruderStrike','入侵者 · AGM-84 鱼叉','a6','agm84a',3,8,2],
+    ['carrierWave','鱼叉饱和攻击','fa18','agm84a',4,7,3]
+  ]) SKILLS[key]={name,air:true,jet:true,airMissile:true,airGuidance:'active',seeker:'active',
+    aircraft,flightArt:'aircraft-'+aircraft+'-'+model,standoffDistance,flightPath:'skim',speedBand:'subsonic',
+    uses:Infinity,cooldown,shells,missilesPerPlane:1,spread:0,damageMin:2,damageMax:3,resolve:()=>({damage:2+Math.floor(Math.random()*2)}),
+    desc:shells+' 架攻击机各发射 1 枚主动制导导弹，发射后脱离。攻击已发现的指定格，不追踪移动目标。每枚 2–3 伤，冷却 '+cooldown+' 回合。'};
+  SKILLS.harm={...SKILLS.shrike,name:'AGM-88A 哈姆反辐射导弹',aircraft:'fa18',flightArt:'aircraft-fa18-agm88a',
+    missileArt:'agm88a',standoffDistance:7,seeker:'passive',flightPath:'low',speedBand:'supersonic',
+    desc:SKILLS.shrike.desc.replace('A-4','F/A-18')};
+  for (const key of ['otomat','granit','tomahawkAS','harpoonLate','yj8','sm39','subHarpoon','subGranit','subTomahawk']) {
+    const heavy=key==='granit'||key==='subGranit';
+    Object.assign(SKILLS[key],{seeker:'active',flightPath:heavy?'dive':'skim',
+      speedBand:heavy?'supersonic':'subsonic',terminalManeuver:heavy});
+  }
   const flightPaths={
     high:['高空巡航',15,1.2], medium:['中空巡航',10,1], low:['低空巡航',6,.8],
     skim:['掠海飞行',3,.6], dive:['高空俯冲',12,.8]
@@ -2676,7 +2983,9 @@
     ['talos',5,12,.03,2],['seaDart',3,10,.04,3],['standardMR',2,6,.05,3],
     ['standardER',4,11,.05,4],['seaSparrow',0,3,.05,2],['uragan',1,6,.05,4],
     ['kinzhal',0,3,.06,4],['seaWolf',0,2,.07,2],['osaM',1,3,.04,2],
-    ['hq61',1,3,.02,1],['ak630Defense',0,1,.45,1]
+    ['hq61',1,3,.02,1],['ak630Defense',0,2,.25,2],['phalanx',0,2,.30,2],
+    ['aspide',0,4,.06,3],['masurca',3,7,.03,2],['sm2mr',2,9,.065,4],
+    ['sm2er',3,13,.07,5],['sm2vls',1,11,.07,6],['fort',3,12,.065,5]
   ]) {
     const sk=SKILLS[key];
     Object.assign(sk,{missileMinimum:minimum,missileReach:reach,missileInterceptRate:rate,limit});
@@ -2688,8 +2997,13 @@
         (sk.cooldown?'开火后冷却 '+sk.cooldown+' 回合。':'');
     }
   }
-  for(const key of ['kiev','sovremenny','udaloy']) SHIP_CLASSES[key].skills.push('ak630Defense');
-  for (const key of ['audacious','midway','forrestal','midwayMid','kittyHawk','enterprise65','nimitz'])
+  // 仅按该时代实装的配置分配，避免按国籍或星级套用后期改装。
+  for(const [key,mounts] of Object.entries({kara:4,kiev:8,sovremenny:4,udaloy:4})) {
+    SHIP_CLASSES[key].skills.push('ak630Defense');
+    SHIP_CLASSES[key].ciwsMounts=mounts;
+  }
+  SKILLS.moskit.terminalManeuver=true;
+  for (const key of ['audacious','midway','forrestal','midwayMid','kittyHawk','arkRoyalMid','enterprise65','nimitz'])
     SHIP_CLASSES[key].skills.push('fighterSweep');
 
   // 电子装备按游戏定位配置。被动接收机可在雷达静默时工作。
@@ -2722,9 +3036,14 @@
     return ['surfaceRadar','calibratedRadar','plotLock','radarGuide','radarLink','firstSalvoGuide','radarCounter'].includes(key) ||
       (['missile','ciws','radarGun'].includes(sk?.aaType) && !['ir','infrared','optical'].includes(sk.guidanceType));
   }
-  function emitting(ship) { return !!ship && !ship.silenced && !ship.ghost && ship.radarStart!==-1; }
+  function radarSuppressed(ship,round) {
+    return !!ship?.radarSuppressedUntil && ship.radarSuppressedUntil>=round;
+  }
+  function emitting(ship,round) {
+    return !!ship && !ship.silenced && !ship.ghost && ship.radarStart!==-1 && !radarSuppressed(ship,round);
+  }
   function radarSupport(ship,round) {
-    return emitting(ship) && (!ship.radarStart || ship.radarStart<round);
+    return emitting(ship,round) && (!ship.radarStart || ship.radarStart<round);
   }
   // 数据链按连通分量计级，关机仍能转发。各级增益取本级数值，不累加。
   const LINK_LEVELS=[
@@ -2735,6 +3054,9 @@
     return level<2?0:Math.min(level,era==='modern'?5:era==='coldLate'?4:3);
   }
   const linkRoles={
+    ticonderoga:'guide aa',burke:'guide aa',kirovLate:'guide aa',slava:'guide',kuznetsov:'guide',
+    longBeachLate:'guide aa',belknapLate:'aa',virginiaLate:'guide',californiaLate:'aa',kidd:'aa',
+    invincible:'aa',kievLate:'guide',duke:'aa',perryLong:'aa',iowaLate:'gun',enterpriseLate:'guide',
     longBeach:'guide aa',virginia:'guide aa',belknap:'guide aa',albany:'aa',
     sheffield:'aa gun',tromp:'aa',spruance:'guide',kara:'guide',moskva:'guide',kiev:'guide',perry:'guide'
   };
@@ -2827,10 +3149,30 @@
 
   // 主定位在前，副定位可选。旧分类名在生成标签时转换，兼容早期卡牌条件。
   const CLASS_ROLES = {
+    colossusLate:['攻击型'],vikrant:['信息型'],hermesLate:['支援型'],moskvaLate:['支援型'],garibaldiLate:['支援型'],
+    principe:['信息型'],invincible:['支援型'],kievLate:['攻击型'],midwayLate:['攻击型'],forrestalLate:['支援型'],
+    enterpriseLate:['信息型'],nimitzLate:['攻击型'],kuznetsov:['支援型'],iowaLate:['攻击型'],sverdlovLate:['攻击型'],
+    brooklynLate:['攻击型'],colbertLate:['支援型'],kyndaLate:['攻击型'],doria:['支援型'],kresta:['攻击型'],
+    krestaII:['支援型'],belknapLate:['支援型'],venetoLate:['信息型'],longBeachLate:['信息型'],californiaLate:['支援型'],
+    virginiaLate:['攻击型'],slava:['攻击型'],ticonderoga:['支援型'],kirovLate:['攻击型'],gearingLate:['支援型'],
+    fletcherLate:['攻击型'],anshanLate:['攻击型'],kotlinLate:['攻击型'],ludaLate:['攻击型'],kashinLate:['支援型'],
+    countyLate:['信息型'],sheffieldLate:['支援型'],adamsLate:['支援型'],hatsuyuki:['攻击型'],harunaLate:['信息型'],
+    kidd:['支援型'],burke:['支援型'],jianghuLate:['攻击型'],rigaLate:['支援型'],rothesayLate:['信息型'],
+    jianghu2:['攻击型'],garciaLate:['支援型'],leanderLate:['信息型'],jianghu3:['攻击型'],krivakLate:['信息型'],
+    knoxLate:['支援型'],bremen:['攻击型'],maestrale:['支援型'],perryLate:['支援型'],duke:['信息型'],
+    perryLong:['支援型'],type033Late:['攻击型'],whiskeyLate:['攻击型'],type205Late:['信息型'],mingLate:['攻击型'],
+    foxtrotLate:['攻击型'],oberonLate:['信息型'],type206:['信息型'],tangoLate:['攻击型'],type209Late:['攻击型'],
+    agostaLate:['攻击型'],type206a:['信息型'],harushio:['信息型'],kilo:['攻击型'],kiloEKM:['攻击型'],
+    walrus:['信息型'],novemberLate:['攻击型'],hanLate:['攻击型'],victorLate:['信息型'],thresherLate:['信息型'],
+    valiant:['攻击型'],sturgeon:['信息型'],victorII:['攻击型'],charlieLate:['攻击型'],rubis:['攻击型'],
+    alfaLate:['攻击型'],laLate:['信息型'],trafalgar:['攻击型'],improvedLA:['信息型'],akula:['攻击型'],
+    oscarII:['攻击型'],yankeeLate:['攻击型'],lafayetteLate:['攻击型'],xia:['攻击型'],deltaI:['攻击型'],
+    franklin:['信息型'],resolutionLate:['信息型'],deltaLate:['信息型'],redoutableLate:['攻击型'],inflexible:['信息型'],
+    deltaIV:['信息型'],ohio:['信息型'],typhoon:['攻击型'],
     colossusMid:['攻击型'],majesticMid:['攻击型','信息型'],bonaventure:['信息型','辅助型'],
     centaurMid:['辅助型'],essexCvs:['辅助型'],moskva:['信息型','辅助型'],clemenceau:['攻击型','辅助型'],
     midwayMid:['攻击型','生存型'],kiev:['攻击型','辅助型'],kittyHawk:['攻击型'],
-    enterprise65:['攻击型','信息型'],nimitz:['攻击型','辅助型'],
+    arkRoyalMid:['攻击型','辅助型'],enterprise65:['攻击型','信息型'],nimitz:['攻击型','辅助型'],
     // 二战航母
     casablanca: ['辅助型'], taiyo: ['普通型'], longisland: ['普通型'],
     independence: ['攻击型'], shoho: ['辅助型', '攻击型'], ryuho: ['生存型'],
@@ -2967,8 +3309,9 @@
     '反潜': ['hedgehog','bearingWatch','fastSweep','escortSonar','dualSonar','depthCharge', 'aswBeacon', 'aswPatrol', 'gannet', 'hunterKiller', 'hunterCoordination', 'gearingSonar','passiveListening','hunterSearch','aswMortar','simpleHydrophone','passiveSonar','activeSonar','passiveBuoy','lightAswTorpedo','asroc','adamsAsroc','aswRocket','aswHelicopter'],
     '对海雷达': ['surfaceRadar'],
     '电子侦察':['esm','esmPlus'],
+    '情报共享':['radioBuoy'],
     '电子干扰':['earlyEcm','selfEcm','advancedEcm','areaEcm','fleetEcm','prowler'],
-    '反辐射':['shrike'],
+    '反辐射':['shrike','harm'],
     '箔条诱饵':['earlyChaff','chaff','advancedChaff'],
     '火控支援': ['salvoGuide', 'fireDirector', 'firstSalvoGuide', 'radarLink', 'spotting', 'steadySupport', 'flagship','flagRange'],
     '掩护': ['smokeCover', 'parallelCover', 'convoyEscort', 'escortFlight'],
@@ -2980,7 +3323,7 @@
   // 主定位可跨类，能力只描述具体手段，不能因为有一门炮就进入攻击型卡池。
   const ROLE_GROUPS = {
     '攻击型':['舰炮','雷击','航空打击','反舰导弹','反辐射','伏击','布雷','封锁','攻击核潜艇','巡航导弹核潜艇','战略核潜艇','常规战略潜艇'],
-    '信息型':['对海雷达','航空侦察','主动声呐','被动监听','水下侦察','电子侦察'],
+    '信息型':['对海雷达','航空侦察','主动声呐','被动监听','水下侦察','电子侦察','情报共享'],
     '支援型':['防空','自身防空','编队防空','导弹拦截','制空','反潜','火控支援','掩护','电子干扰','箔条诱饵']
   };
   const SHIP_ROLES = Object.keys(ROLE_GROUPS);
@@ -3000,7 +3343,7 @@
     if (skills.some(k=>SKILLS[k]?.hydrophoneSpeed)) {capabilities.add('反潜');capabilities.add('被动监听');}
     if (skills.some(k=>['nuclearSortie','nuclearCruise','highSpeedScope'].includes(k))) capabilities.add('机动');
     if (skills.includes('acousticTiles')) capabilities.add('生存');
-    if (skills.some(k => SKILLS[k]?.missile)) capabilities.add('反舰导弹');
+    if (skills.some(k => SKILLS[k]?.missile || (SKILLS[k]?.airMissile && !SKILLS[k].antiRadar))) capabilities.add('反舰导弹');
     for (const [tag, keys] of Object.entries(TAG_SKILLS)) {
       if (keys.some(k => skills.includes(k))) capabilities.add(tag);
     }
@@ -3117,7 +3460,7 @@
     const salvo=sub && sk===SKILLS.torpedo && def?.underwater;
     const guidance=sk?.guidance || (sk===SKILLS.singleTorpedo && def?.underwater?.guidance);
     const guided=!!guidance && guidance!=='straight';
-    const cold=def?.era==='cold' || def?.era==='coldMid';
+    const cold=['cold','coldMid','coldLate','modern'].includes(def?.era);
     const bonus=(sub?0:torpedoBonus(round,mode)) + (cold && !guided ? 2 : 0);
     const baseRisk=salvo?7:Number(def?.torpedoSelfDestructAt)||7;
     const baseMax=salvo?10:Number(def?.torpedoRange)||(sub?10:20);
@@ -3214,7 +3557,7 @@
         combined:['复合制导鱼雷','优先追踪已发现的目标，未锁定时沿途听音，末段主动搜索 2 格。']
       }[guidance];
       return {...sk,name,uses:ammo,ammo,cost:1,cooldown,guidance,desc:detail+
-        (guidance==='straight'?'敌方看不到航迹前 4 格，航程不足 4 格时全程可见。':'敌方不可见航迹。')+'从艇艏发射 1 枚，命中 '+damage+' 伤。'+
+        (guidance==='straight'?'敌方看不到航迹前 4 格，航程不足 4 格时全程可见。':'航迹保密。最后 4 格触发告警，敌舰有 2 回合规避，第 3 回合命中。')+'从艇艏发射 1 枚，命中 '+damage+' 伤。'+
         riskText+'最远 '+max+' 格。发射时产生较大噪音。限 '+ammo+' 次。'+(subLoadouts[model]?.salvo?'与齐射共用鱼雷，分别装填。':'')+(cooldown?'冷却 '+cooldown+' 回合。':'')};
     }
     const load = subLoadouts[model];
@@ -3314,6 +3657,15 @@
     }
   };
   function carrierAirGroup(ship) {
+    if (ship?.era==='coldLate' && ship.category==='carrier') {
+      const key=ship.classKey||ship.key;
+      if (key==='kuznetsov') return {...carrierArtByEra.coldLate.su,jet:'su33',jetBomb:'su33',radar:'ka25b'};
+      if (ship.nation==='su') return {...carrierArtByEra.coldLate.su,radar:'ka25b'};
+      if (key==='colossusLate') return {jet:'a4',jetBomb:'a4',radar:'s3'};
+      if (key==='midwayLate') return {...carrierArtByEra.coldLate.us,jet:'fa18'};
+      if (ship.nation!=='us') return {...carrierArtByEra.coldLate.gb,jetBomb:'seaharrier'};
+    }
+    if ((ship?.classKey||ship?.key)==='arkRoyalMid') return {...carrierArtByEra.coldMid.gb,jet:'f4k'};
     return ship?.category==='carrier' ? carrierArtByEra[ship.era]?.[ship.nation] : null;
   }
   // 共用的轰炸、侦察技能按出动舰区分。其他年代和舰种继续用原图。
@@ -3355,13 +3707,15 @@
 
   // 机型干扰率为游戏参数。同机型的不同挂载共享性能，贴图可以单独替换。
   const aircraftData = {
+    f14:['F-14 雄猫',30],fa18:['F/A-18 大黄蜂',35],su33:['苏-33',30],
+    seaharrier:['海鹞',25],e2c:['E-2C 鹰眼',25],ka27:['卡-27',10],
     ea6b:['EA-6B 徘徊者',40],
     f9f:['F9F 黑豹',0], f4u:['F4U 海盗',0], ad:['AD 天袭者',0],
     a3d:['A3D 空中勇士',10], a4d:['A4D 天鹰',5], e1:['E-1 追踪者',15],
     attacker:['攻击者',0], seafury:['海怒',0], seahawk:['海鹰',0], firefly:['萤火虫',0],
     seavenom:['海毒液',5], gannet:['塘鹅',10], seavixen:['海雌狐',15],
     buccaneer:['掠夺者',25], scimitar:['弯刀',10], 'seaking-aew':['海王',5],
-    f4:['F-4 幽灵Ⅱ',20], a4:['A-4 天鹰',15], a6:['A-6 入侵者',25],
+    f4:['F-4 幽灵Ⅱ',20], f4k:['F-4K 鬼怪 FG.1',20], a4:['A-4 天鹰',15], a6:['A-6 入侵者',25],
     e2:['E-2 鹰眼',15], s3:['S-3 北欧海盗',15], yak38:['雅克-38',10], ka25b:['卡-25',5],
     hellcat:['F6F 地狱猫',0],sbd:['SBD 无畏',0],avenger:['TBF 复仇者',0],
     a6m:['零式',0],b6n:['天山',0],d3a:['九九式舰爆',0],
@@ -3384,8 +3738,12 @@
   // 常驻巡逻数、每批护航数（固定或区间）、全损后停飞回合、机种和武器。
   // 数值是游戏编队规模，不等同于历史搭载架数。功勋舰继承舰级。
   const FIGHTER_WINGS = {
+    colossusLate:[1,1,4,'jet','aim9b'],vikrant:[2,1,3,'jet','aim9l'],hermesLate:[3,1,3,'jet','aim9l'],
+    garibaldiLate:[2,1,3,'jet','aim9l'],principe:[3,1,3,'jet','aim9l'],invincible:[4,2,2,'jet','aim9l'],
+    kievLate:[3,1,3,'jet','r60'],midwayLate:[4,2,2,'jet','aim7f'],forrestalLate:[5,2,2,'jet','aim54a'],
+    enterpriseLate:[5,3,1,'jet','aim54a'],nimitzLate:[6,3,1,'jet','aim54a'],kuznetsov:[5,2,2,'jet','r27'],
     colossusMid:[1,1,4],majesticMid:[2,1,3,'jet'],clemenceau:[3,2,2,'jet','aim9b'],
-    midwayMid:[4,2,2,'jet','aim7e'],kiev:[2,1,3,'jet','aim9b'],
+    midwayMid:[4,2,2,'jet','aim7e'],kiev:[2,1,3,'jet','aim9b'],arkRoyalMid:[5,2,2,'jet','aim7e'],
     kittyHawk:[5,3,2,'jet','aim7e'],enterprise65:[5,3,1,'jet','aim7e'],nimitz:[6,3,1,'jet','aim7e'],
     longisland:[1,1,4], casablanca:[1,1,3], taiyo:[1,1,4],
     shoho:[1,1,3], ryuho:[2,1,3], sable:[1,1,4], independence:[2,1,2],
@@ -3399,6 +3757,9 @@
     forrestal:[5,3,1,'jet','aim7e']
   };
   const FIGHTER_WEAPONS = {
+    aim9l:{kind:'wvr',name:'AIM-9L 响尾蛇',airReach:0},r60:{kind:'wvr',name:'R-60',airReach:0},
+    aim7f:{kind:'bvr',name:'AIM-7F 麻雀',airReach:5},aim54a:{kind:'bvr',name:'AIM-54A 不死鸟',airReach:9},
+    r27:{kind:'bvr',name:'R-27',airReach:6},
     gun:{kind:'gun',name:'机枪 / 机炮',airReach:0},
     aim9b:{kind:'wvr',name:'AIM-9B 响尾蛇',airReach:0},
     firestreak:{kind:'wvr',name:'火光',airReach:0},
@@ -3427,6 +3788,12 @@
       if (!left) left=wing.size;
       left=Math.max(0,left-losses);
       if (!left) ready=s.at+2*(wing.delay+1);
+      // 换班登记在最近一次实际战损之后，重放时保留原始击落数和生效时刻。
+      for (const event of s.airBattle.relief || []) {
+        if (event.key!==key || event.at>tick || event.at<s.at) continue;
+        if (left) left=Math.min(wing.size,left+1);
+        else ready=Math.max(event.at+2,ready-2);
+      }
     }
     if (!left && tick>=ready) left=wing.size;
     const cooldown=left?0:Math.ceil((ready-tick)/2);
@@ -3523,14 +3890,20 @@
     const sk=typeof attack==='string'?SKILLS[attack]:attack;
     const [path,detection,pathFactor]=flightPaths[sk?.flightPath]||flightPaths.medium;
     const [speed,speedFactor]=speedBands[sk?.speedBand]||speedBands.subsonic;
-    return {path,speed,detection,pathFactor,speedFactor,airLaunch:!!sk?.airMissile,
+    const maneuverFactor=sk?.terminalManeuver ? .65 : 1;
+    return {path,speed,detection,pathFactor,speedFactor,maneuverFactor,
+      terminalFactor:pathFactor*speedFactor*maneuverFactor,airLaunch:!!sk?.airMissile,
       window:sk?.airMissile?Math.min(detection,sk.standoffDistance):detection};
   }
   function needsGuidance(sk) {
     return !!sk?.airMissile && ['command','semiActive'].includes(sk.airGuidance);
   }
   function interceptLimit(key,weapon) {
+    if (weapon.aaType==='ciws') return ciwsLimit(fleetDef(key),weapon);
     return weapon===SKILLS.terrier?fleetDef(key)?.terrierLimit||weapon.limit:weapon.limit;
+  }
+  function ciwsLimit(def,weapon) {
+    return SHIP_CLASSES[def?.classKey||def?.key]?.ciwsMounts>=8 ? weapon.limit+1 : weapon.limit;
   }
   function spendIntercept(batch,id,weapon) {
     if (!weapon.limit) return true;
@@ -3594,9 +3967,9 @@
     return !!ship && zones.some(s=>cellsOfShip(ship).some(([r,c])=>
       Math.max(Math.abs(r-s.r),Math.abs(c-s.c))<=SKILLS[s.skill].searchRadius));
   }
-  function radiationTarget(board,prior,aim) {
+  function radiationTarget(board,prior,aim,round) {
     const search={missile:'search',searchRadius:SKILLS.shrike.searchRadius};
-    return missileTargets(search,aim,board.filter(ship=>emitting(ship) &&
+    return missileTargets(search,aim,board.filter(ship=>emitting(ship,round) &&
       (fleetDef(ship.key)||ship).skills?.some(radarEquipment)),prior)[0];
   }
 
@@ -3661,9 +4034,17 @@
       if (Math.random()<entry.rate) return entry.key;
     }
     for (const {ship,key,sk} of candidates) {
-      const rate=Math.min(1,sk.missileInterceptRate*profile.pathFactor*profile.speedFactor);
+      const rate=Math.min(1,sk.missileInterceptRate*profile.terminalFactor);
       const id=ship.key+'/'+key;
-      if (spendIntercept(batch,id,sk) && Math.random()<rate) {
+      if (!spendIntercept(batch,id,sk)) continue;
+      const direct=Math.random()<rate;
+      if (sk.aaType==='ciws') {
+        const distance=([y,x])=>Math.hypot(y-r,x-c);
+        const cell=cellsOfShip(ship).sort((a,b)=>distance(a)-distance(b))[0];
+        // 仅防守端动画读取，炮火不计入拦截弹数量。
+        (launches.tracers ||= []).push({cell,r,c,direct});
+      }
+      if (direct) {
         (batch.hits ||= new Set()).add(id);
         return key;
       }
@@ -4657,8 +5038,11 @@
       if (s.salvoGuide) data.salvoGuide = {...s.salvoGuide};
       if (s.radarStart) data.radarStart=s.radarStart;
       if (s.radarLast) data.radarLast=s.radarLast;
+      if (s.radarSuppressedUntil) data.radarSuppressedUntil=s.radarSuppressedUntil;
       if (s.samReady) data.samReady={...s.samReady};
       if (s.interceptUse) data.interceptUse={...s.interceptUse};
+      // 仅随防守端私有棋盘保存，不放进广播的舰队配置或战报。
+      if (s.inbound?.length) data.inbound=s.inbound.map(t=>({...t}));
       if (s.escortTarget) {
         data.escortTarget = s.escortTarget;
         data.previousEscort=s.previousEscort;
@@ -4683,8 +5067,13 @@
         dir: data[i].dir === 'v' ? 'v' : 'h',
       });
       if (Number.isInteger(data[i].lastMovedAt)) out[i].lastMovedAt = data[i].lastMovedAt;
+      if (Array.isArray(data[i].inbound)) out[i].inbound=data[i].inbound.filter(t=>
+        t && Number.isFinite(t.r) && Number.isFinite(t.c) && Number.isFinite(t.left) &&
+        Number.isInteger(t.tick) && Number.isInteger(t.warn) && typeof t.attacker==='string' &&
+        ['active','passive','wire','wake','combined'].includes(t.mode)).map(t=>({...t}));
       if (Number.isInteger(data[i].radarStart)) out[i].radarStart=data[i].radarStart;
       if (Number.isInteger(data[i].radarLast)) out[i].radarLast=data[i].radarLast;
+      if (Number.isInteger(data[i].radarSuppressedUntil)) out[i].radarSuppressedUntil=data[i].radarSuppressedUntil;
       for(const key of def.skills) if(SKILLS[key]?.aaType==='missile' && Number.isInteger(data[i].samReady?.[key]))
         (out[i].samReady ||= {})[key]=data[i].samReady[key];
       for(const key of def.skills) {
@@ -4754,7 +5143,7 @@
     pickGachaRarity: pickGachaRarity,
     gachaHonoredChance: gachaHonoredChance,
     rogueShipRange,
-    rogueCardAvailable, rogueOffers, rogueOptions, validRogueShip,
+    rogueCardRule, rogueCardAvailable, rogueOffers, rogueOptions, validRogueShip,
     drawRogueUpgrade: drawRogueUpgrade,
     drawRogueReinforce: drawRogueReinforce,
     drawFleet: drawFleet,
@@ -4768,8 +5157,8 @@
     radarMultiplier, pickRadarCells,
     airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile, missileTargets, missileRange,
     jamZones, inJamZone, radiationTarget,
-    missileProfile, missileInRange, needsGuidance, raidDefense,
-    radarEquipment, emitting, radarSupport, weaponReady, softDefense, ewFactors, radarNetworks, linkDevice, LINK_LEVELS, LINK_COOLDOWN, salvoLimit, heloProfile,
+    missileProfile, missileInRange, needsGuidance, raidDefense, ciwsLimit,
+    radarEquipment, emitting, radarSupport, radarSuppressed, weaponReady, softDefense, ewFactors, radarNetworks, linkDevice, LINK_LEVELS, LINK_COOLDOWN, salvoLimit, heloProfile,
     carrierAirGroup, aircraftArt, aircraftProfile, interceptionRate,
     scoutCoverage, scoutAirDefense, fighterWing, fighterStatus, fighterBattle,
     skillForMode: skillForMode,

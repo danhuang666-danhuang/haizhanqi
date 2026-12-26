@@ -28,6 +28,10 @@
     "osaM": "osam",
     "uragan": "uragan",
     "kinzhal": "kinzhal",
+    "agm12b": "agm12b",
+    "agm12bWave": "agm12b",
+    "agm12c": "agm12c",
+    "aj168": "aj168",
     "kh23m": "kh23m"
   },
   "weapons": {
@@ -395,6 +399,30 @@
         "半人马级",
         "大胆级"
       ]
+    },
+    "agm12b": {
+      "label": "AGM-12B 小斗犬",
+      "type": "空舰",
+      "skills": ["agm12b","agm12bWave"],
+      "normal": "assets/ships/missile-agm12b.png",
+      "mini": "assets/ships/missile-agm12b-mini.png",
+      "units": ["中途岛级（SCB-101.66型）","小鹰级"]
+    },
+    "agm12c": {
+      "label": "AGM-12C 重型小斗犬",
+      "type": "空舰",
+      "skills": ["agm12c"],
+      "normal": "assets/ships/missile-agm12c.png",
+      "mini": "assets/ships/missile-agm12c-mini.png",
+      "units": ["企业级"]
+    },
+    "aj168": {
+      "label": "AJ.168 马特尔",
+      "type": "空舰",
+      "skills": ["aj168"],
+      "normal": "assets/ships/missile-aj168.png",
+      "mini": "assets/ships/missile-aj168-mini.png",
+      "units": ["大胆级（皇家方舟号 R09 现代化改装型）"]
     },
     "kh23m": {
       "label": "Kh-23M",
