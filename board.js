@@ -573,15 +573,15 @@
     ['clemenceau','克莱蒙梭级','fr','R98',4,5,2,7,4,3,0,
       ['britishJetBomb','airScoutRadar','alizeSearch','navalSpotter']],
     ['midwayMid','中途岛级（SCB-101.66型）','us','CV-41',4,6,2,9,3,3,0,
-      ['forrestalBomb','airScoutJet','heavyStrike','armoredDeck']],
+      ['forrestalBomb','airScoutJet','shrike','heavyStrike','armoredDeck']],
     ['kiev','基辅级（1143型）','su','1143',4,5,2,8,3,3,30,
       ['kh23m','airScoutRadar','p500','aswHelicopter','m11Storm']],
     ['kittyHawk','小鹰级','us','CV-63',5,7,2,9,4,3,0,
-      ['forrestalBomb','airScoutWarning','jetRocketWave','deckReserve']],
+      ['forrestalBomb','airScoutWarning','jetRocketWave','shrike','deckReserve']],
     ['enterprise65','企业级','us','CVN-65',5,7,2,10,4,3,0,
-      ['forrestalBomb','airScoutJet','airScoutWarning','nuclearSortie']],
+      ['forrestalBomb','airScoutJet','airScoutWarning','prowler','nuclearSortie']],
     ['nimitz','尼米兹级','us','CVN-68',5,7,2,11,3,3,0,
-      ['nimitzBomb','airScoutWarning','vikingHunt','strikeVector']]
+      ['nimitzBomb','airScoutWarning','vikingHunt','prowler','strikeVector']]
   ];
   const aswOnly=new Set(['bonaventure','centaurMid','essexCvs','moskva']);
   for (const [key,name,nation,hull,rarity,len,width,hp,move,moveCost,radarCells,skills] of midCarriers) {
@@ -1333,7 +1333,7 @@
     talos:'talos',terrier:'terrier',tartar:'tartar',standardMR:'sm1mr',standardER:'sm1er',
     seaSparrow:'seasparrow',seaSlug:'seaslug',seaDart:'seadart',seaWolf:'seawolf',hq61:'hq61',
     m1Volna:'volna',twinVolna:'volna',m11Storm:'shtorm',osaM:'osam',uragan:'uragan',kinzhal:'kinzhal',
-    aim9b:'aim9b',aim7e:'aim7e',firestreak:'firestreak',kh23m:'kh23m'
+    aim9b:'aim9b',aim7e:'aim7e',firestreak:'firestreak',kh23m:'kh23m',shrike:'aim7e'
   });
 
   const SKILLS = {
@@ -1480,6 +1480,13 @@
     navalSpotter:passiveSkill('海空协同','轰炸本回合或上回合被友舰舰炮命中的敌舰时，前 2 架攻击机的基础散布降至 0。'),
     heavyStrike:{...jetBomb(4,2),name:'重载突击',uses:3,cooldown:3,spread:0,
       desc:'攻击已发现目标。2 架喷气式攻击机各投 1 枚重磅炸弹，每枚 4 伤，基础散布 0。限 3 次，冷却 3 回合。'},
+    shrike:{name:'AGM-45 百舌鸟反辐射导弹',air:true,jet:true,airMissile:true,antiRadar:true,searchRadius:2,
+      aircraft:'a4',flightArt:'aircraft-a4-shrike',missileArt:'agm45',standoffDistance:4,airGuidance:'passive',
+      shells:1,spread:0,damageMin:2,damageMax:4,uses:Infinity,cooldown:2,resolve:()=>({damage:2+Math.floor(Math.random()*3)}),
+      desc:'派 1 架 A-4 发射 1 枚导弹，搜索指定 5×5 区域，攻击距中心最近的开机雷达舰，造成 2–4 伤。可盲射，无辐射源时失锁。冷却 2 回合。'},
+    prowler:{name:'EA-6B 电子压制',air:true,jet:true,airJammer:true,searchRadius:2,duration:3,
+      aircraft:'a6',flightArt:'aircraft-ea6b',shells:1,spread:0,uses:Infinity,cooldown:4,resolve:()=>({damage:0}),
+      desc:'派 1 架徘徊者压制指定 5×5 海域。突防后削弱区内舰船的对海搜索和雷达制导防空，持续 3 回合（含本回合）。先于普通攻击结算，同类不叠加。冷却 4 回合。'},
     kh23m:{name:'Kh-23M 空对舰导弹',air:true,jet:true,airMissile:true,standoffDistance:3,airGuidance:'command',guideDistance:1,
       uses:Infinity,cooldown:2,shells:2,spread:0,damageMin:2,damageMax:3,resolve:()=>({damage:2+Math.floor(Math.random()*2)}),
       desc:'2 架雅克-38 各发射 1 枚导弹，随后前出引导。载机被击落时对应导弹失效。攻击已发现的指定格，每枚 2–3 伤，基础散布 0，不追踪移动目标。冷却 2 回合。'},
@@ -2564,7 +2571,7 @@
     ['p6','high','supersonic'],['p70','low','subsonic'],['p120','low','subsonic'],
     ['sy1','medium','slow'],['hy1','low','subsonic'],['p35Salvo','high','supersonic'],
     ['p500','dive','supersonic'],['moskit','skim','supersonic'],['harpoonEarly','skim','subsonic'],
-    ['exocet','skim','subsonic'],['kh23m','low','supersonic']
+    ['exocet','skim','subsonic'],['kh23m','low','supersonic'],['shrike','low','supersonic']
   ]) Object.assign(SKILLS[key],{flightPath:path,speedBand:speed});
   // 充分预警距离、射程、单发基础反导率、每批可交战目标数。齐射只占一个目标额度。
   for(const [key,minimum,reach,rate,limit] of [
@@ -2611,7 +2618,8 @@
   }
   for (const key of ['sy1','hy1','p35Salvo','p500','moskit','harpoonEarly','exocet']) SKILLS[key].seeker='active';
   SKILLS.kh23m.seeker='command';
-  const ewFactors={active:1,semiActive:.8,command:.5,infrared:0,optical:0};
+  SKILLS.shrike.seeker='passive';
+  const ewFactors={active:1,semiActive:.8,command:.5,infrared:0,optical:0,passive:0};
 
   function radarEquipment(key) {
     const sk=SKILLS[key];
@@ -2856,7 +2864,8 @@
     '反潜': ['hedgehog','bearingWatch','fastSweep','escortSonar','dualSonar','depthCharge', 'aswBeacon', 'aswPatrol', 'gannet', 'hunterKiller', 'hunterCoordination', 'gearingSonar','passiveListening','hunterSearch','aswMortar','simpleHydrophone','passiveSonar','activeSonar','passiveBuoy','lightAswTorpedo','asroc','adamsAsroc','aswRocket','aswHelicopter'],
     '对海雷达': ['surfaceRadar'],
     '电子侦察':['esm','esmPlus'],
-    '电子干扰':['earlyEcm','selfEcm','advancedEcm','areaEcm','fleetEcm'],
+    '电子干扰':['earlyEcm','selfEcm','advancedEcm','areaEcm','fleetEcm','prowler'],
+    '反辐射':['shrike'],
     '箔条诱饵':['earlyChaff','chaff','advancedChaff'],
     '火控支援': ['salvoGuide', 'fireDirector', 'firstSalvoGuide', 'radarLink', 'spotting', 'steadySupport', 'flagship','flagRange'],
     '掩护': ['smokeCover', 'parallelCover', 'convoyEscort', 'escortFlight'],
@@ -2867,7 +2876,7 @@
   };
   // 主定位可跨类，能力只描述具体手段，不能因为有一门炮就进入攻击型卡池。
   const ROLE_GROUPS = {
-    '攻击型':['舰炮','雷击','航空打击','反舰导弹','伏击','布雷','封锁','攻击核潜艇','巡航导弹核潜艇','战略核潜艇','常规战略潜艇'],
+    '攻击型':['舰炮','雷击','航空打击','反舰导弹','反辐射','伏击','布雷','封锁','攻击核潜艇','巡航导弹核潜艇','战略核潜艇','常规战略潜艇'],
     '信息型':['对海雷达','航空侦察','主动声呐','被动监听','水下侦察','电子侦察'],
     '支援型':['防空','自身防空','编队防空','导弹拦截','制空','反潜','火控支援','掩护','电子干扰','箔条诱饵']
   };
@@ -3205,6 +3214,7 @@
   }
   // 共用的轰炸、侦察技能按出动舰区分。其他年代和舰种继续用原图。
   function aircraftArt(attacker, skill) {
+    if (SKILLS[skill]?.aircraft) return 'aircraft-'+SKILLS[skill].aircraft;
     const ship = typeof attacker==='string' ? fleetDef(attacker)||SHIP_CLASSES[attacker] : attacker;
     const art = carrierAirGroup(ship);
     if (art) {
@@ -3241,6 +3251,7 @@
 
   // 机型干扰率为游戏参数。同机型的不同挂载共享性能，贴图可以单独替换。
   const aircraftData = {
+    ea6b:['EA-6B 徘徊者',40],
     f9f:['F9F 黑豹',0], f4u:['F4U 海盗',0], ad:['AD 天袭者',0],
     a3d:['A3D 空中勇士',10], a4d:['A4D 天鹰',5], e1:['E-1 追踪者',15],
     attacker:['攻击者',0], seafury:['海怒',0], seahawk:['海鹰',0], firefly:['萤火虫',0],
@@ -3255,7 +3266,7 @@
   const loadoutModels={'a4d-bomb':'a4d','yak38-kh23m':'yak38','yak38-rocket':'yak38','yak38-bomb':'yak38'};
   function aircraftProfile(attacker,skill) {
     const art=aircraftArt(attacker,skill).replace(/^aircraft-/,'');
-    const id=loadoutModels[art]||art;
+    const id=skill==='prowler'?'ea6b':loadoutModels[art]||art;
     const [name,percent]=aircraftData[id]||['通用飞机',0];
     return {id,name,ecm:percent/100};
   }
@@ -3464,7 +3475,26 @@
     return profile.window>=(weapon.missileMinimum??0) && cellsOfShip(ship).some(([y,x])=>
       Math.max(Math.abs(y-r),Math.abs(x-c))<=weapon.missileReach);
   }
+  // 区域随回合推进，不跟随舰船。prior 只含攻击这一海域的记录。
+  function jamZones(prior,round) {
+    return (prior||[]).filter(s=>{
+      if (!SKILLS[s.skill]?.airJammer || s.intercepted || s.selfFire || !Number.isInteger(s.at)) return false;
+      const age=round-1-Math.floor(s.at/2);
+      return age>=0 && age<SKILLS[s.skill].duration;
+    });
+  }
+  function inJamZone(ship,zones) {
+    return !!ship && zones.some(s=>cellsOfShip(ship).some(([r,c])=>
+      Math.max(Math.abs(r-s.r),Math.abs(c-s.c))<=SKILLS[s.skill].searchRadius));
+  }
+  function radiationTarget(board,prior,aim) {
+    const search={missile:'search',searchRadius:SKILLS.shrike.searchRadius};
+    return missileTargets(search,aim,board.filter(ship=>emitting(ship) &&
+      (fleetDef(ship.key)||ship).skills?.some(radarEquipment)),prior)[0];
+  }
+
   function interceptMissile(board, prior, r, c, attack, batch={}) {
+    const zones=jamZones(prior,batch.round);
     const profile=missileProfile(attack), candidates=[];
     const path=samRoute(r,c,profile,batch.side,batch.subOrigin);
     const launches=[], systems=[];
@@ -3482,7 +3512,8 @@
         }
         const cells=cellsOfShip(ship);
         const warning=profile.window<sk.missileMinimum ? .5 : 1;
-        const rate=sk.missileInterceptRate*profile.pathFactor*profile.speedFactor*warning*(shared.has(ship.key)&&radarEquipment(key)?.75:1);
+        const jam=radarEquipment(key) && inJamZone(ship,zones);
+        const rate=sk.missileInterceptRate*profile.pathFactor*profile.speedFactor*warning*(shared.has(ship.key)&&radarEquipment(key)?.75:1)*(jam?.5:1);
         const next=nextSamShot(cells,sk,path,0);
         if (next) systems.push({id:ship.key+'/'+key,sk,ship,key,rate,cells,next,count:0});
       }
@@ -3584,6 +3615,7 @@
     return cells.some(([y,x])=>Math.hypot(y-r,x-c)<=reach);
   }
   function airDefense(board, prior, r, c, attack, priorGunners, attacker, round) {
+    const zones=jamZones(prior,round);
     const sunk = sunkKeys(board, prior || []);
     const shared=sharedAirDefense(board,round,sunk);
     const idx = shipAt(board, r, c);
@@ -3597,7 +3629,8 @@
       const def = fleetDef(ship.key) || ship;
       const skills = (def.skills || []).filter(k => weaponReady(ship,k,round,shared) && canReachAircraft(k,attack));
       for (const k of skills) if (SKILLS[k]?.aircraftInterceptRate > 0 && samCoversAircraft(k,cellsOfShip(ship),r,c,attack))
-        aircraftWeapons.push({key:k,id:ship.key+'/'+k,shared:shared.has(ship.key)&&radarEquipment(k)});
+        aircraftWeapons.push({key:k,id:ship.key+'/'+k,shared:shared.has(ship.key)&&radarEquipment(k),
+          jammed:SKILLS[k].aaType==='missile' && radarEquipment(k) && inJamZone(ship,zones)});
       if (target && target !== ship) {
         if (skills.includes('dualMainAA') && !priorGunners?.has(ship.key)) dualMain = true;
         if (skills.includes('alertWatch') && !priorGunners?.has(ship.key)) {
@@ -3676,7 +3709,7 @@
       const key=entry.key||entry;
       const w = SKILLS[key];
       if (!spendIntercept(batch,entry.id||key,w)) continue;
-      const factor=entry.shared ? .75 : 1;
+      const factor=(entry.shared ? .75 : 1)*(entry.jammed ? .5 : 1);
       if (aircraftKillRoll(w.aircraftInterceptRate*factor, jet, w.aaType ?? 'missile', w.jetInterceptRate==null?undefined:w.jetInterceptRate*factor,ecm,w.guidanceType)) {
         (batch.hits ||= new Set()).add(entry.id||key);
         return key;
@@ -3709,9 +3742,11 @@
   }
 
   function scoutCoverage(board, prior, zones, round) {
+    const fields=jamZones(prior,round);
     const sunk = sunkKeys(board, prior);
     const shared=sharedAirDefense(board,round,sunk);
     const ships = board.filter(s => !s.ghost && !sunk.has(s.key)).map(s => ({
+      jammed:inJamZone(s,fields),
       key: s.key, shared:shared.has(s.key), floatingAA:s.floatingAA, modernized:s.modernized, escortTarget: s.escortTarget, skills: s.silenced ? [] : ((fleetDef(s.key) || s).skills || []).filter(k=>weaponReady(s,k,round,shared)), cells: cellsOfShip(s)
     }));
     const targets = zones.map(zone => ships.filter(s => s.cells.some(p =>
@@ -3727,7 +3762,8 @@
     const jet = isJetFlight(attack);
     const batch=defense.batch||{};
     const weapons = ships.flatMap(ship => ship.skills.filter(k =>
-      SKILLS[k]?.aircraftInterceptRate > 0 && canReachAircraft(k,attack)).map(key=>({key,id:ship.key+'/'+key,cells:ship.cells,shared:ship.shared&&radarEquipment(key)})));
+      SKILLS[k]?.aircraftInterceptRate > 0 && canReachAircraft(k,attack)).map(key=>({key,id:ship.key+'/'+key,cells:ship.cells,shared:ship.shared&&radarEquipment(key),
+        jammed:ship.jammed && SKILLS[key].aaType==='missile' && radarEquipment(key)})));
     const vt = ships.filter(s => s.skills.includes('vtAntiAir'));
     const priority = vt.filter(s => fleetDef(s.key)?.classKey === 'cleveland');
     const opening = vt.filter(s => fleetDef(s.key)?.classKey === 'clevelandCold');
@@ -4617,6 +4653,7 @@
     skillDef: skillDef,
     radarMultiplier, pickRadarCells,
     airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile, missileTargets, missileRange,
+    jamZones, inJamZone, radiationTarget,
     missileProfile, missileInRange, needsGuidance, raidDefense,
     radarEquipment, emitting, radarSupport, weaponReady, softDefense, ewFactors, radarNetworks, linkDevice, LINK_LEVELS, heloProfile,
     carrierAirGroup, aircraftArt, aircraftProfile, interceptionRate,

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261226160256";</script>
+<script>window.__BUILD__="20261226161807";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -12,10 +12,10 @@
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
 <meta name="description" content="海战棋支持二战 21×21 和冷战早期 24×24 海域，可单人游玩，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<script fetchpriority="high" src="boot.js?v=20261226160256"></script>
-<link rel="icon" href="favicon.svg?v=20261226160256" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261226160256">
-<script defer fetchpriority="high" src="assets/music/home.js?v=20261226160256"></script>
+<script fetchpriority="high" src="boot.js?v=20261226161807"></script>
+<link rel="icon" href="favicon.svg?v=20261226161807" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261226161807">
+<script defer fetchpriority="high" src="assets/music/home.js?v=20261226161807"></script>
 </head>
 <body>
 <section id="arrival" aria-label="正在加载海战棋">
@@ -469,6 +469,8 @@
         <li>点击单位牌上的雷达或全舰按钮，结束回合后生效。绿色为工作中，黄色为下回合搜索，斜杠为静默，橙色为开机预热。静默关闭对海、火控和雷达制导防空，重置搜索进度。重启当回合预热，之后重新累计搜索回合。</li>
         <li>电子侦察每 3 回合监听一次。敌方海域的闪电和虚线表示辐射源可能位置，不能直接锁定。预热中的雷达和正在工作的干扰机也可能被发现。</li>
         <li>电子干扰与箔条自动工作，不消耗行动点，不限次数。静默不影响被动监听、自动干扰、箔条和普通防空炮。</li>
+        <li>反辐射导弹可向未知海域发射。参考 ⚡ 信号选择搜索区，导弹只追踪区域内一艘正在发射信号的雷达舰。关机或驶出搜索区可以避开。</li>
+        <li>紫红斜纹为电子战飞机的压制区。舰体任一格进入就会削弱搜索雷达和雷达制导防空导弹，驶离后恢复。电子压制先于普通攻击结算，无法掩护已经提前确认的侦察。</li>
         <li>防空导弹自动开火，不限使用次数。各舰优先拦截载机，再用剩余额度参与全舰队反导齐射。每次齐射占用一个目标额度，落空也计入。近防炮只保护附近舰船。具体参数见图鉴「详细信息」。</li>
         <li>需要持续引导的载机会在发射后继续前出，若被击落，对应导弹失去引导。主动制导弹发射后载机立即脱离。导弹飞得越低，防空系统的预警时间通常越短。</li>
         <li>机炮和视距内导弹只拦截进入海域的攻击机。超视距导弹可拦截海域外的飞机，射程不足无法交战，射程更远不额外提高击落率。</li>
@@ -668,10 +670,10 @@
   </div>
 </dialog>
 
-<script defer src="lib/mqtt.min.js?v=20261226160256"></script>
-<script defer src="net.js?v=20261226160256"></script>
-<script defer src="solo-ai.js?v=20261226160256"></script>
-<script defer src="board.js?v=20261226160256"></script>
-<script defer src="app.js?v=20261226160256"></script>
+<script defer src="lib/mqtt.min.js?v=20261226161807"></script>
+<script defer src="net.js?v=20261226161807"></script>
+<script defer src="solo-ai.js?v=20261226161807"></script>
+<script defer src="board.js?v=20261226161807"></script>
+<script defer src="app.js?v=20261226161807"></script>
 </body>
 </html>

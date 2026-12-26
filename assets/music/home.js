@@ -16,6 +16,14 @@
   const battleship = [themes.iowa, themes.midway, themes.yamato];
   const modern = [themes.type055, salvo];
   const preparation = [['起锚前', 'weigh-anchor.mp3']];
+  const battleMusic = {
+    ww2: [['钢铁与浪花', 'battle-ww2.mp3']],
+    cold: [['余烬未熄', 'battle-early.mp3']],
+    coldMid: [['雷达回波', 'battle-mid.mp3']],
+    coldLate: [['红色警戒线', 'battle-late.mp3']],
+    modern: [['超视距', 'battle-modern.mp3']],
+  };
+  const battlefield = document.getElementById('screen-battle');
   const placement = document.getElementById('screen-place');
   const scene = document.getElementById('harborScene');
   const panel = document.getElementById('homeMusic');
@@ -58,7 +66,7 @@
       // 流式音频先取开头的小段，避免和首张加载图、游戏脚本争抢带宽。
       player.preload = !enabled || navigator.connection?.saveData ? 'none' : stream ? 'metadata' : 'auto';
       alignPending = track === themes.iowa;
-      player.loop = tracks === preparation;
+      player.loop = tracks.length === 1;
       player.src = musicUrl(track[1]);
       player.volume = 1;
       display();
@@ -77,16 +85,18 @@
   function syncScene() {
     // 等候室和布阵共用准备页，双方按下准备时保持同一段音乐。
     const preparing = placement.classList.contains('active');
-    panel.hidden = !preparing && document.body.dataset.menu !== 'home';
-    next.hidden = preparing;
+    const fighting = battlefield.classList.contains('active');
+    panel.hidden = !preparing && !fighting && document.body.dataset.menu !== 'home';
+    next.hidden = preparing || fighting;
     // 首次进入时先缓冲已经抽中的一首，等菜单可用后再播放。
     const initial = !track && !new URLSearchParams(location.search).has('room')
       ? window.HarborBoot?.firstScene : null;
-    const id = preparing ? 'preparation' : panel.hidden ? initial : scene.dataset.ship;
+    const era = battlefield.dataset.era || 'ww2';
+    const id = fighting ? 'battle-' + era : preparing ? 'preparation' : panel.hidden ? initial : scene.dataset.ship;
     if (id && id !== ship) {
       ship = id;
       const preferred = themes[ship];
-      const list = preparing ? preparation
+      const list = fighting ? (battleMusic[era] || battleMusic.ww2) : preparing ? preparation
         : ship === 'type055' ? modern : ship === 'iowa' ? battleship : preferred ? wartime : cruising;
       // 两个远航镜头共用歌单，来回切换时保留播放进度。
       if (list !== tracks || preferred) {
@@ -164,6 +174,7 @@
   const observer = new MutationObserver(syncScene);
   observer.observe(document.body, { attributeFilter: ['data-menu'] });
   observer.observe(placement, { attributeFilter: ['class'] });
+  observer.observe(battlefield, { attributeFilter: ['class', 'data-era'] });
   observer.observe(scene, { attributeFilter: ['data-ship'] });
   observer.observe(header, { attributeFilter: ['inert'] });
   syncScene();

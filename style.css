@@ -4723,6 +4723,14 @@ body:not([data-menu]) #screen-place .room-bar,
 #fleetRadar button:disabled,.fleet-bar .radar-toggle:disabled { cursor:default; }
 #fleetRadar button:enabled:hover,.fleet-bar .radar-toggle:enabled:hover { background:#24516a; border-color:currentColor; }
 .cell.esm-zone { outline:1px dashed #ffbd54; outline-offset:-2px; }
+.grid .cell.ew-field {
+  background-image:repeating-linear-gradient(135deg, transparent 0 5px, #f486ff45 5px 7px);
+}
+.ew-pulse {
+  position:absolute; width:calc(5 * var(--cell, 22px)); aspect-ratio:1;
+  border:2px solid #f1a4ff; border-radius:50%; box-shadow:0 0 12px #db64fc;
+  pointer-events:none;
+}
 .esm-signal { position:absolute; top:0; right:0; color:#ffcd5b; background:#472704;
   font: bold 12px/1.1 sans-serif; pointer-events:none; border-radius:3px; z-index:3; }
 @media (max-width:720px) {
