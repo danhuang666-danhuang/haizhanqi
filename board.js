@@ -903,43 +903,68 @@
       damageControl: { rarity: 1, category: '一次性支援卡', name: '应急损管', icon: '✚', heal: 2, desc: '选择己方未沉舰船，恢复 2 HP。' },
       speed: { rarity: 1, category: '一次性支援卡', name: '全速前进', icon: '»', instant: true, desc: '本回合额外获得 2 行动点，可超过 6，优先消耗。' },
       recon: { rarity: 1, category: '一次性支援卡', name: '抵近侦察', icon: '◎', desc: '选择敌方一格，侦察周围 3×3，至下个己方回合结束。' },
-      airWarning: { rarity: 5, category: '一次性支援卡', name: '空中预警支援', icon: '◎', sensor:'support', size:7, rounds:3,
+      outpost: {name: '前哨轮换',rarity: 1,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['destroyer','cruiser'],sameTier: true,baseOnly: true,retain: true,desc: '选择一艘驱逐舰或巡洋舰，随机换成同星、同舰种的另一种基础型号。不出功勋舰，保留当前血量比例和本轮行动状态。'},
+      reserveDD: {name: '后备舰艇',rarity: 1,category: '补船',era: 'ww2',icon: '＋',pool: ['destroyer'],range: [1,1],baseOnly: true,desc: '随机获得一艘1星驱逐舰，不出功勋舰。'},
+      destroyerAid: {name: '驱逐舰增援',rarity: 2,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer'],desc: '随机获得一艘驱逐舰，星级随回合变化。'},
+      escortAid: {name: '护航增援',rarity: 2,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: {any: ['编队防空','反潜']},range: [1,3],desc: '随机获得一艘具有「编队防空」或「反潜」能力的1～3星驱逐舰或巡洋舰。'},
+      torpedoGroup: {name: '鱼雷分队',rarity: 2,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: '雷击',desc: '随机获得一艘具有「雷击」能力的驱逐舰或巡洋舰，星级随回合变化。'},
+      roleSwap: {name: '战术换型',rarity: 2,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['destroyer','cruiser'],roleChoice: true,refresh: true,desc: '选择一艘驱逐舰或巡洋舰，指定攻击型、信息型或支援型，随机换成符合该定位的同舰种舰船。可降星。'},
+      strikeGroup: {name: '突击分队',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: '攻击型',minimum: 2,desc: '随机获得一艘具有「攻击型」定位的驱逐舰或巡洋舰，基础型号最低2星。'},
+      scoutGroup: {name: '侦察分队',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: '信息型',desc: '随机获得一艘具有「信息型」定位的驱逐舰或巡洋舰，星级随回合变化。'},
+      supportGroup: {name: '支援分队',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: '支援型',desc: '随机获得一艘具有「支援型」定位的驱逐舰或巡洋舰，星级随回合变化。'},
+      aswGroup: {name: '反潜分队',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: '反潜',desc: '随机获得一艘具有「反潜」能力的驱逐舰或巡洋舰，星级随回合变化。'},
+      aaGroup: {name: '防空分队',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser'],tags: '编队防空',desc: '随机获得一艘具有「编队防空」能力的驱逐舰或巡洋舰，星级随回合变化。'},
+      subAid: {name: '潜艇支援',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['submarine'],desc: '随机获得一艘潜艇，星级随回合变化，自动部署至敌方海域。'},
+      escortCarrier: {name: '护航航母',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['carrier'],range: [1,2],desc: '随机获得一艘1～2星航空母舰，不受当前回合星级下限影响。'},
+      oldBattleship: {name: '旧式战列舰',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['battleship'],range: [1,2],desc: '随机获得一艘1～2星战列舰，不受当前回合星级下限影响。'},
+      classSwap: {name: '舰种转换',rarity: 3,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['destroyer','cruiser'],sameTier: true,convert: ['destroyer','cruiser'],desc: '选择一艘驱逐舰或巡洋舰。驱逐舰随机换成同星巡洋舰，巡洋舰随机换成同星驱逐舰。可出功勋舰。'},
+      radarAid: {name: '雷达增援',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship'],tags: '对海雷达',desc: '随机获得一艘具有「对海雷达」能力的水面舰船，星级随回合变化，可获得战列舰。'},
+      fireAid: {name: '火控增援',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship'],tags: '火控支援',desc: '随机获得一艘具有「火控支援」能力的水面舰船，星级随回合变化，可获得战列舰。'},
+      mineSub: {name: '水下封锁',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['submarine'],tags: '布雷',minimum: 2,desc: '随机获得一艘具有「布雷」能力的潜艇，基础型号最低2星，自动部署至敌方海域。'},
+      airAid: {name: '航空增援',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship','submarine'],tags: {any: ['航空打击','航空侦察']},minimum: 3,desc: '随机获得一艘具有「航空打击」或「航空侦察」能力的3星及以上舰船，星级上限随回合变化。'},
+      roleRefit: {name: '定向改装',rarity: 4,category: '舰船升级',era: 'ww2',icon: '▲',roleChoice: true,desc: '选择一艘己方舰船，再指定攻击型、信息型或支援型。抽取符合该定位、同舰种且基础型号星级不低于原舰的舰船替换。'},
+      eliteSelection: {name: '精锐选拔',rarity: 4,category: '舰船升级',era: 'ww2',icon: '▲',selectThree: true,desc: '选择一艘己方舰船，抽取3艘符合普通舰船升级条件的候选舰，从中选一艘替换。候选不足3艘时全部展示。'},
+      awardHonor: {name: '功勋授予',rarity: 4,category: '舰船升级',era: 'ww2',icon: '▲',sameTier: true,honorOnly: true,desc: '选择一艘基础型号舰船，随机升级为该型号下的一艘功勋舰，基础型号保持不变。没有可用功勋舰时无法使用。'},
+      fleetCall: {name: '舰队征召',rarity: 5,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship','submarine'],roleChoice: true,selectThree: true,once: true,desc: '指定攻击型、信息型或支援型，随机生成3艘符合该定位的舰船，从中选一艘加入舰队。每局限抽一次。'},
+      twinAid: {name: '双舰增援',rarity: 5,category: '补船',era: 'ww2',icon: '＋',pool: ['destroyer','cruiser'],range: [2,3],baseOnly: true,pair: true,once: true,desc: '分别随机获得一艘驱逐舰和一艘巡洋舰，基础型号均为2～3星，不出功勋舰。每局限抽一次。'},
+      capitalRefit: {name: '主力舰改建',rarity: 5,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['cruiser'],convert: ['carrier','battleship'],sameTier: true,once: true,desc: '选择一艘巡洋舰，将其改建为同星级的随机战列舰或航空母舰。可出功勋舰。每局限抽一次。'},
+      airWarning: { era:'cold', rarity: 5, category: '一次性支援卡', name: '空中预警支援', icon: '◎', sensor:'support', size:7, rounds:3,
         desc:'指定敌方 7×7 海域，连续 3 回合显示区内水面舰的完整舰体和型号，不显示血量。每张使用一次。' },
       barrage: { rarity: 1, category: '增益卡', name: '弹幕覆盖', icon: '✹', instant: true, desc: '本回合下一次舰炮齐射额外发射 2 发。' },
-      sonar: { rarity: 1, category: '一次性支援卡', name: '声呐脉冲', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
+      sonar: { rarity: 1, category: '一次性支援卡', name: '海面搜索', icon: '◉', instant: true, desc: '随机侦察敌方 6 格，至下个己方回合结束。' },
       calibration: { rarity: 2, category: '增益卡', name: '炮术校正', icon: '⊕', instant: true, desc: '本回合和下个己方回合内，下一次舰炮射程 +1 档，散布 −1，最低 0。' },
       repair: { rarity: 2, category: '一次性支援卡', name: '快速维修', icon: '✚', heal: 4, desc: '选择己方未沉舰船，恢复 4 HP。' },
       privilege: { rarity: 4, category: '一次性支援卡', name: '舰长特权', icon: '⚑', instant: true, desc: '补 1 技能点，用过技能的舰船可再次使用可用技能。保留移动限制、冷却和剩余次数。' },
-      capital: { rarity: 4, category: '补船', name: '主力舰增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘战列舰或航母（星级随回合变化），放到己方海域。' },
-      refresh: { rarity: 1, category: '舰船升级', name: '舰船刷新', icon: '↻', refresh: true,
+      capital: { rarity: 4, category: '补船', name: '随机主力增援', icon: '⚓', pool: ['battleship', 'carrier'], desc: '随机获得一艘战列舰或航母（星级随回合变化），放到己方海域。' },
+      refresh: { rarity: 1, category: '舰船升级', name: '舰艇轮换', icon: '↻', refresh: true,
         desc: '按当前回合的星级范围重抽同类舰船，可出功勋舰，也可能降星。' },
-      refresh2: { rarity: 4, category: '舰船升级', name: '舰船刷新2', icon: '↻', refresh: true, uniform: true, range: [1, 5],
+      refresh2: { rarity: 4, category: '舰船升级', name: '特别调拨', icon: '↻', refresh: true, uniform: true, range: [1, 5],
         desc: '重抽同类舰船，1–5 星等概率，不受回合限制，可出功勋舰。' },
-      upgrade2: { rarity: 4, category: '舰船升级', name: '舰船升级2', icon: '▲', strict: true,
+      upgrade2: { rarity: 4, category: '舰船升级', name: '升星换装', icon: '▲', strict: true,
         desc: '在当前星级范围内，先抽取同舰种且星级更高的基础型号，再按正常概率抽取该型号的功勋舰，功勋星级不限。' },
-      upgrade3: { rarity: 5, category: '舰船升级', name: '舰船升级3', icon: '▲', range: [5, 5], guaranteedHonor: true,
+      upgrade3: { rarity: 5, category: '舰船升级', name: '五星功勋换装', icon: '▲', range: [5, 5], guaranteedHonor: true,
         desc: '抽取同舰种的 5 星基础型号，必出该型号的功勋舰，功勋星级不限。若该型号无可用功勋舰，则获得基础舰。' },
-      reinforce2: { rarity: 3, category: '补船', name: '舰船支援2', icon: '＋', pool: ['cruiser'],
+      reinforce2: { rarity: 3, category: '补船', name: '巡洋舰增援', icon: '＋', pool: ['cruiser'],
         desc: '随机获得一艘巡洋舰，星级随回合变化，放到己方海域。' },
-      reinforce3: { rarity: 4, category: '补船', name: '舰船支援3', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key),
+      reinforce3: { rarity: 4, category: '补船', name: '随机增援', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key),
         desc: '随机获得一艘舰船，星级随回合变化。潜艇自动部署到敌方海域。' },
-      reinforce4: { rarity: 5, category: '补船', name: '舰船支援4', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key), choose: true, once: true,
+      reinforce4: { rarity: 5, category: '补船', name: '自选舰种增援', icon: '＋', pool: SHIP_CATEGORIES.map(c => c.key), choose: true, once: true,
         desc: '自选舰种，星级随回合变化。潜艇自动部署到敌方海域。每局限抽一次。' },
-      capital2: { rarity: 5, category: '补船', name: '主力舰增援2', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true,
+      capital2: { rarity: 5, category: '补船', name: '自选主力增援', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true,
         desc: '自选战列舰或航母，星级随回合变化，放到己方海域。每局限抽一次。' },
-      capital3: { rarity: 5, category: '补船', name: '主力舰增援3', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true, range: [4, 5], from: 20,
+      capital3: { rarity: 5, category: '补船', name: '精锐主力增援', icon: '⚓', pool: ['battleship', 'carrier'], choose: true, once: true, range: [4, 5], from: 20,
         desc: '第 20 回合起可用。自选战列舰或航母，按概率抽取 4 或 5 星，放到己方海域。每局限抽一次。' },
       assault: { once: true, rarity: 5, category: '一次性支援卡', name: '全舰突击', icon: '⚡', instant: true, desc: '全舰清除已行动标记，行动点补至 6，补 1 技能点并清除已用技能标记。每局限一张。' },
       landAir: {
-        rarity: 3, category: '一次性支援卡', name: '路基飞机支援', icon: '✈',
+        rarity: 3, category: '一次性支援卡', name: '陆基飞机支援', icon: '✈',
         desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
       },
       upgrade: {
-        rarity: 3, category: '舰船升级', name: '舰船升级', icon: '▲',
+        rarity: 3, category: '舰船升级', name: '常规换装', icon: '▲',
         desc: '选择己方一艘在场舰船：按正常概率抽一艘同类型、型号星级不低于它的舰船替换它（功勋星级不限）。',
       },
       reinforce: {
-        rarity: 2, category: '补船', name: '舰船支援', icon: '＋',
+        rarity: 2, category: '补船', name: '驱巡增援', icon: '＋',
         desc: '随机获得一艘巡洋舰或驱逐舰，星级随回合变化，放到己方海域。',
         pool: ['cruiser', 'destroyer'], // 增援卡可抽的类别
       },
@@ -1053,10 +1078,20 @@
     return picked;
   }
 
+  function rogueCardAvailable(type,era='ww2') {
+    const card=ROGUE.cards[type];
+    return Object.hasOwn(ROGUE.cards,type) && (!card.era || card.era===era);
+  }
+
   function rogueShipRange(type, stage, current) {
     const rule = ROGUE.cards[type];
     let min = rule.range?.[0] || stage?.min || 1;
     const max = rule.range?.[1] || stage?.max || 5;
+    min=Math.max(min,rule.minimum || 1);
+    if (current && rule.sameTier) {
+      const tier=SHIP_CLASSES[current.classKey].rarity;
+      return {min:tier,max:tier,era:stage?.era || 'ww2'};
+    }
     if (current && !rule.refresh) {
       const rarity = SHIP_CLASSES[current.classKey].rarity;
       min = Math.max(min, rarity + (rule.strict ? 1 : 0));
@@ -1065,18 +1100,36 @@
   }
 
   // 所有肉鸽抽船都先抽基础型号，再独立抽该型号的功勋舰。
-  function drawRogueShip(category, excludeKeys, stage, type, current) {
+  function replacementKinds(rule,current) {
+    if (!current || (rule.sources && !rule.sources.includes(current.category))) return [];
+    return rule.convert ? rule.convert.filter(k=>k!==current.category) : [current.category];
+  }
+
+  function rogueModels(category, excludeKeys, stage, type, current, role) {
     const rule = ROGUE.cards[type];
     const { min, max } = rogueShipRange(type, stage, current);
     const skip = (excludeKeys || []).concat(current ? [current.key] : []);
-    const bases = rogueBasePool(category, min,rule.tags,stage?.era).filter(d => d.rarity <= max &&
-      (rule.refresh || !current?.base || d.classKey !== current.classKey));
+    if (!rogueCardAvailable(type,stage?.era) || (rule.roleChoice && role && !SHIP_ROLES.includes(role))) return [];
+    if (current && (current.era!== (stage?.era || 'ww2') || !replacementKinds(rule,current).includes(category))) return [];
+    if (rule.honorOnly) return current?.base ? rogueNamedPool(category,1,skip).filter(d=>
+      d.honored && d.classKey===current.classKey && d.era===current.era) : [];
+    const tags=rule.roleChoice ? role || {any:SHIP_ROLES} : rule.tags;
+    const bases = rogueBasePool(category, min,tags,stage?.era).filter(d => d.rarity <= max &&
+      (rule.refresh || (!current?.base && !rule.retain) || d.classKey !== current.classKey));
     // 航母池可直接抽中信浓，不生成可重复的普通信浓或额外的基础舰级。
-    if (category==='carrier' && (stage?.era || 'ww2')==='ww2' && !skip.includes('shinano')) {
+    if (!rule.baseOnly && category==='carrier' && (stage?.era || 'ww2')==='ww2' && !skip.includes('shinano')) {
       const ship=fleetDef('shinano');
       const rarity=SHIP_CLASSES[ship.classKey].rarity;
-      if (rarity>=min && rarity<=max && matchesShipTags(ship,rule.tags)) bases.push({...ship,rarity});
+      if (rarity>=min && rarity<=max && matchesShipTags(ship,tags)) bases.push({...ship,rarity});
     }
+    return bases;
+  }
+
+  function drawRogueShip(category, excludeKeys, stage, type, current, role, models) {
+    const rule=ROGUE.cards[type];
+    const skip=(excludeKeys || []).concat(current ? [current.key] : []);
+    const bases=models || rogueModels(category,skip,stage,type,current,role);
+    if (rule.honorOnly) return bases.length ? pickGachaRarity(bases,rollGachaRarity()) : null;
     const tiers = ROGUE.gacha.rarity.map((weight, i) => ({
       weight: rule.uniform ? 1 : weight,
       bases: bases.filter(d => d.rarity === i + 1)
@@ -1086,8 +1139,8 @@
     const tier = tiers.find(t => (roll -= t.weight) < 0) || tiers[tiers.length - 1];
     const model = tier.bases[Math.floor(Math.random() * tier.bases.length)];
     if (model.key==='shinano') return fleetDef(model.key);
-    if (rule.guaranteedHonor || Math.random() < gachaHonoredChance()) {
-      const honors = rogueNamedPool(category, 1, skip,rule.tags).filter(d => d.classKey === model.classKey && d.era===model.era);
+    if (!rule.baseOnly && (rule.guaranteedHonor || Math.random() < gachaHonoredChance())) {
+      const honors = rogueNamedPool(category, 1, skip,role || rule.tags).filter(d => d.classKey === model.classKey && d.era===model.era);
       if (honors.length) {
         const picked=rogueInstantiate(pickGachaRarity(honors, rollGachaRarity()));
         if (picked.key==='shinano') picked.drawCategory=category;
@@ -1099,13 +1152,43 @@
 
   function drawRogueUpgrade(current, excludeKeys, stage, type = 'upgrade') {
     if (!current || ROGUE.cards[type]?.category !== '舰船升级') return null;
-    return drawRogueShip(current.category, excludeKeys, stage, type, current);
+    return rogueOffers(type,stage,current,excludeKeys)[0] || null;
+  }
+
+  function rogueOptions(type,stage,current,skip,role) {
+    const rule=ROGUE.cards[type];
+    const kinds=current ? replacementKinds(rule,current) : rule.pool || [];
+    return kinds.map(kind=>({kind,models:rogueModels(kind,skip,stage,type,current,role)})).filter(o=>o.models.length);
+  }
+
+  function rogueOffers(type,stage,current,skip=[],role) {
+    const rule=ROGUE.cards[type];
+    const options=rogueOptions(type,stage,current,skip,role);
+    const results=[];
+    for (let i=0;i<(rule.selectThree ? 3 : rule.pair ? 2 : 1);i++) {
+      const available=options.filter(o=>o.models.length && (!rule.pair || o.kind===rule.pool[i]));
+      if (!available.length) break;
+      const {kind,models}=available.length===1 ? available[0] : available[Math.floor(Math.random()*available.length)];
+      const ship=drawRogueShip(kind,skip,stage,type,current,role,models);
+      if (!ship) break;
+      results.push(ship);
+      for (const o of options) o.models=o.models.filter(d=>d.classKey!==ship.classKey);
+    }
+    return rule.pair && results.length!==2 ? [] : results;
+  }
+
+  function validRogueShip(type,stage,current,ship,role) {
+    const rule=ROGUE.cards[type];
+    if (!ship || ship.era!==stage.era || (rule.baseOnly && !ship.base) || (!rule.roleChoice && role) ||
+        (rule.roleChoice && !SHIP_ROLES.includes(role)) || !matchesShipTags(ship,role || rule.tags)) return false;
+    return rogueOptions(type,stage,current,[],role).some(o=>inShipPool(ship,o.kind) &&
+      o.models.some(d=>d.base ? d.classKey===ship.classKey : d.key===ship.key));
   }
 
   // 随机增援和自选增援共用可用舰种，不能抽到当前时代尚无型号的空池。
   function reinforceCategories(type,stage) {
     const rule=ROGUE.cards[type];
-    if (!rule?.pool) return [];
+    if (!rule?.pool || !rogueCardAvailable(type,stage?.era)) return [];
     const {min,max}=rogueShipRange(type,stage);
     return rule.pool.filter(category=>Object.values(SHIP_CLASSES).some(cls=>
       !cls.skills.includes('strategicStrike') && cls.category===category && (cls.era||'ww2')===(stage?.era||'ww2') &&
@@ -1314,11 +1397,20 @@
     haruna:['海王','hss2',2,7,6,3,6],moskva:['卡-25PL','ka25pl',2,7,6,3,6],
     kiev:['卡-25PL','ka25pl',1,7,6,3,6]
   };
-  function heloProfile(def) {
+  const rotorOptions={
+    leanderMid:{as12:{weapon:'as12',ammo:1,listen:0,label:'反舰 · AS.12'}},
+    broadsword:{seaskua:{weapon:'seaskua',ammo:2,listen:0,label:'反舰 · 海上贼鸥'}},
+    moskva:{guide:{name:'卡-25Ts',art:'ka25ts',guide:2,ammo:0,listen:0,label:'目标指示 · 卡-25Ts'}},
+    kiev:{guide:{name:'卡-25Ts',art:'ka25ts',guide:2,ammo:0,listen:0,label:'目标指示 · 卡-25Ts'}}
+  };
+  function heloProfile(def,loadout='asw') {
     const type=rotorTypes[def?.classKey||def?.key];
     if (!type) return null;
     const [name,art,slots,speed,fuel,service,listen]=type;
-    return {name,art,slots,speed,fuel,service,listen,ammo:speed===7?2:1};
+    const options=rotorOptions[def.classKey||def.key]||{};
+    if (loadout!=='asw' && !Object.hasOwn(options,loadout)) return null;
+    return {name,art,slots,speed,fuel,service,listen,ammo:speed===7?2:1,label:'反潜 · '+name,
+      loadouts:['asw',...Object.keys(options)],loadout,...options[loadout]};
   }
   function heloHunt(name) {
     return {name,depth:true,helicopter:true,range:8,radius:0,uses:Infinity,cooldown:0,
@@ -1327,6 +1419,7 @@
 
   // 技能与弹体分开，多种发射架可以共用同一种导弹。
   const MISSILE_ART = Object.freeze({
+    as12:'as12',seaskua:'seaskua',
     p6:'p6',p70:'p70',p120:'p120',
     sy1:'sy1',hy1:'hy1',p35Salvo:'p35',p500:'p500',moskit:'moskit',harpoonEarly:'harpoon',exocet:'exocet',
     asroc:'asroc',adamsAsroc:'asroc',quickAsroc:'asroc',metel:'metel',
@@ -1350,6 +1443,8 @@
     p6:boatMissile('P-6 反舰导弹',24,.75,4,7,4,3,true),
     p70:boatMissile('P-70 紫水晶',14,.80,3,5,6,2),
     p120:boatMissile('P-120 孔雀石',19,.85,4,6,6,3),
+    as12:{...shipMissile('AS.12','lock',22,22,.75,1,2,1,0),rotorWeapon:true},
+    seaskua:{...shipMissile('海上贼鸥','lock',27,27,.85,1,2,2,0),rotorWeapon:true},
     exocet:shipMissile('MM38 飞鱼','lock',34,34,0.85,3,5,4,2),
     talos:fleetSam('黄铜骑士防空导弹',12,0.25),
     standardER:fleetSam('标准-1 远程防空导弹',11,0.35),
@@ -1394,7 +1489,7 @@
       desc:'10 格内投放自导鱼雷，在落点 3×3 内攻击最近一艘敌艇，2 伤，可被诱饵引开。限 3 次，冷却 2 回合。'},
     seaKingGroup:heloHunt('海王部署'),
     fighterSweep:{name:'战斗机扫荡',uses:Infinity,cooldown:2,jet:true,fighterType:'jet',
-      desc:'派战斗机进入敌方海域，在指定 5×5 区域内近距攻击一架反潜直升机，受巡逻机和舰队防空拦截。不提供水面情报。冷却 2 回合。'},
+      desc:'派战斗机进入敌方海域，在指定 5×5 区域内近距攻击一架直升机，受巡逻机和舰队防空拦截。不提供水面情报。冷却 2 回合。'},
     quietArray:{...passiveSkill('低噪声航行','被动监听敌艇。移动 2 格仍保持完整监听距离，移动 3 格时缩短 2 格，移动 4 格暂停。'),hydrophoneSpeed:2},
     polinom:{...passiveSkill('多项式声呐','被动监听距离增加 3 格。静止时定位误差缩小 1 格。移动 2 格时距离缩短 2 格，3 格起暂停。'),hydrophoneSpeed:1},
     metel:{name:'暴风雪反潜导弹',depth:true,range:18,radius:2,homing:true,optionalLock:true,uses:8,cooldown:2,
@@ -1488,8 +1583,8 @@
       aircraft:'a6',flightArt:'aircraft-ea6b',shells:1,spread:0,uses:Infinity,cooldown:4,resolve:()=>({damage:0}),
       desc:'派 1 架徘徊者压制指定 5×5 海域。突防后削弱区内舰船的对海搜索和雷达制导防空，持续 3 回合（含本回合）。先于普通攻击结算，同类不叠加。冷却 4 回合。'},
     kh23m:{name:'Kh-23M 空对舰导弹',air:true,jet:true,airMissile:true,standoffDistance:3,airGuidance:'command',guideDistance:1,
-      uses:Infinity,cooldown:2,shells:2,spread:0,damageMin:2,damageMax:3,resolve:()=>({damage:2+Math.floor(Math.random()*2)}),
-      desc:'2 架雅克-38 各发射 1 枚导弹，随后前出引导。载机被击落时对应导弹失效。攻击已发现的指定格，每枚 2–3 伤，基础散布 0，不追踪移动目标。冷却 2 回合。'},
+      uses:Infinity,cooldown:2,shells:2,missilesPerPlane:2,spread:0,damageMin:1,damageMax:2,resolve:()=>({damage:1+Math.floor(Math.random()*2)}),
+      desc:'2 架雅克-38 各发射 2 枚导弹，随后前出引导。载机被击落时该机的导弹均失效。攻击已发现的指定格，每枚 1–2 伤，基础散布 0，不追踪移动目标。冷却 2 回合。'},
     p500:{name:'P-500 玄武岩',missile:'search',searchRadius:1,maxRange:54,guidanceRange:35,accuracy:0.85,trackedAccuracy:1,
       shells:1,damageMin:4,damageMax:7,uses:6,cooldown:3,resolve:()=>({damage:4+Math.floor(Math.random()*4)}),
       desc:'发射 1 枚导弹，35 格内可盲射，超过 35 格需持续侦察引导，最远 54 格。移动后搜索落点 3×3，攻击一艘敌舰，命中造成 4–7 伤。持续引导下必定命中。限 6 次，冷却 3 回合。'},
@@ -1627,7 +1722,7 @@
     firstSalvoGuide: passiveSkill('雷达引导', '本舰雷达发现敌舰后，至下个己方回合结束，其他友舰对该舰的首次主炮齐射散布 −1 格，不与其他雷达加成叠加。'),
     hunterKiller: passiveSkill('猎潜专精', '敌方潜艇进入本舰 4 格内即被发现；深水炸弹使用次数由 5 次增至 7 次。'),
 
-    escortCommand: passiveSkill('护航指挥', '其他友舰遭空袭或侦察时，每架敌机有 15% 概率被击落，轰炸散布增加 1 格，机载鱼雷偏差增加 5°。在技能表指定一艘友舰后，对其拦截率提升至 40%，每回合可指定一次。'),
+    escortCommand: passiveSkill('护航指挥', '其他友舰遭空袭或侦察时，每架敌机有 15% 概率被击落，轰炸散布增加 1 格，机载鱼雷偏差增加 5°。指定一艘友舰后，对其拦截率提升至 40%，每回合可指定一次。'),
     fletcherGun: {
       name: '127mm舰炮齐射', desc: '4 发炮弹，每发 0–1 伤，散布 0–3 格。',
       uses: Infinity, cooldown: 0, shells: 4, spread: 3, damageMin: 0, damageMax: 1, gun: true, gunTier: 1,
@@ -1748,7 +1843,7 @@
     cruiserHunter: passiveSkill('巡洋舰猎手','主炮瞄准已发现的巡洋舰或驱逐舰时，前 3 发炮弹的散布上限降低 1 格。'),
     bostonGun: gun203(4,2,1,70),
     terrier: {...fleetSam('小猎犬双联拦截',TERRIER_AIR_REACH,TERRIER_KILL_RATE),cooldown:2},
-    reserveLauncher: passiveSkill('备用发射架','本舰小猎犬开火后，若整批未拦下任何飞机或导弹，免去本次冷却。'),
+    reserveLauncher: passiveSkill('备用发射架','本舰小猎犬开火后，若本回合未拦下任何飞机或导弹，免去冷却。本回合已用的拦截额度不恢复。'),
     worcesterGun: navalGun(7,0,1,2,2,0,'152mm'),
     sverdlovGun: navalGun(7,0,1,2,2,0,'152mm'),
     sverdlovTorpedo: surfaceTorpedo(3,10,false,5,1),
@@ -2180,9 +2275,9 @@
       uses: Infinity, cooldown: 2, shells: 2, spread: 1, damageMin: 3, damageMax: 3,
       resolve: function () { return { damage: 3 }; },
     },
-    // 肉鸽卡牌「路基飞机支援」的轰炸结算：不占舰船技能、无冷却；3 架飞机各 1 枚，2–3 伤，散布 0–1
+    // 肉鸽卡牌「陆基飞机支援」的轰炸结算：不占舰船技能、无冷却；3 架飞机各 1 枚，2–3 伤，散布 0–1
     rogueLandAir: {
-      name: '路基飞机支援', air: true, cardOnly: true,
+      name: '陆基飞机支援', air: true, cardOnly: true,
       desc: '场外起飞 3 架飞机轰炸一个格子（可打未侦察海域）；每枚 2–3 伤，散布 0–1 格。',
       uses: Infinity, cooldown: 0, shells: 3, spread: 1, damageMin: 2, damageMax: 3,
       resolve: function () { return { damage: 2 + Math.floor(Math.random() * 2) }; },
@@ -2571,9 +2666,10 @@
     ['p6','high','supersonic'],['p70','low','subsonic'],['p120','low','subsonic'],
     ['sy1','medium','slow'],['hy1','low','subsonic'],['p35Salvo','high','supersonic'],
     ['p500','dive','supersonic'],['moskit','skim','supersonic'],['harpoonEarly','skim','subsonic'],
+    ['as12','low','slow'],['seaskua','skim','subsonic'],
     ['exocet','skim','subsonic'],['kh23m','low','supersonic'],['shrike','low','supersonic']
   ]) Object.assign(SKILLS[key],{flightPath:path,speedBand:speed});
-  // 充分预警距离、射程、单发基础反导率、每批可交战目标数。齐射只占一个目标额度。
+  // 充分预警距离、射程、单发基础反导率、每回合可交战目标数。补射不重复消耗额度。
   for(const [key,minimum,reach,rate,limit] of [
     ['m1Volna',2,4,.02,1],['twinVolna',2,4,.03,2],['m11Storm',2,6,.03,2],
     ['terrier',2,6,.03,3],['tartar',1,3,.04,2],['seaSlug',4,7,.02,1],
@@ -2634,6 +2730,10 @@
   const LINK_LEVELS=[
     [0,1,0,3],[10,2,0,3],[20,2,1,3],[30,3,2,3],[30,3,3,2],[40,4,4,2]
   ].map(([bonus,ttl,slots,cycle],level)=>({level,bonus,ttl,slots,cycle}));
+  const LINK_COOLDOWN=6;
+  function salvoLimit(level,era) {
+    return level<2?0:Math.min(level,era==='modern'?5:era==='coldLate'?4:3);
+  }
   const linkRoles={
     longBeach:'guide aa',virginia:'guide aa',belknap:'guide aa',albany:'aa',
     sheffield:'aa gun',tromp:'aa',spruance:'guide',kara:'guide',moskva:'guide',kiev:'guide',perry:'guide'
@@ -2696,7 +2796,10 @@
     return shared;
   }
   function weaponReady(ship,key,round,shared) {
-    if (ship.samReady?.[key]>round) return false;
+    const use=ship.interceptUse?.[key];
+    if (use && use.round===round) {
+      if (use.count>=interceptLimit(ship.key,SKILLS[key])) return false;
+    } else if (ship.samReady?.[key]>round) return false;
     return !radarEquipment(key) || radarSupport(ship,round) || !!(SKILLS[key]?.aaType==='missile' && shared?.has(ship.key));
   }
 
@@ -3037,7 +3140,8 @@
       const h=heloProfile(def);
       return {...sk,range:h.speed,desc:'每次部署 1 架'+h.name+'，最多同时 '+h.slots+' 架。独立行动 '+h.fuel+
         ' 回合，每回合最多 '+h.speed+' 格。'+(h.listen?'悬停监听，可主动搜索。':'依赖友军定位。')+
-        '自动攻击附近已定位潜艇，返航整备 '+h.service+' 回合。'};
+        '自动攻击附近已定位潜艇，返航整备 '+h.service+' 回合。'+
+        (h.loadouts.length>1?'起飞时也可选择'+heloProfile(def,h.loadouts[1]).label+'，替代反潜挂载。':'')};
     }
     if (def?.honored && def.key==='desmoines' && sk===SKILLS.desmoinesGun) return {...sk,damageMin:2,highDamagePercent:100,rollDamage:()=>2,resolve:()=>({damage:2}),desc:sk.desc.replace('1–2 伤','2 伤')};
     if (def?.honored && def.key==='desmoines' && sk===SKILLS.lateArrival)
@@ -3425,11 +3529,14 @@
   function needsGuidance(sk) {
     return !!sk?.airMissile && ['command','semiActive'].includes(sk.airGuidance);
   }
+  function interceptLimit(key,weapon) {
+    return weapon===SKILLS.terrier?fleetDef(key)?.terrierLimit||weapon.limit:weapon.limit;
+  }
   function spendIntercept(batch,id,weapon) {
     if (!weapon.limit) return true;
     const used=batch.engaged ||= new Map();
     const n=used.get(id)||0;
-    const limit=weapon===SKILLS.terrier?fleetDef(id.split('/')[0])?.terrierLimit||weapon.limit:weapon.limit;
+    const limit=interceptLimit(id.split('/')[0],weapon);
     if (n>=limit) return false;
     used.set(id,n+1);
     return true;
@@ -4551,6 +4658,7 @@
       if (s.radarStart) data.radarStart=s.radarStart;
       if (s.radarLast) data.radarLast=s.radarLast;
       if (s.samReady) data.samReady={...s.samReady};
+      if (s.interceptUse) data.interceptUse={...s.interceptUse};
       if (s.escortTarget) {
         data.escortTarget = s.escortTarget;
         data.previousEscort=s.previousEscort;
@@ -4579,6 +4687,11 @@
       if (Number.isInteger(data[i].radarLast)) out[i].radarLast=data[i].radarLast;
       for(const key of def.skills) if(SKILLS[key]?.aaType==='missile' && Number.isInteger(data[i].samReady?.[key]))
         (out[i].samReady ||= {})[key]=data[i].samReady[key];
+      for(const key of def.skills) {
+        const use=data[i].interceptUse?.[key];
+        if (SKILLS[key]?.limit && Number.isInteger(use?.round) && Number.isInteger(use.count) && use.count>0)
+          (out[i].interceptUse ||= {})[key]={round:use.round,count:use.count,hit:!!use.hit};
+      }
       if (def.key==='neworleans' && data[i].bowRetreated===true) out[i].bowRetreated=true;
       if (data[i].revived===true) out[i].revived=true;
       if (def.key==='yamato' && data[i].beached===true) out[i].ghost=out[i].beached=true;
@@ -4641,6 +4754,7 @@
     pickGachaRarity: pickGachaRarity,
     gachaHonoredChance: gachaHonoredChance,
     rogueShipRange,
+    rogueCardAvailable, rogueOffers, rogueOptions, validRogueShip,
     drawRogueUpgrade: drawRogueUpgrade,
     drawRogueReinforce: drawRogueReinforce,
     drawFleet: drawFleet,
@@ -4655,7 +4769,7 @@
     airDefense, airIntercept, airInterference, canReachAircraft, interceptMissile, missileTargets, missileRange,
     jamZones, inJamZone, radiationTarget,
     missileProfile, missileInRange, needsGuidance, raidDefense,
-    radarEquipment, emitting, radarSupport, weaponReady, softDefense, ewFactors, radarNetworks, linkDevice, LINK_LEVELS, heloProfile,
+    radarEquipment, emitting, radarSupport, weaponReady, softDefense, ewFactors, radarNetworks, linkDevice, LINK_LEVELS, LINK_COOLDOWN, salvoLimit, heloProfile,
     carrierAirGroup, aircraftArt, aircraftProfile, interceptionRate,
     scoutCoverage, scoutAirDefense, fighterWing, fighterStatus, fighterBattle,
     skillForMode: skillForMode,

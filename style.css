@@ -1320,7 +1320,8 @@ select.skill-dialog-btn option:checked {
 }
 .skill-dialog-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .skill-dialog-btn b { font-size: 13px; }
-.skill-dialog-btn > span:first-child {
+.helo-loadout img { width:36px; height:42px; object-fit:contain; image-rendering:pixelated; flex:none; }
+.skill-dialog-btn > span:first-child, .skill-dialog-btn.helo-loadout > span {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1800,6 +1801,10 @@ select.skill-dialog-btn option:checked {
   overflow: hidden;
   pointer-events: none;
 }
+.air-layer:has(.bomb-run) {
+  overflow: clip;
+  overflow-clip-margin: 64px;
+}
 .air-plane {
   position: absolute;
   width: var(--patrol-size);
@@ -1832,8 +1837,38 @@ select.skill-dialog-btn option:checked {
   box-shadow: 0 0 8px rgba(112, 200, 232, 0.9);
   pointer-events: none;
 }
+.air-rocket {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  z-index: 41;
+  width: 0;
+  height: 0;
+}
+.air-rocket::before, .air-rocket::after {
+  content: "";
+  position: absolute;
+  right: 0;
+}
+.air-rocket::before {
+  top: -2px;
+  right: 8px;
+  width: clamp(12px, var(--cell), 30px);
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #cce6f67a 40%, #ff7826 68%, #ffea97 88%, white);
+  clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%);
+}
+.air-rocket::after {
+  top: -1.5px;
+  width: 9px;
+  height: 3px;
+  background: linear-gradient(90deg, #ffb449 22%, #8295a5 22% 42%, #f4faf8 42%);
+  box-shadow: 0 0 0 1px #132435, -5px 0 5px #ff913a;
+}
 .air-bomb {
   position: absolute;
+  visibility: hidden;
   width: 7px;
   height: 10px;
   border-radius: 50% 50% 35% 35%;
@@ -4714,12 +4749,27 @@ body:not([data-menu]) #screen-place .room-bar,
 .link-info select { display:block; width:100%; background:#132a38; color:#b3fadc; }
 .grid .cell.contact.radar-history { background:transparent; opacity:.72; box-shadow:inset 0 0 0 1px #d9af57; color:transparent; }
 .grid .cell.contact.link-tracked { outline:2px dashed #6affca; outline-offset:-3px; }
-.radar-toggle svg { width:100%; height:100%; stroke:currentColor; stroke-width:1.6; fill:none; }
-.radar-toggle .radar-slash { stroke-width:3; stroke:#e0e6ec; }
-.fleet-bar .radar-off { color:#7e909d; }
-.fleet-bar .radar-soon { color:#ffdc55; }
-.fleet-bar .radar-warm { color:#ff9957; }
-.fleet-bar .radar-pending { border-color:currentColor; box-shadow:0 0 4px currentColor; }
+.hull-status {
+  position:absolute; z-index:3; display:flex; align-items:center; gap:1px; padding:1px 2px;
+  pointer-events:none; border:1px solid #54758e; border-radius:4px; background:#051521ed;
+  color:#61f8ad; font:bold clamp(10px,.8vw,13px)/1 monospace; white-space:nowrap;
+}
+.hull-status b {display:flex; align-items:center}
+.hull-status.at-top {left:50%; bottom:89%; transform:translateX(-50%)}
+.hull-status.at-bottom {left:50%; top:89%; transform:translateX(-50%)}
+.hull-status:is(.at-left,.at-right) {top:50%; transform:translateY(-50%); flex-direction:column; padding:2px 1px}
+.hull-status.at-left {right:89%}
+.hull-status.at-right {left:89%}
+:is(.radar-toggle,.hull-status) svg { width:100%; height:100%; stroke:currentColor; stroke-width:1.6; fill:none; }
+.hull-status svg { width:1.18em; height:1.18em; stroke-width:2; }
+.hull-status b svg { width:1em; height:1em; }
+:is(.radar-toggle,.hull-status) .radar-slash { stroke-width:3; stroke:#e0e6ec; }
+:is(.radar-toggle,.hull-status).radar-off { color:#7e909d; }
+:is(.radar-toggle,.hull-status).radar-soon { color:#ffdc55; }
+:is(.radar-toggle,.hull-status).radar-warm { color:#ff9957; }
+:is(.radar-toggle,.hull-status).radar-pending { border-color:currentColor; box-shadow:0 0 4px currentColor; }
+.cell.ally-target { outline:2px solid #79ffca; outline-offset:-2px; background-color:#188f7870; cursor:crosshair; }
+.grid .cell.salvo-selected { outline:2px solid #ffd46a; outline-offset:-2px; background-color:#c98d1b66; cursor:crosshair; }
 #fleetRadar button:disabled,.fleet-bar .radar-toggle:disabled { cursor:default; }
 #fleetRadar button:enabled:hover,.fleet-bar .radar-toggle:enabled:hover { background:#24516a; border-color:currentColor; }
 .cell.esm-zone { outline:1px dashed #ffbd54; outline-offset:-2px; }
@@ -5419,6 +5469,37 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 /* 抽卡弹窗 */
 .dialog-rogue-draft { width: min(1080px, calc(100vw - 32px)); }
 .dialog-rogue-draft .dialog-head { margin-bottom: 4px; }
+#cardPack[open] {
+  display: flex; flex-direction: column; width: min(1040px, 96vw);
+  max-width: 96vw; height: min(830px, 92svh); max-height: 92svh;
+  background: linear-gradient(155deg,#142b40,#081423 72%); color: #eef5fc;
+  overflow: hidden; padding: clamp(12px,2.4vw,28px);
+}
+#cardPack .dialog-head { margin: 0 0 14px; }
+#cardPack h2 { margin: 0; }
+.pack-tools, #packKinds { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#packKinds { margin: 10px 0; }
+#packKinds button, .pack-tools select {
+  border: 1px solid #425e76; background: #0c1e2e; color: #c1d6e5; cursor: pointer;
+  border-radius: 4px; font: inherit; font-size: 14px; padding: 6px 10px; width: auto;
+}
+#packKinds button:hover { border-color: #ebc77a; }
+#packKinds [aria-pressed="true"] { background: #ebc77a; color: #0b1b2a; border-color: #ffe9b7; }
+#packCount { margin-left: auto; color: #adc5d9; font-size: 14px; }
+#packList { overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 12px 0; border-top: 1px solid #345068; }
+#packList h3 { font-size: 16px; letter-spacing: .06em; color: #eccd90; margin: 16px 0 10px; }
+#packList section { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(268px,100%),1fr)); gap: 10px; }
+#packList article {
+  --rank: #b3c5d5; background: #15293c; padding: 14px; border: 1px solid #304a60;
+  border-left: 3px solid var(--rank); border-radius: 5px;
+}
+#packList [data-rank="2"] { --rank: #83deac; }
+#packList [data-rank="3"] { --rank: #74caff; }
+#packList [data-rank="4"] { --rank: #c8a4ff; }
+#packList [data-rank="5"] { --rank: #ffd074; }
+#packList article span { float: right; font-size: 14px; color: var(--rank); }
+#packList article p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #c0d2e0; }
+#rogueShipOptions button { white-space: pre-line; height: auto; line-height: 1.6; }
 .rogue-draft-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 12px; }
 .rogue-draft-option {
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;

@@ -59,7 +59,7 @@
   }
 
   // 入水点可选在交界线任意一行。已知目标取最短直线，贴边时从相邻格入水。
-  function surfaceTorpedo({size, weapons, targets, empty, wrecks, searched, signal, taunt, chase}) {
+  function surfaceTorpedo({size, weapons, targets, empty, wrecks, searched, signal, taunt, chase, searchValue}) {
     if (!weapons.length) return;
     const edge=size-1, choices=[];
     let best=-Infinity;
@@ -82,7 +82,7 @@
       if (choices.length && (!chase || Math.random()>=0.5)) return pick(choices);
       return;
     }
-    if (taunt || (!signal && Math.random()>=0.35)) return;
+    if (taunt || (!searchValue && !signal && Math.random()>=0.35)) return;
     const covered=new Set(searched.flatMap(z=>z.cells || []).map(p=>p.join(',')));
     // 只按理想航迹比较可搜索的格数。进入自爆区后的格子权重降低，扇面重叠只算一次。
     for (const w of weapons) {
@@ -100,7 +100,7 @@
           const d=Math.hypot(y-entryRow,x-edge);
           const weight=w.risk==null || d<w.risk ? 1 : 1/(2+d-w.risk);
           const hint=signal && Math.max(Math.abs(signal.r-y),Math.abs(signal.c-x))<=signal.radius;
-          score+=weight*(hint ? 6 : 1);
+          score+=weight*(searchValue ? searchValue(y,x) : hint ? 6 : 1);
         }
         if (score>=3) offer(w,entryRow,r,c,score);
       }
@@ -215,6 +215,381 @@
       search:width=>searchPoint(size,width,searched,empty,wrecks,signal) };
   }
 
+  // 普通档的记忆按格存放。时间取战报发生时刻，反复规划不会把旧战报刷新成新情报。
+  function analyzeSea({memory={},epoch,size,now,roundTicks,shots,radar,spotted,zones,signal,forced}) {
+    if (!memory.cells || memory.epoch!==epoch || memory.size!==size || now<memory.now) {
+      memory.cells=new Map();
+      memory.epoch=epoch;
+      memory.size=size;
+    }
+    memory.now=now;
+    const cells=memory.cells, current=new Set(), wrecks=new Set(), empty=new Map();
+    const sunk=new Set(shots.filter(s=>s.sunk && s.ship).map(s=>s.ship));
+    const visible=new Map(), covered=new Set();
+    const inside=(r,c)=>r>=0 && c>=0 && r<size && c<size;
+    const age=at=>(now-at)/roundTicks;
+    function observe(r,c,at,source,ship) {
+      if (!inside(r,c) || age(at)>6 || (ship && sunk.has(ship))) return;
+      const key=r+','+c;
+      const p=cells.get(key) || {r,c,seen:-Infinity,clear:-Infinity};
+      cells.set(key,p);
+      if (!source) {
+        p.clear=Math.max(p.clear,at);
+        return;
+      }
+      if (at<p.seen) return;
+      const strength={track:100,radar:90,hit:84,contact:75}[source];
+      if (at===p.seen && current.has(key) && p.strength>strength) return;
+      Object.assign(p,{seen:at,ship,strength,source});
+      current.add(key);
+    }
+    for (const s of shots) {
+      if (s.sunk) {
+        wrecks.add(s.r+','+s.c);
+        for (const p of s.cells||[]) wrecks.add(p.join(','));
+        continue;
+      }
+      if (s.expired || s.ghost || s.intercepted || !Number.isFinite(s.at)) continue;
+      if (s.trail) {
+        const clear=s.hit || s.contact || s.exploded || s.dud ? s.trail.slice(0,-1) : s.trail;
+        for (const [r,c] of clear) observe(r,c,s.at);
+      }
+      if (s.hit || s.contact || s.gunMiss) {
+        observe(s.r,s.c,s.at,s.hit?'hit':'contact',s.ship);
+        if (s.scout) for (const [r,c] of s.cells||[]) observe(r,c,s.at,'contact',s.ship);
+      } else if (s.gun || s.scout || s.missileLost) observe(s.r,s.c,s.at);
+    }
+    for (const p of radar) observe(p.r,p.c,p.updated??p.at??now,p.contact?'radar':null);
+    for (const z of zones) for (const [r,c] of z.cells||[]) {
+      covered.add(r+','+c);
+      observe(r,c,z.sensor==='snapshot' ? z.at??now : now);
+    }
+    for (const x of spotted) for (const [r,c] of x.cells||[]) {
+      if (x.ship) {
+        if (!visible.has(x.ship)) visible.set(x.ship,new Set());
+        visible.get(x.ship).add(r+','+c);
+      }
+      observe(r,c,now,'track',x.ship);
+    }
+    for (const [r,c] of forced||[]) {
+      const p=cells.get(r+','+c);
+      if (p?.source!=='track' || p.seen!==now) observe(r,c,now,'track');
+    }
+    // 只有本轮仍可见的情报能变成射击接触。失联点仅提高周围搜索价值。
+    const confidence=new Map(), interest=new Float32Array(size*size);
+    function hint(y,x,radius,weight) {
+      for (let r=Math.max(0,y-radius);r<=Math.min(size-1,y+radius);r++)
+        for (let c=Math.max(0,x-radius);c<=Math.min(size-1,x+radius);c++) {
+          const d=Math.max(Math.abs(y-r),Math.abs(x-c));
+          const i=r*size+c;
+          interest[i]=Math.max(interest[i],weight*(radius+1-d)/(radius+1));
+        }
+    }
+    for (const [key,p] of cells) {
+      if (wrecks.has(key) || sunk.has(p.ship) || age(Math.max(p.seen,p.clear))>6) {
+        cells.delete(key);
+        continue;
+      }
+      if (visible.has(p.ship) && !visible.get(p.ship).has(key)) p.clear=now;
+      const cleared=p.clear>p.seen || (p.clear===p.seen && p.source!=='track' && covered.has(key));
+      if (cleared && age(p.clear)<=2) empty.set(key,p.clear);
+      if (!Number.isFinite(p.seen) || age(p.seen)>4) continue;
+      const elapsed=age(p.seen);
+      if (current.has(key) && !cleared && elapsed<=2 &&
+          (!forced || forced.some(([r,c])=>r===p.r && c===p.c))) {
+        confidence.set(key,p.strength-15*elapsed);
+      } else if (!visible.has(p.ship)) {
+        hint(p.r,p.c,Math.min(3,1+Math.ceil(elapsed)),Math.max(1,6-elapsed));
+      }
+    }
+    if (signal) hint(signal.r,signal.c,signal.radius||2,4);
+    const targets=[...confidence.keys()].sort((a,b)=>confidence.get(b)-confidence.get(a))
+      .map(k=>k.split(',').map(Number));
+    function value(r,c) {
+      const key=r+','+c;
+      if (!inside(r,c) || wrecks.has(key) || empty.has(key) || covered.has(key) || confidence.has(key)) return 0;
+      const recent=age(cells.get(key)?.clear);
+      return (recent<5 ? 0.4 : 1)+interest[r*size+c];
+    }
+    return {targets,confidence,empty,wrecks,value,cells};
+  }
+
+  // 目标以舰为单位。型号仅来自侦察，普通命中的内部舰号不能用来查询图鉴。
+  function surfaceTargets(input,sea) {
+    const {models=new Map(),fleetRole={},spotted,shots,taunt}=input;
+    const groups=[], owner=new Map(), identified=new Map();
+    function track(points,model={}) {
+      const t={points:[],model,aims:[],axis:null};
+      for (const p of points) {
+        const key=p.join(',');
+        if (!sea.confidence.has(key) || owner.has(key)) continue;
+        owner.set(key,t);
+        t.points.push(p);
+      }
+      if (t.points.length) groups.push(t);
+    }
+    // 多个传感器可能同时报告同一艘舰，保留信息更完整的一份。
+    for (const x of spotted) {
+      if (!models.has(x.ship) || x.sensor==='radar' || x.sensor==='warning') continue;
+      if (!identified.has(x.ship)) identified.set(x.ship,[]);
+      identified.get(x.ship).push(...(x.cells||[]));
+    }
+    for (const s of shots) if (s.scout && !s.expired && !s.ghost && models.has(s.ship) && !identified.has(s.ship))
+      identified.set(s.ship,s.cells||[]);
+    for (const [id,points] of identified) track(points,models.get(id));
+    for (const x of spotted) if (x.sensor==='warning') track(x.cells||[],{category:x.category});
+    // 相邻的匿名弹着点只能推测走向。折线、交叉或中间已探空时不跨格连接。
+    const pending=new Map(sea.targets.filter(p=>!owner.has(p.join(','))).map(p=>[p.join(','),p]));
+    for (const [key,point] of pending) {
+      const line=[point];
+      pending.delete(key);
+      for (let i=0;i<line.length;i++) {
+        const [r,c]=line[i];
+        for (const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const next=(r+dr)+','+(c+dc);
+          if (pending.has(next)) { line.push(pending.get(next)); pending.delete(next); }
+        }
+      }
+      track(line);
+    }
+    for (const t of groups) {
+      const {model:m,points}=t, tags=m.tags||[];
+      const rows=points.map(p=>p[0]), cols=points.map(p=>p[1]);
+      const top=Math.min(...rows), bottom=Math.max(...rows), left=Math.min(...cols), right=Math.max(...cols);
+      const h=bottom-top+1, w=right-left+1;
+      const width=m.width||1, length=m.len||5;
+      if (w>width && h<=width && w<=length) t.axis='h';
+      if (h>width && w<=width && h<=length) t.axis='v';
+      // 没有照片时只累计当前舰格上仍能归属的公开伤害，修理或换位可能造成误差。
+      const damage=shots.reduce((sum,s)=>sum+(!s.expired && !s.ghost && owner.get(s.r+','+s.c)===t &&
+        s.at>=sea.cells.get(s.r+','+s.c).clear ? s.damage||0 : 0),0);
+      t.hp=m.photo??(m.hp ? Math.max(1,m.hp-damage) : undefined);
+      const threat=(fleetRole.subs && tags.includes('反潜')?12:0)+
+        (fleetRole.air && tags.includes('编队防空')?10:0)+
+        (fleetRole.missiles && tags.includes('导弹拦截')?11:0);
+      t.priority=({carrier:10,battleship:7,cruiser:4,destroyer:2,frigate:1}[m.category]||0)+
+        Math.min(16,threat)+(tags.includes('反舰导弹')?4:0)+(t.hp===1?19:t.hp===2?11:0);
+      for (const [r,c] of points) {
+        const neighbors=points.filter(([y,x])=>Math.max(Math.abs(y-r),Math.abs(x-c))===1).length;
+        const confidence=sea.confidence.get(r+','+c);
+        t.aims.push({r,c,confidence,coverage:Math.min(5,neighbors*1.5)});
+      }
+      t.aims.sort((a,b)=>b.confidence+b.coverage-a.confidence-a.coverage);
+      t.rank=t.priority+0.55*t.aims[0].confidence+t.aims[0].coverage;
+      if (!t.axis || taunt) continue;
+      const horizontal=t.axis==='h', start=horizontal?left:top, end=horizontal?right:bottom;
+      const blocked=(r,c)=>!sea.value(r,c) && owner.get(r+','+c)!==t;
+      // 中间缺口优于两端。全长已知时不继续延伸，双格宽舰需超过舰宽才判定方向。
+      const guesses=[];
+      for (let cross=horizontal?top:left;cross<=(horizontal?bottom:right);cross++) {
+        for (let i=start-1;i<=end+1;i++) {
+          const [r,c]=horizontal?[cross,i]:[i,cross];
+          const gap=i>=start && i<=end;
+          if (owner.get(r+','+c)===t) continue;
+          if (blocked(r,c)) {
+            if (gap) t.axis=null;
+            continue;
+          }
+          if (!gap && end-start+1>=length) continue;
+          guesses.push({r,c,confidence:Math.min(...t.aims.map(a=>a.confidence)),coverage:gap?9:4,inferred:true});
+        }
+      }
+      if (t.axis) t.aims.push(...guesses);
+    }
+    groups.sort((a,b)=>b.rank-a.rank);
+    return {groups,owner};
+  }
+
+  // 只估算已识别舰艇的防空圈。没有识别的接触不会暴露护航舰或拦截开关。
+  function defenseRisk(groups,r,c,missile) {
+    let risk=0;
+    for (const t of groups) {
+      const d=Math.min(...t.points.map(([y,x])=>Math.hypot(y-r,x-c)));
+      if (!missile && d===0 && t.model.tags?.includes('自身防空')) risk+=4;
+      for (const sk of t.model.defenses||[]) {
+        if (missile && d>=(sk.missileMinimum||0) && d<=sk.missileReach)
+          risk+=36*(sk.missileInterceptRate||0)*(sk.interceptBurst||1);
+        if (!missile && d<=sk.airReach) risk+=32*(sk.aircraftInterceptRate||0);
+      }
+    }
+    return Math.min(30,risk);
+  }
+
+  // 鱼雷先撞上的舰才是这条航线的目标。穿过多格只提高容错，不重复计算伤害。
+  function torpedoLine(w,t,{r,c},size,owner) {
+    const edge=size-1;
+    let best;
+    for (let row=0;row<size;row++) {
+      const distance=Math.hypot(row-r,edge-c);
+      if (!distance || distance>w.max) continue;
+      const aim=w.aim(row,r,c);
+      if (!aim || !w.canAim(...aim)) continue;
+      let lanes=0, span=0, first=Infinity;
+      for (const path of w.paths(row,...aim)) {
+        let count=0;
+        for (const p of path) {
+          const hit=owner.get(p.join(','));
+          if (hit && hit!==t) break;
+          if (hit===t) {
+            first=Math.min(first,Math.hypot(row-p[0],edge-p[1]));
+            count++;
+          }
+        }
+        if (count) lanes++;
+        span=Math.max(span,count);
+      }
+      if (!lanes) continue;
+      const risk=w.risk==null?0:Math.max(0,first-w.risk+1);
+      const score=2*(span-1)+4*(lanes-1)-distance*0.35-first*w.angle/12-4*risk;
+      if (!best || score>best.score) best={score,entryRow:row,r:aim[0],c:aim[1]};
+    }
+    return best;
+  }
+
+  function weaponScore(sk,kind,t,a) {
+    const gun=kind==='gun', torpedo=kind==='torpedo' || sk.torpedoBomber;
+    const armor=gun?t.model.armor:torpedo?t.model.belt:0;
+    const max=sk.damageMax??(torpedo?3:2), mean=((sk.damageMin??max)+max)/2;
+    if (max<=(armor||0)) return -Infinity;
+    const spread=gun || kind==='strike' ? sk.spread||0 : 0;
+    const accuracy=(a.confidence===100?sk.trackedAccuracy:undefined)??sk.accuracy??1;
+    const shells=sk.shells||1, hit=accuracy*(1-(sk.dudChance||0));
+    const power=Math.max(0.25,mean-(armor||0))*hit*Math.sqrt(shells)/(1+spread*0.32);
+    const damage=Math.min(t.hp??5,power);
+    const waste=t.hp ? Math.max(0,power-t.hp) : 0;
+    const reserve=(sk.cooldown||0)*1.5+(Number.isFinite(sk.left)?sk.left===1?7:2:0);
+    const finish=t.hp && power>=t.hp ? 5 : 0;
+    const economy=t.hp===1 && gun && max<=2 ? 8 : 0;
+    return 30+0.5*a.confidence+t.priority+a.coverage+damage*6+finish+economy-
+      Math.min(12,waste*3)-reserve;
+  }
+
+  // 逐舰比较行动组合。免费技能也占用舰船，反潜和区域搜索每轮各保留一个任务。
+  function selectActions(candidates,budget,existing=[]) {
+    const groups=new Map();
+    for (const option of candidates) {
+      const key=option.order.attacker;
+      if (key && existing.some(o=>o.attacker===key)) continue;
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(option);
+    }
+    let states=new Map([['0/',{score:0,cost:0,flags:0,choices:[],finishes:[]}]]);
+    for (const options of groups.values()) {
+      const next=new Map(states);
+      for (const state of states.values()) for (const option of options) {
+        const cost=state.cost+(option.order.free?0:1);
+        const flag=option.kind==='scan'?1:option.order.asw?2:0;
+        if (cost>budget || (state.flags&flag)) continue;
+        // 一血目标只分配一次补刀，剩余舰艇可选第二目标或侦察。
+        if (option.finish && state.finishes.includes(option.finish)) continue;
+        const finishes=option.finish?state.finishes.concat(option.finish).sort():state.finishes;
+        const flags=state.flags|flag, key=(cost*4+flags)+'/'+finishes.join('|'), score=state.score+option.score;
+        if (score<=(next.get(key)?.score??0)) continue;
+        next.set(key,{cost,flags,score,choices:state.choices.concat(option),finishes});
+      }
+      states=next;
+    }
+    return [...states.values()].reduce((best,s)=>s.score>best.score?s:best).choices;
+  }
+
+  function normal(input) {
+    const {size,guns,scouts,carriers=[],missiles=[],torpedoes=[],taunt}=input;
+    const sea=analyzeSea(input), {empty,wrecks,value}=sea;
+    const {groups,owner}=surfaceTargets(input,sea);
+    const targets=groups.flatMap(t=>t.aims.filter(a=>!a.inferred).map(a=>[a.r,a.c]));
+    const candidates=[];
+    const offer=(order,kind,score)=>candidates.push({order,kind,score:Math.round(score)});
+    // 每种就绪武器对每艘舰只提交一个最佳落点，给多行动点分配保留次选目标。
+    function attack(w,kind,carrier) {
+      const sk=input.weaponInfo?.(w.order)||{};
+      let offered=false;
+      for (const t of groups) {
+        let best;
+        for (const a of t.aims) {
+          const {r,c}=a;
+          if (a.inferred && kind!=='gun') continue;
+          const legal=carrier?.canAim||w.reaches||w.canAim;
+          if (!legal(r,c)) continue;
+          let score=weaponScore(sk,kind,t,a);
+          const order={...w.order,r,c};
+          if (kind==='torpedo') {
+            const line=torpedoLine(w,t,a,size,owner);
+            if (!line) continue;
+            Object.assign(order,{entryRow:line.entryRow,r:line.r,c:line.c});
+            score+=line.score+(w.order.skill==='focusedSalvo'?4:0);
+          } else if (kind==='strike') {
+            score-=defenseRisk(groups,r,c,false);
+            if (w.kind==='kamikaze') score+=carrier.urgent?9:-25;
+            if (carrier.last && w.kind!==carrier.last) score+=4;
+            if (w.kind==='torpedo' && t.axis) {
+              const horizontal=size-1-c>=Math.abs(Math.floor(size/2)-r);
+              if (horizontal===(t.axis==='h')) score+=6;
+            }
+          } else if (kind==='missile') {
+            score+=(w.lock?4:2)-defenseRisk(groups,r,c,true);
+          }
+          if (score>0 && (!best || score>best.score)) best={order,kind,score,inferred:!!a.inferred};
+        }
+        if (!best) continue;
+        candidates.push({...best,score:Math.round(best.score),axis:t.axis,hp:t.hp,category:t.model.category,
+          finish:t.hp===1?t.points[0].join(','):undefined});
+        offered=true;
+      }
+      return offered;
+    }
+    // 搜索按覆盖到的未知格与失联线索计分，同尺寸的侦察只计算一次。
+    const scans=new Map();
+    function area(width) {
+      if (scans.has(width)) return scans.get(width);
+      const offset=Math.floor(width/2);
+      let high=0, best=[];
+      for (let y=0;y<=size-width;y++) for (let x=0;x<=size-width;x++) {
+        let gain=0;
+        for (let r=y;r<y+width;r++) for (let c=x;c<x+width;c++) gain+=value(r,c);
+        if (gain>high) { high=gain; best=[]; }
+        if (gain===high && gain) best.push([y+offset,x+offset]);
+      }
+      const result={point:pick(best),gain:high};
+      scans.set(width,result);
+      return result;
+    }
+    function scan(order,width) {
+      if (taunt) return;
+      const {point,gain}=area(width);
+      if (!point) return;
+      const [r,c]=point;
+      offer({...order,r,c},'scan',Math.min(67,26+gain*1.4)-(targets.length?14:0));
+    }
+    for (const order of scouts) scan(order,input.scanWidth?.(order.skill)||3);
+    for (const carrier of carriers) for (const s of carrier.scans) scan(s.order,s.width);
+    for (const gun of guns) {
+      if (!attack(gun,'gun') && !taunt) {
+        let high=0,best=[];
+        for (let r=0;r<size;r++) for (let c=0;c<size;c++) {
+          const score=value(r,c);
+          if (!score || !gun.reaches(r,c)) continue;
+          if (score>high) { high=score; best=[]; }
+          if (score===high) best.push([r,c]);
+        }
+        if (best.length) {
+          const [r,c]=pick(best);
+          offer({...gun.order,r,c},'probe',12+high*4);
+        }
+      }
+    }
+    for (const w of missiles) attack(w,'missile');
+    for (const carrier of carriers) for (const wing of carrier.strikes) attack(wing,'strike',carrier);
+    for (const weapon of torpedoes) {
+      if (targets.length) { attack(weapon,'torpedo'); continue; }
+      const order=surfaceTorpedo({...input,searched:input.searched||input.zones,weapons:[weapon],
+        targets,empty,wrecks,searchValue:value});
+      if (order) offer(order,'sweep',32);
+    }
+    const scout=(orders=[])=>candidates.find(x=>x.kind==='scan' && !orders.some(o=>o.attacker===x.order.attacker))?.order;
+    return {targets,candidates,scout,search:width=>area(width).point,owner,
+      missile:candidates.find(x=>x.kind==='missile')?.order};
+  }
+
   // 比较整艘船的新位置，避免只挪动舰首，舰尾还压在原来的命中格上。
   function escapeScore(unit, cells, danger) {
     let distance = Infinity, overlap = 0, exposed = 0;
@@ -291,8 +666,8 @@
         const distance = Math.hypot(p.r-origin[0],p.c-origin[1]);
         if (!distance || distance > weapon.max || !weapon.allows(p)) continue;
         const risky = weapon.risk != null && distance >= weapon.risk;
-        const score = (p.local ? 24 : 0) + (p.carrier ? 3 : 0) - distance -
-          (risky ? 5 : 0) - (weapon.skill==='torpedo' ? 1 : 0);
+        const score = (p.local ? 24 : 0) + (p.carrier ? 3 : 0) + (p.priority||0) - distance -
+          (risky ? 5 : 0) - (weapon.skill==='torpedo' ? p.hp===1?8:1 : 0);
         choices.push({weapon,p,score});
       }
     }
@@ -450,5 +825,5 @@
     return best;
   }
 
-  window.SeaSoloAI = { easy, evasions, torpedoAttack, subSearchPoint, subDecoyPoint, submarineCourse, antiSubmarine };
+  window.SeaSoloAI = { easy, normal, analyzeSea, selectActions, evasions, torpedoAttack, subSearchPoint, subDecoyPoint, submarineCourse, antiSubmarine };
 })();
