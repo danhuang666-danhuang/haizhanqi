@@ -551,8 +551,9 @@ body[data-menu] #buildTag {
   gap: 1em;
   margin: 1em 0 clamp(30px, 6vh, 66 * var(--port-px));
   font: 600 clamp(12px, 1vw, 16 * var(--port-px)) Georgia, serif;
-  letter-spacing: .44em;
-  text-indent: .44em;
+  white-space: nowrap;
+  letter-spacing: .31em;
+  text-indent: .31em;
   color: var(--gold);
 }
 .hero-title-en::before, .hero-title-en::after {
