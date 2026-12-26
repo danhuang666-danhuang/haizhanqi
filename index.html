@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261226182027";</script>
+<script>window.__BUILD__="20261226192337";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -11,11 +11,11 @@
 <meta name="x5-orientation" content="landscape">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
-<meta name="description" content="海战棋支持二战 21×21 和冷战早期 24×24 海域，可单人游玩，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<script fetchpriority="high" src="boot.js?v=20261226182027"></script>
-<link rel="icon" href="favicon.svg?v=20261226182027" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261226182027">
-<script defer fetchpriority="high" src="assets/music/home.js?v=20261226182027"></script>
+<meta name="description" content="海战棋支持二战 21×21、冷战早期 24×24 和冷战中期 27×27 海域，可单人游玩，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
+<script fetchpriority="high" src="boot.js?v=20261226192337"></script>
+<link rel="icon" href="favicon.svg?v=20261226192337" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261226192337">
+<script defer fetchpriority="high" src="assets/music/home.js?v=20261226192337"></script>
 </head>
 <body>
 <section id="arrival" aria-label="正在加载海战棋">
@@ -275,6 +275,7 @@
       <div class="board-column own-board">
         <div class="board-head">
           <h2 id="ownBoardTitle">我方海域</h2>
+          <div id="linkOverview" aria-label="我方数据链容量" hidden></div>
           <span id="ownFleetStatus" class="board-hint"></span>
         </div>
         <div class="board-shell">
@@ -547,7 +548,7 @@
       <button type="button" class="codex-era-btn is-active" data-codex-era="ww2">二战</button>
       <button type="button" class="codex-era-btn" data-codex-era="cold" title="1945–1960">冷战早期</button>
       <button type="button" class="codex-era-btn" data-codex-era="coldMid" title="1960–1975">冷战中期</button>
-      <button type="button" class="codex-era-btn" data-codex-era="coldLate" title="1975–1991">冷战晚期</button>
+      <button type="button" class="codex-era-btn" data-codex-era="coldLate" title="1975–1991">冷战后期</button>
       <button type="button" class="codex-era-btn" data-codex-era="modern">现代</button>
     </div>
   </div>
@@ -694,10 +695,10 @@
   </div>
 </dialog>
 
-<script defer src="lib/mqtt.min.js?v=20261226182027"></script>
-<script defer src="net.js?v=20261226182027"></script>
-<script defer src="solo-ai.js?v=20261226182027"></script>
-<script defer src="board.js?v=20261226182027"></script>
-<script defer src="app.js?v=20261226182027"></script>
+<script defer src="lib/mqtt.min.js?v=20261226192337"></script>
+<script defer src="net.js?v=20261226192337"></script>
+<script defer src="solo-ai.js?v=20261226192337"></script>
+<script defer src="board.js?v=20261226192337"></script>
+<script defer src="app.js?v=20261226192337"></script>
 </body>
 </html>

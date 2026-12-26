@@ -866,6 +866,19 @@
       const batteries=groups.filter(t=>!t.jammed && t.model.defenses?.some(d=>d.radar && d.aaType==='missile'));
       const nearby=(t,r,c)=>t.points.some(([y,x])=>Math.max(Math.abs(r-y),Math.abs(c-x))<=radius);
       const aims=input.signals.slice();
+      if (order.skill==='linkJam') {
+        // 仅用已知接触和截获信号估计干扰收益，不读取对手网络。
+        for (const t of groups) aims.push(t.aims[0]);
+        let best;
+        for (const {r,c} of aims) {
+          if (input.jammed(r,c,true)) continue;
+          const count=groups.filter(t=>nearby(t,r,c)).length;
+          const score=45+Math.min(50,20*count);
+          if (!best || score>best.score) best={r,c,score};
+        }
+        if (best) offer({...order,r:best.r,c:best.c},'jam',best.score);
+        continue;
+      }
       if (sk.airJammer) for (const t of batteries) aims.push(t.aims[0]);
       const partners=candidates.filter(x=>x.order.attacker!==order.attacker && x.threats?.size);
       let best;

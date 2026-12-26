@@ -136,7 +136,9 @@
         'aircraft-skua', 'aircraft-seafire', 'aircraft-swordfish',
         'aircraft-attacker', 'aircraft-seahawk', 'aircraft-seavenom',
         'aircraft-seafury', 'aircraft-gannet', 'aircraft-firefly',
-        'aircraft-d3a', 'aircraft-a6m', 'aircraft-b6n', 'asw-buoy']) {
+        'aircraft-d3a', 'aircraft-a6m', 'aircraft-b6n', 'aircraft-s2', 'aircraft-alize',
+        'aircraft-sh60b', ...(!reduce ? ['aircraft-sh60b-rotor'] : []),
+        'buoy-active', 'buoy-passive', 'buoy-comm']) {
         urls.add(shipArtPath(key));
       }
     }

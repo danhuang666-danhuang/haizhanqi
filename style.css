@@ -1826,6 +1826,13 @@ select.skill-dialog-btn option:checked {
 .air-plane img.has-rotor {
   scale: calc(96 / 72);
 }
+.air-plane img.rotor-overlay, .helo-unit img.rotor-overlay {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+.helo-unit img:first-child { display: block; }
 .ship-sprite .fish-warning {
   position:absolute;
   z-index:8;
@@ -4487,16 +4494,25 @@ body:not([data-menu]) #screen-place .room-bar,
   .ping-badge { bottom: 4px; left: 4px; font-size: 9px; padding: 2px 5px; }
 }
 
-.asw-buoy {
+.asw-buoy, .buoy-comm {
   position: absolute;
   width: calc(var(--cell) * 0.82);
   height: calc(var(--cell) * 0.82);
   transform: translate(-50%, -50%);
-  background: var(--ship-asw-buoy, url("assets/ships/asw-buoy.png?v=20261209buoy1")) center / contain no-repeat;
+  background: center / contain no-repeat;
   image-rendering: pixelated;
   pointer-events: none;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
   z-index: 3;
+}
+
+.buoy-active { background-image: var(--ship-buoy-active, url("assets/ships/buoy-active.png")); }
+.buoy-passive { background-image: var(--ship-buoy-passive, url("assets/ships/buoy-passive.png")); }
+.buoy-comm {
+  background-image: var(--ship-buoy-comm, url("assets/ships/buoy-comm.png"));
+  left: 75%;
+  top: 25%;
+  z-index: 4;
 }
 
 /* 手机端胜利/败北弹窗兜底 */
@@ -4872,6 +4888,21 @@ body:not([data-menu]) #screen-place .room-bar,
 .link-overlay .lost { stroke:#ff534c; stroke-dasharray:.12 .2; }
 .link-overlay .link-break { stroke:#ff534c; stroke-width:.11; }
 .link-overlay .idle { stroke-dasharray:.12 .22; opacity:.55; }
+#screen-battle .own-board .board-head { flex-wrap:nowrap; }
+#linkOverview:not([hidden]) {
+  display:flex; flex:1 1 0; min-width:0; overflow-x:auto; align-items:center;
+  gap:8px; white-space:nowrap; scrollbar-width:thin; font:600 12px/1.4 system-ui;
+}
+#linkOverview b { color:#ffa381; }
+.link-info.link-warning { border-left:3px solid #ff895a; padding-left:8px; }
+.link-overlay .overloaded {
+  stroke-width:.085;
+  animation:link-flow 1.6s linear infinite,link-overload 2.6s ease-in-out infinite;
+}
+@keyframes link-overload { 45%,60% { stroke:#ff574d; } }
+@media (prefers-reduced-motion:reduce) {
+  .link-overlay .overloaded { stroke:#ff7662; animation:none; }
+}
 .link-overlay .link-radius { stroke-dasharray:.3 .16; fill-opacity:.06; }
 .helo-sonar-wave { position:absolute; aspect-ratio:1; border-radius:50%; border:2px solid #80ffe5; box-shadow:0 0 12px #40eeb5; pointer-events:none; }
 .helo-marker { position:absolute; z-index:12; transform:translate(-50%,-50%); pointer-events:none; }
@@ -4919,6 +4950,9 @@ body:not([data-menu]) #screen-place .room-bar,
 #fleetRadar button:disabled,.fleet-bar .radar-toggle:disabled { cursor:default; }
 #fleetRadar button:enabled:hover,.fleet-bar .radar-toggle:enabled:hover { background:#24516a; border-color:currentColor; }
 .cell.esm-zone { outline:1px dashed #ffbd54; outline-offset:-2px; }
+.grid .cell.link-field {
+  background-image:repeating-linear-gradient(45deg,transparent 0 5px,#ff9b4c55 5px 7px);
+}
 .grid .cell.ew-field {
   background-image:repeating-linear-gradient(135deg, transparent 0 5px, #f486ff45 5px 7px);
 }
