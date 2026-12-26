@@ -4342,16 +4342,12 @@ body:not([data-menu]) #screen-place .room-bar,
 }
 
 .codex-flag {
-  width: 21px;
-  height: 14px;
+  width: 24px;
+  height: 16px;
   margin-right: 6px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 2px;
   vertical-align: -1px;
   flex: 0 0 auto;
-}
-.codex-flag[src*="flags/cn.svg"] {
+  image-rendering: pixelated;
   object-fit: contain;
   border: 0;
   border-radius: 0;
@@ -4363,8 +4359,6 @@ body:not([data-menu]) #screen-place .room-bar,
   margin-right: 5px;
 }
 .codex-class-title h3 .codex-flag {
-  width: 24px;
-  height: 16px;
   margin-right: 8px;
 }
 .ship-sprite[data-ship="taiyo"] .ship-art { background-image: var(--ship-taiyo, url("assets/ships/taiyo.png?v=20261212taiyo2")); }
