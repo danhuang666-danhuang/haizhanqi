@@ -23,7 +23,7 @@
   let stream = !!player.canPlayType('audio/webm; codecs="opus"');
   function musicUrl(file) {
     const source = stream ? file.replace('.mp3', '.webm') : file;
-    return 'assets/music/' + source + (file === 'midway.mp3' ? '?v=dive144' : '?v=mono1');
+    return 'assets/music/' + source + (file === 'midway.mp3' ? '?v=dive144b' : '?v=mono1');
   }
   const toggle = document.getElementById('btnMusic');
   const next = document.getElementById('btnNextMusic');
