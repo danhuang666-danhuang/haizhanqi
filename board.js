@@ -36,8 +36,7 @@
     ca: { key: 'ca', name: '加拿大', flag: 'assets/flags/ca.svg' },
     // 德意志帝国（1871–1918）黑-白-红三色旗：用于一战时期的德国舰（如拿骚级）
     de_empire: { key: 'de_empire', name: '德意志帝国', flag: 'assets/flags/de-empire.svg' },
-    // 以后若加德三旗（如俾斯麦级等）：为避免审核限制，不得使用万字旗 ——
-    // 用「红底 + 白圆 + 黑色斜十字（X）」的替代图案。
+    de_ww2: { key: 'de_ww2', name: '德国（二战）', flag: 'assets/flags/de-ww2.svg' },
     cn: { key: 'cn', name: '中国', flag: 'assets/flags/cn.svg' },
     su: { key: 'su', name: '苏联', flag: 'assets/flags/su.svg' },
   };
@@ -156,7 +155,7 @@
     i400: { key: 'i400', name: '伊-400型', hull: '伊-400型', nation: 'jp', rarity: 2, category: 'submarine', move: 2, len: 3, hp: 1, damage: 1, art: 'i400', skills: ['singleTorpedo', 'subBomb'] },
     viic41: { key: 'viic41', name: 'VII型后期', hull: 'VII型后期', nation: 'de', rarity: 3, category: 'submarine', move: 2, len: 1, hp: 1, damage: 1, art: 'viic41', skills: ['singleTorpedo', 'bubbleDecoy', 'silentRun'] },
     tclass: { key: 'tclass', name: 'T级', hull: 'T级', nation: 'gb', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'tclass', skills: ['singleTorpedo', 'torpedo', 'periscope', 'subMine'] },
-    xxi: { key: 'xxi', name: 'XXI型', hull: 'XXI型', nation: 'de', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'xxi', skills: ['singleTorpedo', 'subSprint', 'silentRun', 'listening'] },
+    xxi: { key: 'xxi', name: 'XXI型', hull: 'XXI型', nation: 'de', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'xxi', skills: ['singleTorpedo', 'subSprint', 'silentRun'] },
     gato: { key: 'gato', name: '小鲨级', hull: 'SS-244', nation: 'us', rarity: 3, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'shark', skills: ['singleTorpedo', 'torpedo', 'hydrophone'] },
     balao: { key: 'balao', name: '白鱼级', hull: 'SS-311', nation: 'us', rarity: 4, category: 'submarine', move: 2, len: 2, hp: 1, damage: 1, art: 'whitefish', skills: ['singleTorpedo', 'dive', 'hiddenAim'] },
     omaha: {key: 'omaha', name: '奥马哈级', hull: 'CL-4', nation: 'us', rarity: 1, category: 'cruiser', move: 4, len: 4, width: 1, hp: 4, damage: null, art: 'omaha', torpedoSelfDestructAt: 8, torpedoRange: 17, skills: ['omahaGun', 'omahaTorpedo', 'airScout3']},
@@ -599,15 +598,15 @@
     ['ixcCold','IXC型','de',1,7,7,10,'straight',[]],
     ['gatoCold','猫鲨级','us',2,8,7,10,'straight',['torpedo','hydrophone']],
     ['balaoCold','巴劳级','us',2,8,7,10,'straight',['dive','hiddenAim']],
-    ['xxiCold','XXI型','de',3,8,7,10,'straight',['subSprint','silentRun','listening'],2,0,0],
+    ['xxiCold','XXI型','de',3,8,7,10,'straight',['subSprint','silentRun'],2,0,0],
     ['zulu','611型祖鲁级','su',3,8,9,13,'passive',['torpedo','hydrophone','ambush']],
-    ['nautilus','鹦鹉螺级','us',5,9,9,13,'passive',['listening','periscope','nuclearCruise','reactorNoise'],2,0,3,'攻击核潜艇'],
+    ['nautilus','鹦鹉螺级','us',5,9,9,13,'passive',['periscope','nuclearCruise','reactorNoise'],2,0,3,'攻击核潜艇'],
     ['georgeWashington','乔治·华盛顿级','us',5,6,8,12,'wire',['periscope','silentRun','strategicRecon','fleetBriefing','strategicStrike'],3,1,3,'战略核潜艇'],
     ['whiskey','613型威士忌级','su',2,6,7,10,'straight',['silentRun','periscope']],
     ['romeo','633型罗密欧级','su',3,7,7,10,'passive',['surfaceWatch','bubbleDecoy','silentRun']],
-    ['tang','唐级','us',4,8,8,11,'wire',['surfaceWatch','dive','listening']],
+    ['tang','唐级','us',4,8,8,11,'wire',['surfaceWatch','dive']],
     ['foxtrot','641型狐步级','su',4,8,8,12,'wake',['bubbleDecoy','subPing']],
-    ['oberon','奥伯龙级','gb',4,8,9,12,'active',['silentRun','listening','periscope']],
+    ['oberon','奥伯龙级','gb',4,8,9,12,'active',['silentRun','periscope']],
     ['november','627型十一月级','su',5,8,8,12,'combined',['subSprint','subPing'],2,1,2,'攻击核潜艇'],
   ];
   // 613 采用装有通气管的后期批次。电量取游戏平衡值，核动力艇不使用电池上限。
@@ -618,7 +617,7 @@
       len,width:1,hp:key==='november'?2:1,move:nuclear?3:2,damage:1,torpedoRange,torpedoSelfDestructAt,
       underwater:{guidance,ammo,cooldown,nuclear,damage:5,
         capacity:nuclear?null:coldBatteries[key],noise,mission},
-      skills:['singleTorpedo','boatSonar',...extra]};
+      skills:['singleTorpedo',...extra]};
   }
   // 中期代表舰。型号、国籍、稀有度、格长、耐久、航速、搜索量和装备。
   const midCruisers = [
@@ -674,26 +673,26 @@
     ['romeoMid','633型罗密欧级','su',1,2,1,2,11,1,'passive',7,11,1,'bubbleDecoy subMine'],
     ['foxtrotMid','641型狐步级','su',2,2,1,2,14,1,'wake',9,13,1,'subPing subMine'],
     ['type205','205型','de',2,1,1,2,9,0,'wire',5,10,1,'silentRun'],
-    ['ming','035型明级','cn',2,2,1,2,14,1,'active',7,12,1,'listening subMine'],
-    ['oberonMid','奥伯龙级','gb',3,2,1,2,15,0,'active',8,13,1,'silentRun listening bubbleDecoy subMine'],
+    ['ming','035型明级','cn',2,2,1,2,14,1,'active',7,12,1,'subMine'],
+    ['oberonMid','奥伯龙级','gb',3,2,1,2,15,0,'active',8,13,1,'silentRun bubbleDecoy subMine'],
     ['type209','209/1100型','de',3,1,1,2,13,0,'wire',7,13,0,'silentRun periscope'],
     ['agosta','阿戈斯塔级','fr',3,2,1,2,16,1,'wire',8,14,1,'silentRun bubbleDecoy subMine'],
     ['tango','641B型探戈级','su',3,2,2,2,18,1,'wake',10,14,1,'acousticTiles subMine'],
     ['han','091型汉级','cn',4,2,2,3,0,3,'active',9,14,1,'nuclearCruise subPing'],
-    ['victor','671型维克托Ⅰ级','su',4,2,2,3,0,2,'wake',10,15,0,'listening subSprint'],
+    ['victor','671型维克托Ⅰ级','su',4,2,2,3,0,2,'wake',10,15,0,'subSprint'],
     ['thresher','长尾鲨级','us',4,2,1,3,0,1,'wire',10,15,1,'bowArray silentRun'],
     ['losAngeles','洛杉矶级','us',5,2,2,3,0,1,'combined',12,16,0,'bowArray nuclearCruise'],
     ['alfa','705型阿尔法级','su',5,2,2,4,0,3,'active',10,14,0,'highSpeedScope bubbleDecoy'],
     ['golf','629型高尔夫级（常规动力）','su',3,2,1,2,11,2,'passive',5,10,1,'surfaceWatch strategicRecon strategicStrike'],
     ['washingtonMid','乔治·华盛顿级','us',4,3,1,3,0,3,'wire',6,12,1,'periscope fleetBriefing strategicRecon strategicStrike'],
-    ['lafayette','拉斐特级','us',4,3,1,3,0,2,'wire',7,13,1,'listening bubbleDecoy strategicRecon strategicStrike'],
+    ['lafayette','拉斐特级','us',4,3,1,3,0,2,'wire',7,13,1,'bubbleDecoy strategicRecon strategicStrike'],
     ['yankee','667A型杨基级','su',4,3,2,3,0,3,'wake',7,13,1,'subPing strategicRecon strategicStrike'],
     ['resolution','决心级','gb',5,3,1,3,0,1,'wire',7,14,1,'silentRun fleetBriefing strategicRecon strategicStrike'],
     ['redoutable','可畏级（法国）','fr',5,3,2,3,0,2,'active',7,14,1,'bubbleDecoy silentRun strategicRecon strategicStrike'],
     ['delta3','667BDR型德尔塔Ⅲ级','su',5,3,2,3,0,2,'wake',8,15,1,'distantRecon strategicRecon strategicStrike'],
   ];
   for (const [key,name,nation,rarity,len,hp,move,battery,noise,guidance,ammo,torpedoRange,cooldown,kit] of midBoats) {
-    const skills=['singleTorpedo','boatSonar',...kit.split(' ')];
+    const skills=['singleTorpedo',...kit.split(' ')];
     const nuclear=battery===0;
     const mission=skills.includes('strategicStrike')?(nuclear?'战略核潜艇':'常规战略潜艇'):
       nuclear?(skills.some(k=>['p6','p70','p120'].includes(k))?'巡航导弹核潜艇':'攻击核潜艇'):null;
@@ -701,6 +700,14 @@
       era:coldEraFor(key),category:'submarine',torpedoRange,skills,
       underwater:{guidance,ammo,cooldown,nuclear,damage:5,capacity:battery||null,noise,mission}};
   }
+
+  // 远距听音按艇型与任务分配。近距视野独立，战略艇只保留原有战略侦察。
+  const boatListenCd = {
+    xxi:2, xxiCold:2, nautilus:2, tang:2, oberon:2, november:2,
+    ming:3, oberonMid:2, type209:2, agosta:3, tango:3, charlieII:3,
+    han:2, victor:1, thresher:1, losAngeles:1
+  };
+  for (const key of Object.keys(boatListenCd)) SHIP_CLASSES[key].skills.splice(1,0,'boatSonar');
 
   // 电池与冷战制导、抗炮击规则分开。IX C、VII C/41、伊-400 采用战时通气管配置。
   const wartimeBatteries = {
@@ -855,8 +862,8 @@
 
   const DRAFT_SIZE = 7;
 
-  /* ---------------- 肉鸽对战（临时独立模式）配置 ----------------
-   * 肉鸽对战暂时和「对战模式」并存，用来单独测流程；数值/节奏类参数都集中放这里，
+  /* ---------------- 对战模式配置 ----------------
+   * 对战模式的开局舰队、抽卡和节奏参数集中放在这里，
    * 以后想调开局编成、星级上限、抽卡节奏，只改这个对象，不用动流程代码。
    * weights 按 1–5 星排列，lowCopies 为每份一星卡的张数，shipStages 限定补船和换船的星级。
    */
@@ -1657,7 +1664,8 @@
     qClassTorpedo: surfaceTorpedo(1,15,false,4,2),
     simpleHydrophone: passiveSkill('水下听音','基础监听 4 格，仅报告方位。静默目标可能漏检，高速航行时暂停。'),
     passiveSonar: passiveSkill('被动声呐','监听距离随目标噪声变化。静止艇可能漏检，噪声越大，探测距离越远、误差越小。多站联合定位。本舰移动 2 格时范围 −2，3 格起暂停。'),
-    boatSonar: passiveSkill('水下搜索','艇艏周围 2 格精确视野。被动监听基础 7 格，静止增加 2 格，移动 2 格减少 2 格，3 格起或开火时暂停。情报仅供本艇使用。'),
+    boatSonar:{name:'被动监听',subTool:true,uses:Infinity,cooldown:2,resolve:()=>({}),
+      desc:'消耗 1 技能点，从艇艏监听附近水面舰，标出可疑区域。目标越快越易定位，远处可能漏听。不暴露本艇，情报不共享。'},
     nuclearCruise: passiveSkill('核动力巡航','移动 1–2 格后仍可发射单发鱼雷，照常消耗技能点。发射后不能再移动。'),
     reactorNoise: passiveSkill('反应堆噪声','连续两回合发射鱼雷后，下回合本艇噪音增大。'),
     strategicRecon: {name:'战略侦察',subTool:true,uses:2,cooldown:4,resolve:()=>({}),
@@ -1791,8 +1799,7 @@
     hydrophone: passiveSkill('水听器', '监听艇艏视野外一圈（第 3 格），只报告敌舰方位，不点亮目标。'),
     carrierHunter: passiveSkill('航母猎手', '艇艏声呐对航母的探测距离增加 2 格，并能识别航母。'),
     destroyerHunter: passiveSkill('驱逐舰猎手', '瞄准驱逐舰时，单发鱼雷的角度偏差由 ±3° 降至 ±1.5°，齐射角度改为 −7.5° / 0° / +7.5°。击沉驱逐舰后立即重新隐藏。'),
-    subSprint: passiveSkill('水下高速', '连续 2 个自己的回合未攻击，下次移动距离增加 2 格，移动超过 2 格才消耗高速机会并暂停监听。'),
-    listening: passiveSkill('被动监听', '敌舰在艇艏 5 格内结束移动时，报告接触方位，持续至下个己方回合结束。高速转场或开火后暂停监听至下个己方回合开始。'),
+    subSprint: passiveSkill('水下高速', '连续 2 个自己的回合未攻击，下次移动距离增加 2 格，移动超过 2 格才消耗高速机会。'),
     deckGun: { name: '甲板炮', gun: true, gunTier: 1, gunRange: 5, shells: 3, spread: 1, damageMin: 0, damageMax: 1,
       desc: '艇艏 5 格内发射 3 枚炮弹，散布 0–1 格，每枚 0–1 伤。开火后上浮至下回合结束，冷却 2 回合。',
       uses: Infinity, cooldown: 2, resolve: () => ({ damage: Math.floor(Math.random()*2) }) },
@@ -2902,7 +2909,7 @@
     if (skills.some(k=>SKILLS[k]?.carrierBomb || SKILLS[k]?.torpedoBomber || SKILLS[k]?.airMissile || SKILLS[k]?.rockets)) capabilities.add('航空打击');
     if (skills.some(k=>SKILLS[k]?.missileInterceptRate>0)) capabilities.add('导弹拦截');
     if (skills.some(k=>['dualSonar','activeSonar','subPing','aswHelicopter'].includes(k))) capabilities.add('主动声呐');
-    if (skills.some(k=>['bearingWatch','fastSweep','escortSonar','passiveSonar','simpleHydrophone','passiveListening','passiveBuoy','boatSonar','listening','hydrophone'].includes(k))) capabilities.add('被动监听');
+    if (skills.some(k=>['bearingWatch','fastSweep','escortSonar','passiveSonar','simpleHydrophone','passiveListening','passiveBuoy','boatSonar','hydrophone'].includes(k))) capabilities.add('被动监听');
     if (SHIP_CLASSES[classKey]?.category==='submarine') capabilities.add('水下侦察');
     const roles=[];
     for (const tag of (CLASS_ROLES[classKey] || []).map(normalizeTag)) {
@@ -3013,6 +3020,10 @@
   }
 
   function skillForMode(def, sk, mode, round = 1) {
+    if (sk===SKILLS.boatSonar) {
+      const cooldown=boatListenCd[def?.classKey||def?.key]??sk.cooldown;
+      return {...sk,cooldown,desc:sk.desc+'冷却 '+cooldown+' 回合。'};
+    }
     if (sk?.helicopter && heloProfile(def)) {
       const h=heloProfile(def);
       return {...sk,range:h.speed,desc:'每次部署 1 架'+h.name+'，最多同时 '+h.slots+' 架。独立行动 '+h.fuel+
