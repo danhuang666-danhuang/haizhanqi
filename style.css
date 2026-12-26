@@ -1294,6 +1294,13 @@ body[data-menu] :is(.topbar, .hero, .room-panel, #createDialog, #joinDialog, #te
 }
 .skill-dialog-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .skill-dialog-ship { color: var(--faint); font-size: 12px; margin-bottom: 2px; }
+.fleet-acted { color: var(--gold); font-weight: 700; margin-right: .5em; white-space: nowrap; }
+.skill-dialog-ship.is-acted ~ .skill-dialog-btn:disabled {
+  opacity: 1;
+  cursor: default;
+  color: #bdcedb;
+}
+.skill-dialog-ship.is-acted ~ .skill-dialog-btn:disabled span small { color: #9eb5c7; }
 .skill-dialog-btn {
   display: flex;
   align-items: center;
@@ -3028,6 +3035,8 @@ body:not([data-menu]) #screen-place .room-bar,
   padding-bottom: 8px;
 }
 #placeSub, #placeLayout .fleet-len { color: #bed5e1; }
+#placeLayout .fleet-name { min-width: 0; line-height: 1.45; text-wrap: balance; overflow-wrap: anywhere; }
+#placeLayout .fleet-len, #placeBoardTitle { white-space: nowrap; }
 #placeLayout .fleet-item {
   border-radius: 1px;
   border-color: #53778e;
@@ -5642,6 +5651,29 @@ body[data-menu="home"] #buildTag { right: auto; left: 12px; }
 .rogue-card-desc { display: none; font-size: 10.5px; line-height: 1.4; color: var(--muted); }
 .rogue-card.is-armed .rogue-card-desc { display: block; }
 .rogue-rail.is-empty .rogue-rail-title { opacity: .45; }
+
+/* 待选入口留在手牌上方，长手牌只滚动卡片列表。 */
+.rogue-draw:not([hidden]) {
+  pointer-events: auto;
+  flex: none;
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 9px 2px 7px;
+  border: 1px solid #efc877;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #414035, #142c39 78%);
+  color: #ffe3a2;
+  box-shadow: inset 0 0 12px #ffd27317, 0 0 12px #eeb64638;
+  cursor: pointer;
+}
+.rogue-draw strong { display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 16px; }
+.rogue-draw span { font-size: 12px; color: #f8edcf; }
+.rogue-draw:is(:hover,:focus-visible) { background: #475044; outline: 2px solid #ffe2a4; outline-offset: 2px; }
+.rogue-rail:has(.rogue-draw:not([hidden])) { max-height: calc(100dvh - 24px); }
+.rogue-draw:not([hidden]) ~ .rogue-hand { min-height: 0; overflow-y: auto; scrollbar-width: thin; pointer-events: auto; }
+.rogue-draw:not([hidden]) ~ .rogue-hand .rogue-card { flex: none; }
+.rogue-draw:not([hidden]) ~ .rogue-hand .rogue-card.is-armed { transform: none; }
 
 /* 抽卡弹窗 */
 .dialog-rogue-draft { width: min(1080px, calc(100vw - 32px)); }
