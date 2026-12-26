@@ -215,8 +215,8 @@
       search:width=>searchPoint(size,width,searched,empty,wrecks,signal) };
   }
 
-  // 普通档的记忆按格存放。时间取战报发生时刻，反复规划不会把旧战报刷新成新情报。
-  function analyzeSea({memory={},epoch,size,now,roundTicks,shots,radar,spotted,zones,signal,forced}) {
+  // 按战报发生时刻计算记忆，反复规划不能刷新旧情报。
+  function analyzeSea({memory={},epoch,size,now,roundTicks,shots,radar,spotted,zones,signal,forced,shortMemory=false}) {
     if (!memory.cells || memory.epoch!==epoch || memory.size!==size || now<memory.now) {
       memory.cells=new Map();
       memory.damage=new Map();
@@ -224,13 +224,16 @@
       memory.size=size;
     }
     memory.now=now;
+    // 普通档只用最近一轮的战报重估损伤，保留仍在生效的航拍读数。
+    if (shortMemory) memory.damage.clear();
+    const retention=shortMemory?1:6;
     const cells=memory.cells, current=new Set(), wrecks=new Set(), empty=new Map();
     const sunk=new Set(shots.filter(s=>s.sunk && s.ship).map(s=>s.ship));
     const visible=new Map(), covered=new Set();
     const inside=(r,c)=>r>=0 && c>=0 && r<size && c<size;
     const age=at=>(now-at)/roundTicks;
     function observe(r,c,at,source,ship) {
-      if (!inside(r,c) || age(at)>6 || (ship && sunk.has(ship))) return;
+      if (!inside(r,c) || age(at)>retention || (ship && sunk.has(ship))) return;
       const key=r+','+c;
       const p=cells.get(key) || {r,c,seen:-Infinity,clear:-Infinity};
       cells.set(key,p);
@@ -287,19 +290,19 @@
         }
     }
     for (const [key,p] of cells) {
-      if (wrecks.has(key) || sunk.has(p.ship) || age(Math.max(p.seen,p.clear))>6) {
+      if (wrecks.has(key) || sunk.has(p.ship) || age(Math.max(p.seen,p.clear))>retention) {
         cells.delete(key);
         continue;
       }
       if (visible.has(p.ship) && !visible.get(p.ship).has(key)) p.clear=now;
       const cleared=p.clear>p.seen || (p.clear===p.seen && p.source!=='track' && covered.has(key));
       if (cleared && age(p.clear)<=2) empty.set(key,p.clear);
-      if (!Number.isFinite(p.seen) || age(p.seen)>4) continue;
+      if (!Number.isFinite(p.seen) || age(p.seen)>Math.min(4,retention)) continue;
       const elapsed=age(p.seen);
       if (current.has(key) && !cleared && elapsed<=2 &&
           (!forced || forced.some(([r,c])=>r===p.r && c===p.c))) {
         confidence.set(key,p.strength-15*elapsed);
-      } else if (!visible.has(p.ship)) {
+      } else if (!visible.has(p.ship) && !(shortMemory && cleared)) {
         hint(p.r,p.c,Math.min(3,1+Math.ceil(elapsed)),Math.max(1,6-elapsed));
       }
     }
@@ -708,10 +711,26 @@
   }
 
   function normal(input) {
+    const {now,roundTicks,epoch,memory={}}=input;
+    // 同一回合移动预判与最终排令使用同一选择。普通档偶尔用炮火试探未知海域。
+    if (memory.probe?.epoch!==epoch || memory.probe?.at!==now)
+      memory.probe={epoch,at:now,preferGun:Math.random()>=0.65};
+    // 淘汰旧战报，避免从全局历史重新识别舰型、恢复战损。已沉舰仍是公开信息。
+    const shots=input.shots.filter(s=>s.sunk || now-s.at<=roundTicks);
+    return planSurface({...input,memory,shots,shortMemory:true,preferGun:memory.probe.preferGun});
+  }
+
+  function hard(input) {
+    return planSurface(input);
+  }
+
+  function planSurface(input) {
     const {size,guns,scouts,carriers=[],missiles=[],torpedoes=[],taunt}=input;
     const sea=analyzeSea(input), {empty,wrecks,value}=sea;
     const {groups,owner}=surfaceTargets(input,sea);
-    const targets=groups.flatMap(t=>t.aims.filter(a=>!a.inferred).map(a=>[a.r,a.c]));
+    // 普通档只同时筹划攻击两个目标，其他可见舰仍会挡住鱼雷并提供防空。
+    const focus=input.shortMemory?groups.slice(0,2):groups;
+    const targets=focus.flatMap(t=>t.aims.filter(a=>!a.inferred).map(a=>[a.r,a.c]));
     const candidates=[], lines=new Map(), nets=new Map();
     for (const t of groups) {
       t.tracked=t.points.some(([r,c])=>input.coverage?.has(r*size+c));
@@ -723,7 +742,7 @@
       const sk=input.weaponInfo?.(w.order)||{};
       const strikes=[];
       let offered=false;
-      for (const t of groups) {
+      for (const t of focus) {
         let best;
         for (const a of t.aims) {
           const {r,c}=a;
@@ -809,7 +828,7 @@
       return result;
     }
     // 不预支本轮侦察结果。优先为处在延伸射程内、尚无制导的已知目标补持续侦察。
-    const guide=!taunt && groups.find(t=>!t.tracked &&
+    const guide=!taunt && focus.find(t=>!t.tracked &&
       t.points.some(([r,c])=>missiles.some(w=>w.needsGuide?.(r,c))) &&
       !t.points.some(([r,c])=>missiles.some(w=>!w.air && w.reaches(r,c))));
     function scan(order,width) {
@@ -841,7 +860,7 @@
         }
         if (best.length) {
           const [r,c]=pick(best);
-          offer({...gun.order,r,c},'probe',12+high*4);
+          offer({...gun.order,r,c},'probe',input.preferGun && !targets.length ? 72 : 12+high*4);
         }
       }
     }
@@ -1085,7 +1104,7 @@
     return choices.sort((a,b)=>b.score-a.score)[0];
   }
 
-  // 普通档只在已知接触上推演理想航迹。齐射的每条航迹只计第一艘，未知海域仍可能截断鱼雷。
+  // 只在已知接触上推演理想航迹。齐射的每条航迹只计第一艘，未知海域仍可能截断鱼雷。
   function normalTorpedo(contacts,weapons,origin,paths,ambush) {
     const known=new Map(contacts.map(p=>[p.r+','+p.c,p]));
     let best;
@@ -1330,5 +1349,5 @@
     return best;
   }
 
-  window.SeaSoloAI = { easy, normal, rogueDraft, rogueShipValue, rogueFollowUp, honorRoles, honorScore, analyzeSea, selectActions, evasions, maneuvers, torpedoAttack, normalTorpedo, subSearchPoint, subDecoyPoint, submarineCourse, antiSubmarine };
+  window.SeaSoloAI = { easy, normal, hard, rogueDraft, rogueShipValue, rogueFollowUp, honorRoles, honorScore, analyzeSea, selectActions, evasions, maneuvers, torpedoAttack, normalTorpedo, subSearchPoint, subDecoyPoint, submarineCourse, antiSubmarine };
 })();

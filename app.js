@@ -13505,8 +13505,13 @@
     return B.lateArrivalLocked(key, S.game && S.game.turnCount);
   }
 
-  function aiUsesHonorSkills() {
+  function usesTacticalAi() {
     return S.aiDifficulty==='normal' || S.aiDifficulty==='hard';
+  }
+
+  // 只缩短普通电脑的战术记忆，不改变海图标记、持续侦察或技能效果本身。
+  function aiMemoryTicks(rounds) {
+    return (S.aiDifficulty==='normal'?1:rounds)*ROUND_TICKS;
   }
 
   // 只约束单人电脑的专属主动技能。被动、通用指令和基础型号的武器不受影响。
@@ -13519,7 +13524,7 @@
   }
 
   function isSkillDisabled(side, shipKey, skillKey) {
-    if (side==='guest' && S.mode==='solo' && !aiUsesHonorSkills() && exclusiveHonorAction(shipKey,skillKey)) return true;
+    if (side==='guest' && S.mode==='solo' && !usesTacticalAi() && exclusiveHonorAction(shipKey,skillKey)) return true;
     if (B.SKILLS[skillKey]?.unavailable) return true;
     if (boardingLock(side,shipKey)) return true;
     if (grounded(side,shipKey) && skillKey!=='yamatoGun') return true;
@@ -14501,7 +14506,7 @@
     const second=def.key==='mogami' && skill==='airScout3cd2' && splitPoint(branch);
     const zones=second && B.inBounds(...second) && (second[0]!==r || second[1]!==c)
       ? [...B.scoutZonesFor(r,c,1),...B.scoutZonesFor(...second,1)]
-      : B.scoutZonesFor(r,c,planes,sk.size);
+      : B.scoutZonesFor(r,c,planes,sk.size,sk.sectors);
     // 询问拦截和实际结算共用同一批随机侦察区，不向防守方显示坐标。
     const coverage = B.scoutCoverage(board, prior, zones,bigRound());
     const exposed = !B.SKILLS[skill].instantSearch && coverage.targets.some(list => list.length);
@@ -14512,7 +14517,7 @@
       resolve(patrol) {
         if (!exposed) return { zones:scanZones(board,prior,zones,sk), lost: 0 };
         // 只记录确实飞临友舰的侦察机，不保留玩家的搜索坐标。
-        if (S.mode==='solo' && side==='guest' && aiUsesHonorSkills() && B.canReachAircraft('cabotPatrol',skill))
+        if (S.mode==='solo' && side==='guest' && usesTacticalAi() && B.canReachAircraft('cabotPatrol',skill))
           S.aiScoutAlert={epoch:S.game.epoch,at:S.game.turnCount};
         const response=typeof patrol==='string' && B.fighterWing(patrol)?.kind!=='gun' ?
           {key:patrol,hit:false} : null;
@@ -15292,8 +15297,8 @@
         refreshCooldowns('host');
         refreshCooldowns('guest');
         if (flight.zones.length) {
-          const sk=B.SKILLS[skillKey];
-          addLog('「'+active.name+'」'+sk.name+'，'+flight.zones.length+' 架，'+
+          const sk=matchSkill(active,B.SKILLS[skillKey]);
+          addLog('「'+active.name+'」'+sk.name+'，'+flight.zones.length+' 架，'+(sk.sectors?'扫描 '+sk.sectors+' 个区域，':'')+
             (sk.sensor==='snapshot'?'仅侦察一次':'持续 '+(sk.rounds||2)+' 回合'),'is-system');
         }
         renderBattle();
@@ -15783,7 +15788,9 @@
   function rogueGunBuff(side, type) {
     if (S.game?.battleMode !== 'rogue' || side !== S.game.turn) return false;
     const fx = ensureRogueState().effects[side];
-    if (!fx || fx.used[type] == null || turnsStartedFor(side) - fx.used[type] > (type === 'calibration' ? 1 : 0)) return false;
+    if (!fx || fx.used[type] == null || fx[type]===-1) return false;
+    const age=turnsStartedFor(side)-fx.used[type];
+    if (age!==0 && !(type==='calibration' && age===1)) return false;
     return !S.game.shots.slice(fx[type]).some(s => s.by === side && B.SKILLS[s.skill]?.gun);
   }
 
@@ -15804,7 +15811,12 @@
   function tickCardBuffs(side) {
     const g=S.game;
     if (g.battleMode!=='rogue') return;
-    const buffs=g.rogue?.effects?.[side]?.buffs;
+    const fx=g.rogue?.effects?.[side];
+    // 同步结算结束后，未开火的弹幕也作废。炮术校正另有两回合时限。
+    if (fx?.used?.barrage!=null && fx.used.barrage<turnsStartedFor(side)) {
+      fx.barrage=-1; // 保留 used 的出牌记录，-1 表示战报起点已失效。
+    }
+    const buffs=fx?.buffs;
     if (!buffs) return;
     const round=bigRound();
     for (const [type,buff] of Object.entries(buffs)) {
@@ -16372,7 +16384,7 @@
   }
 
   function aiDraftPicks({options,picks}) {
-    if (S.aiDifficulty==='normal') {
+    if (usesTacticalAi()) {
       const state=normalRogueState();
       const cards=options.map((type,index)=>{
         const meta=rogueCardDef(type),kind=aiCardKind(type);
@@ -17901,7 +17913,7 @@
       return B.rogueOffers(card.type,stage,current,excluded,role || undefined)
         .sort((a,b)=>modelRarity(b)-modelRarity(a) || b.hp-a.hp)[0];
     };
-    if (S.aiDifficulty==='normal') {
+    if (usesTacticalAi()) {
       const state=normalRogueState();
       const plan=normalFleetChoice(card.type,state,originals);
       if (!plan || (plan.old && plan.fit<1 && !meta.honorOnly)) return;
@@ -18047,7 +18059,7 @@
     const fleetCards=hand.filter(c=>['replace','reinforce'].includes(aiCardKind(c.type)))
       .sort((a,b)=>rogueCardDef(b.type).rarity-rogueCardDef(a.type).rarity);
     for (const card of fleetCards) if (canPlayRogue('guest',card)) aiRogueFleetCard(card,originals);
-    if (S.aiDifficulty==='normal') {
+    if (usesTacticalAi()) {
       prepareNormalRogue(hand);
       return;
     }
@@ -18205,7 +18217,7 @@
   }
 
   function planAiMoves(availableAp) {
-    if (S.aiDifficulty==='normal') S.aiMemory.moves=[];
+    if (usesTacticalAi()) S.aiMemory.moves=[];
     if (!battleMoveEnabled() || S.game.stun?.guest || !S.aiBoard?.length) return [];
     const budget = availableAp ?? apOf('guest');
     if (!budget) return [];
@@ -18215,7 +18227,7 @@
     const impacts = incoming.filter(s => s.hit && !s.subHit && !s.selfFire && !s.friendlyFire &&
       !s.sunk && !shotMarkExpired(s) && B.inBounds(s.r,s.c));
     const threats = [];
-    if (S.aiDifficulty!=='normal') for (const ship of board) {
+    if (!usesTacticalAi()) for (const ship of board) {
       const key = ship.key, def = B.fleetDef(key);
       if (!def || ship.fixed || ship.ghost || sunk[key] || actedShips('guest')[key] || guardState('guest')?.ship===key ||
           (key==='nassau' && S.game.nightRaid?.guest) || !shipMovePowerOf(ship,'guest')) continue;
@@ -18229,7 +18241,7 @@
       const since = S.game.turnCount - Math.max(...hits.map(s=>s.at));
       threats.push({def,hp,hits,cells,age:Math.max(0,since/ROUND_TICKS-1)});
     }
-    if (!threats.length && S.aiDifficulty!=='normal') return [];
+    if (!threats.length && !usesTacticalAi()) return [];
     // 只避开自己投放的深弹，不查询敌方隐藏水雷。
     const charges = {};
     for (const p of activeDepthCharges('guest')) charges[p.r+','+p.c] = true;
@@ -18252,7 +18264,7 @@
       return options;
     }
     const reserve=({key,r,c})=>B.cellsOfShip(Object.assign(byKey.get(key),{r,c}));
-    if (S.aiDifficulty==='normal') return normalFleetMoves(board,sunk,damage,incoming,budget,destinations,reserve);
+    if (usesTacticalAi()) return normalFleetMoves(board,sunk,damage,incoming,budget,destinations,reserve);
     return window.SeaSoloAI.evasions(threats,budget,destinations,reserve);
   }
 
@@ -18278,7 +18290,7 @@
 
   // 免费指定护航在双方移动前完成。伴随声呐和玩家一样从下一轮起报告新目标周边的方位。
   function assignAiEscorts(moving) {
-    if (S.aiDifficulty!=='normal' || S.game.stun?.guest) return;
+    if (!usesTacticalAi() || S.game.stun?.guest) return;
     const tc=S.game.turnCount, fleet=livingUnits('guest');
     const assigned=new Set(), seen=new Set(liveScoutSpotted('host').map(s=>s.ship));
     const marks=S.game.shots.filter(s=>s.by==='host' && !s.selfFire && !s.subHit && s.hit && !shotMarkExpired(s));
@@ -18312,7 +18324,7 @@
   }
 
   function assignAiDirectors(orders) {
-    if (S.aiDifficulty!=='normal') return;
+    if (!usesTacticalAi()) return;
     const guns=orders.filter(o=>B.SKILLS[o.skill]?.gun && !o.asw);
     const assigned=new Set();
     for (const source of S.aiBoard) {
@@ -18330,9 +18342,9 @@
   }
 
   function planAiHonors(orders, moving, remainingAp) {
-    if (!aiUsesHonorSkills() || S.game.stun?.guest) return;
-    // 普通档已经把付费技能、突入和免费追加射击一起排入本轮，不能在这里覆盖反潜或齐射。
-    if (S.aiDifficulty==='normal') return;
+    if (!usesTacticalAi() || S.game.stun?.guest) return;
+    // 同步回合已经在统一评分中选定功勋技能，不能再覆盖反潜或齐射。
+    if (S.game.sim) return;
     const replace=(attacker,order)=>{
       if (moving.has(attacker)) return;
       const i=orders.findIndex(a=>a.attacker===attacker);
@@ -18527,7 +18539,7 @@
 
   function soloSurfacePlan(fleet, prior, shortMoves, remainingAp=apOf('guest')) {
     const guns = [], scouts = [], missiles = [], carriers = [], torpedoes = [], electronic=[];
-    const normal=S.aiDifficulty==='normal', networks=new Map();
+    const normal=usesTacticalAi(), networks=new Map();
     const links=normal && !salvoWait('guest') && fleet.some(d=>shipLauncher(d)) && dataLinks('guest').byKey;
     const guard = guardState('host');
     const wingKind = sk => sk?.torpedoBomber ? 'torpedo' : sk?.carrierBomb ? 'bomb' :
@@ -18579,7 +18591,7 @@
             (!env || env.allows(r,c)) && canAim(r,c)});
         } else if (carrier && def.category==='carrier' && sk.scout) {
           const scan=matchSkill(def,sk), width=scan.size || 3;
-          carrier.scans.push({order,width,area:width*width*(scan.planes||1)});
+          carrier.scans.push({order,width,area:width*width*(scan.planes||1)*(scan.sectors||1)});
         } else if (kind) {
           carrier.strikes.push({order,kind,
             protectedLead:normal && firstPlaneProtected('guest',key,skill,prior),
@@ -18612,10 +18624,10 @@
     const strategy = window.SeaSoloAI[S.aiDifficulty] || window.SeaSoloAI.easy;
     const sightings=liveScoutSpotted('guest');
     const exposed=S.game.exposed?.host || [];
-    const spotted=sightings.concat(S.aiDifficulty==='normal'?exposed.map(x=>({...x,sensor:'exposed'})):exposed);
+    const spotted=sightings.concat(normal?exposed.map(x=>({...x,sensor:'exposed'})):exposed);
     const airThreat=normal && (sightings.some(x=>!['radar','warning'].includes(x.sensor) &&
       B.fleetDef(x.ship)?.category==='carrier') || S.game.shots.some(s=>s.by==='host' &&
-      isBombSkillKey(s.skill) && s.at>=S.game.turnCount-3*ROUND_TICKS));
+      isBombSkillKey(s.skill) && s.at>=S.game.turnCount-aiMemoryTicks(3)));
     const plan=strategy({
       airThreat,pearlActive:normal && B.pearlHarborModifier(S.game,'host','essexBomb')<0,
       ...(normal?{...normalFireControl(shots,sightings),electronic,
@@ -18655,7 +18667,7 @@
 
   function aiBoatPlan(sub, shared, prior, wrecks, surfaceIntel) {
     const def = B.fleetDef(sub.key), from = torpedoOrigin(sub);
-    const normal=S.aiDifficulty==='normal';
+    const normal=usesTacticalAi();
     const cells = new Map(shared.map(([r,c])=>[r+','+c,{r,c}]));
     // 已经扫空的格子优先于旧战报。各艇的私人声呐不能互相用来锁定。
     for (const p of subIntel(sub)) {
@@ -18709,7 +18721,7 @@
     if (flee) {
       // 只按对方舰队的装备判断威胁，不读取玩家本轮选了什么武器、瞄准哪里。
       const homing = normal ? contacts.some(p=>p.group?.model.homing && subDistance(sub,p.r,p.c)<=9) ||
-        S.game.shots.some(s=>s.by==='host' && B.SKILLS[s.skill]?.homing && s.at>=S.game.turnCount-3*ROUND_TICKS) :
+        S.game.shots.some(s=>s.by==='host' && B.SKILLS[s.skill]?.homing && s.at>=S.game.turnCount-aiMemoryTicks(3)) :
         livingUnits('host').some(d=>battleSkills('host',d).some(k=>
           B.SKILLS[k]?.homing && (visible || !B.SKILLS[k].lockOnly)));
       const bait = liveDecoy(sub);
@@ -18782,7 +18794,7 @@
     if (scope || (ready('airScoutSub') && !bearings.length && !closeSound)) {
       const covered=new Set([...wrecks,...subIntel(sub).map(p=>p.r+','+p.c)]);
       for (const zone of activeScoutZones('guest')) for (const p of zone.cells) covered.add(p.join(','));
-      for (const [key,at] of S.aiSubSearch) if (S.game.turnCount-at<=8*ROUND_TICKS) covered.add(key);
+      for (const [key,at] of S.aiSubSearch) if (S.game.turnCount-at<=aiMemoryTicks(8)) covered.add(key);
       const point=window.SeaSoloAI.subSearchPoint({size:B.SIZE,bow:subBow(sub),scope,sound,covered,
         matchesBearing:(r,c)=>bearings.length && bearings.includes(bearingFromBow(sub,r,c))});
       if (point) {
@@ -18800,14 +18812,14 @@
   function planAiSubMoves(boats, orders, reserved, budget, sectors) {
     const moves = [], visited = S.aiSubSearch;
     const now = S.game.turnCount;
-    for (const [key,at] of visited) if (now-at>8*ROUND_TICKS) visited.delete(key);
+    for (const [key,at] of visited) if (now-at>aiMemoryTicks(8)) visited.delete(key);
     for (const {sub} of boats) for (const p of sub.sonar||[]) visited.set(p.r+','+p.c,now);
     for (const {sub,def,contacts,flee,order,quiet,tactics,weapons} of boats) {
       // 转移后短暂记住最后接触区域，仅用于重新搜索，不能据此锁定或开火。
       const local = contacts.find(p=>p.local);
       if (local) S.aiSubLeads.set(sub.key,{r:local.r,c:local.c,at:now});
       const lead = S.aiSubLeads.get(sub.key);
-      if (lead && (now-lead.at>2*ROUND_TICKS || sub.sonar?.some(p=>!p.contact && p.r===lead.r && p.c===lead.c)))
+      if (lead && (now-lead.at>aiMemoryTicks(2) || sub.sonar?.some(p=>!p.contact && p.r===lead.r && p.c===lead.c)))
         S.aiSubLeads.delete(sub.key);
       const rescue = flee && order && orders.length<budget && !actionUsed('guest','skill');
       const dive = rescue && order.skill==='dive';
@@ -18901,7 +18913,7 @@
       }
     }
     for (const point of S.aiPatrol) if (point.at+ROUND_TICKS===S.game.turnCount) areas.push(point);
-    if (S.aiDifficulty==='normal') {
+    if (usesTacticalAi()) {
       // 失联后只留下逐轮扩大的搜索范围，不能把历史坐标或艇号交给锁定武器。
       const now=S.game.turnCount, memory=S.aiMemory;
       if (!memory.asw || memory.asw.epoch!==S.game.epoch || memory.asw.now>now)
@@ -18914,13 +18926,13 @@
       }
       for (const [key,p] of log.last) {
         const age=(now-p.at)/ROUND_TICKS;
-        if (age>2 || !enemies.some(s=>s.key===key)) { log.last.delete(key); continue; }
+        if (now-p.at>aiMemoryTicks(2) || !enemies.some(s=>s.key===key)) { log.last.delete(key); continue; }
         if (!fixes.some(f=>f.key===key)) areas.push({r:p.r,c:p.c,radius:2+age,weight:1/(1+age)});
       }
       // 只从海图上已经出现的航迹估计来向。远射裁掉前四格，自导鱼雷没有可见航迹。
       if (enemies.length && !fixes.length) for (const s of S.game.shots) {
         if (s.by!=='host' || !isSubTorpedoSkill(s.skill) || s.inTransit || s.intercepted ||
-            !Number.isFinite(s.at) || now-s.at>2*ROUND_TICKS || s.at>=now) continue;
+            !Number.isFinite(s.at) || now-s.at>aiMemoryTicks(2) || s.at>=now) continue;
         const trail=enemyTrailView(s).path;
         if (!trail?.length) continue;
         const [y,x]=trail[0], [endY,endX]=trail[Math.min(3,trail.length-1)];
@@ -18949,7 +18961,7 @@
     if (!spOf('guest') || actionUsed('guest','skill')) return;
     const report=intel || aiSubmarineIntel();
     const {fixes,direct,hasSubs}=report;
-    const patrolCard=S.aiDifficulty==='normal' && coldOps('guest').find(o=>o.type==='coldPatrol' && o.at===S.game.turnCount);
+    const patrolCard=usesTacticalAi() && coldOps('guest').find(o=>o.type==='coldPatrol' && o.at===S.game.turnCount);
     const areas=patrolCard?report.areas.filter(p=>Math.max(Math.abs(p.r-patrolCard.r),Math.abs(p.c-patrolCard.c))>2):report.areas;
     const patrol=fleet.find(d=>aiSupportReady(d,'aswPatrol'));
     if (!fixes.length && !areas.length && !(patrol && hasSubs)) return;
@@ -18979,13 +18991,13 @@
       }
     }
     let tactics;
-    if (S.aiDifficulty==='normal') {
+    if (usesTacticalAi()) {
       const fireCost=new Map();
       for (const x of surface?.candidates||[]) if (x.score>=90)
         fireCost.set(x.order.attacker,Math.max(fireCost.get(x.order.attacker)||0,Math.min(12,(x.score-80)/3)));
       tactics={fireCost,charges:activeDepthCharges('guest'),
         decoys:subList('host').map(liveDecoy).filter(p=>p?.detected).map(({r,c})=>({r,c})),
-        searches:S.game.shots.filter(s=>s.by==='guest' && s.depth && s.at>=S.game.turnCount-2*ROUND_TICKS &&
+        searches:S.game.shots.filter(s=>s.by==='guest' && s.depth && s.at>=S.game.turnCount-aiMemoryTicks(2) &&
           (s.skill==='passiveBuoy' || s.skill==='aswBeacon' || s.skill==='gannet' || B.SKILLS[s.skill]?.helicopter))};
     }
     const attack=window.SeaSoloAI.antiSubmarine({fixes,areas:direct?[]:areas,stations,weapons,tactics}) || direct;
@@ -19058,7 +19070,7 @@
     const marks=g.shots.filter(s=>s.by==='host' && !s.selfFire && !s.subHit && !s.sunk &&
       (s.hit || s.contact || s.gunMiss) && !shotMarkExpired(s));
     const threats=[];
-    const tracking=S.aiDifficulty==='normal'?liveScoutSpotted('host').flatMap(x=>x.cells||[]):[];
+    const tracking=usesTacticalAi()?liveScoutSpotted('host').flatMap(x=>x.cells||[]):[];
     for (const def of fleet) {
       const ship=ships.get(def.key);
       if (!ship || guardState('guest')?.ship===def.key) continue;
@@ -19089,7 +19101,7 @@
         const allies=smokeTargets(key,'guest').filter(s=>!(s.smokeUntil>=g.turnCount || s.escapeUntil>=g.turnCount));
         for (const ally of threats) {
           if (!allies.some(s=>s.key===ally.key)) continue;
-          const normal=S.aiDifficulty==='normal';
+          const normal=usesTacticalAi();
           const priority=normal?Math.min(10,6+Math.floor(ally.priority/2)):ally.hp<=2?8:5;
           offer('smokeCover',priority,ally.key);
           if (!normal) break;
@@ -19249,7 +19261,7 @@
     const possible=Math.max(ap,assault || regroup ? AP_MAX:0)+(speed?2:0);
     const moves=planAiMoves(possible);
     const quiet=aiRogueCard('coldQuiet');
-    if (quiet && S.aiDifficulty!=='normal') for (const move of moves) {
+    if (quiet && !usesTacticalAi()) for (const move of moves) {
       const hull=radarHull('guest',move.key);
       if (hull && Math.abs(hull.r-move.r)+Math.abs(hull.c-move.c)===1 &&
           commitRogueEffect('guest',quiet,move.key)) break;
@@ -19383,7 +19395,7 @@
     // 和玩家先排满再补点一样，额外指令使用同步回合的 credits 结算。
     if (resources.extra && paid>spOf('guest')) commitRogueEffect('guest',resources.extra,'',null,true);
     else if (resources.restore) commitRogueEffect('guest',resources.restore);
-    if (S.aiDifficulty==='normal') {
+    if (usesTacticalAi()) {
       if (rogueHandOf('guest').length) useNormalRogueOrders(resources,orders,surface);
       return;
     }
@@ -19472,11 +19484,11 @@
     const aiAlive = S.enemyFleet.filter(d => !moving.has(d.key) && !sunk.has(d.key) && d.key!==guarding &&
       !underTruce('guest',d.key) && (d.category !== 'submarine' || subByKey('guest',d.key)));
     const orders = [], support = [];
-    const alert=S.aiDifficulty!=='normal' && airSection('guest').contacts[0];
+    const alert=!usesTacticalAi() && airSection('guest').contacts[0];
     const fighter=alert && aiAlive.find(d=>d.skills.includes('fighterSweep') && !isSkillCooling('guest',d.key,'fighterSweep') && !shipStunned('guest',d.key));
     if (fighter) support.push({action:'skill',attacker:fighter.key,skill:'fighterSweep',r:alert.r,c:alert.c});
     const signal=S.game.esm?.guest?.[0];
-    if (S.aiDifficulty!=='normal' && signal && !guarding) {
+    if (!usesTacticalAi() && signal && !guarding) {
       // 只参考 AI 自己截获的辐射信号，不读取玩家的雷达开关或实时舰位。
       for (const skill of ['harm','shrike','prowler','linkJam']) {
         if (support.length>=budget) break;
@@ -19491,7 +19503,7 @@
     }
     // 短移舰只参与主武器评分。反潜在其他舰中选择，尽量留下正有射击机会的主力。
     const shortMoves=new Map(surfaceMoves.filter(m=>m.fast && moving.has(m.key)).map(m=>[m.key,m]));
-    const normalSurface=S.aiDifficulty==='normal' &&
+    const normalSurface=usesTacticalAi() &&
       soloSurfacePlan(aiAlive.concat(S.enemyFleet.filter(d=>shortMoves.has(d.key))),prior,shortMoves,
         apOf('guest')-surfaceMoves.reduce((n,m)=>n+m.cost,0));
     const asw = planAiASW(aiAlive,null,normalSurface);
@@ -19584,7 +19596,7 @@
     const paid = spent();
     for (const def of aiAlive) {
       if (!unused(def) || !def.skills.some(k => freeHonorSkill('guest',def.key,k))) continue;
-      // 普通档已比较过的免费攻击也遵守分火结果，不能再由备用流程重复补刀。
+      // 统一评分已比较过的免费攻击也遵守分火结果，不能再由备用流程重复补刀。
       if (surface.candidates?.some(x=>x.order.attacker===def.key && x.order.free)) continue;
       const extra = chooseAiFire([def],surface.targets);
       if (extra && freeHonorSkill('guest',def.key,extra.skill)) orders.push(extra);
@@ -19668,7 +19680,7 @@
 
   // 从电脑已经选定的公开目标中挑选齐射机会，不使用玩家移动后的舰位。
   function coordinateAiSalvo(orders,moving) {
-    if (S.aiDifficulty==='normal' || salvoWait('guest')) return;
+    if (usesTacticalAi() || salvoWait('guest')) return;
     const lead=orders.find(a=>a.skill && a.action==='skill' && a.skill===shipLauncher(B.fleetDef(a.attacker)));
     if (!lead || !isDiscoveredTargetCell(S.game.shots.filter(s=>s.by==='guest'),lead.r,lead.c,'guest')) return;
     const net=dataLinks('guest').byKey.get(lead.attacker);
@@ -20206,10 +20218,10 @@
     if (raid) {
       const path=nightPath('guest',raid);
       settleNight('guest',raid,nightContact(S.board,'guest',raid));
-      if (S.aiDifficulty==='normal' && g.nightRaid?.guest)
+      if (usesTacticalAi() && g.nightRaid?.guest)
         S.aiMemory.ramMiss={epoch:g.epoch,at:g.turnCount,cells:new Set(path.flatMap(at=>B.cellsOfShip(at).map(p=>p.join(','))))};
     }
-    if (S.aiDifficulty==='normal') for (const order of ai) {
+    if (usesTacticalAi()) for (const order of ai) {
       if (order.cancelled || !['shipOrder','nightRam','malta'].includes(order.action)) continue;
       if (!order.free) markAction('guest','skill');
       markShipActed('guest',order.attacker);

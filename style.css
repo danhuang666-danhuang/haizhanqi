@@ -539,8 +539,8 @@ body[data-menu] #buildTag {
 .hero { text-align: center; }
 .hero h1 {
   font: bold min(7.2vw, 11vh, 104 * var(--port-px))/1.1 var(--font-display);
-  letter-spacing: .14em;
-  text-indent: .14em;
+  letter-spacing: .1em;
+  text-indent: .1em;
   color: #fff5dc;
   text-shadow: 0 3px #a78151, 0 6px #071526, 0 8px 24px #061221;
 }

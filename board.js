@@ -1089,6 +1089,8 @@
       oldBattleship: {name: '旧式战列舰',rarity: 3,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['battleship'],range: [1,2],desc: '随机获得一艘1～2星战列舰，不受当前回合星级下限影响。'},
       classSwap: {name: '舰种转换',rarity: 3,category: '舰船升级',era: 'ww2',icon: '▲',sources: ['destroyer','cruiser'],sameTier: true,convert: ['destroyer','cruiser'],desc: '选择一艘驱逐舰或巡洋舰。驱逐舰随机换成同星巡洋舰，巡洋舰随机换成同星驱逐舰。可出功勋舰。'},
       radarAid: {name: '雷达增援',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship'],tags: '对海雷达',desc: '随机获得一艘具有「对海雷达」能力的水面舰船，星级随回合变化，可获得战列舰。'},
+      battleLineAid: {name:'战列舰增援',rarity:4,category:'补船',era:'ww2',icon:'＋',targeted:true,pool:['battleship'],minimum:2,
+        desc:'随机获得一艘战列舰，基础型号至少2星，星级上限随回合变化。'},
       fireAid: {name: '火控增援',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship'],tags: '火控支援',desc: '随机获得一艘具有「火控支援」能力的水面舰船，星级随回合变化，可获得战列舰。'},
       mineSub: {name: '水下封锁',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['submarine'],tags: '布雷',minimum: 2,desc: '随机获得一艘具有「布雷」能力的潜艇，基础型号最低2星，自动部署至敌方海域。'},
       airAid: {name: '航空增援',rarity: 4,category: '补船',era: 'ww2',icon: '＋',targeted: true,pool: ['destroyer','cruiser','carrier','battleship','submarine'],tags: {any: ['航空打击','航空侦察']},minimum: 3,desc: '随机获得一艘具有「航空打击」或「航空侦察」能力的3星及以上舰船，星级上限随回合变化。'},
@@ -1333,6 +1335,21 @@
   for (const [era,cards] of Object.entries(eraCards)) {
     for (const type of ['escortAid','fireAid','radarAid','airAid']) cards[type].retired=true;
     if (era!=='cold') cards.torpedoGroup.retired=true;
+  }
+
+  eraCards.ww2={fireAid:{...ROGUE.cards.fireAid,retired:true}};
+  // 后期仅有一款战列舰。保留随机抽取，避免通过自选舰种锁定五星型号。
+  for (const era of ['coldLate','modern']) {
+    const cards=eraCards[era];
+    const descriptions={
+      reinforce4:'自选护卫舰、驱逐舰、巡洋舰、航母或潜艇，星级随回合变化。潜艇自动部署到敌方海域。每局限抽一次。',
+      capital2:'自选航母、巡洋舰或驱逐舰。基础型号至少3星，星级上限随回合变化。每局限抽一次。',
+      capital3:'第20回合起可用。自选航母、巡洋舰或驱逐舰，抽取4～5星基础型号。每局限抽一次。'
+    };
+    for (const [type,desc] of Object.entries(descriptions)) {
+      const rule=cards[type] || ROGUE.cards[type];
+      cards[type]={...rule,era,desc,pool:rule.pool.filter(k=>k!=='battleship')};
+    }
   }
 
   // 冷战中期目前只有一星成都级具备水面雷击能力。留到后期的手牌仍可使用。
@@ -3695,6 +3712,15 @@
         (linkDevice(def)?'同网工作中的对海雷达越多，搜索范围与情报保留时间越长，高等级可跟踪目标并缩短复搜间隔。':'');
       return Object.assign({}, sk, { descByMode: null, desc: when + '，自动搜索敌方海域 ' + def.radarCells + ' 格，不消耗技能点。' + intel + bonus });
     }
+    if (mode==='battle' && def?.category==='carrier' && (sk===SKILLS.airScoutRadar || sk===SKILLS.airScoutWarning)) {
+      const search=carrierAirSearch[def.classKey||def.key];
+      if (!search) return sk;
+      const {model,variant,sectors,rounds}=search;
+      const intel=sk.sensor==='radar' ? '每艘水面舰仅显示 1 个可瞄准的接触点。' : '显示水面舰位置和舰种，不识别型号和血量。';
+      return {...sk,sectors,rounds,desc:'出动 1 架 '+(variant||aircraftData[model][0])+'，在海域外 '+sk.standoffDistance+' 格同时扫描 '+sectors+
+        ' 个互不重叠的 '+sk.size+'×'+sk.size+' 区域，指定 1 处，其余随机。'+intel+
+        '持续 '+rounds+' 回合，冷却 '+sk.cooldown+' 回合。'};
+    }
     if (mode !== 'battle' || !sk || !sk.scout || sk.sensor || !def || def.category !== 'carrier') return sk;
     if (sk.photo) return {...sk, desc:sk.desc.replace('航空摄影','持续盘旋 2 回合，敌舰进入时立即被发现。航空摄影')};
     const config = BATTLE_SCOUTS[def.key] || BATTLE_SCOUTS[def.classKey];
@@ -3717,6 +3743,40 @@
     return (weapon?.airReach || 0) >= (flight?.standoffDistance || 0);
   }
 
+  // 机型决定搜索方式，任务分工影响覆盖和持续时间。各级独立配置，不随稀有度变化。
+  const carrierAirSearch = {
+    // 同机体的改型共用贴图与干扰率，图鉴标明执行搜索的型号。
+    majestic:      {model:'gannet',sectors:2,rounds:1,variant:'塘鹅反潜型'},
+    essex27:       {model:'ad',    sectors:2,rounds:1,variant:'AD-4W 天袭者'},
+    audacious:     {model:'gannet',sectors:2,rounds:2,variant:'塘鹅 AEW.3'},
+    forrestal:     {model:'e1',    sectors:2,rounds:2},
+    // 中期固定翼巡逻机在广域搜索与持续监视之间分工。
+    majesticMid:   {model:'s2',    sectors:3,rounds:1,variant:'S-2E 追踪者'},
+    bonaventure:   {model:'s2',    sectors:2,rounds:2,variant:'CS2F 追踪者'},
+    centaurMid:    {model:'hss2',  sectors:2,rounds:1},
+    essexCvs:      {model:'s2',    sectors:2,rounds:2},
+    moskva:        {model:'ka25ts',sectors:2,rounds:2},
+    clemenceau:    {model:'alize', sectors:2,rounds:2},
+    kiev:          {model:'ka25ts',sectors:3,rounds:1},
+    kittyHawk:     {model:'e2',    sectors:3,rounds:2},
+    arkRoyalMid:   {model:'gannet',sectors:2,rounds:2,variant:'塘鹅 AEW.3'},
+    enterprise65:  {model:'e2',    sectors:2,rounds:3},
+    nimitz:        {model:'e2',    sectors:3,rounds:2},
+    // 冷战后期
+    colossusLate:  {model:'s2',         sectors:3,rounds:1}, // 固定翼广域搜索，给攻击队报点
+    vikrant:       {model:'alize',      sectors:2,rounds:2}, // 以仍可弹射信风的改装阶段为准
+    hermesLate:    {model:'hss2',       sectors:2,rounds:1},
+    moskvaLate:    {model:'ka25ts',     sectors:2,rounds:2},
+    garibaldiLate: {model:'hss2',       sectors:2,rounds:1},
+    principe:      {model:'seaking-aew',sectors:2,rounds:3},
+    invincible:    {model:'seaking-aew',sectors:2,rounds:2},
+    kievLate:      {model:'ka25ts',     sectors:3,rounds:2}, // 为远程反舰导弹搜索目标
+    midwayLate:    {model:'e2c',        sectors:3,rounds:2},
+    forrestalLate: {model:'e2c',        sectors:3,rounds:2},
+    enterpriseLate:{model:'e2c',        sectors:3,rounds:3},
+    nimitzLate:    {model:'e2c',        sectors:3,rounds:2},
+    kuznetsov:     {model:'ka27',       sectors:2,rounds:2}  // 不提前配备卡-31
+  };
   const carrierArtByEra = {
     cold: {
       us: {jet:'f9f', piston:'f4u', radar:'e1', rockets:'a4d', jetBomb:'a4d-bomb', strategicBomb:'a3d', bomb:'ad'},
@@ -3732,21 +3792,26 @@
     coldLate: {
       us: {jet:'f14', jetBomb:'a6', multirole:'fa18', rockets:'fa18', radar:'e2c', asw:'s3'},
       gb: {jet:'seaharrier', multirole:'seaharrier', rockets:'seaharrier', jetBomb:'buccaneer', radar:'seaking-aew'},
-      su: {jet:'yak38', rockets:'yak38-rocket', jetBomb:'yak38-bomb', airMissile:'kh23m', radar:'ka31', asw:'ka27'}
+      su: {jet:'yak38', rockets:'yak38-rocket', jetBomb:'yak38-bomb', airMissile:'kh23m', radar:'ka27', asw:'ka27'}
     }
   };
   function carrierAirGroup(ship) {
-    if (ship?.era==='coldLate' && ship.category==='carrier') {
-      const key=ship.classKey||ship.key;
-      if (key==='kuznetsov') return {...carrierArtByEra.coldLate.su,jet:'su33',jetBomb:'su33',radar:'ka25b'};
-      if (ship.nation==='su') return {...carrierArtByEra.coldLate.su,radar:'ka25b'};
-      if (key==='colossusLate') return {jet:'a4',jetBomb:'a4',radar:'s3',asw:'s2'};
-      if (key==='vikrant') return {...carrierArtByEra.coldLate.gb,jetBomb:'seaharrier',asw:'alize'};
-      if (key==='midwayLate') return {...carrierArtByEra.coldLate.us,jet:'fa18'};
-      if (ship.nation!=='us') return {...carrierArtByEra.coldLate.gb,jetBomb:'seaharrier'};
+    if (ship?.category!=='carrier') return null;
+    const key=ship.classKey||ship.key;
+    const base=carrierArtByEra[ship.era]?.[ship.nation] || (ship.era==='coldLate' ? carrierArtByEra.coldLate.gb : null);
+    if (!base) return null;
+    const search=carrierAirSearch[key];
+    const group=search ? {...base,radar:search.model} : base;
+    if (ship.era==='coldLate') {
+      if (key==='kuznetsov') return {...group,jet:'su33',jetBomb:'su33'};
+      if (key==='colossusLate') return {jet:'a4',jetBomb:'a4',radar:group.radar,asw:'s2'};
+      if (key==='vikrant') return {...group,jetBomb:'seaharrier',asw:'alize'};
+      if (key==='midwayLate') return {...group,jet:'fa18'};
+      if (ship.nation==='su' || ship.nation==='us') return group;
+      return {...group,jetBomb:'seaharrier'};
     }
-    if ((ship?.classKey||ship?.key)==='arkRoyalMid') return {...carrierArtByEra.coldMid.gb,jet:'f4k'};
-    return ship?.category==='carrier' ? carrierArtByEra[ship.era]?.[ship.nation] : null;
+    if (key==='arkRoyalMid') return {...group,jet:'f4k'};
+    return group;
   }
   // 共用的轰炸、侦察技能按出动舰区分。其他年代和舰种继续用原图。
   function aircraftArt(attacker, skill) {
@@ -3795,7 +3860,8 @@
     a3d:['A3D 空中勇士',10], a4d:['A4D 天鹰',5], e1:['E-1 追踪者',15],
     attacker:['攻击者',0], seafury:['海怒',0], seahawk:['海鹰',0], firefly:['萤火虫',0],
     seavenom:['海毒液',5], gannet:['塘鹅',10], seavixen:['海雌狐',15],
-    buccaneer:['掠夺者',25], scimitar:['弯刀',10], 'seaking-aew':['海王',5],
+    buccaneer:['掠夺者',25], scimitar:['弯刀',10], 'seaking-aew':['海王预警直升机',5],
+    hss2:['海王反潜直升机',5], ka25ts:['卡-25Ts',5],
     f4:['F-4 幽灵Ⅱ',20], f4k:['F-4K 鬼怪 FG.1',20], a4:['A-4 天鹰',15], a6:['A-6 入侵者',25],
     e2:['E-2 鹰眼',15], s3:['S-3 北欧海盗',15], yak38:['雅克-38',10], ka25b:['卡-25',5],
     hellcat:['F6F 地狱猫',0],sbd:['SBD 无畏',0],avenger:['TBF 复仇者',0],
@@ -3807,6 +3873,11 @@
     const art=aircraftArt(attacker,skill).replace(/^aircraft-/,'');
     const id=skill==='prowler'?'ea6b':loadoutModels[art]||art;
     const [name,percent]=aircraftData[id]||['通用飞机',0];
+    if (skill==='airScoutRadar' || skill==='airScoutWarning') {
+      const ship=typeof attacker==='string' ? fleetDef(attacker)||SHIP_CLASSES[attacker] : attacker;
+      const variant=carrierAirSearch[ship?.classKey||ship?.key]?.variant;
+      if (variant) return {id,name:variant,ecm:percent/100};
+    }
     return {id,name,ecm:percent/100};
   }
   // 常规炮火不受干扰。防空导弹默认雷达制导，武器可单独声明红外制导。
@@ -4374,12 +4445,21 @@
     });
   }
 
-  function scoutZonesFor(r, c, planes, size = 3) {
+  function scoutZonesFor(r, c, planes, size = 3, sectors = 1) {
     if (!inBounds(r, c)) return [];
     if (size > 3) {
       const start = n => Math.max(0,Math.min(SIZE-size,n-Math.floor((size-1)/2)));
-      const top = start(r), left = start(c);
-      const cells = Array.from({length:size*size},(_,i)=>[top+Math.floor(i/size),left+i%size]);
+      // 一架雷达机的全部扫描区共用一次防空判定，每艘舰也只报告一次。
+      const origins = [[start(r),start(c)]];
+      while (origins.length < sectors) {
+        const options = [];
+        for (let y=0;y<=SIZE-size;y++) for (let x=0;x<=SIZE-size;x++) {
+          if (origins.every(([a,b])=>Math.abs(y-a)>=size || Math.abs(x-b)>=size)) options.push([y,x]);
+        }
+        if (!options.length) break;
+        origins.push(options[Math.floor(Math.random()*options.length)]);
+      }
+      const cells = origins.flatMap(([top,left])=>Array.from({length:size*size},(_,i)=>[top+Math.floor(i/size),left+i%size]));
       return [{r,c,cells}];
     }
     const centers = [[r, c]];
