@@ -528,7 +528,7 @@
   // 以越战复役的新泽西号为代表，沿用导弹改装前的舰体贴图。
   SHIP_CLASSES.iowaMid = {
     ...SHIP_CLASSES.iowaCold, key: 'iowaMid', name: '衣阿华级（越战复役型）', hull: 'BB-62',
-    era: 'coldMid', rarity: 4, radarCells: 26,
+    era: 'coldMid', rarity: 4, radarCells: 14,
     skills: ['iowaMidGun', 'secondaryBattery', 'surfaceRadar', 'heavyArmor', 'pursuitFire', 'denseBarrage']
   };
   SHIP_CLASSES.northcarolinaCold = {
@@ -542,19 +542,19 @@
   const coldBoundaryYears = {losAngeles:1976,perry:1977,broadsword:1979,sovremenny:1980,udaloy:1980};
   const coldEraFor = key => coldBoundaryYears[key] > MID_COLD_LAST_YEAR ? 'coldLate' : 'coldMid';
   const coldDestroyers = [
-    ['fletcherMid','弗莱彻级（战后改装型）','us','DD-445',1,3,4,16,'fletcherGun passiveSonar depthCharge'],
-    ['sumnerFram','艾伦·萨姆纳级（FRAMⅡ型）','us','DD-692',1,3,4,18,'sumnerGun passiveSonar dashDrone'],
-    ['anshanMid','鞍山级（导弹改装型）','cn','101',1,3,4,16,'gnevnyGun sy1'],
-    ['gearingFram','基林级（FRAMⅠ型）','us','DD-710',2,3,4,21,'framGun passiveSonar activeSonar asroc'],
-    ['kotlinSam','科特林级（导弹改装型）','su','56K',2,3,4,19,'kotlinBow m1Volna aswRocket'],
-    ['hamburg','汉堡级','de','D181',2,4,4,20,'hamburgGun aswMortar passiveSonar shortMoveFire'],
-    ['luda','051型旅大级','cn','105',3,4,4,22,'ludaGun hy1 aswRocket'],
-    ['kashin','61型卡辛级','su','61',3,4,4,23,'kashinGun twinVolna activeSonar aswRocket'],
-    ['county','郡级','gb','D02',3,5,3,25,'countyGun seaSlug'],
-    ['adamsMid','查尔斯·亚当斯级','us','DDG-2',3,4,4,26,'adamsGun standardMR passiveSonar asroc'],
-    ['sheffield','42型谢菲尔德级','gb','D80',4,4,3,29,'mk8Gun seaDart firstSalvoGuide'],
-    ['haruna','榛名级','jp','DDH-141',4,5,3,26,'adamsGun seaKingGroup passiveSonar asroc'],
-    ['spruance','斯普鲁恩斯级','us','DD-963',5,5,4,30,'mk45Gun harpoonEarly seaSparrow quietArray asroc'],
+    ['fletcherMid','弗莱彻级（战后改装型）','us','DD-445',1,3,4,4,'fletcherGun passiveSonar depthCharge'],
+    ['sumnerFram','艾伦·萨姆纳级（FRAMⅡ型）','us','DD-692',1,3,4,6,'sumnerGun passiveSonar dashDrone'],
+    ['anshanMid','鞍山级（导弹改装型）','cn','101',1,3,4,3,'gnevnyGun sy1'],
+    ['gearingFram','基林级（FRAMⅠ型）','us','DD-710',2,3,4,7,'framGun passiveSonar activeSonar asroc'],
+    ['kotlinSam','科特林级（导弹改装型）','su','56K',2,3,4,5,'kotlinBow m1Volna aswRocket'],
+    ['hamburg','汉堡级','de','D181',2,4,4,6,'hamburgGun aswMortar passiveSonar shortMoveFire'],
+    ['luda','051型旅大级','cn','105',3,4,4,9,'ludaGun hy1 aswRocket'],
+    ['kashin','61型卡辛级','su','61',3,4,4,10,'kashinGun twinVolna activeSonar aswRocket'],
+    ['county','郡级','gb','D02',3,5,3,12,'countyGun seaSlug'],
+    ['adamsMid','查尔斯·亚当斯级','us','DDG-2',3,4,4,13,'adamsGun standardMR passiveSonar asroc'],
+    ['sheffield','42型谢菲尔德级','gb','D80',4,4,3,16,'mk8Gun seaDart firstSalvoGuide'],
+    ['haruna','榛名级','jp','DDH-141',4,5,3,17,'adamsGun seaKingGroup passiveSonar asroc'],
+    ['spruance','斯普鲁恩斯级','us','DD-963',5,5,4,22,'mk45Gun harpoonEarly seaSparrow quietArray asroc'],
     ['sovremenny','956型现代级','su','956',4,5,4,28,'ak130Gun moskit uragan'],
     ['udaloy','1155型无畏级','su','1155',4,5,3,27,'ak100Gun polinom metel ka27Pair kinzhal'],
   ];
@@ -570,19 +570,19 @@
       ['lightDeckBomb','airScout']],
     ['majesticMid','尊严级（现代化改装型）','gb','R21',2,4,1,5,2,2,0,
       ['compactJetBomb','airScoutRadar','deckCycle']],
-    ['bonaventure','尊严级（加拿大博纳旺蒂尔号反潜型）','ca','CVL 22',2,4,1,5,2,2,18,
+    ['bonaventure','尊严级（加拿大博纳旺蒂尔号反潜型）','ca','CVL 22',2,4,1,5,2,2,8,
       ['patrolBomb','airScoutRadar','trackerPatrol','passiveBuoy']],
-    ['centaurMid','半人马级（反潜改装型）','gb','R12',3,4,1,6,3,2,22,
+    ['centaurMid','半人马级（反潜改装型）','gb','R12',3,4,1,6,3,2,10,
       ['heloStrike','airScoutRadar','aswHelicopter','hunterRelay']],
-    ['essexCvs','埃塞克斯级（反潜航母型）','us','CVS-9',3,5,2,7,3,3,24,
+    ['essexCvs','埃塞克斯级（反潜航母型）','us','CVS-9',3,5,2,7,3,3,12,
       ['lightDeckBomb','airScoutRadar','hunterPair','passiveBuoy']],
-    ['moskva','莫斯科级（1123型）','su','1123',3,4,2,7,3,3,24,
+    ['moskva','莫斯科级（1123型）','su','1123',3,4,2,7,3,3,16,
       ['moskvaGun','airScoutRadar','ka25Sweep','aswRocket','m11Storm']],
     ['clemenceau','克莱蒙梭级','fr','R98',4,5,2,7,4,3,0,
       ['britishJetBomb','airScoutRadar','alizeSearch','navalSpotter']],
     ['midwayMid','中途岛级（SCB-101.66型）','us','CV-41',4,6,2,9,3,3,0,
       ['forrestalBomb','agm12b','airScoutJet','shrike','heavyStrike','armoredDeck']],
-    ['kiev','基辅级（1143型）','su','1143',4,5,2,8,3,3,30,
+    ['kiev','基辅级（1143型）','su','1143',4,5,2,8,3,3,17,
       ['kh23m','airScoutRadar','p500','aswHelicopter','m11Storm']],
     ['kittyHawk','小鹰级','us','CV-63',5,7,2,9,4,3,0,
       ['forrestalBomb','agm12bWave','airScoutWarning','jetRocketWave','shrike','deckReserve']],
@@ -631,38 +631,38 @@
   }
   // 中期代表舰。型号、国籍、稀有度、格长、耐久、航速、搜索量和装备。
   const midCruisers = [
-    ['fijiMid','斐济级（战后型）','gb',1,4,5,4,16,'fijiGun smokeCover areaBarrage'],
-    ['brooklynMid','布鲁克林级（南美服役型）','ar',1,4,5,4,17,'brooklynGun closeAA'],
-    ['deRuyter','德鲁伊特级（导弹改装型）','nl',2,4,5,4,21,'dutch152 terrier'],
-    ['chapayevMid','恰巴耶夫级','su',2,4,5,4,19,'chapayevGun radarLink'],
-    ['deGrasseMid','德格拉斯级','fr',2,4,5,4,23,'deGrasseGun vtAntiAir sustainedBarrage'],
-    ['colbert','科尔贝尔级','fr',2,4,5,4,24,'colbertGun dualMainAA firstSalvoGuide'],
-    ['sverdlovMid','斯维尔德洛夫级','su',3,4,6,4,24,'sverdlovGun calibratedRadar shortMoveFire'],
-    ['tigerHeli','老虎级（直升机改装型）','gb',3,4,5,3,25,'tiger152 wessexGroup passiveBuoy'],
-    ['galveston','加尔维斯顿级','us',3,4,6,4,24,'galvestonGun talos'],
-    ['kyndaMid','58型肯达级','su',3,3,5,4,29,'p35Salvo kyndaGun m1Volna operatorGuidance'],
-    ['albany','奥尔巴尼级','us',4,4,6,4,28,'mk38Twin talos tartar asroc'],
-    ['belknap','贝尔纳普级','us',4,3,5,4,30,'mk42Single terrier asroc'],
-    ['kara','1134B型卡拉级','su',4,4,6,4,29,'kashinGun m11Storm metel passiveSonar aswRocket'],
-    ['longBeach','长滩级','us',5,4,7,3,34,'mk38Twin talos terrier asroc fixedArray'],
-    ['virginia','弗吉尼亚级（核动力巡洋舰）','us',5,4,7,4,32,'mk45Gun harpoonEarly standardER quickAsroc'],
+    ['fijiMid','斐济级（战后型）','gb',1,4,5,4,6,'fijiGun smokeCover areaBarrage'],
+    ['brooklynMid','布鲁克林级（南美服役型）','ar',1,4,5,4,5,'brooklynGun closeAA'],
+    ['deRuyter','德鲁伊特级（导弹改装型）','nl',2,4,5,4,9,'dutch152 terrier'],
+    ['chapayevMid','恰巴耶夫级','su',2,4,5,4,13,'chapayevGun radarLink'],
+    ['deGrasseMid','德格拉斯级','fr',2,4,5,4,10,'deGrasseGun vtAntiAir sustainedBarrage'],
+    ['colbert','科尔贝尔级','fr',2,4,5,4,11,'colbertGun dualMainAA firstSalvoGuide'],
+    ['sverdlovMid','斯维尔德洛夫级','su',3,4,6,4,12,'sverdlovGun calibratedRadar shortMoveFire'],
+    ['tigerHeli','老虎级（直升机改装型）','gb',3,4,5,3,17,'tiger152 wessexGroup passiveBuoy'],
+    ['galveston','加尔维斯顿级','us',3,4,6,4,13,'galvestonGun talos'],
+    ['kyndaMid','58型肯达级','su',3,3,5,4,15,'p35Salvo kyndaGun m1Volna operatorGuidance'],
+    ['albany','奥尔巴尼级','us',4,4,6,4,17,'mk38Twin talos tartar asroc'],
+    ['belknap','贝尔纳普级','us',4,3,5,4,19,'mk42Single terrier asroc'],
+    ['kara','1134B型卡拉级','su',4,4,6,4,18,'kashinGun m11Storm metel passiveSonar aswRocket'],
+    ['longBeach','长滩级','us',5,4,7,3,30,'mk38Twin talos terrier asroc fixedArray'],
+    ['virginia','弗吉尼亚级（核动力巡洋舰）','us',5,4,7,4,22,'mk45Gun harpoonEarly standardER quickAsroc'],
   ];
   const coldFrigates = [
-    ['rigaMid','50型里加级','su',1,2,2,3,15,'rigaGun activeSonar depthCharge',{sonar:[3,2],charges:3}],
-    ['chengduMid','01型成都级','cn',1,2,2,3,16,'chengduGun rigaTorpedo depthCharge',{charges:3,torpedoSelfDestructAt:8,torpedoRange:16}],
-    ['jiangdong','053K型江东级','cn',1,2,2,3,17,'twin100 hq61'],
-    ['whitbyMid','12型惠特比级','gb',2,2,3,3,17,'whitbyGun activeSonar aswMortar sonarRelay',{sonar:[5,1],mortar:[5,5,1]}],
-    ['rothesayMid','12M型罗思西级','gb',2,2,3,3,18,'rothesayGun activeSonar',{sonar:[6,2]}],
-    ['petya','159型别佳级','su',2,2,3,4,19,'petyaGun passiveSonar aswRocket'],
-    ['jianghu','053H型江湖Ⅰ级','cn',2,2,3,3,18,'twin100 sy1'],
-    ['leanderMid','利安得级','gb',3,2,3,3,21,'whitbyGun waspHunt activeSonar sonarTrack',{sonar:[5,1]}],
-    ['garcia','加西亚级','us',3,3,4,3,22,'adamsGun passiveSonar asroc'],
-    ['knox','诺克斯级','us',3,3,4,3,23,'mk42Single towedArray asroc seaSparrow'],
-    ['chikugo','筑后级','jp',3,2,3,3,20,'petyaGun activeSonar asroc passiveSonar',{sonar:[6,1]}],
+    ['rigaMid','50型里加级','su',1,2,2,3,3,'rigaGun activeSonar depthCharge',{sonar:[3,2],charges:3}],
+    ['chengduMid','01型成都级','cn',1,2,2,3,3,'chengduGun rigaTorpedo depthCharge',{charges:3,torpedoSelfDestructAt:8,torpedoRange:16}],
+    ['jiangdong','053K型江东级','cn',1,2,2,3,4,'twin100 hq61'],
+    ['whitbyMid','12型惠特比级','gb',2,2,3,3,4,'whitbyGun activeSonar aswMortar sonarRelay',{sonar:[5,1],mortar:[5,5,1]}],
+    ['rothesayMid','12M型罗思西级','gb',2,2,3,3,6,'rothesayGun activeSonar',{sonar:[6,2]}],
+    ['petya','159型别佳级','su',2,2,3,4,5,'petyaGun passiveSonar aswRocket'],
+    ['jianghu','053H型江湖Ⅰ级','cn',2,2,3,3,4,'twin100 sy1'],
+    ['leanderMid','利安得级','gb',3,2,3,3,8,'whitbyGun waspHunt activeSonar sonarTrack',{sonar:[5,1]}],
+    ['garcia','加西亚级','us',3,3,4,3,7,'adamsGun passiveSonar asroc'],
+    ['knox','诺克斯级','us',3,3,4,3,10,'mk42Single towedArray asroc seaSparrow'],
+    ['chikugo','筑后级','jp',3,2,3,3,6,'petyaGun activeSonar asroc passiveSonar',{sonar:[6,1]}],
     ['broadsword','22型大刀级Ⅰ批次','gb',3,3,4,3,25,'exocet seaWolf lynxFlight passiveSonar'],
-    ['krivak','1135型克里瓦克Ⅰ级','su',4,3,4,4,23,'kashinGun metel towedArray osaM'],
-    ['perry','奥利弗·哈泽德·佩里级','us',5,3,4,3,27,'oto76 harpoonEarly standardMR lampsPair'],
-    ['tromp','特龙普级','nl',5,3,4,3,31,'dutch120 harpoonEarly standardMR seaSparrow continuousSweep'],
+    ['krivak','1135型克里瓦克Ⅰ级','su',4,3,4,4,10,'kashinGun metel towedArray osaM'],
+    ['perry','奥利弗·哈泽德·佩里级','us',5,3,4,3,13,'oto76 harpoonEarly standardMR lampsPair'],
+    ['tromp','特龙普级','nl',5,3,4,3,21,'dutch120 harpoonEarly standardMR seaSparrow continuousSweep'],
   ];
   for (const [category,models] of [['cruiser',midCruisers],['frigate',coldFrigates]]) {
     for (const [key,name,nation,rarity,len,hp,move,radarCells,kit,options] of models) {
@@ -1198,13 +1198,21 @@
     return era==='coldMid'?midDraftRounds:ROGUE.draft.rounds;
   }
 
+  const fullRarityStart = era => ['coldMid','coldLate','modern'].includes(era);
+
+  function rogueShipStage(era, turn) {
+    const stage = ROGUE.shipStages.filter(s => s.from <= turn).pop() || ROGUE.shipStages[0];
+    return {...stage, max:fullRarityStart(era) ? 5 : stage.max, era};
+  }
+
   let rogueUnitSeq = 0;
 
   /** 肉鸽开局候选：某类别、星级不超过上限的「基础型号」classKey 列表（不含功勋号）。 */
   function rogueStartPool(category, cfg, era = 'ww2') {
     if (category==='frigate') return [];
     const conf = cfg || ROGUE.startFleet;
-    const maxRarity = Math.max(1, Number(conf.maxRarity) || 5);
+    const maxRarity = fullRarityStart(era) && conf === ROGUE.startFleet
+      ? 5 : Math.max(1, Number(conf.maxRarity) || 5);
     const out = [];
     Object.keys(SHIP_CLASSES).forEach(function (classKey) {
       const cls = SHIP_CLASSES[classKey];
@@ -1718,13 +1726,14 @@
   const TERRIER_KILL_RATE = 0.30;
   const VOLNA_AIR_REACH = 4;
   const TERRIER_AIR_REACH = 6;
-  function shipMissile(name,missile,maxRange,guidanceRange,accuracy,damageMin,damageMax,uses,cooldown) {
+  function shipMissile(name,missile,maxRange,guidanceRange,accuracy,damageMin,damageMax,uses,cooldown,shells=2) {
     const aim=missile==='lock'?'锁定已发现敌舰，追踪其移动后的舰位':
       '先射后导，可盲射。移动后搜索落点周围 3×3 内最近的一艘可攻击敌舰，搜索无果仍消耗次数';
     const reach=guidanceRange<maxRange?'独立制导 '+guidanceRange+' 格，持续侦察可延伸至 '+maxRange+' 格':'射程 '+maxRange+' 格';
-    return {name,missile,maxRange,guidanceRange,accuracy,trackedAccuracy:1,searchRadius:1,shells:1,
+    const salvo=shells>1?'向同一目标齐射 '+shells+' 枚，逐枚判定拦截与命中。':'';
+    return {name,missile,maxRange,guidanceRange,accuracy,trackedAccuracy:1,searchRadius:1,shells,
       damageMin,damageMax,uses,cooldown,
-      desc:aim+'。'+reach+'。单发 '+damageMin+'–'+damageMax+' 伤，持续侦察覆盖目标时必定命中。限 '+uses+' 次，冷却 '+cooldown+' 回合。',
+      desc:salvo+aim+'。'+reach+'。每枚 '+damageMin+'–'+damageMax+' 伤，持续侦察下突防后必定命中。限 '+uses+' 次。'+(cooldown?'冷却 '+cooldown+' 回合。':''),
       resolve:()=>({damage:damageMin+Math.floor(Math.random()*(damageMax-damageMin+1))})};
   }
   function boatMissile(name,range,accuracy,min,max,uses,cooldown,surface=false) {
@@ -1800,15 +1809,15 @@
     aspide:fleetSam('蝮蛇',4,.34),masurca:fleetSam('马舒尔卡',7,.32),
     sm2mr:fleetSam('标准-2 中程',9,.42),sm2er:fleetSam('标准-2 增程',13,.44),
     sm2vls:fleetSam('标准-2 垂直发射型',11,.44),fort:fleetSam('S-300F 堡垒',12,.43),
-    otomat:shipMissile('奥托马特','lock',49,36,.89,3,5,8,2),
-    granit:shipMissile('P-700 花岗岩','search',60,41,.85,5,7,8,3),
-    tomahawkAS:shipMissile('BGM-109B 反舰战斧','search',59,38,.84,4,6,8,3),
-    harpoonLate:shipMissile('RGM-84 鱼叉','lock',48,38,.92,3,5,8,2),
-    yj8:shipMissile('鹰击-8','lock',36,31,.86,3,5,6,2),
-    sm39:boatMissile('SM39 飞鱼',18,.88,3,5,4,3),
-    subHarpoon:boatMissile('UGM-84 潜射鱼叉',23,.9,3,5,5,3),
-    subGranit:boatMissile('P-700 潜射花岗岩',34,.85,5,7,8,3),
-    subTomahawk:boatMissile('UGM-109B 反舰战斧',32,.86,4,6,6,3),
+    otomat:shipMissile('奥托马特','lock',49,36,.89,3,5,8,1),
+    granit:shipMissile('P-700 花岗岩','search',60,41,.90,5,7,8,2),
+    tomahawkAS:shipMissile('BGM-109B 反舰战斧','search',59,38,.88,4,6,8,2),
+    harpoonLate:shipMissile('RGM-84 鱼叉','lock',48,38,.92,3,5,8,1,3),
+    yj8:shipMissile('鹰击-8','lock',36,31,.86,3,5,6,1),
+    sm39:boatMissile('SM39 飞鱼',18,.88,3,5,4,2),
+    subHarpoon:boatMissile('UGM-84 潜射鱼叉',23,.90,3,5,5,2),
+    subGranit:boatMissile('P-700 潜射花岗岩',34,.90,5,7,8,2),
+    subTomahawk:boatMissile('UGM-109B 反舰战斧',32,.88,4,6,6,2),
     dutch152:navalGun(4,0,1,1,2,0,'152mm'),
     colbertGun:navalGun(9,0,1,2,1,0,'127mm'),
     tiger152:navalGun(5,0,1,1,2,0,'152mm'),
@@ -1819,12 +1828,12 @@
     petyaGun:navalGun(4,0,1,2,1,0,'76mm'),
     oto76:navalGun(5,0,1,1,1,0,'76mm'),
     dutch120:navalGun(5,0,1,1,1,0,'120mm'),
-    p6:boatMissile('P-6 反舰导弹',26,.75,4,7,4,3,true),
-    p70:boatMissile('P-70 紫水晶',16,.80,3,5,6,2),
-    p120:boatMissile('P-120 孔雀石',22,.85,4,6,6,3),
-    as12:{...shipMissile('AS.12','lock',25,25,.75,1,2,1,0),rotorWeapon:true},
-    seaskua:{...shipMissile('海上贼鸥','lock',31,31,.85,1,2,2,0),rotorWeapon:true},
-    exocet:shipMissile('MM38 飞鱼','lock',37,37,0.85,3,5,4,2),
+    p6:boatMissile('P-6 反舰导弹',26,.80,4,7,4,2,true),
+    p70:boatMissile('P-70 紫水晶',16,.85,3,5,6,2),
+    p120:boatMissile('P-120 孔雀石',22,.85,4,6,6,2),
+    as12:{...shipMissile('AS.12','lock',25,25,.75,1,2,1,0,1),rotorWeapon:true},
+    seaskua:{...shipMissile('海上贼鸥','lock',31,31,.85,1,2,2,0,1),rotorWeapon:true},
+    exocet:shipMissile('MM38 飞鱼','lock',37,37,.85,3,5,4,1),
     talos:fleetSam('黄铜骑士防空导弹',12,0.25),
     standardER:fleetSam('标准-1 远程防空导弹',11,0.35),
     hq61:fleetSam('红旗-61',3,0.2),
@@ -1853,10 +1862,10 @@
     ak130Gun:navalGun(8,0,1,1,1,0,'130mm'),
     ak100Gun:navalGun(6,0,1,1,1,0,'100mm'),
     ak630Defense:{...passiveSkill('AK-630 近防炮','自动以密集炮火拦截突破外层防御的导弹，保护本舰和附近友舰。雷达静默时停用。'),aaType:'ciws'},
-    sy1:shipMissile('上游一号','lock',35,35,0.7,3,5,4,3),
-    hy1:shipMissile('海鹰一号','lock',43,35,0.8,3,6,6,3),
-    harpoonEarly:shipMissile('RGM-84 鱼叉','search',44,36,0.85,3,5,8,2),
-    moskit:shipMissile('3M80 白蛉','lock',50,40,0.9,4,7,8,3),
+    sy1:shipMissile('上游一号','lock',35,35,.80,3,5,4,2),
+    hy1:shipMissile('海鹰一号','lock',43,35,.85,3,6,6,2),
+    harpoonEarly:shipMissile('RGM-84 鱼叉','search',44,36,.85,3,5,8,1),
+    moskit:shipMissile('3M80 白蛉','lock',50,40,.90,4,7,8,2),
     twinVolna:fleetSam('双联装 M-1 防空系统',4,0.3),
     seaSlug:fleetSam('海参防空导弹',7,0.2),
     standardMR:fleetSam('标准-1 中程防空导弹',6,0.3),
@@ -1971,7 +1980,7 @@
     kh23m:{name:'Kh-23M 空对舰导弹',air:true,jet:true,airMissile:true,standoffDistance:3,airGuidance:'command',guideDistance:1,
       uses:Infinity,cooldown:2,shells:2,missilesPerPlane:2,spread:0,damageMin:1,damageMax:2,resolve:()=>({damage:1+Math.floor(Math.random()*2)}),
       desc:'2 架雅克-38 各发射 2 枚导弹，随后前出引导。载机被击落时该机的导弹均失效。攻击已发现的指定格，每枚 1–2 伤，基础散布 0，不追踪移动目标。冷却 2 回合。'},
-    p500:shipMissile('P-500 玄武岩','search',56,39,.85,4,7,6,3),
+    p500:shipMissile('P-500 玄武岩','search',56,39,.85,3,5,6,2,3),
     jetRocketWave:{name:'低空火箭突击',air:true,jet:true,rockets:3,shells:3,spread:1,damageMin:1,damageMax:1,
       uses:Infinity,cooldown:2,resolve:()=>({damage:1}),
       desc:'攻击已发现目标。3 架喷气式攻击机各发射 3 枚火箭弹，每枚 1 伤，独立散布 0–1 格。按架拦截。冷却 2 回合。'},
@@ -2135,7 +2144,7 @@
       desc:'清除本舰已有的普通位置标记。至下回合结束，瞄准本舰的舰炮散布增加 1 格。持续侦察仍可发现本舰。限 2 次，冷却 3 个己方回合。',
       resolve: () => ({})
     },
-    p35Salvo: shipMissile('P-35 反舰导弹','search',49,36,.85,3,6,8,3),
+    p35Salvo: shipMissile('P-35 反舰导弹','search',49,36,.85,3,6,8,2),
     kyndaGun: navalGun(4,0,1,2,1,0,'76mm'),
     operatorGuidance: passiveSkill('人在回路','搜索到多艘敌舰时，由你指定其中一艘。导弹命中率 85%，目标处于持续侦察区内时提高至 100%。'),
     m1Volna:fleetSam('M-1 防空导弹',VOLNA_AIR_REACH,VOLNA_KILL_RATE),
@@ -3149,15 +3158,13 @@
   const linkCommand=new Set(['bostonCold','desmoinesCold','longBeach','virginia','albany','kiev',
     'ticonderoga','burke','kirovLate','virginiaLate','invincible']);
   function linkCapacity(def,key) {
-    if (['ticonderoga','longBeachLate','kirovLate'].includes(key)) return 6;
-    if (linkCommand.has(key)) return 5;
+    if (['ticonderoga','longBeachLate','kirovLate'].includes(key)) return 3;
+    if (linkCommand.has(key) || ['belknap','slava','belknapLate','californiaLate'].includes(key)) return 2;
     const stars=SHIP_CLASSES[key]?.rarity||def.rarity;
     switch (def.category) {
-      case 'carrier': return stars>=4?5:3;
-      case 'battleship': return 3;
-      case 'cruiser': return ['belknap','slava','belknapLate','californiaLate'].includes(key)?5:3;
-      case 'destroyer': return stars>=4?2:1;
-      case 'frigate': return stars>=4?1:0;
+      case 'carrier':
+      case 'battleship': return 1;
+      case 'cruiser': return stars>=4?1:0;
       default: return 0;
     }
   }
@@ -5352,7 +5359,7 @@
     SHIP_CATEGORIES: SHIP_CATEGORIES,
     SHIPS: SHIPS,
     DRAFT_SIZE: DRAFT_SIZE,
-    ROGUE: ROGUE, rogueDraftRounds,
+    ROGUE: ROGUE, rogueDraftRounds, rogueShipStage,
     rogueStartPool: rogueStartPool,
     drawRogueStartFleet: drawRogueStartFleet,
     rollGachaRarity: rollGachaRarity,

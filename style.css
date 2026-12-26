@@ -1715,28 +1715,31 @@ select.skill-dialog-btn option:checked {
 }
 .shell-token.missile-token {
   opacity:0;
-  width: 8px;
-  height: 22px;
-  margin: -11px 0 0 -4px;
+  --missile-length: calc(var(--patrol-size) * .55);
   border-radius: 60% 60% 2px 2px;
   background: linear-gradient(#ff674e 20%, #f9fcff 21% 72%, #80c7df 73%);
   box-shadow: 0 0 7px #86d4ff;
 }
 .shell-token.missile-token::after {
-  width: 5px;
-  height: 40px;
+  width: 55%;
+  height: 115%;
   background: linear-gradient(#fff9d5, #fc9337 30%, transparent);
 }
 .shell-token.sam-token {
-  width:4px; height:13px; margin:-6px 0 0 -2px; opacity:0;
+  --missile-length: calc(var(--patrol-size) * .45);
+  opacity:0;
   background:linear-gradient(#efffff 5%, #8ae8ff 68%, #fff4c4 90%);
   box-shadow:0 0 6px #34c8ff;
 }
 .shell-token.sam-token::after {
-  width:3px; height:42px; background:linear-gradient(#fffcea,#64e3ff 24%,#ccecff60 55%,transparent);
+  width:55%; height:110%; background:linear-gradient(#fffcea,#64e3ff 24%,#ccecff60 55%,transparent);
+}
+.shell-token:is(.sam-token,.missile-token) {
+  width:calc(var(--missile-length) / 3);
+  height:var(--missile-length);
+  margin:calc(var(--missile-length) / -2) 0 0 calc(var(--missile-length) / -6);
 }
 .shell-token[data-missile] {
-  width:9px; height:27px; margin:-13.5px 0 0 -4.5px;
   background:none; box-shadow:none; border-radius:0;
   filter:drop-shadow(0 1px 2px #000b);
 }
@@ -1941,21 +1944,21 @@ select.skill-dialog-btn option:checked {
 }
 .fighter-missile {
   position:absolute;
-  width:9px;
-  height:27px;
+  width:calc(var(--patrol-size) * .15);
+  height:calc(var(--patrol-size) * .45);
   opacity:0;
   z-index:4;
   pointer-events:none;
   filter:drop-shadow(0 1px 2px #000a);
 }
-.fighter-missile img { width:100%;height:100%;image-rendering:pixelated; }
+.fighter-missile img { display:block;width:100%;height:100%;image-rendering:pixelated; }
 .fighter-missile::after {
   content:"";
   position:absolute;
   top:94%;
-  left:2px;
-  width:5px;
-  height:34px;
+  left:22%;
+  width:56%;
+  height:100%;
   background:linear-gradient(#fffbe0,#ffb23d 17%,#efefebc7 35%,transparent);
   clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);
 }

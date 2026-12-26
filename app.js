@@ -1065,6 +1065,10 @@
       return;
     }
     if (shot.missileLost) {
+      if (shot.targetAlreadySunk) {
+        addLog(tag+who+place+' 目标已被本轮前弹击沉','is-system');
+        return;
+      }
       if (B.SKILLS[shot.skill]?.antiRadar) {
         addLog(tag+who+place+' 未捕获雷达辐射，导弹失锁','is-system');
         return;
@@ -1512,6 +1516,11 @@
 
   // 航点和空战事件沿用同一条时间线，播放时统一降速。弹药飞行和爆炸用实际毫秒。
   const aircraftSpeed = .8;
+  // 反舰载机只需飞到海域外的发射线。压缩进出场，保留制导与防空弹的时间窗。
+  const strikePlaneScale = .62;
+  function isAntiShipSortie(shot) {
+    return isAirMissileStrike(shot) && !B.SKILLS[shot.skill].antiRadar;
+  }
   const antiShipFlightScale = 1.1; // 反舰弹与配套拦截演出共用时长倍率
   function flightTime(ms) { return ms / aircraftSpeed; }
 
@@ -2205,12 +2214,15 @@
     const target=cellCenter(grid,shot.r,shot.c);
     const route=target && airApproach(grid,start,target);
     if (!route) return;
-    const {at,enter,width,heading}=route;
+    const {at,width,heading}=route;
+    const fast=isAntiShipSortie(shot);
+    const scale=fast?strikePlaneScale:1;
+    const enter=route.enter*scale;
     const encounters=battle.encounters||[],attempts=battle.attempts||[];
     const combat=encounters.length || attempts.some(Boolean) || flights.some(([s])=>s.fighter);
-    const split=enter+650;
-    const exchange=split+1550;
-    const intercept=(encounters.length?exchange+1750+(encounters.length-1)*220:enter+2220);
+    const split=enter+(fast?450:650);
+    const exchange=split+(fast?1300:1550);
+    const intercept=encounters.length?exchange+(fast?1380:1750)+(encounters.length-1)*220:enter+(fast?1720:2220);
     const spacing=Math.min(32,width*.075);
     const lane=i=>(i%2?1:-1)*(1+Math.floor(i/2))*spacing;
     // 近岸投弹或发射火箭时，迎击机与攻击机共用调整后的交会点，避免先飞过目标。
@@ -2280,8 +2292,8 @@
         const near=strikes[0] ? route.outside(B.SKILLS[shot.skill].standoffDistance,B.SKILLS[shot.skill].standoffDistance,flank(i)) :
           {x:start.x+(target.x-start.x)*.79,y:start.y+(target.y-start.y)*.79+lane(i)};
         const aim=flightHeading(start,near);
-        flightPath(layer,art,[[0,start,aim,0],[650,{x:start.x+(near.x-start.x)*.24,y:start.y+(near.y-start.y)*.24},aim],
-          [2350,near,aim],[2900,{x:near.x,y:near.y+lane(i)*.6},aim+side*100],[4550,start,aim+side*180,0]]);
+        flightPath(layer,art,[[0,start,aim,0],[650*scale,{x:start.x+(near.x-start.x)*.24,y:start.y+(near.y-start.y)*.24},aim],
+          [2350*scale,near,aim],[2900*scale,{x:near.x,y:near.y+lane(i)*.6},aim+side*100],[4550*scale,start,aim+side*180,0]]);
         continue;
       }
       const time=exchange+i*220,wing=lane(i)*1.15;
@@ -2295,7 +2307,7 @@
         [0,start,flightHeading(start,entry),0],[enter,entry,heading],
         [split,breakaway,heading],[split+360,at(Math.min(.09,depth-.04),(wing+offset)*.5),flightHeading(breakaway,gun)],
         ...run.points,[time+780,turn,heading+side*90],[time+1400,exit,heading+side*170],
-        [time+3000,start,flightHeading(exit,start),0]]);
+        [time+1400+1600*scale,start,flightHeading(exit,start),0]]);
       if (!contact) continue;
       fighterFire(layer,shot.attacker,gun,aimPoint,time,true,run);
       patrol(contact.key,contact.pick,i);
@@ -2307,7 +2319,7 @@
     if (!combat) return;
     return function approach(i,end,stopped,run) {
       const y=lane(i)*.75,meet=earlyMeet[i] || at(.29,y),time=intercept+i*210;
-      const arrive=stopped?time:time+Math.max(1000,Math.hypot(end.x-meet.x,end.y-meet.y)*4);
+      const arrive=stopped?time:time+scale*Math.max(1000,Math.hypot(end.x-meet.x,end.y-meet.y)*4);
       const aim=flightHeading(start,meet);
       const points=earlyMeet[i] ? [[0,start,aim,0],[time,meet,aim]] :
         [[0,start,flightHeading(start,at(0,y)),0],[enter,at(0,y),heading],
@@ -2366,7 +2378,8 @@
       const battle=group[0].airBattle;
       const duel=battle?.encounters?.length || battle?.attempts?.some(Boolean) ||
         group.some(s=>s.fighter || s.interceptBy==='cabotPatrol');
-      S.airSchedule.next=now+delay+flightTime(duel?4900:1500)+(group.some(s=>s.samCount)?1250:0);
+      const spacing=isAntiShipSortie(group[0])?(duel?3800:1500*strikePlaneScale):(duel?4900:1500);
+      S.airSchedule.next=now+delay+flightTime(spacing)+(group.some(s=>s.samCount)?1250:0);
     }
   }
 
@@ -2550,8 +2563,9 @@
         : run ? run.at(0) : release || target);
       let rot = flightHeading(start, end);
       const plane = airPlane(layer, start, art, rot);
-      const planeMs = shot.fighter ? 2050 : release ? 2500 : 2750;
-      const planeDelay = i * 170;
+      const scale=isAntiShipSortie(shot)?strikePlaneScale:1;
+      const planeMs = (shot.fighter ? 2050 : release ? 2500 : 2750)*scale;
+      const planeDelay = i * 170*scale;
       let arrive=planeMs+planeDelay,flight,points;
       if (approach) ({arrive,end,rot,points}=approach(i,intercepted && !shot.fighter && !launch?target:end,!!shot.fighter,run));
       if (release || isBombPass(shot)) {
@@ -2671,8 +2685,8 @@
             showImpact(end,shot);
           }
           setTimeout(function () {
-            flyHome(plane,end,start,rot,1750,.25);
-            removeLater(plane, flightTime(1750) + 150);
+            flyHome(plane,end,start,rot,1750*scale,.25);
+            removeLater(plane, flightTime(1750*scale) + 150);
           }, launch ? (B.needsGuidance(B.SKILLS[shot.skill])?(shot.samCount?1560:940):0) : 500);
         }, flightTime(arrive));
       }
@@ -2681,6 +2695,7 @@
 
   function impactFeedback(shot) {
     if (shot.skill==='prowler' && !shot.intercepted) return ['电子压制','zero'];
+    if (shot.targetAlreadySunk) return ['目标已沉','zero'];
     if (shot.missileLost) return [B.SKILLS[shot.skill]?.antiRadar?'无辐射源':B.SKILLS[shot.skill]?.missile === 'lock' ? '丢锁' : '未发现目标','zero'];
     if (shot.intercepted && B.SKILLS[shot.interceptBy]?.ew) return [B.SKILLS[shot.interceptBy].ew==='jam'?'干扰偏离':'箔条诱骗','zero'];
     if (shot.interceptStage==='guidance') return ['失去引导','down'];
@@ -2984,7 +2999,7 @@
       if (asw && skill.aircraft) animateAswPatrol(shot,start,target,grid,delay);
       else if (asw) airMissileFlight(airLayer(),shot.skill,start,target,delay+1050,1050);
       else animateFleetMissile(airLayer(),shot,grid,start,target,delay);
-      delay+=shot.linked?180:650;
+      delay+=shot.linked?180:skill?.missile && skill.shells>1?290:650;
     }
   }
 
@@ -5508,11 +5523,15 @@
   }
 
   /* ---------------- 技能点（SP） ----------------
-   * 缩距开始后上限按回合在 1、2 之间交替，每回合补满。使用技能消耗 1 点。
+   * 冷战中期按固定回合调整上限，其他时代从缩距开始按 1、2 点交替，每回合补满。使用技能消耗 1 点。
    * 好斗玛丽等“不消耗技能机会”的技能走免费路径，不扣技能点。
    */
   function spLimit(side) {
     const round = turnsStartedFor(side);
+    if (S.game?.battleEra === 'coldMid') {
+      if (round < 15) return 1;
+      return round >= 25 || round % 2 === 1 ? 2 : 1;
+    }
     const start = B.closingRound(S.game?.battleMode);
     return round >= start ? 1 + (round - start) % 2 : 1;
   }
@@ -5686,14 +5705,14 @@
    *   - stage：卡牌抽船的星级范围，过滤掉范围外的型号；
    *   - rogueStart：肉鸽开局抽船，只保留 B.ROGUE.startFleet 限定池里的型号（类别 + 星级上限 + 基础型号）。
    * 最终抽到的舰船必定补进候选，保证轮盘能停到它。轮盘两侧的高星「陪衬」也会从这份候选里取，
-   * 所以肉鸽开局不会再闪出 4、5 星等抽不到的船。
+   * 开局轮盘与实际抽船共用当前时代的基础型号池。
    */
   function gachaDisplayDefs(category, finalDef, opts) {
     const o = opts || {};
     let defs = gachaCardDefs(category);
     if (o.stage) defs = defs.filter(function (d) { return d.rarity >= o.stage.min && d.rarity <= o.stage.max && B.matchesShipTags(d,o.stage.tags); });
     if (o.rogueStart) {
-      const allow = B.rogueStartPool(category, B.ROGUE.startFleet, S.battleEra);
+      const allow = B.rogueStartPool(category, B.ROGUE.startFleet, poolEra());
       defs = defs.filter(function (d) { return allow.indexOf(d.classKey) >= 0; });
     }
     if (finalDef && !defs.some(function (d) { return d.base && d.classKey === finalDef.classKey; })) {
@@ -13476,7 +13495,9 @@
     const common = {action:'skill',skill,attacker,attackerName,at:S.game.turnCount,by:shooter,linked,
       actionId:'m'+Date.now()+'-'+Math.random().toString(36).slice(2),base:1,
       hit:false,contact:false,ship:'',shipName:'',cells:null,sunk:false,allSunk:false,dmg:0,damage:0,hp:0,maxHp:0};
-    if (!target) return [{...common,r:aim[0],c:aim[1],primary:true,missileLost:true}];
+    if (!target) return Array.from({length:weapon.shells},(_,i)=>({
+      ...common,r:aim[0],c:aim[1],primary:i===0,samIndex:i,missileLost:true
+    }));
     const {r,c} = target;
     const cells = B.cellsOfShip(board[B.shipAt(board,r,c)]);
     const covered=missileCoverage(shooter);
@@ -13487,7 +13508,7 @@
     if (weapon.subLaunch) batch.subOrigin=subBow(subByKey(shooter,attacker));
     B.setAttackContext(attacker);
     for (let i=0; i<weapon.shells; i++) {
-      const shot = {...common,r,c,primary:i===0};
+      const shot = {...common,r,c,primary:i===0,samIndex:i};
       const stop = B.interceptMissile(board,prior,r,c,weapon,batch);
       if (stop) {
         shots.push({...shot,r:aim[0],c:aim[1],intercepted:true,interceptBy:stop,interceptStage:'missile'});
@@ -13502,6 +13523,12 @@
     finishAirDefense(board,batch,shots);
     capRefusedVolleyShots(shots,board,prior,side);
     applyCarrierDefenses(shots,board,prior,side);
+    // 同一轮只击沉目标一次。其余在途导弹保留动画和拦截记录，不再对残骸扣血。
+    let sunk=false;
+    for (const s of shots) {
+      if (sunk && s.hit) Object.assign(s,common,{missileLost:true,targetAlreadySunk:true});
+      if (s.sunk) sunk=true;
+    }
     return shots;
   }
 
@@ -16520,17 +16547,10 @@
   /* ---------------- 抽卡（发牌） ---------------- */
 
   function rogueDraftRoundDue(side) {
-    const rounds = B.rogueDraftRounds(cardEra());
-    if (!rounds.length) return null;
-    const r = ensureRogueState();
     const own = bigRound();
-    for (let i = 0; i < rounds.length; i++) {
-      const rd = rounds[i];
-      if (!rd || Number(rd.ownTurn) !== own) continue;
-      if (r.drafted[side].indexOf(own) >= 0) continue;
-      return rd;
-    }
-    return null;
+    const round = rogueStage(own);
+    if (round.ownTurn !== own || ensureRogueState().drafted[side].includes(own)) return null;
+    return round;
   }
 
   function bigRound() {
@@ -16538,12 +16558,18 @@
   }
 
   function rogueShipStage() {
-    const stage = B.ROGUE.shipStages.filter(stage => stage.from <= bigRound()).pop();
-    return {...stage, era:poolEra()};
+    return B.rogueShipStage(poolEra(), bigRound());
   }
 
   function rogueStage(turn) {
     const rounds=B.rogueDraftRounds(cardEra());
+    const last = rounds[rounds.length - 1];
+    // 固定轮结束后，每隔三回合沿用最后一次普通抽卡，避免继承舰队专场的补船保底。
+    if (last && turn >= last.ownTurn + 3) {
+      const normal = rounds.filter(rd => !rd.fleetOnly).pop();
+      const ownTurn = turn - (turn - last.ownTurn) % 3;
+      return {...normal, ownTurn, noReinforcements: true};
+    }
     return rounds.filter(rd => rd.ownTurn <= turn).pop() || rounds[0] || {};
   }
 
@@ -16557,6 +16583,7 @@
     const bag = Object.keys(cards).filter(type => {
       const card = rogueCardDef(type);
       if (!B.rogueCardAvailable(type,cardEra())) return false;
+      if (round.noReinforcements && card.category === '补船') return false;
       if (round.fleetOnly && !draft.fleetCategories.includes(card.category)) return false;
       if (cardEra()==='coldMid' && card.from>round.ownTurn) return false;
       if (card.pool && !B.reinforceCategories(type,{...rogueShipStage(),drafting:true}).length) return false;
@@ -16855,11 +16882,12 @@
       S.rogueDraftKey = key;
       S.rogueDraftSel = [];
       S.rogueDraftSending = false;
-      const fleetOnly = rogueStage(draft.ownTurn).fleetOnly;
+      const {fleetOnly, noReinforcements} = rogueStage(draft.ownTurn);
       const stage = rogueShipStage();
       if (title) title.textContent = '第 ' + draft.ownTurn + ' 回合 · ' + (fleetOnly ? '舰船升级与补船' : '普通抽卡');
       if (note) note.textContent = '从 ' + draft.options.length + ' 张卡里选 ' + draft.picks +
-        ' 张 · 当前抽船 ' + stage.min + '–' + stage.max + ' 星 · 同名牌每回合限用一次';
+        (noReinforcements ? ' 张 · 不含补船卡' : ' 张 · 当前抽船 ' + stage.min + '–' + stage.max + ' 星') +
+        ' · 同名牌每回合限用一次';
       if (box) {
         box.innerHTML = '';
         draft.options.forEach(function (type, idx) {
@@ -22222,6 +22250,7 @@
       samCount:Number.isInteger(s.samCount) && s.samCount>0 ? Math.min(96,s.samCount):undefined,
       linked:!!s.linked && !!B.SKILLS[s.skill]?.missile,
       samIndex:Number.isInteger(s.samIndex)?s.samIndex:undefined,
+      targetAlreadySunk:s.targetAlreadySunk || undefined,
       fighter: typeof s.fighter==='string' && B.fighterWing(s.fighter) ? s.fighter : undefined,
       airBattle: Array.isArray(s.airBattle?.losses) ? {
         escorts:Math.min(12,Math.max(0,Number(s.airBattle.escorts)||0)),
@@ -22743,6 +22772,7 @@
           intercepted: s.intercepted, refused: s.refused, ghost: s.ghost, fightMary: s.fightMary,
           interceptStage:s.interceptStage,
           samCount:s.samCount,samIndex:s.samIndex,linked:s.linked,
+          targetAlreadySunk:s.targetAlreadySunk || undefined,
           friendlyFire: s.friendlyFire, selfFire: s.selfFire, owner: s.owner, privateSelf: !!s.privateSelf,
           behead: !!s.behead, evaded: !!s.evaded,
           interceptBy: s.interceptBy || '',
