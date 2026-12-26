@@ -1,0 +1,449 @@
+{
+  "orientation": "up",
+  "skillMap": {
+    "sy1": "sy1",
+    "hy1": "hy1",
+    "p35Salvo": "p35",
+    "p500": "p500",
+    "moskit": "moskit",
+    "harpoonEarly": "harpoon",
+    "exocet": "exocet",
+    "asroc": "asroc",
+    "quickAsroc": "asroc",
+    "adamsAsroc": "asroc",
+    "metel": "metel",
+    "talos": "talos",
+    "terrier": "terrier",
+    "tartar": "tartar",
+    "standardMR": "sm1mr",
+    "standardER": "sm1er",
+    "seaSparrow": "seasparrow",
+    "seaSlug": "seaslug",
+    "seaDart": "seadart",
+    "seaWolf": "seawolf",
+    "hq61": "hq61",
+    "m1Volna": "volna",
+    "twinVolna": "volna",
+    "m11Storm": "shtorm",
+    "osaM": "osam",
+    "uragan": "uragan",
+    "kinzhal": "kinzhal",
+    "kh23m": "kh23m"
+  },
+  "weapons": {
+    "sy1": {
+      "label": "上游一号",
+      "type": "反舰",
+      "skills": [
+        "sy1"
+      ],
+      "normal": "assets/ships/missile-sy1.png",
+      "mini": "assets/ships/missile-sy1-mini.png",
+      "units": [
+        "鞍山级（导弹改装型）",
+        "053H型江湖Ⅰ级"
+      ]
+    },
+    "hy1": {
+      "label": "海鹰一号",
+      "type": "反舰",
+      "skills": [
+        "hy1"
+      ],
+      "normal": "assets/ships/missile-hy1.png",
+      "mini": "assets/ships/missile-hy1-mini.png",
+      "units": [
+        "051型旅大级"
+      ]
+    },
+    "p35": {
+      "label": "P-35",
+      "type": "反舰",
+      "skills": [
+        "p35Salvo"
+      ],
+      "normal": "assets/ships/missile-p35.png",
+      "mini": "assets/ships/missile-p35-mini.png",
+      "units": [
+        "58型肯达级",
+        "58型肯达级"
+      ]
+    },
+    "p500": {
+      "label": "P-500 玄武岩",
+      "type": "反舰",
+      "skills": [
+        "p500"
+      ],
+      "normal": "assets/ships/missile-p500.png",
+      "mini": "assets/ships/missile-p500-mini.png",
+      "units": [
+        "基辅级（1143型）"
+      ]
+    },
+    "moskit": {
+      "label": "3M80 白蛉",
+      "type": "反舰",
+      "skills": [
+        "moskit"
+      ],
+      "normal": "assets/ships/missile-moskit.png",
+      "mini": "assets/ships/missile-moskit-mini.png",
+      "units": [
+        "956型现代级"
+      ]
+    },
+    "harpoon": {
+      "label": "RGM-84 鱼叉",
+      "type": "反舰",
+      "skills": [
+        "harpoonEarly"
+      ],
+      "normal": "assets/ships/missile-harpoon.png",
+      "mini": "assets/ships/missile-harpoon-mini.png",
+      "units": [
+        "斯普鲁恩斯级",
+        "弗吉尼亚级（核动力巡洋舰）",
+        "奥利弗·哈泽德·佩里级",
+        "特龙普级"
+      ]
+    },
+    "exocet": {
+      "label": "MM38 飞鱼",
+      "type": "反舰",
+      "skills": [
+        "exocet"
+      ],
+      "normal": "assets/ships/missile-exocet.png",
+      "mini": "assets/ships/missile-exocet-mini.png",
+      "units": [
+        "22型大刀级Ⅰ批次"
+      ]
+    },
+    "asroc": {
+      "label": "阿斯洛克",
+      "type": "反潜",
+      "skills": [
+        "asroc",
+        "quickAsroc",
+        "adamsAsroc"
+      ],
+      "normal": "assets/ships/missile-asroc.png",
+      "mini": "assets/ships/missile-asroc-mini.png",
+      "units": [
+        "查尔斯·亚当斯级",
+        "法拉格特级（1959型）",
+        "基林级（FRAMⅠ型）",
+        "查尔斯·亚当斯级",
+        "榛名级",
+        "斯普鲁恩斯级",
+        "奥尔巴尼级",
+        "贝尔纳普级",
+        "长滩级",
+        "弗吉尼亚级（核动力巡洋舰）",
+        "加西亚级",
+        "诺克斯级",
+        "筑后级"
+      ]
+    },
+    "metel": {
+      "label": "暴风雪",
+      "type": "反潜",
+      "skills": [
+        "metel"
+      ],
+      "normal": "assets/ships/missile-metel.png",
+      "mini": "assets/ships/missile-metel-mini.png",
+      "units": [
+        "1155型无畏级",
+        "1134B型卡拉级",
+        "1135型克里瓦克Ⅰ级"
+      ]
+    },
+    "talos": {
+      "label": "黄铜骑士",
+      "type": "舰空",
+      "skills": [
+        "talos"
+      ],
+      "normal": "assets/ships/missile-talos.png",
+      "mini": "assets/ships/missile-talos-mini.png",
+      "units": [
+        "加尔维斯顿级",
+        "奥尔巴尼级",
+        "长滩级"
+      ]
+    },
+    "terrier": {
+      "label": "小猎犬",
+      "type": "舰空",
+      "skills": [
+        "terrier"
+      ],
+      "normal": "assets/ships/missile-terrier.png",
+      "mini": "assets/ships/missile-terrier-mini.png",
+      "units": [
+        "波士顿级",
+        "法拉格特级（1959型）",
+        "德鲁伊特级（导弹改装型）",
+        "贝尔纳普级",
+        "长滩级"
+      ]
+    },
+    "tartar": {
+      "label": "鞑靼人",
+      "type": "舰空",
+      "skills": [
+        "tartar"
+      ],
+      "normal": "assets/ships/missile-tartar.png",
+      "mini": "assets/ships/missile-tartar-mini.png",
+      "units": [
+        "查尔斯·亚当斯级",
+        "奥尔巴尼级"
+      ]
+    },
+    "sm1mr": {
+      "label": "标准-1 中程",
+      "type": "舰空",
+      "skills": [
+        "standardMR"
+      ],
+      "normal": "assets/ships/missile-sm1mr.png",
+      "mini": "assets/ships/missile-sm1mr-mini.png",
+      "units": [
+        "查尔斯·亚当斯级",
+        "奥利弗·哈泽德·佩里级",
+        "特龙普级"
+      ]
+    },
+    "sm1er": {
+      "label": "标准-1 远程",
+      "type": "舰空",
+      "skills": [
+        "standardER"
+      ],
+      "normal": "assets/ships/missile-sm1er.png",
+      "mini": "assets/ships/missile-sm1er-mini.png",
+      "units": [
+        "弗吉尼亚级（核动力巡洋舰）"
+      ]
+    },
+    "seasparrow": {
+      "label": "海麻雀",
+      "type": "舰空",
+      "skills": [
+        "seaSparrow"
+      ],
+      "normal": "assets/ships/missile-seasparrow.png",
+      "mini": "assets/ships/missile-seasparrow-mini.png",
+      "units": [
+        "斯普鲁恩斯级",
+        "诺克斯级",
+        "特龙普级"
+      ]
+    },
+    "seaslug": {
+      "label": "海参",
+      "type": "舰空",
+      "skills": [
+        "seaSlug"
+      ],
+      "normal": "assets/ships/missile-seaslug.png",
+      "mini": "assets/ships/missile-seaslug-mini.png",
+      "units": [
+        "郡级"
+      ]
+    },
+    "seadart": {
+      "label": "海标枪",
+      "type": "舰空",
+      "skills": [
+        "seaDart"
+      ],
+      "normal": "assets/ships/missile-seadart.png",
+      "mini": "assets/ships/missile-seadart-mini.png",
+      "units": [
+        "42型谢菲尔德级"
+      ]
+    },
+    "seawolf": {
+      "label": "海狼",
+      "type": "舰空",
+      "skills": [
+        "seaWolf"
+      ],
+      "normal": "assets/ships/missile-seawolf.png",
+      "mini": "assets/ships/missile-seawolf-mini.png",
+      "units": [
+        "22型大刀级Ⅰ批次"
+      ]
+    },
+    "hq61": {
+      "label": "红旗-61",
+      "type": "舰空",
+      "skills": [
+        "hq61"
+      ],
+      "normal": "assets/ships/missile-hq61.png",
+      "mini": "assets/ships/missile-hq61-mini.png",
+      "units": [
+        "053K型江东级"
+      ]
+    },
+    "volna": {
+      "label": "M-1 波浪",
+      "type": "舰空",
+      "skills": [
+        "m1Volna",
+        "twinVolna"
+      ],
+      "normal": "assets/ships/missile-volna.png",
+      "mini": "assets/ships/missile-volna-mini.png",
+      "units": [
+        "58型肯达级",
+        "科特林级（导弹改装型）",
+        "61型卡辛级",
+        "58型肯达级"
+      ]
+    },
+    "shtorm": {
+      "label": "M-11 风暴",
+      "type": "舰空",
+      "skills": [
+        "m11Storm"
+      ],
+      "normal": "assets/ships/missile-shtorm.png",
+      "mini": "assets/ships/missile-shtorm-mini.png",
+      "units": [
+        "莫斯科级（1123型）",
+        "基辅级（1143型）",
+        "1134B型卡拉级"
+      ]
+    },
+    "osam": {
+      "label": "黄蜂-M",
+      "type": "舰空",
+      "skills": [
+        "osaM"
+      ],
+      "normal": "assets/ships/missile-osam.png",
+      "mini": "assets/ships/missile-osam-mini.png",
+      "units": [
+        "1135型克里瓦克Ⅰ级"
+      ]
+    },
+    "uragan": {
+      "label": "M-22 飓风",
+      "type": "舰空",
+      "skills": [
+        "uragan"
+      ],
+      "normal": "assets/ships/missile-uragan.png",
+      "mini": "assets/ships/missile-uragan-mini.png",
+      "units": [
+        "956型现代级"
+      ]
+    },
+    "kinzhal": {
+      "label": "匕首",
+      "type": "舰空",
+      "skills": [
+        "kinzhal"
+      ],
+      "normal": "assets/ships/missile-kinzhal.png",
+      "mini": "assets/ships/missile-kinzhal-mini.png",
+      "units": [
+        "1155型无畏级"
+      ]
+    },
+    "aim9b": {
+      "label": "AIM-9B 响尾蛇",
+      "type": "空空",
+      "skills": [],
+      "normal": "assets/ships/missile-aim9b.png",
+      "mini": "assets/ships/missile-aim9b-mini.png",
+      "units": [
+        "埃塞克斯级（SCB-27改装型）",
+        "中途岛级",
+        "埃塞克斯级（SCB-125斜角甲板型）",
+        "克莱蒙梭级",
+        "基辅级（1143型）"
+      ]
+    },
+    "aim7e": {
+      "label": "AIM-7E 麻雀",
+      "type": "空空",
+      "skills": [],
+      "normal": "assets/ships/missile-aim7e.png",
+      "mini": "assets/ships/missile-aim7e-mini.png",
+      "units": [
+        "福莱斯特级",
+        "中途岛级（SCB-101.66型）",
+        "小鹰级",
+        "企业级",
+        "尼米兹级"
+      ]
+    },
+    "firestreak": {
+      "label": "火光",
+      "type": "空空",
+      "skills": [],
+      "normal": "assets/ships/missile-firestreak.png",
+      "mini": "assets/ships/missile-firestreak-mini.png",
+      "units": [
+        "半人马级",
+        "大胆级"
+      ]
+    },
+    "kh23m": {
+      "label": "Kh-23M",
+      "type": "空舰",
+      "skills": [
+        "kh23m"
+      ],
+      "normal": "assets/ships/missile-kh23m.png",
+      "mini": "assets/ships/missile-kh23m-mini.png",
+      "units": [
+        "基辅级（1143型）"
+      ]
+    },
+    "p6": {
+      "label": "P-6",
+      "type": "反舰",
+      "skills": ["p6"],
+      "normal": "assets/ships/missile-p6.png",
+      "mini": "assets/ships/missile-p6-mini.png",
+      "units": [
+        "651型朱丽叶级",
+        "675型回声Ⅱ级"
+      ],
+      "nato": "SS-N-3A"
+    },
+    "p70": {
+      "label": "P-70 紫水晶",
+      "type": "反舰",
+      "skills": ["p70"],
+      "normal": "assets/ships/missile-p70.png",
+      "mini": "assets/ships/missile-p70-mini.png",
+      "units": [
+        "670型查理Ⅰ级"
+      ],
+      "nato": "SS-N-7"
+    },
+    "p120": {
+      "label": "P-120 孔雀石",
+      "type": "反舰",
+      "skills": ["p120"],
+      "normal": "assets/ships/missile-p120.png",
+      "mini": "assets/ships/missile-p120-mini.png",
+      "units": [
+        "670M型查理Ⅱ级"
+      ],
+      "nato": "SS-N-9"
+    }
+  },
+  "notes": [
+    "基辅级近距红外导弹沿用游戏中的 aim9b 美术代号。"
+  ]
+}

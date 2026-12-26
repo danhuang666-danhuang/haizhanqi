@@ -138,7 +138,7 @@
         urls.add(shipArtPath(key));
       }
     }
-    for (const model of ['aim9b','firestreak','aim7e','kh23m']) {
+    for (const model of new Set(Object.values(board.MISSILE_ART))) {
       const key='missile-'+model+(window.devicePixelRatio>1?'':'-mini');
       urls.add(textures[key] || shipArtPath(key));
     }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.__BUILD__="20261226003831";</script>
+<script>window.__BUILD__="20261226143958";</script>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -11,11 +11,11 @@
 <meta name="x5-orientation" content="landscape">
 <meta name="theme-color" content="#07131f">
 <title>海战棋 · 在线对战</title>
-<meta name="description" content="海战棋支持二战 21×21 和冷战早期 24×24 海域，可单机演习，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
-<script fetchpriority="high" src="boot.js?v=20261226003831"></script>
-<link rel="icon" href="favicon.svg?v=20261226003831" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=20261226003831">
-<script defer fetchpriority="high" src="assets/music/home.js?v=20261226003831"></script>
+<meta name="description" content="海战棋支持二战 21×21 和冷战早期 24×24 海域，可单人游玩，或通过公共 MQTT 中继与朋友联机。房间码端到端加密。">
+<script fetchpriority="high" src="boot.js?v=20261226143958"></script>
+<link rel="icon" href="favicon.svg?v=20261226143958" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261226143958">
+<script defer fetchpriority="high" src="assets/music/home.js?v=20261226143958"></script>
 </head>
 <body>
 <section id="arrival" aria-label="正在加载海战棋">
@@ -82,6 +82,14 @@
       <svg class="menu-icon" aria-hidden="true" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M0 3h16v10H0zM1 4v8h12V4zm13 3v2h1V7z"/></svg>横屏
     </button>
     <span id="connBadge" class="badge badge-idle"><i></i><span>未连接</span></span>
+    <button id="btnTestMode" aria-label="测试模式" title="测试模式" class="btn btn-quiet" type="button">
+      <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24">
+        <path fill="#93b4c5" d="M8 2h8v2h-1v6h1v2h2v2h1v2h2v5h-1v1H4v-1H3v-5h2v-2h1v-2h2v-2h1V4H8z"/>
+        <path fill="#112737" d="M10 5h3v6h1v2h2v2h1v2h2v3H5v-3h2v-2h1v-2h2z"/>
+        <path fill="#72bec4" d="M8 15h4v-1h4v2h1v2h2v2H5v-2h2v-2h1z"/>
+        <path fill="#dfefeb" d="M7 2h10v2H7zm2 3h1v6H9zm2 7h1v1h-1zm-2 4h2v2H9zm4 2h1v1h-1z"/>
+      </svg><span>测试模式</span>
+    </button>
     <button id="btnCodex" class="btn btn-quiet" type="button">
       <svg class="menu-icon" aria-hidden="true" viewBox="0 0 20 20">
         <path fill="#091625" d="M0 3h8v1h4V3h8v14h-8v1H8v-1H0z"/>
@@ -110,15 +118,20 @@
         <button type="button" class="mode-btn" data-mode="rogue">肉鸽对战</button>
       </div>
       <div class="mode-note">
-        <div id="homeEra" class="era-picker" role="group" aria-label="对战时代">
-          <span>时代</span>
-          <button type="button" data-era="ww2" aria-pressed="true">二战</button>
-          <button type="button" data-era="cold" aria-pressed="false">冷战早期</button>
-        </div>
         <span id="modeNote" aria-live="polite"></span>
       </div>
       <div class="hero-actions">
-        <button id="btnCreate" class="btn btn-primary btn-lg" type="button">
+        <button id="btnSolo" class="btn btn-primary btn-lg" type="button">
+          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 32 24">
+            <path fill="#b6d2dc" d="M10 2h1v10h-1zm-2 4h6v1H8zm-1 4h7v4H7zm9-1h3v4h-3zm6 2h3v1h-3zm3 0V10h6v1zM1 11h6v1H1z"/>
+            <path fill="#ea7457" d="M11 2h5v2h-5z"/>
+            <path fill="#6e91a7" d="M9 7h4v6H9zm5 4h5v3h-5zm7 1h6v2h-6zM2 12h4v2H2z"/>
+            <path fill="#496277" d="M1 14h27v-1h3v2h-2v2h-2v2H4v-1H2z"/>
+            <path fill="#dae7e5" d="M0 13h28v-1h3v2h-3v1H0zm8-5h5v1H8z"/>
+            <path fill="#8cb3c9" d="M1 19h4v1h6v-1h5v1h5v-1h6v-1h4v2h-4v1h-9v-1h-4v1H3v-1H1z"/>
+          </svg>单人游戏
+        </button>
+        <button id="btnCreate" class="btn btn-secondary btn-lg" type="button">
           <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24">
             <path fill="#542c27" d="M2 1h4v1h8v1h3v1h6v14h-8v-1h-3v-1H6v7H2z"/>
             <path fill="#ca924a" d="M3 2h2v20H3z"/>
@@ -141,24 +154,6 @@
             <path fill="#ffd383" d="M6 7h2v1h1v1h1v1h1v1h2v2h-2v1h-1v1H9v1H8v1H6v-3H1v-4h5z"/>
             <path fill="#fff0bd" d="M1 10h6v1H1zm5-3h2v2H6z"/>
           </svg>加入房间
-        </button>
-        <button id="btnSolo" class="btn btn-quiet" type="button">
-          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 32 24">
-            <path fill="#b6d2dc" d="M10 2h1v10h-1zm-2 4h6v1H8zm-1 4h7v4H7zm9-1h3v4h-3zm6 2h3v1h-3zm3 0V10h6v1zM1 11h6v1H1z"/>
-            <path fill="#ea7457" d="M11 2h5v2h-5z"/>
-            <path fill="#6e91a7" d="M9 7h4v6H9zm5 4h5v3h-5zm7 1h6v2h-6zM2 12h4v2H2z"/>
-            <path fill="#496277" d="M1 14h27v-1h3v2h-2v2h-2v2H4v-1H2z"/>
-            <path fill="#dae7e5" d="M0 13h28v-1h3v2h-3v1H0zm8-5h5v1H8z"/>
-            <path fill="#8cb3c9" d="M1 19h4v1h6v-1h5v1h5v-1h6v-1h4v2h-4v1h-9v-1h-4v1H3v-1H1z"/>
-          </svg>单机演习
-        </button>
-        <button id="btnTestMode" class="btn btn-quiet" type="button">
-          <svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24">
-            <path fill="#93b4c5" d="M8 2h8v2h-1v6h1v2h2v2h1v2h2v5h-1v1H4v-1H3v-5h2v-2h1v-2h2v-2h1V4H8z"/>
-            <path fill="#112737" d="M10 5h3v6h1v2h2v2h1v2h2v3H5v-3h2v-2h1v-2h2z"/>
-            <path fill="#72bec4" d="M8 15h4v-1h4v2h1v2h2v2H5v-2h2v-2h1z"/>
-            <path fill="#dfefeb" d="M7 2h10v2H7zm2 3h1v6H9zm2 7h1v1h-1zm-2 4h2v2H9zm4 2h1v1h-1z"/>
-          </svg>测试模式
         </button>
       </div>
     </div>
@@ -185,7 +180,13 @@
         </div>
         <div class="room-meta">
           <span id="placeBroker" class="broker-label">EMQX</span>
-          <span id="placePlayers" class="players">单机演习</span>
+          <span id="placePlayers" class="players">单人游戏</span>
+          <div id="soloDifficulty" role="radiogroup" aria-label="电脑难度" hidden>
+            <span>电脑难度</span>
+            <label><input type="radio" name="soloDifficulty" value="easy" checked>简单</label>
+            <label title="暂未开放"><input type="radio" name="soloDifficulty" value="normal" disabled>普通</label>
+            <label title="暂未开放"><input type="radio" name="soloDifficulty" value="hard" disabled>困难</label>
+          </div>
         </div>
       </div>
 
@@ -250,6 +251,10 @@
 
     <div class="own-fleet-row">
       <div id="ownFleetBars" class="fleet-bars" aria-label="我方舰队血量"></div>
+      <div id="fleetRadar" hidden role="group" aria-label="全舰雷达">
+        <button type="button" data-radar="on" title="全舰开启雷达，已开启的雷达保留进度">全舰开启</button>
+        <button type="button" data-radar="off" title="全舰雷达静默，重置对海搜索进度">全舰静默</button>
+      </div>
       <div id="apCard" class="ap-card" aria-label="行动点">
         <span class="ap-label">行动点</span>
         <span class="ap-num"><strong id="apStatus" class="ap-value">6</strong><span class="ap-max">/6</span></span>
@@ -307,11 +312,47 @@
   <span id="buildTag">本地版</span>
 </footer>
 
+<dialog id="eraDialog" class="dialog" aria-labelledby="eraHeading">
+  <div class="dialog-head">
+    <h2 id="eraHeading">选择时代</h2>
+    <span id="eraContext"></span>
+    <button class="dialog-close" type="button" data-close="eraDialog" aria-label="关闭">×</button>
+  </div>
+  <div class="era-list">
+    <button type="button" data-era="ww2" style="--level:1;--tone:#87d6c1">
+      <span class="era-name">二战<small>1939–1945</small></span>
+      <span class="era-copy"><strong><span>难度</span>区</strong>发现敌舰，瞄准敌舰，开炮！什么？没发现敌舰？那就往海里打！</span>
+      <img src="assets/ships/yamato.png" alt="">
+    </button>
+    <button type="button" data-era="cold" style="--level:2;--tone:#97c8ef">
+      <span class="era-name">冷战早期<small>1945–1960</small></span>
+      <span class="era-copy"><strong><span>难度</span>轻松应对</strong>二战结束了，但你爷爷辈战舰还没下班。</span>
+      <img src="assets/ships/midway.png" alt="">
+    </button>
+    <button type="button" data-era="coldMid" style="--level:3;--tone:#f3cf85" disabled>
+      <span class="era-name">冷战中期<small>1960–1975</small></span>
+      <span class="era-copy"><strong><span>难度</span>开始烧脑</strong>我们终于意识到，与其费劲地把炮弹打准，不如让炮弹自己去找人。当然，对面也意识到了这一点。</span>
+      <img src="assets/ships/belknap.png" alt="">
+    </button>
+    <button type="button" data-era="coldLate" style="--level:4;--tone:#f5a571" disabled>
+      <span class="era-name">冷战后期<small>1975–1991</small></span>
+      <span class="era-copy"><strong><span>难度</span>血压升高</strong>发射导弹，拦截导弹，干扰导弹。双方耗费数亿美元来海上放烟花。</span>
+      <img src="assets/ships/kirov.png" alt="">
+    </button>
+    <button type="button" data-era="modern" style="--level:5;--tone:#ff8980" disabled>
+      <span class="era-name">现代<small>1991–至今</small></span>
+      <span class="era-copy"><strong><span>难度</span>夯</strong>A舰发现目标，B舰发射导弹，C舰持续引导，D舰负责干扰，你负责看明白刚刚发生了啥。体系化的集大成者</span>
+      <img src="assets/ships/era-055.png" alt="">
+    </button>
+  </div>
+</dialog>
+
 <!-- ======================= 创建房间 ======================= -->
 <dialog id="createDialog" class="dialog">
   <form id="createForm" method="dialog">
     <div class="dialog-head">
       <h2>创建房间</h2>
+      <button id="changeCreateEra" type="button" class="btn btn-quiet"></button>
       <button class="dialog-close" type="button" data-close="createDialog" aria-label="关闭">×</button>
     </div>
     <label class="field">
@@ -377,7 +418,7 @@
         <li>敌方海域上「侦查过 / 炮击过」的格子标记超过 4 个回合后会自动恢复默认；被击沉的敌舰永久显示。</li>
       <li>潜艇独享的精确情报用亮紫色标记，仅来源艇可据此锁定。橙色感叹号表示疑似接触，可能误报，静止目标也可能漏检。被动监听不会通知敌艇。</li>
       <li>主动声呐精确搜索 4 格，但 8 格内的敌艇也能定位发射舰。上浮后普通舰可在 4 格内目视发现潜艇，反潜舰可在 5 格内发现。</li>
-      <li>冷战潜艇在水下免疫常规攻击，需要反潜武器。上浮后可被常规武器攻击。二战潜艇仍可用舰炮等武器攻击。直航鱼雷的航迹双方可见，制导鱼雷的航迹仅发射方可见。</li>
+      <li>冷战潜艇在水下免疫常规攻击，需要反潜武器。上浮后可被常规武器攻击。二战潜艇仍可用舰炮等武器攻击。潜艇直航鱼雷从发射格起前 4 格对敌方隐藏，实际航行不足 4 格时全程可见。制导鱼雷的航迹仅发射方可见。</li>
         <li>点自己的舰船打开技能表；伤害由具体技能/武器决定，不再有单位普通伤害。</li>
         <li>舰船血量：约克城 6、埃塞克斯 8、科罗拉多 7、衣阿华 8、巴尔的摩 6、克利夫兰 5；弗莱彻/约翰斯顿 3，潜艇通常 1，十一月级 2。伤害全部由技能/武器结算，<b>重复打同一格也会扣血</b>，扣完即沉没。</li>
         <li>技能点每回合开始时补满，默认上限 1 点。从交战距离开始缩短的回合起，双方上限按 1、2 点交替，距离降到 0 后仍继续交替。使用技能消耗 1 点技能点（好斗玛丽等描述为“不消耗技能机会”的技能不消耗）。技能点用完后本回合不能再使用技能，但仍可按模式规则移动舰船。</li>
@@ -405,8 +446,8 @@
         <li>机载对海搜索雷达搜索 4×4，显示每舰一个可瞄准的接触点。舰载预警机覆盖 5×5，显示舰种和位置。五星空中预警支援覆盖 7×7，显示完整舰体和型号。三者分别持续 1、2、3 回合。</li>
         <li>双技能点回合，选好目标后可点「确认侦察」立即查看情报。确认后不可撤销。对方可主动拦截侦察机，但在双方结束回合前看不到暴露标记。直接结束回合则照常在移动后侦察。</li>
         <li>瞄准舰炮时，标尺显示预计散布半径，隐蔽目标、烟幕和随机效果以结算为准。按 Esc 退出瞄准，或点取消按钮撤回尚未确认的指令。</li>
-        <li>SS-244 卡瓦拉号 / SS-257 哈德号·鱼雷齐射：潜艇从自身位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格，每枚 3 伤；暴露潜艇大致位置，但可再次移动隐藏。</li>
-        <li>白鱼级·单发鱼雷 + 下潜：单发鱼雷从潜艇位置发射，射程 7–10 格，3 次机会；暴露大致位置，但可再次移动隐藏。下潜为一次性主动技能，仅在潜艇被发现后可用，触发后重新隐藏并立即转移到 2 格内的安全位置。</li>
+        <li>SS-244 卡瓦拉号 / SS-257 哈德号·鱼雷齐射：潜艇从自身位置向目标点扇形发射 3 枚鱼雷，射程 7–10 格，每枚 3 伤。每枚单独判断航迹可见范围。</li>
+        <li>白鱼级·单发鱼雷 + 下潜：单发鱼雷从潜艇位置发射，射程 7–10 格，3 次机会。下潜为一次性主动技能，仅在潜艇被发现后可用，触发后重新隐藏并立即转移到 2 格内的安全位置。</li>
         <li>SS-311 射水鱼号的精准射击为被动技能。单发鱼雷瞄准已发现目标时，角度误差为 0°。</li>
         <li>BB-45 科罗拉多号·固定炮台：被动，被击毁后留在原地，仍可发动炮击。</li>
         <li>BB-46 马里兰号·好斗玛丽：被动，受到伤害后，本个自己的回合炮击不消耗技能机会；仍需冷却。</li>
@@ -425,8 +466,12 @@
         <li>CV-6 企业号·老兵损管 / 幸运E / 灰色幽灵：每个自己的回合恢复 1 血；所有向其发动的攻击散布 +1；首次死亡后等待 8 个自己的回合才能重新放置。</li>
         <li>CV-8 大黄蜂号·杜立特空袭：3 架轰炸机，每架 3 伤，散布 0–2，并让对手下一个自己的回合空过；被动「拒绝沉没」首次致命伤保留 1 血。</li>
         <li>CV-9 埃塞克斯号·战斗之星：舰载机轰炸依次起飞 3、4、5 架，第三次及以后固定 5 架。</li>
-        <li>护航机先攻击巡逻机，同类机交战时机炮击落率 40%，导弹 45%。喷气护航机对活塞巡逻机为 80%，活塞机无法拦截喷气机。</li>
-        <li>幸存的巡逻机一对一拦截攻击机，基础击落率 25%，导弹对喷气攻击机为 30%。拦截失败后不补射。</li>
+        <li>护航机先攻击巡逻机，幸存的巡逻机一对一拦截攻击机，失败后不补射。活塞机无法拦截喷气机。</li>
+        <li>点击单位牌上的雷达或全舰按钮，结束回合后生效。绿色为工作中，黄色为下回合搜索，斜杠为静默，橙色为开机预热。静默关闭对海、火控和雷达制导防空，重置搜索进度。重启当回合预热，之后重新累计搜索回合。</li>
+        <li>电子侦察每 3 回合监听一次。敌方海域的闪电和虚线表示辐射源可能位置，不能直接锁定。预热中的雷达和正在工作的干扰机也可能被发现。</li>
+        <li>电子干扰与箔条自动工作，不消耗行动点，不限次数。静默不影响被动监听、自动干扰、箔条和普通防空炮。</li>
+        <li>防空导弹自动开火，不限使用次数。各舰优先拦截载机，再用剩余额度参与全舰队反导齐射。每次齐射占用一个目标额度，落空也计入。近防炮只保护附近舰船。具体参数见图鉴「详细信息」。</li>
+        <li>需要持续引导的载机会在发射后继续前出，若被击落，对应导弹失去引导。主动制导弹发射后载机立即脱离。导弹飞得越低，防空系统的预警时间通常越短。</li>
         <li>机炮和视距内导弹只拦截进入海域的攻击机。超视距导弹可拦截海域外的飞机，射程不足无法交战，射程更远不额外提高击落率。</li>
         <li>巡逻机损失按舰累计，全损后该舰暂停巡逻和护航，冷却结束自动补满。轰炸和鱼雷攻击仍可出动。部分航母还能主动拦截覆盖友舰的侦察机。</li>
         <li>CV-9 埃塞克斯号·舰载机轰炸：基础 3 枚炸弹，每枚 3 伤，散布 0–1，冷却 2 个自己的回合，不限次数；只能轰炸已发现目标；侦察机同约克城。</li>
@@ -569,6 +614,14 @@
       <p class="dialog-note">自选 7 艘舰船，首位选主力作战舰艇，末位选潜艇，中间 5 个位置可任选。只有基础型号潜艇可以重复选择。</p>
     </div>
   </div>
+  <div id="homeEra" class="era-picker" role="group" aria-label="测试时代">
+    <span>时代</span>
+    <button type="button" data-era="ww2" aria-pressed="true">二战</button>
+    <button type="button" data-era="cold" aria-pressed="false">冷战早期</button>
+    <button type="button" data-era="coldMid" aria-pressed="false">冷战中期 27</button>
+    <button type="button" data-era="coldLate" aria-pressed="false">冷战后期 30</button>
+    <button type="button" data-era="modern" aria-pressed="false">现代 36</button>
+  </div>
   <div id="testSlots" class="test-slots"></div>
   <div class="test-online-row">
     <button id="btnTestHost" class="btn btn-secondary" type="button">创建联机测试</button>
@@ -616,9 +669,10 @@
   </div>
 </dialog>
 
-<script defer src="lib/mqtt.min.js?v=20261226003831"></script>
-<script defer src="net.js?v=20261226003831"></script>
-<script defer src="board.js?v=20261226003831"></script>
-<script defer src="app.js?v=20261226003831"></script>
+<script defer src="lib/mqtt.min.js?v=20261226143958"></script>
+<script defer src="net.js?v=20261226143958"></script>
+<script defer src="solo-ai.js?v=20261226143958"></script>
+<script defer src="board.js?v=20261226143958"></script>
+<script defer src="app.js?v=20261226143958"></script>
 </body>
 </html>
